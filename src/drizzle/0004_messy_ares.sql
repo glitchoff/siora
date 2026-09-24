@@ -1,0 +1,2 @@
+CREATE INDEX "threads_user_updated_idx" ON "threads" USING btree ("user_id","updated_at");--> statement-breakpoint
+ALTER TABLE "messages" ADD CONSTRAINT "messages_thread_msgid_unique" UNIQUE("thread_id","msgid");

@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD CONSTRAINT "orders_razorpay_payment_unique" UNIQUE("razorpay_payment_id");
