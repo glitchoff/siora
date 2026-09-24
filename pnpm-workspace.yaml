@@ -1,8 +1,0 @@
-packages:
-  - '.'
-allowBuilds:
-  esbuild: true
-  lightningcss: true
-  sharp: true
-  workerd: true
-  better-sqlite3: true

@@ -40,6 +40,7 @@ export interface AppBindings {
   HYPERDRIVE?: Hyperdrive
   R2?: R2Bucket
   EMAIL?: SendEmail
+  AI?: Ai
   KV?: KVNamespace
   DO?: DurableObjectNamespace
   ASSETS?: { fetch: (request: Request) => Promise<Response> }
