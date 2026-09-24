@@ -4,10 +4,22 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["welcome@sioralabs.com", "noreply@sioralabs.com"]
+    }
+  ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
       "id": "***REMOVED***"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "siora-chat-bucket"
     }
   ]
 }
