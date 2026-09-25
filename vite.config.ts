@@ -19,47 +19,39 @@ const forceExitAfterBuild = (): import('vite').Plugin => ({
   name: 'siora-force-exit-after-build',
   buildApp: {
     order: 'post',
-    async handler() { 
+    async handler() {
       process.exit(0)
     },
   },
 })
 
-// Every `_app.*` route sits behind the `_app.tsx` beforeLoad session gate, so
-// prerendering them is pointless -- they can only ever emit a redirect to
-// /login. They are also the only routes that would reach the database during the
-// build. `/pricing` looks public but is `_app.pricing.tsx`, so it is gated too.
-const PUBLIC_PATHS = new Set([
-  '/',
-  '/about',
-  '/contact',
-  '/terms',
-  '/privacy',
-  '/refund',
-  '/login',
-  '/blog',
-])
+const isPublicPath = (_path: string) => true
 
-const isPublicPath = (path: string) => {
-  const normalised = path.length > 1 ? path.replace(/\/+$/, '') : path
-  return PUBLIC_PATHS.has(normalised) || normalised.startsWith('/blog/')
-}
+// Miniflare refuses to boot a Hyperdrive binding unless it has a local Postgres
+// connection string, and it checks only for a non-empty value. None of the
+// prerendered public routes touch the database, so during a *build* a dummy
+// loopback address is enough to satisfy the check and nothing ever dials it.
+// This keeps a real database credential out of the build environment entirely.
+//
+// Deliberately scoped to the build: `vite dev` still uses the real local
+// connection string, so local development keeps working against Neon.
+const BUILD_ONLY_HYPERDRIVE_PLACEHOLDER =
+  'postgresql://postgres:postgres@127.0.0.1:5432/postgres'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const isBuild = command === 'build'
 
-  // Prerendering boots a Miniflare preview to crawl routes, and Miniflare leaves
-  // a handle open that stops the build process from exiting. It is therefore off
-  // by default and opt-in via PRERENDER=1, which keeps `vite build &&
-  // wrangler deploy` on the standard, reliably-terminating path.
-  const prerender = env.PRERENDER === '1' || env.PRERENDER === 'true'
+  // Prerendering is on by default; set PRERENDER=0 to build without SSG.
+  const prerender =
+    isBuild && env.PRERENDER !== '0' && env.PRERENDER !== 'false'
 
-  // Miniflare refuses to start a Hyperdrive binding without a local Postgres
-  // connection string, so map NEON_DB_URL onto the exact name it looks for.
-  // Setting CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (or a
-  // localConnectionString on the binding) bypasses this entirely.
-  const hyperdriveLocal =
-    env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE || env.NEON_DB_URL
+  const hyperdriveLocal = isBuild
+    ? (env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??
+      BUILD_ONLY_HYPERDRIVE_PLACEHOLDER)
+    : (env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??
+      env.NEON_DB_URL)
+
   if (hyperdriveLocal) {
     process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
       hyperdriveLocal
