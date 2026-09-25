@@ -6,24 +6,28 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Prerendering happens inside Vite's `buildApp` hook (tanstack's postServerBuild),
-// and it leaves a Miniflare/workerd handle open. The build therefore does all its
-// work and then never returns, so CI sits there until it is killed and never
-// reaches the deploy step. `closeBundle` is too early -- it fires before
-// prerender, which silently produces an empty build.
+// Prerendering leaves a Miniflare/workerd handle open, so once it has written
+// every page the build never returns and CI sits there forever without ever
+// reaching `wrangler deploy`.
 //
-// Exiting from a post-ordered `buildApp` hook runs after prerender has written
-// every page and after `dist/server/wrangler.json` exists, so the deploy still
-// gets a complete build.
-const forceExitAfterBuild = (): import('vite').Plugin => ({
-  name: 'siora-force-exit-after-build',
-  buildApp: {
-    order: 'post',
-    async handler() {
-      process.exit(0)
-    },
-  },
-})
+// The exit must NOT live in a `buildApp` hook. A post-ordered `buildApp` hook
+// still runs *before* TanStack's prerender step, so exiting there kills the
+// process mid-crawl and silently produces a build with zero HTML -- the deploy
+// then succeeds while shipping nothing but a client-side SPA.
+//
+// Instead we exit from the prerender's own `onSuccess` callback. That fires once
+// per page, so we debounce: every rendered page resets the timer, and when the
+// crawl goes quiet the timer fires and the process exits. `dist/server/wrangler.json`
+// and every HTML file are already written by that point.
+const exitWhenCrawlFinishes = (quietMs = 2000) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return () => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => process.exit(0), quietMs)
+    // Do not let the pending timer alone hold the event loop open.
+    timer.unref?.()
+  }
+}
 
 const isPublicPath = (_path: string) => true
 
@@ -57,28 +61,29 @@ export default defineConfig(({ command, mode }) => {
       hyperdriveLocal
   }
 
+  // The TanStack devtools plugin rewrites `__root.tsx` during a build
+  // ("Removed devtools code from: /src/routes/__root.tsx"). Loading it in a
+  // production build is both pointless and a source of build-time surprises,
+  // so it is dev-only.
+  const onPrerenderPage = prerender ? exitWhenCrawlFinishes() : undefined
+
   return {
     resolve: { tsconfigPaths: true },
     plugins: [
-      devtools(),
+      ...(isBuild ? [] : [devtools()]),
       cloudflare({ viteEnvironment: { name: 'ssr' } }),
       tanstackStart({
-        server: {
-          build: {
-            staticNodeEnv: true,
-          },
-        },
         prerender: {
           enabled: prerender,
           autoSubfolderIndex: true,
           autoStaticPathsDiscovery: true,
           crawlLinks: true,
           filter: (page: { path: string }) => isPublicPath(page.path),
+          ...(onPrerenderPage ? { onSuccess: onPrerenderPage } : {}),
         },
       }),
       viteReact(),
       tailwindcss(),
-      ...(env.FORCE_EXIT === '0' ? [] : [forceExitAfterBuild()]),
     ],
   }
 })
