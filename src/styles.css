@@ -32,6 +32,11 @@
   --hero-b: rgba(139, 92, 246, 0.14);
   --pre-bg: #1d2e45;
   --pre-fg: #e8efff;
+  --footer-from: #4f46e5;
+  --footer-to: #6366f1;
+  --footer-fg: #ffffff;
+  --footer-pill: #ffffff;
+  --footer-pill-fg: #1e1b4b;
 
   --background: #f8fafc;
   --foreground: #0f172a;
@@ -89,6 +94,11 @@
   --link-bg-hover: rgba(26, 26, 31, 0.86);
   --hero-a: rgba(99, 102, 241, 0.2);
   --hero-b: rgba(139, 92, 246, 0.12);
+  --footer-from: #e0e7ff;
+  --footer-to: #a5b4fc;
+  --footer-fg: #1e1b4b;
+  --footer-pill: #312e81;
+  --footer-pill-fg: #ffffff;
 
   --background: #000000;
   --foreground: var(--sea-ink);
@@ -341,6 +351,24 @@ a {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.footer-field {
+  background-color: var(--footer-from);
+  background-image:
+    radial-gradient(120% 82% at 76% 6%, var(--footer-to), transparent 58%),
+    linear-gradient(158deg, var(--footer-from) 0%, var(--footer-to) 100%);
+}
+
+.footer-wordmark {
+  font-size: clamp(2.75rem, 25vw, 17rem);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  color: var(--footer-fg);
+  white-space: nowrap;
+  text-align: center;
+  margin-bottom: -0.18em;
 }
 
 .site-footer {

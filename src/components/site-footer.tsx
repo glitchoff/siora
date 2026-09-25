@@ -1,91 +1,70 @@
 import { Link } from '@tanstack/react-router'
-import { Github, Twitter } from 'lucide-react'
-import { SiteLogo } from '#/components/site-header'
+import { ArrowUpRight } from 'lucide-react'
+import { Button } from '#/components/ui/button'
 
-const columns = [
-  {
-    title: 'Product',
-    links: [
-      { label: 'New Chat', to: '/c/new' },
-      { label: 'Blog', to: '/blog' },
-      { label: 'About', to: '/about' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { label: 'About', to: '/about' },
-      { label: 'Contact', to: '/contact' },
-      { label: 'Pricing', to: '/pricing' },
-    ],
-  },
-  {
-    title: 'Legal',
-    links: [
-      { label: 'Terms', to: '/terms' },
-      { label: 'Privacy', to: '/privacy' },
-      { label: 'Refund Policy', to: '/refund' },
-    ],
-  },
+const pills = [
+  { label: 'Start a chat', to: '/c/new' },
+  { label: 'Read the journal', to: '/blog' },
+] as const
+
+const legal = [
+  { label: 'Terms', to: '/terms' },
+  { label: 'Privacy', to: '/privacy' },
+  { label: 'Refund policy', to: '/refund' },
+  { label: 'Contact', to: '/contact' },
 ] as const
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-[var(--line)] bg-[var(--foam)]">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-5">
-            <SiteLogo />
-            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-              AI that actually does stuff. Connect MCP tools, run code in sandboxes, and switch
-              between frontier models in one workspace.
-            </p>
-            <div className="flex items-center gap-2">
-              <Link
-                to="/about"
-                className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] text-muted-foreground transition-colors hover:bg-[var(--link-bg-hover)] hover:text-foreground"
-                aria-label="GitHub"
+    <>
+      <footer className="footer-field relative isolate overflow-hidden">
+        <div className="mx-auto flex min-h-[460px] w-full max-w-6xl flex-col px-4 pt-12 sm:px-6 sm:pt-14">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {pills.map((pill) => (
+              <Button
+                key={pill.to}
+                variant="secondary"
+                size="sm"
+                className="rounded-full bg-[var(--footer-pill)] text-[var(--footer-pill-fg)] hover:bg-[var(--footer-pill)]/90"
               >
-                <Github className="size-4" />
-              </Link>
-              <Link
-                to="/about"
-                className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] text-muted-foreground transition-colors hover:bg-[var(--link-bg-hover)] hover:text-foreground"
-                aria-label="X (Twitter)"
-              >
-                <Twitter className="size-4" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
-            {columns.map((column) => (
-              <div key={column.title}>
-                <h3 className="text-xs font-bold tracking-wider text-foreground uppercase">
-                  {column.title}
-                </h3>
-                <ul className="mt-4 space-y-2.5">
-                  {column.links.map((link) => (
-                    <li key={link.to + link.label}>
-                      <Link
-                        to={link.to}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <Link to={pill.to} className="inline-flex items-center gap-1.5">
+                  {pill.label}
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </Button>
             ))}
           </div>
-        </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[var(--line)] pt-6 text-sm text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} Siora AI. All rights reserved.</p>
-          <p className="text-xs">Built with Siora.</p>
+          <p className="mt-5 max-w-[46ch] text-sm leading-relaxed font-medium text-[var(--footer-fg)]">
+            Siora is an agentic research engine. It connects to your apps over
+            MCP, runs code in isolated sandboxes, and switches between frontier
+            models — all in one workspace.
+          </p>
+
+          <div className="mt-auto">
+            <p aria-hidden="true" className="footer-wordmark">
+              Siora AI
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      <div className="border-t border-[var(--line)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>© {new Date().getFullYear()} Siora AI</p>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2">
+            {legal.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="transition-colors hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
-    </footer>
+    </>
   )
 }
