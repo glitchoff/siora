@@ -78,7 +78,7 @@ export default defineConfig(({ command, mode }) => {
       }),
       viteReact(),
       tailwindcss(),
-      forceExitAfterBuild(),
+      ...(env.FORCE_EXIT === '0' ? [] : [forceExitAfterBuild()]),
     ],
   }
 })
