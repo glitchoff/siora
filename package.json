@@ -9,18 +9,19 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "cross-env NODE_ENV=production vite build",
-    "start": "node .output/server/index.mjs",
+    "start": "wrangler dev",
     "preview": "vite preview",
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
-    "deploy:workers": "pnpm run build && nitro deploy --preset cloudflare-deploy",
+    "deploy:workers": "pnpm run build && wrangler deploy",
     "deploy:vercel": "pnpm run build && vercel deploy --prod",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
     "@ai-sdk-tools/store": "^1.2.0",
@@ -85,6 +86,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
+    "@cloudflare/vite-plugin": "^1.60.2",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/router-cli": "^1.132.0",
@@ -98,7 +100,7 @@
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
-    "wrangler": "^4.70.0"
+    "wrangler": "^4.141.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
