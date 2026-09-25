@@ -25,6 +25,26 @@ const forceExitAfterBuild = (): import('vite').Plugin => ({
   },
 })
 
+// Every `_app.*` route sits behind the `_app.tsx` beforeLoad session gate, so
+// prerendering them is pointless -- they can only ever emit a redirect to
+// /login. They are also the only routes that would reach the database during the
+// build. `/pricing` looks public but is `_app.pricing.tsx`, so it is gated too.
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/about',
+  '/contact',
+  '/terms',
+  '/privacy',
+  '/refund',
+  '/login',
+  '/blog',
+])
+
+const isPublicPath = (path: string) => {
+  const normalised = path.length > 1 ? path.replace(/\/+$/, '') : path
+  return PUBLIC_PATHS.has(normalised) || normalised.startsWith('/blog/')
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
@@ -61,6 +81,7 @@ export default defineConfig(({ mode }) => {
           autoSubfolderIndex: true,
           autoStaticPathsDiscovery: true,
           crawlLinks: true,
+          filter: (page: { path: string }) => isPublicPath(page.path),
         },
       }),
       viteReact(),
