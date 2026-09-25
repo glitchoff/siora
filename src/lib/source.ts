@@ -73,7 +73,7 @@ function parseFrontmatter(block: string): Record<string, string | string[]> {
 function toMeta(slug: string, raw: string): BlogPostMeta {
   const data: Record<string, string | string[]> = parseFrontmatter(
     splitFrontmatter(raw).data,
-  ).data
+  )
   const { title, description, date, tags, author } = data
   return {
     path: slug,
