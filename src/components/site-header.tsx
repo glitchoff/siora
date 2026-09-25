@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '#/components/ui/button'
+import { SioraMark } from '#/components/siora-mark'
 import { ThemePicker } from '#/components/theme-picker'
 import { ThemeToggle } from '#/components/theme-toggle'
 
@@ -14,14 +15,7 @@ const navLinks = [
 export function SiteLogo() {
   return (
     <Link to="/c/new" className="flex items-center gap-2.5">
-      <span className="relative flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--lagoon)] to-[var(--palm)] shadow-sm">
-        <svg viewBox="0 0 24 24" fill="none" className="size-4 text-white">
-          <path
-            d="M12 2C9 6 8 9 8 12a4 4 0 0 0 8 0c0-3-1-6-4-10Zm0 13.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
+      <SioraMark className="h-7 w-auto text-[var(--lagoon)]" />
       <span className="text-lg font-bold tracking-tight text-foreground">Siora AI</span>
     </Link>
   )

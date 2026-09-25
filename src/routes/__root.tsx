@@ -5,6 +5,10 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { ThemeProvider } from '#/components/theme-provider'
 import appCss from '../styles.css?url'
 
+const ICON_VERSION = 'v1'
+
+const icon = (path: string) => `${path}?${ICON_VERSION}`
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -18,12 +22,27 @@ export const Route = createRootRoute({
       {
         title: 'Siora AI',
       },
+      { property: 'og:title', content: 'Siora AI' },
+      {
+        property: 'og:description',
+        content:
+          'An agentic research engine that connects to your apps over MCP, runs code in isolated sandboxes, and switches between frontier models.',
+      },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:image', content: icon('/og-mark.png') },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:image', content: icon('/og-mark.png') },
     ],
     links: [
       {
         rel: 'stylesheet',
         href: appCss,
       },
+      { rel: 'icon', href: icon('/favicon.svg'), type: 'image/svg+xml' },
+      { rel: 'icon', href: icon('/favicon-48.png'), type: 'image/png', sizes: '48x48' },
+      { rel: 'icon', href: icon('/favicon-32.png'), type: 'image/png', sizes: '32x32' },
+      { rel: 'apple-touch-icon', href: icon('/apple-touch-icon.png'), sizes: '180x180' },
+      { rel: 'manifest', href: icon('/site.webmanifest') },
     ],
   }),
   shellComponent: RootDocument,
