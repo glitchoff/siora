@@ -19,7 +19,7 @@ const forceExitAfterBuild = (): import('vite').Plugin => ({
   name: 'siora-force-exit-after-build',
   buildApp: {
     order: 'post',
-    async handler() {
+    async handler() { 
       process.exit(0)
     },
   },
