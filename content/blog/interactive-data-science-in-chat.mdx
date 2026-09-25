@@ -1,0 +1,132 @@
+---
+title: "Interactive Data Science in Chat: How to Analyze CSVs and SQL Queries in Siora Sandboxes"
+description: "Discover how Siora uses isolated Linux code execution sandboxes to analyze CSV files, run SQL queries, generate Matplotlib/Pandas visualizations, and process datasets directly in your AI chat."
+date: "2026-07-27"
+tags: ["tutorial", "data", "sandbox", "python", "ai-agents"]
+author: "Siora Team"
+---
+
+Most AI assistants can only give you sample Python code for data analysis. You still have to copy the code, open Jupyter Notebook or VS Code, set up a virtual environment, install packages like Pandas or NumPy, and run it yourself.
+
+In Siora AI, data analysis happens directly inside the conversation. You drop in a CSV file or connect a database, ask a question in natural language, and Siora writes, runs, and evaluates real Python and SQL code inside an isolated, real-time Linux sandbox.
+
+Here is a technical deep dive into how Siora's code execution sandbox works, how to use it for data science, and how it handles real-world datasets.
+
+## The Problem with Static AI Code Generation
+
+When you ask traditional chatbots to "analyze this 50,000-row sales report," they usually hit three roadblocks:
+
+1. **Context Window Limitations**: Paging thousands of raw CSV rows into an LLM context window is expensive, slow, and often hits token limits.
+2. **Hallucination Risk**: Large language models are not calculators. Relying on an LLM to compute sums, compute Standard Deviation, or aggregate groups directly in text leads to math errors.
+3. **Manual Setup Friction**: Getting code back forces you into context-switching mode — leaving the chat to execute script files in your local machine.
+
+Siora solves this by treating code execution as a first-class agentic tool.
+
+## How Siora's Code Execution Sandbox Works
+
+When you ask a question that requires computation or dataset manipulation, Siora follows an autonomous execution loop:
+
+```
+[ User Request ] -> [ Siora Agent ] -> [ Writes Python/SQL Code ]
+                                                 │
+[ Rich Response ] <- [ Synthesizes Insights ] <- [ Returns Output/Plot ] <- [ Linux Sandbox Container ]
+```
+
+1. **Environment Setup**: Siora provisions an ephemeral, secure Linux sandbox environment equipped with standard data science packages (`pandas`, `numpy`, `scipy`, `matplotlib`, `seaborn`, `scikit-learn`, `sqlite3`, `duckdb`).
+2. **Data Mounting**: Uploaded files (CSVs, JSON, Excel files) are securely mounted into the sandbox container.
+3. **Execution & Evaluation**: Siora drafts the execution script, runs it via standard bash commands, and captures `stdout`, `stderr`, and generated chart artifacts.
+4. **Iterative Refinement**: If the code encounters a syntax or type mismatch error, Siora reads the stack trace, corrects the script automatically, and re-executes it before giving you the final answer.
+
+## Practical Examples: Data Science in Chat
+
+### 1. Instant CSV Aggregation & Grouping
+
+Upload a dataset like `q3_revenue.csv` and ask:  
+*"What are our top 3 revenue-generating product categories by region?"*
+
+Siora writes and executes Python in the sandbox:
+
+```python
+import pandas as pd
+
+# Load dataset
+df = pd.read_csv("q3_revenue.csv")
+
+# Clean & group by region and category
+summary = (
+    df.groupby(["region", "product_category"])["revenue"]
+    .sum()
+    .reset_index()
+    .sort_values(by=["region", "revenue"], ascending=[True, False])
+)
+
+# Extract top 3 per region
+top_categories = summary.groupby("region").head(3)
+print(top_categories.to_markdown(index=False))
+```
+
+Instead of guessing the numbers, Siora returns exact mathematical totals computed directly by Python's Pandas engine.
+
+### 2. High-Performance SQL Queries with DuckDB & SQLite
+
+For larger datasets or relational exports, Siora can query files using SQL via DuckDB or SQLite without requiring a dedicated database server:
+
+```python
+import duckdb
+
+# Query a 500,000 row parquet/CSV file instantly using DuckDB SQL
+query = """
+SELECT 
+    customer_segment,
+    COUNT(DISTINCT order_id) AS total_orders,
+    ROUND(AVG(order_value), 2) AS avg_order_value,
+    ROUND(SUM(order_value), 2) AS total_revenue
+FROM 'large_orders.parquet'
+WHERE order_date >= '2026-01-01'
+GROUP BY customer_segment
+ORDER BY total_revenue DESC;
+"""
+
+result = duckdb.query(query).df()
+print(result)
+```
+
+### 3. Automated Data Cleaning & Outlier Detection
+
+Data is rarely clean. Siora can automatically inspect schema types, detect missing values, and handle outlier detection using Z-score or IQR methods:
+
+```python
+import pandas as pd
+import numpy as np
+
+df = pd.read_csv("telecom_churn.csv")
+
+# Identify missing values & numeric column distributions
+missing_summary = df.isnull().sum()[df.isnull().sum() > 0]
+print("Missing Values:\n", missing_summary)
+
+# Detect numeric outliers via Z-score
+numeric_cols = df.select_dtypes(include=[np.number]).columns
+z_scores = np.abs((df[numeric_cols] - df[numeric_cols].mean()) / df[numeric_cols].std())
+outliers = (z_scores > 3).sum()
+
+print("\nOutlier Counts (Z > 3):\n", outliers)
+```
+
+## Security & Isolation
+
+Security is non-negotiable when executing user or agent-generated code. Siora's execution environment enforces strict security boundaries:
+
+- **Isolated Containers**: Code executes in ephemeral worker sandboxes with zero access to system host files.
+- **Resource Constraints**: Strict limits on memory allocation, CPU time, and execution timeouts prevent runaway loops or infinite recursion.
+- **Data Privacy**: Mounted files are automatically destroyed when the session sandbox terminates.
+
+## Try It Today
+
+You don't need a local Jupyter installation or Python environment configured on your machine to do real data analysis.
+
+1. Open [Siora AI](https://sioralabs.com/c/new)
+2. Drag and drop any `.csv`, `.json`, or `.xlsx` file into the chat box
+3. Ask Siora to summarize trends, run statistical checks, or plot graphs!
+
+Browse our live integration directory at [sioralabs.com/apps](/apps) to see how Siora plugs into databases like PostgreSQL, Supabase, Neon, and Airtable.

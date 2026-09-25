@@ -1,0 +1,146 @@
+---
+title: "I Tested the Mystery Model Everyone's Talking About. Here's What Happened."
+description: "Ox Alpha dropped on OpenRouter free with a 1M context window. I ran it through the same gauntlet I run every model. The results surprised me."
+date: "2026-08-25"
+tags: ["ai", "coding", "models", "openrouter", "siora"]
+author: "Siora Team"
+image: "/og-ox-alpha.png"
+---
+
+An anonymous model appeared on OpenRouter on August 20. No announcement. No blog post. Just `stealth/ox-alpha` sitting there, free, with a million-token context window.
+
+The internet spent days trying to fingerprint it. Tokenizer forensics. API error signatures. Video token counting. 95 out of 95 probes matched GLM vocabulary. The serving infrastructure returned the same validation errors as ZAI's hosted GLM models, including a distinctive internal Java class path. Video token counts matched GLM-5v2 exactly.
+
+This is the fifth anonymous model on OpenRouter in six months. The previous four were all claimed by Chinese labs. ZAI did this before with "Pony Alpha" (which turned out to be GLM-5). The pattern is clear.
+
+But here's the thing: while everyone was playing detective, I just wanted to know if it's any good.
+
+---
+
+## The Benchmarks: Viral vs Real
+
+**The 80% number going around:** 10-task DeepSWE subset. Ox Alpha: 80%, Fable: 65%, GPT-5.6 Sol: 52%. Ten tasks is noise.
+
+**Full DeepSWE (113 tasks):**
+- Community run 1: 58.4% (66/113)
+- Community run 2: 64.6% (73/113)
+
+**Tool calling error rate:** ~4.45%. Solid.
+
+**Agent reliability:** 11 of 113 tasks failed because the model stopped emitting valid tool calls. Not reasoning failures — protocol failures. Nearly 10 percentage points lost to harness communication.
+
+**The "Model B" phenomenon:** On most failures, Ox Alpha got the engineering mostly right. Found the files. Understood the feature. Implemented the bulk. Missed an edge case. Developers experience this as "this thing is excellent" while the binary score reads 58%.
+
+---
+
+## What the Community Is Finding
+
+I spent days reading through r/opencode, r/openrouter, r/singularity, r/PiCodingAgent, and X threads. The patterns are consistent enough to matter.
+
+### Agentic coding: genuinely strong
+
+Developers who've moved real work to it — not toy prompts — report it handles multi-step debugging and refactoring better than anything else free right now. One thread on r/opencode had multiple people saying they'd switched from Codex because they hit usage limits and Ox Alpha "just came out and it's better in some ways." Another noted it "fixed a few problems in every creative way" — meaning it found solutions they hadn't considered.
+
+### Planning ahead of execution
+
+Elijah Meeks put it bluntly on X: "Ox Alpha is great at planning, good at coding, and slow as shit." That tracks. The high-level reasoning — breaking down a feature, identifying files, structuring the approach — feels ahead of the raw token generation speed.
+
+### The 1M context enables sessions that were impossible before
+
+This isn't theoretical. People are leaving agents running for 9+ hours. One user on r/PiCodingAgent reported "two days non-stop for agentic coding and orchestrating." OpenCode's dashboard showed ~24 trillion tokens across ~8 million sessions with a 93% cache hit rate as of August 24. That 93% tells you the traffic is overwhelmingly long agent loops, not one-off questions. Most models hallucinate or lose the plot after a few hours. Ox Alpha just keeps going.
+
+### The cracks
+
+**Repetition at max effort.** Push it hard on complex tasks and it loops the same mistakes. Multiple people compared it to early Gemini 3 behavior — the model "keeps repeating the same mistakes" when you demand maximum effort on difficult problems.
+
+**Frontend design is weak.** Consistent complaint: "It keeps stalling mate, not much better than Codex in frontend design imho." It struggles with design sensibility, CSS architecture, responsive layouts. The shadcn-looking UIs it produces are fine but derivative.
+
+**Speed.** ~24 tokens/sec median. Fine for an agent grinding a long task. Not a fast interactive model. If you're used to Fable or GPT-5.6 speeds, it feels sluggish.
+
+**Network reliability.** Free preview means occasional downtime and latency spikes. Breaks flow state when you're in a long session.
+
+---
+
+## The Fingerprinting (Community Findings)
+
+The community has done the detective work:
+
+- **Tokenizer:** 95/95 probes match GLM vocabulary exactly
+- **API errors:** Same validation behavior as ZAI's GLM models, including distinctive internal Java class paths
+- **Video encoding:** Identical token counts to GLM-5v2 on test videos
+- **Code patterns:** Rare markers like identical `passAmountToSense` function, Dasil RM usage, identical README rewrites — only GLM 5.3 and Ox Alpha share these
+
+GLM-5.3 was text-only. Ox Alpha reads video. This is likely ZAI's unreleased multimodal flagship (GLM-5.5?) or a post-trained flash version. Could be another company using GLM as base since the weights are open.
+
+---
+
+## The Unpaid Labor Problem
+
+While we were investigating the model, the model was investigating us.
+
+Developers handed it repositories, terminals, test suites, screenshots, coding sessions running for hundreds of steps. That's process exposure: where the model chokes, how it recovers from tool errors, whether it holds shape across long sessions, which part of the harness breaks first.
+
+Labs can barely simulate this internally. It's too much work. Here it arrived free in four days.
+
+**Data terms are a mess.** OpenRouter's general stealth terms: stealth models are free to collect user content for training. OpenCode's docs: Ox Alpha follows Azure retention, excludes training. OpenRouter's Ox Alpha page: provider retains prompts/completions, excludes training. These don't agree.
+
+Nobody has clarified which controls. Until the operator is named: public repos and throwaway experiments are fine. Private source, customer data, credentials, security-sensitive infrastructure, unreleased research stay out.
+
+---
+
+## The Platform Power Play
+
+Five days before Ox Alpha appeared, Stripe confirmed it was acquiring OpenRouter for ~$7.5B (up from $1.3B three months earlier). 10+ trillion tokens/day. 400+ models. 10M+ developers. Stripe's CEO posted that Ox Alpha was impressive while the acquisition was still closing.
+
+The routing layer now decides which models are easy to reach, which get free tiers, publishes the dashboards that shape perceived popularity, hosts anonymous previews, writes the terms governing your data.
+
+OpenCode sits closer to the actual coding work and increasingly holds its own opinion about which model-provider combinations perform best.
+
+Neither trained anything. Both influence which models the industry takes seriously. One just sold for $7.5B for exactly that reason.
+
+---
+
+## My Take
+
+I added Ox Alpha to Siora as `siora-ox-alpha` (free tier, wildcard, reasoning efforts: low/high/max, 1M context).
+
+**It's the best free coding model available right now.** Not close.
+
+**The 1M context isn't marketing fluff.** Multi-file refactors across a whole repo. Long-running agents that don't need babysitting. Dumping entire documentation sets and asking questions.
+
+**But don't build production infrastructure on it.** Anonymous model. No SLA. Ambiguous data terms. Could disappear tomorrow or start charging $50/M tokens. Use it aggressively while it's free. Treat it as a powerful temporary tool.
+
+**The repetition issue is real.** Complex, multi-step tasks get stuck in loops. You need to intervene. Not "set and forget."
+
+**Frontend work? Still use Claude or GPT-5.6.** Ox Alpha struggles with design sensibility and CSS architecture.
+
+**The agent reliability gap matters.** ~10% of tasks fail on protocol, not reasoning. For production agents, that's a blocker.
+
+**The GLM connection is strong.** But whether it's ZAI or someone else using open weights, the capability is real.
+
+---
+
+## How to Access It
+
+| Platform | Details |
+|----------|---------|
+| **OpenRouter** | `stealth/ox-alpha` — [Model Page](https://openrouter.ai/stealth/ox-alpha) |
+| **OpenCode** | CLI and app integrations |
+| **Cline** | Fastest-growing model in Cline's history; `npm i -g cline` |
+| **Siora** | Select "Ox Alpha" in the model picker (free tier, wildcard badge) |
+
+Free until roughly August 27.
+
+---
+
+## Bottom Line
+
+Ox Alpha is worth testing aggressively. The 1M context window alone makes it valuable for agentic workflows, long-context analysis, and experimentation.
+
+But it's a stealth preview from an unnamed operator with contradictory data terms, launched on a platform that just sold for $7.5B because it controls model distribution. The anonymity that removes brand bias from evaluation also removes your ability to do diligence.
+
+Use it while it's free and powerful. Don't bet your product on it.
+
+---
+
+*This post draws from OpenRouter data, community benchmark threads, public forum discussions (r/opencode, r/openrouter, r/singularity, r/PiCodingAgent, r/LocalLLaMA), X/Twitter posts, and the Turing Post "Attention Span" analysis as of August 25, 2026.*

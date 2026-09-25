@@ -47,3 +47,10 @@ export async function getAuth() {
   if (!cachedAuth) cachedAuth = await createAuth()
   return cachedAuth
 }
+
+export async function getServerSession() {
+  const { getRequest } = await import('@tanstack/react-start/server')
+  const headers = getRequest().headers
+  const auth = await getAuth()
+  return auth.api.getSession({ headers })
+}

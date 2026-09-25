@@ -51,9 +51,21 @@ let cached: AppBindings | null = null
 export async function getBindings(): Promise<AppBindings> {
   if (cached) return cached
 
+  const isNode =
+    typeof process !== 'undefined' && !!process.versions?.node
+
+  if (isNode && !process.env.__DOTENV_LOADED__) {
+    const { config } = await import('dotenv')
+    // .env.local wins over .env; already-set real env vars win over both
+    config({ path: '.env.local', quiet: true })
+    config({ path: '.env', quiet: true })
+    process.env.__DOTENV_LOADED__ = '1'
+  }
+
   let cf: AppBindings = {}
   try {
-    const mod = await import('cloudflare:workers')
+    const cfModule = 'cloudflare:workers'
+    const mod = await import(/* @vite-ignore */ cfModule)
     cf = (mod as { env: AppBindings }).env
   } catch {
     cf = {}

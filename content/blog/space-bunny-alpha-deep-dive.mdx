@@ -1,0 +1,83 @@
+---
+title: "Space Bunny Alpha: The New Stealth Model on OpenRouter"
+description: "A new anonymous model, stealth/space-bunny-alpha, just appeared on OpenRouter for free. What the listing reveals, how stealth previews work, and how to try it in Siora."
+date: "2026-09-23"
+tags: ["ai", "models", "openrouter", "stealth", "siora"]
+author: "Siora Team"
+image: "/og-space-bunny-alpha.png"
+---
+
+A new anonymous model just showed up on OpenRouter: `stealth/space-bunny-alpha`.
+
+No announcement, no vendor name, no benchmarks. Just a free listing with fast inference, strong coding, and native multimodal input. Same way `stealth/ox-alpha` showed up on August 20 before it was revealed as GLM-5.3 Flash.
+
+Here's what the live API actually says, and how to try it.
+
+## What the live API confirms
+
+Pulled directly from `GET https://openrouter.ai/api/v1/models` and `/endpoints` today:
+
+- **ID:** `stealth/space-bunny-alpha`, served at `POST https://openrouter.ai/api/v1/chat/completions`
+- **Description, verbatim:** "anonymous large model with blazing-fast inference, strong coding capabilities and native multimodal input support. It delivers adjustable reasoning effort, and a 1M-token context window."
+- **Context:** 1,000,000 tokens, with `top_provider.max_completion_tokens: 524,288`
+- **Modalities:** text, image, and video in; text out
+- **Reasoning:** mandatory. Efforts `max`, `xhigh`, `high`, `medium`, `low`, defaulting to `medium`
+- **Supported params:** `reasoning`, `reasoning_effort`, `include_reasoning`, `tools`, `tool_choice`, `temperature`, `top_p`, `max_tokens`, `response_format`, `stream`
+- **Pricing:** prompt and completion both "0", free during the stealth preview
+- **Status:** 100% uptime over the last 30 minutes, 5 minutes, and 1 day
+
+The `reasoning` plus `tool_choice` plus video input combo matters. This isn't a chat-only preview, it's built for agentic, vision-aware workflows, same as ox-alpha was.
+
+In Siora it's available now as **Space Bunny Alpha** (`siora-space-bunny-alpha`). Free tier, wildcard badge, reasoning efforts `low` through `max` with `medium` as default, 1M context, 524K max output, routed through `openrouter("stealth/space-bunny-alpha")`.
+
+## How stealth previews work
+
+OpenRouter has done this repeatedly: Quasar Alpha, Optimus Alpha, Cypher Alpha, Ox Alpha. The pattern is consistent.
+
+1. An anonymous free listing appears under the `stealth` provider
+2. The community floods it with real workloads for about a week
+3. The lab collects traffic at scale, ox-alpha hit roughly 24T tokens across 8M sessions
+4. A reveal under the official name, at normal pricing
+
+The stealth terms say prompts and completions are logged by the anonymous lab and may be used for training or evaluation. Until the operator is named, treat this like a public benchmark. Great for throwaway repos and experiments. Not for private source, customer data, or credentials.
+
+## What we don't know yet
+
+- **Who built it.** No tokenizer forensics, no API error signatures, no video token counts yet. Ox-alpha was fingerprinted 95 out of 95 to the GLM vocabulary. Space-bunny has no such data as of today.
+- **How good it is.** No DeepSWE, Terminal-Bench, or Artificial Analysis numbers published. Early chatter is still speculation.
+- **Real limits.** The docs don't advertise output or vision specifics beyond what the endpoints return. We're defaulting to 1M context and 524K output in Siora until a reveal confirms.
+
+We'll update this post the moment fingerprints or benchmarks land.
+
+## The identity guessing game has already started
+
+Day one, and the threads are busy. The strongest lead so far came from [@cheatyyyy on X](https://x.com/cheatyyyy/status/2102781392199565683): asked in Chinese, the model claimed to be a MiniMax model. That's self-reported identity, worth exactly what every other self-reported model identity is worth, hallucinated or not. But it lines up with the timing. The Jade Rabbit is a mid-autumn festival figure, mid-autumn just passed, and a Chinese lab shipping an anonymous preview under a rabbit name this week is a coherent story. Community guesses split between MiniMax, Kimi, and a generic Chinese soft launch, and one commenter watched it briefly go offline a few hours after launch.
+
+Two pieces of noise worth discounting. Someone found "OpenAI policy" language in a reasoning trace and concluded it might be an OpenAI model; frontier labs don't stealth-test for free, and a leaked policy string proves the training data, not the lab. And no tokenizer forensics exist yet. Ox Alpha was fingerprinted to the GLM vocabulary within hours. Nobody has published a single probe against space-bunny, which is why every confident claim in circulation today, the MiniMax one included, is a guess.
+
+## The base rate says it gets claimed
+
+The stealth series has run all year and every entry so far ended with a named lab behind it. [One careful listing](https://www.orcarouter.ai/blog/space-bunny-alpha-leak) tracks the full sequence: Pony Alpha in February was Z.ai's GLM-5, claimed within about five days. Hunter Alpha and Healer Alpha in March were Xiaomi's MiMo-V2-Pro and MiMo-V2-Omni. Elephant Alpha in April was Ant Group's Lingxi. Owl Alpha was Meituan's LongCat. Ox Alpha was GLM-5.3-Flash. Union Alpha was Unbiased's Pareto. Seven of seven, mostly Chinese labs, mostly claimed within days to weeks.
+
+Two details from that history apply directly. The animal name has never correlated with the vendor, so "space bunny" tells you nothing. And free access in this series has always been a preview instrument, not a tier: Ox Alpha's free window lasted about six days and closed at the reveal. This week is the cheap moment to find out what the model does on your own prompts.
+
+One thing to discount in the other direction: the listing calls the model "blazing-fast," but the endpoint record publishes no throughput and no latency at all. The last entry in this series was reported as slow to first token even while it topped usage charts. Measure the first call yourself before believing an operator adjective.
+
+## How to try it in Siora
+
+1. Open the model picker and select **Space Bunny Alpha** (free tier)
+2. Pick a reasoning effort. `low` for fast iteration, `max` for deep agentic runs
+3. Give it a real task: a multi-file refactor, long-context repo Q&A, or a tool-heavy workflow
+
+| Platform | Details |
+|----------|---------|
+| OpenRouter | `stealth/space-bunny-alpha`, [model page](https://openrouter.ai/stealth/space-bunny-alpha) |
+| Siora | Select "Space Bunny Alpha" in the model picker (free tier, wildcard) |
+
+## Bottom line
+
+It's day zero for space-bunny-alpha. The listing is real, it's free, and it's wired for reasoning and tools. Whether it turns out to be a new flagship, a flash variant, or something else entirely, the fastest way to find out is to put real work through it while the free window lasts.
+
+Use it aggressively, keep production secrets out of it, and watch for the reveal.
+
+*This post is based on the OpenRouter API docs for `stealth/space-bunny-alpha` as of September 23, 2026. We'll update with benchmarks and origin analysis as the community publishes them.*
