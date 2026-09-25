@@ -7,6 +7,14 @@ import { nitro } from 'nitro/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+if (
+  !process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE &&
+  process.env.NEON_DB_URL
+) {
+  process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
+    process.env.NEON_DB_URL
+}
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
