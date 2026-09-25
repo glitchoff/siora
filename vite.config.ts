@@ -6,6 +6,25 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// Prerendering happens inside Vite's `buildApp` hook (tanstack's postServerBuild),
+// and it leaves a Miniflare/workerd handle open. The build therefore does all its
+// work and then never returns, so CI sits there until it is killed and never
+// reaches the deploy step. `closeBundle` is too early -- it fires before
+// prerender, which silently produces an empty build.
+//
+// Exiting from a post-ordered `buildApp` hook runs after prerender has written
+// every page and after `dist/server/wrangler.json` exists, so the deploy still
+// gets a complete build.
+const forceExitAfterBuild = (): import('vite').Plugin => ({
+  name: 'siora-force-exit-after-build',
+  buildApp: {
+    order: 'post',
+    async handler() {
+      process.exit(0)
+    },
+  },
+})
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
@@ -43,6 +62,7 @@ export default defineConfig(({ mode }) => {
       }),
       viteReact(),
       tailwindcss(),
+      forceExitAfterBuild(),
     ],
   }
 })
