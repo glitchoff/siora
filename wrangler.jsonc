@@ -4,12 +4,6 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
-  "assets": {
-    "directory": ".output/public"
-  },
-  "observability": {
-    "enabled": true
-  },
   "ai": {
     "binding": "AI"
   },
@@ -30,5 +24,8 @@
       "binding": "R2",
       "bucket_name": "siora-chat-bucket"
     }
-  ]
+  ],
+  "observability": {
+    "enabled": true
+  }
 }
