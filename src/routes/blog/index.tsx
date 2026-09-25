@@ -9,19 +9,14 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { createServerFn } from '@tanstack/react-start'
+import { getBlogPosts } from '#/lib/source'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 
-const getBlogPostsFn = createServerFn({ method: 'GET' }).handler(async () => {
-  const { getBlogPosts } = await import('#/lib/source')
-  return getBlogPosts()
-})
-
 export const Route = createFileRoute('/blog/')({
-  loader: () => getBlogPostsFn(),
+  loader: () => getBlogPosts(),
   component: BlogIndex,
 })
 

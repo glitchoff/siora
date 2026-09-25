@@ -1,26 +1,17 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
 import { ArrowLeft, Calendar, User } from 'lucide-react'
+import { getBlogPostContent, getBlogPostMeta } from '#/lib/source'
 import { Markify } from '#/components/markify/config'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 
-const getPostFn = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
-  .handler(async ({ data: slug }) => {
-    const { getBlogPostMeta, getBlogPostContent } = await import('#/lib/source')
-    const post = getBlogPostMeta(slug)
-    if (!post) return null
-    const content = getBlogPostContent(slug)
-    if (!content) return null
-    return { ...post, content }
-  })
-
 export const Route = createFileRoute('/blog/$slug')({
-  loader: async ({ params }) => {
-    const post = await getPostFn({ data: params.slug })
-    if (!post) throw notFound()
-    return post
+  loader: ({ params }) => {
+    const meta = getBlogPostMeta(params.slug)
+    if (!meta) throw notFound()
+    const content = getBlogPostContent(params.slug)
+    if (!content) throw notFound()
+    return { ...meta, content }
   },
   component: BlogPostPage,
 })
