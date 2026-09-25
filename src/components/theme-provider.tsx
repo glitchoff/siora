@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 type Mode = 'light' | 'dark'
 
-export type ThemeName = 'ink' | 'obsidian'
+export type ThemeName = 'ink'
 
 export type Theme = {
   name: ThemeName
@@ -15,11 +15,6 @@ export const THEMES: Theme[] = [
     name: 'ink',
     label: 'Siora Ink',
     swatch: 'linear-gradient(135deg, #4f46e5 0%, #1e293b 100%)',
-  },
-  {
-    name: 'obsidian',
-    label: 'Obsidian',
-    swatch: 'linear-gradient(135deg, #6366f1 0%, #111111 100%)',
   },
 ]
 
@@ -57,7 +52,7 @@ export function ThemeProvider({
   const [mode, setModeState] = useState<Mode>(defaultMode)
 
   useEffect(() => {
-    const storedTheme = readStored(`${storageKey}:theme`, ['ink', 'obsidian'])
+    const storedTheme = readStored(`${storageKey}:theme`, THEMES.map((t) => t.name))
     const storedMode = readStored(`${storageKey}:mode`, ['light', 'dark'])
     const resolvedMode: Mode =
       (storedMode as Mode) ??
