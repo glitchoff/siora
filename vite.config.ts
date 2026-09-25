@@ -28,12 +28,15 @@ const forceExitAfterBuild = (): import('vite').Plugin => ({
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
-  // Prerendering boots a Miniflare preview, and Miniflare refuses to start a
-  // Hyperdrive binding without a local Postgres connection string. Workers Builds
-  // injects secrets as build variables and Cloudflare documents
-  // CLOUDFLARE_INCLUDE_PROCESS_ENV=true for exposing them to the build, so map
-  // NEON_DB_URL onto the exact name Miniflare looks for. Setting
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (or a
+  // Prerendering boots a Miniflare preview to crawl routes, and Miniflare leaves
+  // a handle open that stops the build process from exiting. It is therefore off
+  // by default and opt-in via PRERENDER=1, which keeps `vite build &&
+  // wrangler deploy` on the standard, reliably-terminating path.
+  const prerender = env.PRERENDER === '1' || env.PRERENDER === 'true'
+
+  // Miniflare refuses to start a Hyperdrive binding without a local Postgres
+  // connection string, so map NEON_DB_URL onto the exact name it looks for.
+  // Setting CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (or a
   // localConnectionString on the binding) bypasses this entirely.
   const hyperdriveLocal =
     env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE || env.NEON_DB_URL
@@ -54,7 +57,7 @@ export default defineConfig(({ mode }) => {
           },
         },
         prerender: {
-          enabled: true,
+          enabled: prerender,
           autoSubfolderIndex: true,
           autoStaticPathsDiscovery: true,
           crawlLinks: true,
