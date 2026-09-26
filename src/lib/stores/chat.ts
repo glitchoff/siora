@@ -1,0 +1,515 @@
+import { create } from 'zustand'
+import { models, publicModels, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
+import type { UIMessage } from 'ai'
+import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
+import {
+  fetchThreadPayload,
+  fetchThreads,
+  createThread,
+  patchThreadTitle,
+  deleteThread,
+} from '#/lib/chat-api'
+import type { ThreadListItem } from '#/lib/chat-api'
+import { NAVIGATE_EVENT } from '#/lib/router'
+
+export interface PendingMessage {
+  text: string
+}
+
+type View = 'new' | 'chat'
+
+interface ChatState {
+  currentId: string | null
+  currentMessages: UIMessage[]
+  currentTitle: string
+  currentMetadata: Record<string, unknown> | null
+  chatVersion: number
+  view: View
+  selectedModelSlug: string
+  /** Reasoning-effort variant id for the selected model ("" = model default). */
+  selectedReasoning: string
+  pendingMessage: PendingMessage | null
+
+  allThreads: ThreadListItem[]
+  allThreadsHasMore: boolean
+  allThreadsOffset: number
+  allThreadsLoading: boolean
+  isCreatingThread: boolean
+  isThreadLoading: boolean
+  threadError: 'not_found' | null
+  branchingMsgId: string | null
+  activeOutlineMsgId: string | null
+
+  setCurrentId: (id: string | null) => void
+  setCurrentMessages: (messages: UIMessage[]) => void
+  setCurrentTitle: (title: string) => void
+  setCurrentMetadata: (metadata: Record<string, unknown> | null) => void
+  incrementChatVersion: () => void
+  setThreadLoading: (loading: boolean) => void
+  setThreadError: (err: 'not_found' | null) => void
+  setActiveOutlineMsgId: (id: string | null) => void
+  setSelectedModel: (slug: string) => void
+  setSelectedReasoning: (reasoning: string) => void
+  setPendingMessage: (msg: PendingMessage | null) => void
+
+  switchToChat: (id: string, msg?: PendingMessage, title?: string) => void
+  resetNewChat: () => void
+  startNewChat: () => void
+  switchToThread: (id: string, opts?: { title?: string; pendingMessage?: PendingMessage }) => Promise<void>
+  fetchAllThreads: (opts?: { limit?: number; offset?: number; append?: boolean }) => Promise<void>
+  createThread: (id: string, title?: string) => Promise<boolean>
+  deleteThread: (id: string) => Promise<boolean>
+  renameThread: (id: string, title: string) => Promise<boolean>
+  addThreadToList: (thread: ThreadListItem) => void
+  removeThreadFromList: (id: string) => void
+  updateThreadTitleLocally: (id: string, title: string) => void
+  branchThread: (messageId: string) => Promise<boolean>
+}
+
+const STORAGE_KEY = 'siora-chat-store'
+const THREADS_CACHE_KEY = 'siora-threads-cache'
+
+/**
+ * Module-level switch state (owned by the store, not React):
+ * - switchController aborts any in-flight thread load when a new switch starts.
+ * - newThreadIds tracks threads created this session via a pendingMessage that
+ *   don't exist in the DB yet — we must never fire a load fetch for them.
+ *   Cleared once the thread appears in the cache (after the first response lands).
+ */
+let switchController: AbortController | null = null
+const newThreadIds = new Set<string>()
+
+type ThreadLoadPayload = { messages: UIMessage[]; title?: string; metadata?: Record<string, unknown> }
+
+/**
+ * In-flight /load requests, shared by prefetch, switchToThread's uncached
+ * path and its cache-hit revalidate — so hovering a sidebar row and then
+ * clicking it costs exactly one HTTP call.
+ */
+const inflightLoads = new Map<string, Promise<ThreadLoadPayload | 'not_found' | null>>()
+
+function loadPayload(id: string, signal?: AbortSignal): Promise<ThreadLoadPayload | 'not_found' | null> {
+  const existing = inflightLoads.get(id)
+  if (existing) return existing
+  const p = fetchThreadPayload(id, signal).finally(() => inflightLoads.delete(id))
+  inflightLoads.set(id, p)
+  return p
+}
+
+/**
+ * Warm the message cache for a thread ahead of navigation (sidebar hover /
+ * pointer-down, ChatPage mount). Skips anything already cached, already in
+ * flight, or not yet a real thread. Fire-and-forget; results land in the
+ * cache only — view state is never touched from here.
+ */
+export function prefetchThread(id: string) {
+  if (typeof window === 'undefined') return
+  if (!id || id === 'new') return
+  if (messageCache.has(id) || inflightLoads.has(id) || newThreadIds.has(id)) return
+  void loadPayload(id).then((data) => {
+    if (data && data !== 'not_found') {
+      messageCache.set(id, { messages: data.messages ?? [], metadata: data.metadata ?? null })
+      evictOldestIfNeeded()
+    }
+  })
+}
+
+function getDefaultModelSlug(): string {
+  return publicModels[0]?.value ?? models[0]?.value ?? ''
+}
+
+export function hydrateStoredPreferences() {
+  if (typeof window === 'undefined') return
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      const slug = parsed.selectedModelSlug
+      if (slug && typeof slug === 'string') {
+        if (getPublicModelBySlug(slug)) {
+          useChatStore.setState({ selectedModelSlug: slug })
+        } else {
+          const fallback = publicModels[0]
+          if (fallback) {
+            useChatStore.setState({ selectedModelSlug: fallback.value })
+            persistToStorage({ selectedModelSlug: fallback.value })
+          }
+        }
+      }
+      const reasoning = parsed.selectedReasoning
+      if (reasoning && typeof reasoning === 'string') {
+        useChatStore.setState({ selectedReasoning: reasoning })
+      }
+    }
+  } catch {}
+}
+
+function persistToStorage(state: Partial<{ selectedModelSlug: string; selectedReasoning: string }>) {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    const current = stored ? JSON.parse(stored) : {}
+    const patch: Record<string, unknown> = { ...current }
+    if (state.selectedModelSlug !== undefined) patch.selectedModelSlug = state.selectedModelSlug
+    if (state.selectedReasoning !== undefined) patch.selectedReasoning = state.selectedReasoning
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(patch))
+  } catch {}
+}
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  currentId: null,
+  currentMessages: [],
+  currentTitle: '',
+  currentMetadata: null,
+  chatVersion: 0,
+  view: 'new',
+  selectedModelSlug: getDefaultModelSlug(),
+  selectedReasoning: '',
+  pendingMessage: null,
+
+  allThreads: [],
+  allThreadsHasMore: false,
+  allThreadsOffset: 0,
+  allThreadsLoading: false,
+  isCreatingThread: false,
+  isThreadLoading: false,
+  threadError: null,
+  branchingMsgId: null,
+  activeOutlineMsgId: null,
+
+  setCurrentId: (id) => set({ currentId: id }),
+  setCurrentMessages: (messages) => set({ currentMessages: messages }),
+  setCurrentTitle: (title) => set({ currentTitle: title }),
+  setCurrentMetadata: (metadata) => set({ currentMetadata: metadata }),
+  incrementChatVersion: () => set((s) => ({ chatVersion: s.chatVersion + 1 })),
+  setThreadLoading: (loading) => set({ isThreadLoading: loading }),
+  setThreadError: (err) => set({ threadError: err }),
+  setActiveOutlineMsgId: (id) => set({ activeOutlineMsgId: id }),
+
+  setSelectedModel: (slug) => {
+    if (!getModelBySlug(slug)) return
+    persistToStorage({ selectedModelSlug: slug })
+    set({ selectedModelSlug: slug, selectedReasoning: '' })
+  },
+  setSelectedReasoning: (reasoning) => {
+    persistToStorage({ selectedReasoning: reasoning })
+    set({ selectedReasoning: reasoning })
+  },
+  setPendingMessage: (msg) => set({ pendingMessage: msg }),
+
+  switchToChat: (id, msg, title) =>
+    set({
+      currentId: id,
+      currentTitle: title ?? '',
+      currentMetadata: null,
+      view: 'chat',
+      pendingMessage: msg ?? null,
+    }),
+
+  resetNewChat: () => {
+    switchController?.abort()
+    set({
+      currentId: null,
+      currentTitle: '',
+      currentMetadata: null,
+      view: 'new',
+      pendingMessage: null,
+      threadError: null,
+      isThreadLoading: false,
+      branchingMsgId: null,
+    })
+  },
+
+  startNewChat: () => {
+    get().resetNewChat()
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(NAVIGATE_EVENT, { detail: { kind: 'new-chat' } }),
+      )
+    }
+  },
+
+  switchToThread: async (id, opts) => {
+    const { title, pendingMessage } = opts ?? {}
+
+    switchController?.abort()
+    const controller = new AbortController()
+    switchController = controller
+
+    set({ threadError: null, isThreadLoading: false })
+
+    // ── Cache hit ─────────────────────────────────────────────────────
+    const cached = messageCache.get(id)
+    if (cached) {
+      newThreadIds.delete(id)
+      set({
+        currentMessages: cached.messages,
+        currentId: id,
+        currentTitle: title ?? '',
+        currentMetadata: cached.metadata ?? null,
+        view: 'chat',
+        pendingMessage: pendingMessage ?? null,
+      })
+      get().incrementChatVersion()
+
+      void loadPayload(id).then((data) => {
+        if (controller.signal.aborted) return
+        if (data === 'not_found') {
+          if (useChatStore.getState().currentId === id) {
+            set({ threadError: 'not_found' })
+          }
+          return
+        }
+        if (!data) return
+        const msgs = data.messages ?? []
+        const isDifferent = JSON.stringify(msgs) !== JSON.stringify(cached.messages)
+        messageCache.set(id, { messages: msgs, metadata: data.metadata ?? null })
+        evictOldestIfNeeded()
+        const activeId = useChatStore.getState().currentId
+        if (activeId === id) {
+          if (isDifferent) {
+            set({ currentMessages: msgs })
+            get().incrementChatVersion()
+          }
+          if (data.title && useChatStore.getState().currentTitle !== data.title) {
+            set({ currentTitle: data.title })
+          }
+          if (
+            JSON.stringify(useChatStore.getState().currentMetadata) !== JSON.stringify(data.metadata)
+          ) {
+            set({ currentMetadata: data.metadata ?? null })
+          }
+        }
+      })
+      return
+    }
+
+    // ── New thread (pending message) — thread doesn't exist in DB yet ─
+    if (pendingMessage) {
+      newThreadIds.add(id)
+      set({
+        currentMessages: [],
+        currentId: id,
+        currentTitle: title ?? '',
+        currentMetadata: null,
+        view: 'chat',
+        pendingMessage,
+      })
+      get().incrementChatVersion()
+      return
+    }
+
+    // ── New thread ID called again (mount effect race) ──
+    if (newThreadIds.has(id)) {
+      if (get().currentId === id && get().view === 'chat') return
+      set({
+        currentMessages: [],
+        currentId: id,
+        currentTitle: title ?? get().currentTitle,
+        currentMetadata: null,
+        view: 'chat',
+        pendingMessage: pendingMessage ?? get().pendingMessage ?? null,
+      })
+      get().incrementChatVersion()
+      return
+    }
+
+    // ── Existing thread: uncached ─────────────────────────────────────
+    set({
+      isThreadLoading: true,
+      currentMessages: [],
+      currentId: id,
+      currentTitle: title ?? '',
+      currentMetadata: null,
+      view: 'chat',
+      pendingMessage: null,
+    })
+
+    try {
+      const data = await loadPayload(id, controller.signal)
+      if (controller.signal.aborted) return
+
+      if (data === 'not_found') {
+        set({ isThreadLoading: false })
+        if (!newThreadIds.has(id)) {
+          set({ threadError: 'not_found' })
+        }
+        return
+      }
+      if (data) {
+        const msgs = data.messages ?? []
+        messageCache.set(id, { messages: msgs, metadata: data.metadata ?? null })
+        evictOldestIfNeeded()
+        newThreadIds.delete(id)
+        set({ currentMessages: msgs })
+        if (data.title) set({ currentTitle: data.title })
+        if (data.metadata) set({ currentMetadata: data.metadata })
+      }
+    } catch {
+      if (!controller.signal.aborted) set({ currentMessages: [] })
+    } finally {
+      if (!controller.signal.aborted) {
+        set({ isThreadLoading: false })
+        get().incrementChatVersion()
+      }
+    }
+  },
+
+  fetchAllThreads: async (opts) => {
+    const limit = opts?.limit ?? 25
+    const offset = opts?.offset ?? 0
+    const append = opts?.append ?? false
+
+    if (!append) {
+      // Cold boot: paint the last-known list from sessionStorage immediately.
+      if (get().allThreads.length === 0 && typeof sessionStorage !== 'undefined') {
+        try {
+          const raw = sessionStorage.getItem(THREADS_CACHE_KEY)
+          const cached = raw ? (JSON.parse(raw) as ThreadListItem[]) : null
+          if (Array.isArray(cached) && cached.length > 0) {
+            set({ allThreads: cached, allThreadsLoading: false })
+          }
+        } catch {}
+      }
+      if (get().allThreads.length === 0) set({ allThreadsLoading: true })
+    }
+
+    try {
+      const { threads, hasMore } = await fetchThreads({ limit, offset })
+
+      if (!append) {
+        set({
+          allThreads: threads,
+          allThreadsHasMore: hasMore,
+          allThreadsOffset: threads.length,
+          allThreadsLoading: false,
+        })
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem(THREADS_CACHE_KEY, JSON.stringify(threads))
+          }
+        } catch {}
+        return
+      }
+
+      const existingIds = new Set(get().allThreads.map((t) => t.id))
+      set({
+        allThreads: [...get().allThreads, ...threads.filter((t) => !existingIds.has(t.id))],
+        allThreadsHasMore: hasMore,
+        allThreadsOffset: offset + threads.length,
+      })
+    } catch {
+      if (!append) set({ allThreadsLoading: false })
+    }
+  },
+
+  createThread: async (id, title) => {
+    set({ isCreatingThread: true })
+    try {
+      const thread = await createThread(id, title)
+      if (!thread) {
+        newThreadIds.delete(id)
+        return false
+      }
+      newThreadIds.delete(id)
+      get().addThreadToList(thread)
+      return true
+    } catch {
+      newThreadIds.delete(id)
+      return false
+    } finally {
+      set({ isCreatingThread: false })
+    }
+  },
+
+  deleteThread: async (id) => {
+    try {
+      const ok = await deleteThread(id)
+      if (!ok) return false
+      get().removeThreadFromList(id)
+      clearMessageCache(id)
+      if (get().currentId === id) get().startNewChat()
+      return true
+    } catch {
+      return false
+    }
+  },
+
+  renameThread: async (id, title) => {
+    try {
+      const saved = await patchThreadTitle(id, title)
+      if (!saved) return false
+      set((s) => ({
+        allThreads: s.allThreads.map((t) => (t.id === id ? { ...t, title: saved } : t)),
+        currentTitle: s.currentId === id ? saved : s.currentTitle,
+      }))
+      return true
+    } catch {
+      return false
+    }
+  },
+
+  addThreadToList: (thread) =>
+    set((s) => ({
+      allThreads: [thread, ...s.allThreads.filter((t) => t.id !== thread.id)],
+    })),
+
+  removeThreadFromList: (id) =>
+    set((s) => ({ allThreads: s.allThreads.filter((t) => t.id !== id) })),
+
+  updateThreadTitleLocally: (id, title) =>
+    set((s) => ({
+      currentTitle: s.currentId === id ? title : s.currentTitle,
+      allThreads: s.allThreads.map((t) => (t.id === id ? { ...t, title } : t)),
+    })),
+
+  branchThread: async (messageId: string) => {
+    const chatId = get().currentId
+    if (!chatId) return false
+
+    set({ branchingMsgId: messageId })
+    const newThreadId = crypto.randomUUID()
+
+    try {
+      const currentTitle = get().currentTitle
+      const res = await fetch(`/api/threads/${chatId}/branch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          newThreadId,
+          editMessageId: messageId,
+          title: currentTitle ? `Fork of ${currentTitle}` : 'Forked Chat',
+        }),
+      })
+
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string }
+        throw new Error(err.error || 'Failed to branch conversation')
+      }
+
+      const data = (await res.json()) as {
+        success?: boolean;
+        thread?: { id: string; title: string; pinned?: boolean; updatedAt?: string | Date };
+      };
+      if (!data.thread) throw new Error('Branch returned no thread')
+      const { toast } = await import('sonner')
+      toast.success('Conversation branched successfully!')
+
+      get().addThreadToList({
+        id: data.thread.id,
+        title: data.thread.title,
+        pinned: Boolean(data.thread.pinned),
+        updatedAt: (data.thread.updatedAt as string) ?? new Date().toISOString(),
+      })
+
+      const { goToThread } = await import('#/lib/router')
+      goToThread({ threadId: newThreadId, title: data.thread.title })
+      return true
+    } catch (error: any) {
+      const { toast } = await import('sonner')
+      toast.error(error.message || 'An error occurred while branching.')
+      return false
+    } finally {
+      set({ branchingMsgId: null })
+    }
+  },
+}))

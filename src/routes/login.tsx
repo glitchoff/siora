@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { authClient } from '#/lib/auth-client'
+import { fetchUser, useUser, useUserStore } from '#/lib/use-user'
 import { Button } from '#/components/ui/button'
 
 export const Route = createFileRoute('/login')({
@@ -23,9 +24,14 @@ const valueProps = [
 ]
 
 function LoginPage() {
-  const { data: session, isPending } = authClient.useSession()
+  const { user, loading } = useUser()
   const [pending, setPending] = useState<'google' | 'github' | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  async function handleLogout() {
+    await authClient.signOut({ fetchOptions: { onSuccess: () => useUserStore.getState().setUser(null) } })
+    await fetchUser()
+  }
 
   async function handleSocialAuth(provider: 'google' | 'github') {
     try {
@@ -40,7 +46,7 @@ function LoginPage() {
 
   const isBusy = pending !== null
 
-  if (isPending) {
+  if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="h-10 w-10 animate-pulse rounded-full bg-muted" />
@@ -48,28 +54,26 @@ function LoginPage() {
     )
   }
 
-  if (session?.user) {
+  if (user && !user.anon) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-6">
         <div className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-sm">
           <div className="flex flex-col items-center gap-3 text-center">
-            {session.user.image ? (
-              <img src={session.user.image} alt="" className="h-14 w-14 rounded-full" />
+            {user.image ? (
+              <img src={user.image} alt="" className="h-14 w-14 rounded-full" />
             ) : (
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted text-xl font-semibold text-foreground">
-                {session.user.name?.charAt(0).toUpperCase() || 'U'}
+                {user.name?.charAt(0).toUpperCase() || 'U'}
               </div>
             )}
             <div>
-              <p className="font-semibold text-foreground">{session.user.name}</p>
-              <p className="text-sm text-muted-foreground">{session.user.email}</p>
+              <p className="font-semibold text-foreground">{user.name}</p>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
             </div>
             <Button
               variant="outline"
               className="w-full h-10 rounded-xl font-medium"
-              onClick={() => {
-                void authClient.signOut({ fetchOptions: { onSuccess: () => window.location.reload() } })
-              }}
+              onClick={() => void handleLogout()}
             >
               Sign out
             </Button>

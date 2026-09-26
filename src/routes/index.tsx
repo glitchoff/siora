@@ -2,6 +2,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/')({
   beforeLoad: () => {
-    throw redirect({ to: '/c/new' })
+    throw redirect({ to: '/c/$id', params: { id: 'new' } })
   },
 })

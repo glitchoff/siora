@@ -1,23 +1,37 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getServerSession } from '#/lib/auth'
 
+/** Session-aware identity. Reads the better-auth cookie from the request: a
+ *  signed-in user is returned when present, otherwise an anonymous profile.
+ *  Never errors — the app degrades to the anon (guest) experience. */
 export const Route = createFileRoute('/api/me')({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        const { getSession } = await import('#/lib/auth')
+
         try {
-          const session = await getServerSession()
+          const session = await getSession(request.headers)
 
-          if (!session) {
-            return Response.json({ error: 'Unauthorized', anon: true }, { status: 401 })
+          if (session) {
+            const { id, name, email, emailVerified, image, createdAt, updatedAt } = session.user
+            return Response.json({ user: { id, name, email, emailVerified, image, createdAt, updatedAt } })
           }
-
-          const { id, name, email, emailVerified, image, createdAt, updatedAt } = session.user
-
-          return Response.json({ user: { id, name, email, emailVerified, image, createdAt, updatedAt } })
         } catch {
-          return Response.json({ error: 'Internal Server Error' }, { status: 500 })
+          // fall through to anon
         }
+
+        const now = new Date().toISOString()
+        return Response.json({
+          user: {
+            id: 'demo',
+            name: 'User',
+            email: 'anon@sioralabs.com',
+            emailVerified: true,
+            anon: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+        })
       },
     },
   },

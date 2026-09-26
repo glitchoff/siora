@@ -1,0 +1,127 @@
+/**
+ * Request preparation for POST /api/chat.
+ *
+ * Parses and validates the body, resolves the model, loads the session and
+ * DB history concurrently, and enforces the one access gate: a real
+ * better-auth session (401 otherwise — no anonymous chat, no `x-user-id`).
+ *
+ * Ported from siora-chat `app/api/chat/prepare-request.ts` — tools, agents,
+ * skills, portrait, billing and rate limits are out of scope for now.
+ */
+import { getSession } from '#/lib/auth.ts'
+import type { SioraModel } from '#/lib/ai/model.ts'
+import { resolveReasoningEffort } from '#/lib/ai/model.ts'
+import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
+import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
+
+/** How many historical messages to include as context. */
+export const RECENT_MESSAGES_LIMIT = 30
+
+export type ParsedChatBody = {
+  message?: any
+  messages?: any[]
+  modelSlug?: string
+  threadId?: string | null
+  isNew?: boolean
+  title?: string
+  reasoning?: string
+}
+
+export type PreparedChatRequest = {
+  startTime: number
+  body: ParsedChatBody
+  message: any
+  clientMessages: any[] | undefined
+  userId: string
+  threadId: string | null
+  isNew: boolean
+  title: string | undefined
+  model: SioraModel
+  languageModel: ResolvedModel['languageModel']
+  reasoning: ReturnType<typeof resolveReasoningEffort>
+  previousDbMessagesRaw: StoredMessage[]
+}
+
+export type PrepareResult =
+  | { error: Response }
+  | PreparedChatRequest
+
+function jsonError(message: string, status: number, code?: string): Response {
+  return Response.json(
+    { error: message, ...(code ? { code } : {}) },
+    { status, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+/**
+ * Validates the body/session/model and loads everything that can be fetched
+ * in parallel before generation starts. Returns `{ error: Response }` on any
+ * terminal rejection — callers must short-circuit on it.
+ */
+export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
+  const startTime = Date.now()
+
+  let body: ParsedChatBody
+  try {
+    body = (await req.json()) as ParsedChatBody
+  } catch {
+    return { error: jsonError('Invalid JSON body', 400) }
+  }
+
+  const {
+    message,
+    messages: clientMessages,
+    modelSlug: rawModelSlug,
+    threadId,
+    isNew,
+    title,
+    reasoning: reasoningBody,
+  } = body
+
+  const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
+  const reasoning = resolveReasoningEffort(model, reasoningBody)
+
+  // ── Concurrent loading: session + history ─────────────────────────────────
+  const [session, previousDbMessagesRaw] = await Promise.all([
+    getSession(req.headers),
+    // A brand-new thread has no history worth loading; skip the query.
+    threadId && !isNew ? listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT }) : [],
+  ])
+
+  const userId = session?.user?.id
+  if (!userId) {
+    console.log('[api/chat] rejected: no session (401)', {
+      threadId,
+      isNew,
+      hasSession: Boolean(session),
+    })
+    return { error: jsonError('Sign in to chat', 401, 'UNAUTHENTICATED') }
+  }
+
+  if (!message && !clientMessages?.length) {
+    return { error: jsonError('No message in request', 400) }
+  }
+
+  console.log('[api/chat] session ok, history loaded:', {
+    userId,
+    threadId,
+    isNew,
+    previousDbMessages: previousDbMessagesRaw.length,
+    modelSlug: rawModelSlug,
+  })
+
+  return {
+    startTime,
+    body,
+    message,
+    clientMessages,
+    userId,
+    threadId: threadId ?? null,
+    isNew: Boolean(isNew),
+    title,
+    model,
+    languageModel,
+    reasoning,
+    previousDbMessagesRaw,
+  }
+}

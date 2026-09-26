@@ -48,9 +48,10 @@ export async function getAuth() {
   return cachedAuth
 }
 
-export async function getServerSession() {
-  const { getRequest } = await import('@tanstack/react-start/server')
-  const headers = getRequest().headers
+/** Session lookup for API route handlers. Reads the request we have in scope
+ *  instead of the SSR request context (which Start does not populate inside a
+ *  server route handler). */
+export async function getSession(headers: Headers) {
   const auth = await getAuth()
   return auth.api.getSession({ headers })
 }

@@ -80,3 +80,16 @@ export function getDbUrl(b: AppBindings): string {
   if (!url) throw new Error('No database connection: set HYPERDRIVE binding or DATABASE_URL')
   return url
 }
+
+/**
+ * A direct Postgres endpoint for HTTP drivers.
+ *
+ * Deliberately *not* `getDbUrl`: that prefers the Hyperdrive connection string,
+ * which is a TCP endpoint for `pg`. The Neon HTTP driver can't call it, so the
+ * HTTP path has to go straight to the provider URL.
+ */
+export function getHttpDbUrl(b: AppBindings): string {
+  const url = b.DATABASE_URL ?? b.NEON_DB_URL ?? b.HYPERDRIVE?.connectionString
+  if (!url) throw new Error('No database connection: set DATABASE_URL or NEON_DB_URL')
+  return url
+}

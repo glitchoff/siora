@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 const pills = [
-	{ label: "Start a chat", to: "/c/new" },
-	{ label: "Read the journal", to: "/blog" },
+	{ label: "Start a chat", to: "/c/$id" as const, params: { id: "new" } },
+	{ label: "Read the journal", to: "/blog" as const },
 ] as const;
 
 const legal = [

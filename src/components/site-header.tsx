@@ -9,7 +9,7 @@ const navLinks = [{ label: "About", to: "/about" }] as const;
 
 export function SiteLogo() {
 	return (
-		<Link to="/c/new" className="flex items-center gap-2.5">
+		<Link to="/c/$id" params={{ id: "new" }} className="flex items-center gap-2.5">
 			<SioraMark className="h-7 w-auto text-[var(--lagoon)]" />
 			<span className="text-lg font-bold tracking-tight text-foreground">
 				Siora AI
@@ -54,7 +54,7 @@ export function SiteHeader({ showSignIn = true }: { showSignIn?: boolean }) {
 					<Button
 						size="sm"
 						className="hidden rounded-full sm:inline-flex"
-						render={<Link to="/c/new" />}
+						render={<Link to="/c/$id" params={{ id: "new" }} />}
 					>
 						Get Started
 						<ArrowUpRight className="size-4" />
@@ -95,7 +95,8 @@ export function SiteHeader({ showSignIn = true }: { showSignIn?: boolean }) {
 							</Link>
 						) : null}
 						<Link
-							to="/c/new"
+							to="/c/$id"
+							params={{ id: "new" }}
 							onClick={() => setOpen(false)}
 							className="mt-1 rounded-xl bg-[var(--lagoon-deep)] px-3 py-2.5 text-center text-sm font-semibold text-white"
 						>

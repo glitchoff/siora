@@ -2,7 +2,6 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import {
   FilesIcon,
   MessagesSquareIcon,
-  MessageCircleIcon,
   PencilIcon,
   PuzzleIcon,
   SettingsIcon,
@@ -29,6 +28,7 @@ import {
 import { SioraMark } from '#/components/siora-mark'
 import { ThemeMenu } from '#/components/theme-menu'
 import { useUser } from '#/lib/use-user'
+import { ThreadList } from '#/components/chat/thread-list'
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
@@ -60,7 +60,7 @@ export function AppSidebar() {
 
   const newChatButton = (
     <Link
-      to="/c/new"
+      to={"/c/new" as never}
       onClick={closeMobile}
       className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-card px-3 text-[15px] font-semibold text-foreground ring-1 ring-border/80 shadow-xs transition-all duration-150 hover:bg-accent/50 active:scale-[0.98]"
     >
@@ -84,7 +84,7 @@ export function AppSidebar() {
               <SioraMark className="h-7 w-auto text-[var(--lagoon)]" />
             </button>
           ) : (
-            <Link to="/c/new" onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
+            <Link to={"/c/new" as never} onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
               <SioraMark className="h-7 w-auto shrink-0 text-[var(--lagoon)]" />
               <span className="truncate text-sm font-bold tracking-tight">Siora AI</span>
             </Link>
@@ -107,7 +107,7 @@ export function AppSidebar() {
               </SidebarMenuItem>
               <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
                 <SidebarMenuButton
-                  render={<Link to="/c/new" onClick={closeMobile} />}
+                  render={<Link to={"/c/new" as never} onClick={closeMobile} />}
                   tooltip="New chat"
                   className="size-10 items-center justify-center gap-0 rounded-lg bg-card p-2 text-sidebar-foreground ring-1 ring-border/80 shadow-xs hover:bg-accent/50 hover:text-foreground"
                 >
@@ -132,26 +132,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
-
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-          <SidebarGroupContent>
-            <div className="px-2 pb-1 pt-1">
-              <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                <MessageCircleIcon size={15} />
-                <span>Chats</span>
-              </div>
-            </div>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <div className="px-2 py-6 text-center">
-                  <p className="text-[13px] text-muted-foreground">No chats yet</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground/60">Start a new conversation</p>
-                </div>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <ThreadList />
       </SidebarContent>
 
       <SidebarSeparator />

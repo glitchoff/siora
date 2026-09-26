@@ -1,0 +1,117 @@
+/**
+ * User-message persistence + context assembly.
+ *
+ * Given the prepared request, produces:
+ * - fullMessages: previous DB history + the incoming user message
+ * - saveDbPromise: background write of thread (if new) + user message
+ * - titlePromise: parallel AI title generation for first messages
+ *
+ * The promises are intentionally NOT awaited here — generation starts while
+ * they run; the stream callbacks await them before persisting assistant data.
+ *
+ * Ported from siora-chat `app/api/chat/persist-user-message.ts` — the
+ * anonymous branch is gone (chat requires a session now) and there are no
+ * agents/files to describe.
+ */
+import { generateChatTitle } from '#/lib/ai/title.ts'
+import { ensureThread, touchThread } from '#/lib/db/threads.ts'
+import { saveMessagesQuietly } from '#/lib/db/messages.ts'
+import type { ChatPart } from './format-messages.ts'
+
+export type PersistedUserMessage = {
+  fullMessages: Omit<UIMessage, 'id'>[]
+  saveDbPromise: Promise<void> | null
+  titlePromise: Promise<string | null>
+  firstUserText: string
+  isFirstPersistedMessage: boolean
+}
+
+type UIMessage = import('ai').UIMessage
+
+/**
+ * Builds conversation state and kicks off persistence side effects.
+ */
+export function prepareConversation(opts: {
+  userId: string
+  threadId: string | null
+  isNew: boolean
+  title?: string
+  message: any
+  clientMessages: any[] | undefined
+  previousDbMessagesRaw: any[]
+}): PersistedUserMessage {
+  const {
+    userId,
+    threadId,
+    isNew,
+    title,
+    message,
+    clientMessages,
+    previousDbMessagesRaw,
+  } = opts
+
+  // The incoming user turn — `message` is authoritative; the client list is
+  // the fallback for callers that still send one.
+  const userMsg =
+    message ??
+    [...(clientMessages ?? [])].reverse().find((m) => m?.role === 'user') ??
+    null
+
+  const userMsgId = userMsg?.id ?? crypto.randomUUID()
+  const userParts: ChatPart[] =
+    userMsg?.parts ?? (userMsg?.content ? [{ type: 'text', text: userMsg.content }] : [])
+
+  const previousDbMessages: { role: 'user' | 'assistant'; parts: unknown[] }[] =
+    previousDbMessagesRaw.map((m: any) => ({
+      role: m.role as 'user' | 'assistant',
+      parts: m.parts,
+    }))
+
+  const isFirstPersistedMessage = Boolean(threadId && previousDbMessages.length === 0)
+
+  // Text of THIS turn's user message — feeds title generation.
+  let firstUserText = ''
+  if (threadId) {
+    firstUserText = userParts
+      .filter((p) => p.type === 'text')
+      .map((p) => p.text ?? '')
+      .join('\n')
+  }
+
+  // Title runs in parallel with the main stream so it's resolved by the time
+  // we need to write it — the writer must still be open.
+  const titlePromise =
+    isFirstPersistedMessage && firstUserText && threadId
+      ? generateChatTitle(firstUserText).catch(() => null)
+      : Promise.resolve(null)
+
+  let saveDbPromise: Promise<void> | null = null
+  if (threadId) {
+    saveDbPromise = (async () => {
+      try {
+        if (isNew) {
+          console.log('[persist] creating thread row', { threadId, title: title ?? 'New Chat' })
+          await ensureThread(userId, { id: threadId!, title: title ?? 'New Chat' })
+          console.log('[persist] thread row created', { threadId })
+          await touchThread(threadId!)
+        }
+        console.log('[persist] saving user message', { threadId, userMsgId })
+        await saveMessagesQuietly(threadId, [
+          { id: userMsgId, role: 'user', parts: userParts } as UIMessage,
+        ])
+        console.log('[persist] user message saved', { threadId, userMsgId })
+      } catch (err) {
+        console.error('[chat] failed to save user message / thread in background:', err)
+      }
+    })()
+  }
+
+  const fullMessages: Omit<UIMessage, 'id'>[] = [
+    ...previousDbMessages.map(
+      (m) => ({ role: m.role, parts: m.parts, content: '' }) as Omit<UIMessage, 'id'>,
+    ),
+    { role: 'user', parts: userParts, content: '' } as Omit<UIMessage, 'id'>,
+  ]
+
+  return { fullMessages, saveDbPromise, titlePromise, firstUserText, isFirstPersistedMessage }
+}

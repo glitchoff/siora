@@ -20,18 +20,24 @@ import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as appAgentsRouteImport } from './routes/(app)/agents'
 import { Route as appAppsRouteImport } from './routes/(app)/apps'
-import { Route as appCRouteImport } from './routes/(app)/c'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
 import { Route as appPricingRouteImport } from './routes/(app)/pricing'
 import { Route as appSettingsRouteImport } from './routes/(app)/settings'
 import { Route as appSkillsRouteImport } from './routes/(app)/skills'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMeRouteImport } from './routes/api/me'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
-import { Route as appCIdRouteImport } from './routes/(app)/c.$id'
-import { Route as appCNewRouteImport } from './routes/(app)/c.new'
+import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
+import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
+import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
+import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/create'
+import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
+import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
+import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -87,11 +93,6 @@ const appAppsRoute = appAppsRouteImport.update({
   path: '/apps',
   getParentRoute: () => appRouteRoute,
 } as any)
-const appCRoute = appCRouteImport.update({
-  id: '/c',
-  path: '/c',
-  getParentRoute: () => appRouteRoute,
-} as any)
 const appChatsRoute = appChatsRouteImport.update({
   id: '/chats',
   path: '/chats',
@@ -117,6 +118,11 @@ const appSkillsRoute = appSkillsRouteImport.update({
   path: '/skills',
   getParentRoute: () => appRouteRoute,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMeRoute = ApiMeRouteImport.update({
   id: '/api/me',
   path: '/api/me',
@@ -132,20 +138,50 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRoute,
 } as any)
-const appCIdRoute = appCIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => appCRoute,
-} as any)
-const appCNewRoute = appCNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => appCRoute,
+const appCIndexRoute = appCIndexRouteImport.update({
+  id: '/c/',
+  path: '/c/',
+  getParentRoute: () => appRouteRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMessagesFeedbackRoute = ApiMessagesFeedbackRouteImport.update({
+  id: '/api/messages/feedback',
+  path: '/api/messages/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiThreadsIndexRoute = ApiThreadsIndexRouteImport.update({
+  id: '/api/threads/',
+  path: '/api/threads/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiThreadsIdRoute = ApiThreadsIdRouteImport.update({
+  id: '/api/threads/$id',
+  path: '/api/threads/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiThreadsCreateRoute = ApiThreadsCreateRouteImport.update({
+  id: '/api/threads/create',
+  path: '/api/threads/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const appCIdIndexRoute = appCIdIndexRouteImport.update({
+  id: '/c/$id/',
+  path: '/c/$id/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
+  id: '/branch',
+  path: '/branch',
+  getParentRoute: () => ApiThreadsIdRoute,
+} as any)
+const ApiThreadsIdLoadRoute = ApiThreadsIdLoadRouteImport.update({
+  id: '/load',
+  path: '/load',
+  getParentRoute: () => ApiThreadsIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -159,18 +195,24 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/agents': typeof appAgentsRoute
   '/apps': typeof appAppsRoute
-  '/c': typeof appCRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
-  '/c/$id': typeof appCIdRoute
-  '/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
+  '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/c/': typeof appCIndexRoute
+  '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
+  '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/c/$id/': typeof appCIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,18 +224,24 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/agents': typeof appAgentsRoute
   '/apps': typeof appAppsRoute
-  '/c': typeof appCRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
-  '/c/$id': typeof appCIdRoute
-  '/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
+  '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/c': typeof appCIndexRoute
+  '/api/threads': typeof ApiThreadsIndexRoute
+  '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
+  '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/c/$id': typeof appCIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -208,18 +256,24 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/(app)/agents': typeof appAgentsRoute
   '/(app)/apps': typeof appAppsRoute
-  '/(app)/c': typeof appCRouteWithChildren
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
   '/(app)/pricing': typeof appPricingRoute
   '/(app)/settings': typeof appSettingsRoute
   '/(app)/skills': typeof appSkillsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
-  '/(app)/c/$id': typeof appCIdRoute
-  '/(app)/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
+  '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/(app)/c/': typeof appCIndexRoute
+  '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
+  '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/(app)/c/$id/': typeof appCIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -234,18 +288,24 @@ export interface FileRouteTypes {
     | '/terms'
     | '/agents'
     | '/apps'
-    | '/c'
     | '/chats'
     | '/files'
     | '/pricing'
     | '/settings'
     | '/skills'
+    | '/api/chat'
     | '/api/me'
     | '/blog/$slug'
     | '/blog/'
-    | '/c/$id'
-    | '/c/new'
     | '/api/auth/$'
+    | '/api/messages/feedback'
+    | '/api/threads/$id'
+    | '/api/threads/create'
+    | '/c/'
+    | '/api/threads/'
+    | '/api/threads/$id/branch'
+    | '/api/threads/$id/load'
+    | '/c/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -257,18 +317,24 @@ export interface FileRouteTypes {
     | '/terms'
     | '/agents'
     | '/apps'
-    | '/c'
     | '/chats'
     | '/files'
     | '/pricing'
     | '/settings'
     | '/skills'
+    | '/api/chat'
     | '/api/me'
     | '/blog/$slug'
     | '/blog'
-    | '/c/$id'
-    | '/c/new'
     | '/api/auth/$'
+    | '/api/messages/feedback'
+    | '/api/threads/$id'
+    | '/api/threads/create'
+    | '/c'
+    | '/api/threads'
+    | '/api/threads/$id/branch'
+    | '/api/threads/$id/load'
+    | '/c/$id'
   id:
     | '__root__'
     | '/'
@@ -282,18 +348,24 @@ export interface FileRouteTypes {
     | '/terms'
     | '/(app)/agents'
     | '/(app)/apps'
-    | '/(app)/c'
     | '/(app)/chats'
     | '/(app)/files'
     | '/(app)/pricing'
     | '/(app)/settings'
     | '/(app)/skills'
+    | '/api/chat'
     | '/api/me'
     | '/blog/$slug'
     | '/blog/'
-    | '/(app)/c/$id'
-    | '/(app)/c/new'
     | '/api/auth/$'
+    | '/api/messages/feedback'
+    | '/api/threads/$id'
+    | '/api/threads/create'
+    | '/(app)/c/'
+    | '/api/threads/'
+    | '/api/threads/$id/branch'
+    | '/api/threads/$id/load'
+    | '/(app)/c/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -306,8 +378,13 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiMeRoute: typeof ApiMeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
+  ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
+  ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
+  ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -389,13 +466,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appAppsRouteImport
       parentRoute: typeof appRouteRoute
     }
-    '/(app)/c': {
-      id: '/(app)/c'
-      path: '/c'
-      fullPath: '/c'
-      preLoaderRoute: typeof appCRouteImport
-      parentRoute: typeof appRouteRoute
-    }
     '/(app)/chats': {
       id: '/(app)/chats'
       path: '/chats'
@@ -431,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSkillsRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/me': {
       id: '/api/me'
       path: '/api/me'
@@ -452,19 +529,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
     }
-    '/(app)/c/$id': {
-      id: '/(app)/c/$id'
-      path: '/$id'
-      fullPath: '/c/$id'
-      preLoaderRoute: typeof appCIdRouteImport
-      parentRoute: typeof appCRoute
-    }
-    '/(app)/c/new': {
-      id: '/(app)/c/new'
-      path: '/new'
-      fullPath: '/c/new'
-      preLoaderRoute: typeof appCNewRouteImport
-      parentRoute: typeof appCRoute
+    '/(app)/c/': {
+      id: '/(app)/c/'
+      path: '/c'
+      fullPath: '/c/'
+      preLoaderRoute: typeof appCIndexRouteImport
+      parentRoute: typeof appRouteRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -473,41 +543,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/messages/feedback': {
+      id: '/api/messages/feedback'
+      path: '/api/messages/feedback'
+      fullPath: '/api/messages/feedback'
+      preLoaderRoute: typeof ApiMessagesFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/threads/': {
+      id: '/api/threads/'
+      path: '/api/threads'
+      fullPath: '/api/threads/'
+      preLoaderRoute: typeof ApiThreadsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/threads/$id': {
+      id: '/api/threads/$id'
+      path: '/api/threads/$id'
+      fullPath: '/api/threads/$id'
+      preLoaderRoute: typeof ApiThreadsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/threads/create': {
+      id: '/api/threads/create'
+      path: '/api/threads/create'
+      fullPath: '/api/threads/create'
+      preLoaderRoute: typeof ApiThreadsCreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(app)/c/$id/': {
+      id: '/(app)/c/$id/'
+      path: '/c/$id'
+      fullPath: '/c/$id/'
+      preLoaderRoute: typeof appCIdIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/api/threads/$id/branch': {
+      id: '/api/threads/$id/branch'
+      path: '/branch'
+      fullPath: '/api/threads/$id/branch'
+      preLoaderRoute: typeof ApiThreadsIdBranchRouteImport
+      parentRoute: typeof ApiThreadsIdRoute
+    }
+    '/api/threads/$id/load': {
+      id: '/api/threads/$id/load'
+      path: '/load'
+      fullPath: '/api/threads/$id/load'
+      preLoaderRoute: typeof ApiThreadsIdLoadRouteImport
+      parentRoute: typeof ApiThreadsIdRoute
+    }
   }
 }
-
-interface appCRouteChildren {
-  appCIdRoute: typeof appCIdRoute
-  appCNewRoute: typeof appCNewRoute
-}
-
-const appCRouteChildren: appCRouteChildren = {
-  appCIdRoute: appCIdRoute,
-  appCNewRoute: appCNewRoute,
-}
-
-const appCRouteWithChildren = appCRoute._addFileChildren(appCRouteChildren)
 
 interface appRouteRouteChildren {
   appAgentsRoute: typeof appAgentsRoute
   appAppsRoute: typeof appAppsRoute
-  appCRoute: typeof appCRouteWithChildren
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
   appPricingRoute: typeof appPricingRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
+  appCIndexRoute: typeof appCIndexRoute
+  appCIdIndexRoute: typeof appCIdIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
   appAgentsRoute: appAgentsRoute,
   appAppsRoute: appAppsRoute,
-  appCRoute: appCRouteWithChildren,
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
   appPricingRoute: appPricingRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
+  appCIndexRoute: appCIndexRoute,
+  appCIdIndexRoute: appCIdIndexRoute,
 }
 
 const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
@@ -526,6 +635,20 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface ApiThreadsIdRouteChildren {
+  ApiThreadsIdBranchRoute: typeof ApiThreadsIdBranchRoute
+  ApiThreadsIdLoadRoute: typeof ApiThreadsIdLoadRoute
+}
+
+const ApiThreadsIdRouteChildren: ApiThreadsIdRouteChildren = {
+  ApiThreadsIdBranchRoute: ApiThreadsIdBranchRoute,
+  ApiThreadsIdLoadRoute: ApiThreadsIdLoadRoute,
+}
+
+const ApiThreadsIdRouteWithChildren = ApiThreadsIdRoute._addFileChildren(
+  ApiThreadsIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
@@ -536,8 +659,13 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiMeRoute: ApiMeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
+  ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,
+  ApiThreadsCreateRoute: ApiThreadsCreateRoute,
+  ApiThreadsIndexRoute: ApiThreadsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

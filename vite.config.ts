@@ -81,6 +81,9 @@ export default defineConfig(({ command, mode }) => {
           filter: (page: { path: string }) => isPublicPath(page.path),
           ...(onPrerenderPage ? { onSuccess: onPrerenderPage } : {}),
         },
+        // Non-prerendered routes (e.g. cold /c/:id) serve the static shell
+        // instead of runtime SSR — the Worker only executes for /api/*.
+        spa: { enabled: true },
       }),
       viteReact(),
       tailwindcss(),

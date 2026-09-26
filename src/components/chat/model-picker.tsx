@@ -1,0 +1,98 @@
+/**
+ * Model picker for the composer.
+ *
+ * The catalog is a static client-side list, so this reads it directly and
+ * writes the choice to the chat store — no server round-trip, and the pick
+ * survives a reload (the store rehydrates it after mount).
+ */
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { getModelBySlug, publicModels } from '#/lib/ai/model.ts'
+import { useChatStore } from '#/lib/stores/chat'
+
+function formatPrice(value: number): string {
+  // Keep small rates readable: $0.014, not $0.01.
+  return `$${value < 1 ? value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0') : value.toFixed(2)}`
+}
+
+export function ModelPicker() {
+  const selectedSlug = useChatStore(s => s.selectedModelSlug)
+  const setSelectedModel = useChatStore(s => s.setSelectedModel)
+  const selected = getModelBySlug(selectedSlug) ?? publicModels[0]
+
+  if (!selected) return null
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="aui-model-picker h-7 min-w-0 gap-1.5 rounded-full px-2 text-[13px] font-normal text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+          />
+        }
+      >
+        <img
+          src="/logos/providers/deepseek.svg"
+          alt=""
+          aria-hidden
+          className="size-3.5 shrink-0"
+        />
+        <span className="max-w-[9rem] truncate">{selected.label}</span>
+        <ChevronDownIcon size={13} className="shrink-0 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72">
+        {/* Base UI's GroupLabel requires a Group ancestor. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Model</DropdownMenuLabel>
+          {publicModels.map(model => {
+          const active = model.value === selected.value
+          return (
+            <DropdownMenuItem
+              key={model.value}
+              onSelect={() => setSelectedModel(model.value)}
+              className="flex-col items-start gap-1 py-2"
+            >
+              <div className="flex w-full items-center gap-2">
+                <img
+                  src={`/logos/providers/${model.providerId}.svg`}
+                  alt=""
+                  aria-hidden
+                  className="size-4 shrink-0"
+                />
+                <span className="flex-1 truncate font-medium">{model.label}</span>
+                {active ? <CheckIcon size={14} className="shrink-0" /> : null}
+              </div>
+              <p className="text-[12px] leading-snug text-muted-foreground">
+                {model.description}
+              </p>
+              <p className="font-mono text-[11px] text-muted-foreground/80">
+                {formatPrice(model.pricing.input)}/M in ·{' '}
+                {formatPrice(model.pricing.output)}/M out
+                {model.pricing.cachedInput
+                  ? ` · ${formatPrice(model.pricing.cachedInput)}/M cached`
+                  : ''}
+              </p>
+            </DropdownMenuItem>
+          )
+        })}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <p className="px-2 py-1.5 text-[11px] text-muted-foreground">
+          {selected.defaults.contextWindow.toLocaleString()} token context
+        </p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
