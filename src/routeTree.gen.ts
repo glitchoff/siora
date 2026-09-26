@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/_app'
+import { Route as appRouteRouteImport } from './routes/(app)/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -18,18 +18,19 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AppAgentsRouteImport } from './routes/_app.agents'
-import { Route as AppAppsRouteImport } from './routes/_app.apps'
-import { Route as AppCRouteImport } from './routes/_app.c'
-import { Route as AppChatsRouteImport } from './routes/_app.chats'
-import { Route as AppFilesRouteImport } from './routes/_app.files'
-import { Route as AppPricingRouteImport } from './routes/_app.pricing'
-import { Route as AppSettingsRouteImport } from './routes/_app.settings'
-import { Route as AppSkillsRouteImport } from './routes/_app.skills'
+import { Route as appAgentsRouteImport } from './routes/(app)/agents'
+import { Route as appAppsRouteImport } from './routes/(app)/apps'
+import { Route as appCRouteImport } from './routes/(app)/c'
+import { Route as appChatsRouteImport } from './routes/(app)/chats'
+import { Route as appFilesRouteImport } from './routes/(app)/files'
+import { Route as appPricingRouteImport } from './routes/(app)/pricing'
+import { Route as appSettingsRouteImport } from './routes/(app)/settings'
+import { Route as appSkillsRouteImport } from './routes/(app)/skills'
+import { Route as ApiMeRouteImport } from './routes/api/me'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
-import { Route as AppCIdRouteImport } from './routes/_app.c.$id'
-import { Route as AppCNewRouteImport } from './routes/_app.c.new'
+import { Route as appCIdRouteImport } from './routes/(app)/c.$id'
+import { Route as appCNewRouteImport } from './routes/(app)/c.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -37,8 +38,8 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const appRouteRoute = appRouteRouteImport.update({
+  id: '/(app)',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -76,45 +77,50 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAgentsRoute = AppAgentsRouteImport.update({
+const appAgentsRoute = appAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppAppsRoute = AppAppsRouteImport.update({
+const appAppsRoute = appAppsRouteImport.update({
   id: '/apps',
   path: '/apps',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppCRoute = AppCRouteImport.update({
+const appCRoute = appCRouteImport.update({
   id: '/c',
   path: '/c',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppChatsRoute = AppChatsRouteImport.update({
+const appChatsRoute = appChatsRouteImport.update({
   id: '/chats',
   path: '/chats',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppFilesRoute = AppFilesRouteImport.update({
+const appFilesRoute = appFilesRouteImport.update({
   id: '/files',
   path: '/files',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppPricingRoute = AppPricingRouteImport.update({
+const appPricingRoute = appPricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
+const appSettingsRoute = appSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
 } as any)
-const AppSkillsRoute = AppSkillsRouteImport.update({
+const appSkillsRoute = appSkillsRouteImport.update({
   id: '/skills',
   path: '/skills',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => appRouteRoute,
+} as any)
+const ApiMeRoute = ApiMeRouteImport.update({
+  id: '/api/me',
+  path: '/api/me',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
@@ -126,15 +132,15 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRoute,
 } as any)
-const AppCIdRoute = AppCIdRouteImport.update({
+const appCIdRoute = appCIdRouteImport.update({
   id: '/$id',
   path: '/$id',
-  getParentRoute: () => AppCRoute,
+  getParentRoute: () => appCRoute,
 } as any)
-const AppCNewRoute = AppCNewRouteImport.update({
+const appCNewRoute = appCNewRouteImport.update({
   id: '/new',
   path: '/new',
-  getParentRoute: () => AppCRoute,
+  getParentRoute: () => appCRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -151,18 +157,19 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
-  '/agents': typeof AppAgentsRoute
-  '/apps': typeof AppAppsRoute
-  '/c': typeof AppCRouteWithChildren
-  '/chats': typeof AppChatsRoute
-  '/files': typeof AppFilesRoute
-  '/pricing': typeof AppPricingRoute
-  '/settings': typeof AppSettingsRoute
-  '/skills': typeof AppSkillsRoute
+  '/agents': typeof appAgentsRoute
+  '/apps': typeof appAppsRoute
+  '/c': typeof appCRouteWithChildren
+  '/chats': typeof appChatsRoute
+  '/files': typeof appFilesRoute
+  '/pricing': typeof appPricingRoute
+  '/settings': typeof appSettingsRoute
+  '/skills': typeof appSkillsRoute
+  '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
-  '/c/$id': typeof AppCIdRoute
-  '/c/new': typeof AppCNewRoute
+  '/c/$id': typeof appCIdRoute
+  '/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -173,24 +180,25 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
-  '/agents': typeof AppAgentsRoute
-  '/apps': typeof AppAppsRoute
-  '/c': typeof AppCRouteWithChildren
-  '/chats': typeof AppChatsRoute
-  '/files': typeof AppFilesRoute
-  '/pricing': typeof AppPricingRoute
-  '/settings': typeof AppSettingsRoute
-  '/skills': typeof AppSkillsRoute
+  '/agents': typeof appAgentsRoute
+  '/apps': typeof appAppsRoute
+  '/c': typeof appCRouteWithChildren
+  '/chats': typeof appChatsRoute
+  '/files': typeof appFilesRoute
+  '/pricing': typeof appPricingRoute
+  '/settings': typeof appSettingsRoute
+  '/skills': typeof appSkillsRoute
+  '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
-  '/c/$id': typeof AppCIdRoute
-  '/c/new': typeof AppCNewRoute
+  '/c/$id': typeof appCIdRoute
+  '/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_app': typeof AppRouteWithChildren
+  '/(app)': typeof appRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
@@ -198,18 +206,19 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
-  '/_app/agents': typeof AppAgentsRoute
-  '/_app/apps': typeof AppAppsRoute
-  '/_app/c': typeof AppCRouteWithChildren
-  '/_app/chats': typeof AppChatsRoute
-  '/_app/files': typeof AppFilesRoute
-  '/_app/pricing': typeof AppPricingRoute
-  '/_app/settings': typeof AppSettingsRoute
-  '/_app/skills': typeof AppSkillsRoute
+  '/(app)/agents': typeof appAgentsRoute
+  '/(app)/apps': typeof appAppsRoute
+  '/(app)/c': typeof appCRouteWithChildren
+  '/(app)/chats': typeof appChatsRoute
+  '/(app)/files': typeof appFilesRoute
+  '/(app)/pricing': typeof appPricingRoute
+  '/(app)/settings': typeof appSettingsRoute
+  '/(app)/skills': typeof appSkillsRoute
+  '/api/me': typeof ApiMeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
-  '/_app/c/$id': typeof AppCIdRoute
-  '/_app/c/new': typeof AppCNewRoute
+  '/(app)/c/$id': typeof appCIdRoute
+  '/(app)/c/new': typeof appCNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/settings'
     | '/skills'
+    | '/api/me'
     | '/blog/$slug'
     | '/blog/'
     | '/c/$id'
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/settings'
     | '/skills'
+    | '/api/me'
     | '/blog/$slug'
     | '/blog'
     | '/c/$id'
@@ -261,7 +272,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/_app'
+    | '/(app)'
     | '/about'
     | '/blog'
     | '/contact'
@@ -269,24 +280,25 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/_app/agents'
-    | '/_app/apps'
-    | '/_app/c'
-    | '/_app/chats'
-    | '/_app/files'
-    | '/_app/pricing'
-    | '/_app/settings'
-    | '/_app/skills'
+    | '/(app)/agents'
+    | '/(app)/apps'
+    | '/(app)/c'
+    | '/(app)/chats'
+    | '/(app)/files'
+    | '/(app)/pricing'
+    | '/(app)/settings'
+    | '/(app)/skills'
+    | '/api/me'
     | '/blog/$slug'
     | '/blog/'
-    | '/_app/c/$id'
-    | '/_app/c/new'
+    | '/(app)/c/$id'
+    | '/(app)/c/new'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRouteWithChildren
+  appRouteRoute: typeof appRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   BlogRoute: typeof BlogRouteWithChildren
   ContactRoute: typeof ContactRoute
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
+  ApiMeRoute: typeof ApiMeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -306,11 +319,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app': {
-      id: '/_app'
+    '/(app)': {
+      id: '/(app)'
       path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
+      fullPath: ''
+      preLoaderRoute: typeof appRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -362,61 +375,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/agents': {
-      id: '/_app/agents'
+    '/(app)/agents': {
+      id: '/(app)/agents'
       path: '/agents'
       fullPath: '/agents'
-      preLoaderRoute: typeof AppAgentsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appAgentsRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/apps': {
-      id: '/_app/apps'
+    '/(app)/apps': {
+      id: '/(app)/apps'
       path: '/apps'
       fullPath: '/apps'
-      preLoaderRoute: typeof AppAppsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appAppsRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/c': {
-      id: '/_app/c'
+    '/(app)/c': {
+      id: '/(app)/c'
       path: '/c'
       fullPath: '/c'
-      preLoaderRoute: typeof AppCRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appCRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/chats': {
-      id: '/_app/chats'
+    '/(app)/chats': {
+      id: '/(app)/chats'
       path: '/chats'
       fullPath: '/chats'
-      preLoaderRoute: typeof AppChatsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appChatsRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/files': {
-      id: '/_app/files'
+    '/(app)/files': {
+      id: '/(app)/files'
       path: '/files'
       fullPath: '/files'
-      preLoaderRoute: typeof AppFilesRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appFilesRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/pricing': {
-      id: '/_app/pricing'
+    '/(app)/pricing': {
+      id: '/(app)/pricing'
       path: '/pricing'
       fullPath: '/pricing'
-      preLoaderRoute: typeof AppPricingRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appPricingRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
+    '/(app)/settings': {
+      id: '/(app)/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appSettingsRouteImport
+      parentRoute: typeof appRouteRoute
     }
-    '/_app/skills': {
-      id: '/_app/skills'
+    '/(app)/skills': {
+      id: '/(app)/skills'
       path: '/skills'
       fullPath: '/skills'
-      preLoaderRoute: typeof AppSkillsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof appSkillsRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/api/me': {
+      id: '/api/me'
+      path: '/api/me'
+      fullPath: '/api/me'
+      preLoaderRoute: typeof ApiMeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/blog/': {
       id: '/blog/'
@@ -432,19 +452,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
     }
-    '/_app/c/$id': {
-      id: '/_app/c/$id'
+    '/(app)/c/$id': {
+      id: '/(app)/c/$id'
       path: '/$id'
       fullPath: '/c/$id'
-      preLoaderRoute: typeof AppCIdRouteImport
-      parentRoute: typeof AppCRoute
+      preLoaderRoute: typeof appCIdRouteImport
+      parentRoute: typeof appCRoute
     }
-    '/_app/c/new': {
-      id: '/_app/c/new'
+    '/(app)/c/new': {
+      id: '/(app)/c/new'
       path: '/new'
       fullPath: '/c/new'
-      preLoaderRoute: typeof AppCNewRouteImport
-      parentRoute: typeof AppCRoute
+      preLoaderRoute: typeof appCNewRouteImport
+      parentRoute: typeof appCRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -456,41 +476,43 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppCRouteChildren {
-  AppCIdRoute: typeof AppCIdRoute
-  AppCNewRoute: typeof AppCNewRoute
+interface appCRouteChildren {
+  appCIdRoute: typeof appCIdRoute
+  appCNewRoute: typeof appCNewRoute
 }
 
-const AppCRouteChildren: AppCRouteChildren = {
-  AppCIdRoute: AppCIdRoute,
-  AppCNewRoute: AppCNewRoute,
+const appCRouteChildren: appCRouteChildren = {
+  appCIdRoute: appCIdRoute,
+  appCNewRoute: appCNewRoute,
 }
 
-const AppCRouteWithChildren = AppCRoute._addFileChildren(AppCRouteChildren)
+const appCRouteWithChildren = appCRoute._addFileChildren(appCRouteChildren)
 
-interface AppRouteChildren {
-  AppAgentsRoute: typeof AppAgentsRoute
-  AppAppsRoute: typeof AppAppsRoute
-  AppCRoute: typeof AppCRouteWithChildren
-  AppChatsRoute: typeof AppChatsRoute
-  AppFilesRoute: typeof AppFilesRoute
-  AppPricingRoute: typeof AppPricingRoute
-  AppSettingsRoute: typeof AppSettingsRoute
-  AppSkillsRoute: typeof AppSkillsRoute
+interface appRouteRouteChildren {
+  appAgentsRoute: typeof appAgentsRoute
+  appAppsRoute: typeof appAppsRoute
+  appCRoute: typeof appCRouteWithChildren
+  appChatsRoute: typeof appChatsRoute
+  appFilesRoute: typeof appFilesRoute
+  appPricingRoute: typeof appPricingRoute
+  appSettingsRoute: typeof appSettingsRoute
+  appSkillsRoute: typeof appSkillsRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppAgentsRoute: AppAgentsRoute,
-  AppAppsRoute: AppAppsRoute,
-  AppCRoute: AppCRouteWithChildren,
-  AppChatsRoute: AppChatsRoute,
-  AppFilesRoute: AppFilesRoute,
-  AppPricingRoute: AppPricingRoute,
-  AppSettingsRoute: AppSettingsRoute,
-  AppSkillsRoute: AppSkillsRoute,
+const appRouteRouteChildren: appRouteRouteChildren = {
+  appAgentsRoute: appAgentsRoute,
+  appAppsRoute: appAppsRoute,
+  appCRoute: appCRouteWithChildren,
+  appChatsRoute: appChatsRoute,
+  appFilesRoute: appFilesRoute,
+  appPricingRoute: appPricingRoute,
+  appSettingsRoute: appSettingsRoute,
+  appSkillsRoute: appSkillsRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
+  appRouteRouteChildren,
+)
 
 interface BlogRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
@@ -506,7 +528,7 @@ const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRouteWithChildren,
+  appRouteRoute: appRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   BlogRoute: BlogRouteWithChildren,
   ContactRoute: ContactRoute,
@@ -514,6 +536,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
+  ApiMeRoute: ApiMeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
