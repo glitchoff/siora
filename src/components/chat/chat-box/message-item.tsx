@@ -283,7 +283,7 @@ function AssistantSegment({
   isMessageStreaming: boolean;
 }) {
   if (segment.type === "grouped-tools") {
-    return <GroupedToolParts parts={segment.parts} />;
+    return <GroupedToolParts isStreaming={isMessageStreaming} parts={segment.parts} />;
   }
   if (segment.type === "images") {
     return (

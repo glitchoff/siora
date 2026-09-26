@@ -51,26 +51,5 @@ export function ToolPartAppWrapper() {
 
 export { isToolPart }
 
-/** Renders the grouped tool timeline rail. */
-export function GroupedToolParts({ parts }: { parts: any[] }) {
-  if (!parts || parts.length === 0) return null
-  return (
-    <div className="mt-2 flex flex-col gap-2">
-      {parts.map((part, i) => {
-        if (part?.type === 'reasoning') {
-          return (
-            <details key={i} className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2">
-              <summary className="cursor-pointer list-none text-xs font-medium text-muted-foreground select-none">
-                Reasoning
-              </summary>
-              <div className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
-                {part.text}
-              </div>
-            </details>
-          )
-        }
-        return <ToolPartContent key={i} part={part} />
-      })}
-    </div>
-  )
-}
+/** Renders the grouped tool timeline rail (tools + reasoning). */
+export { ToolTimeline as GroupedToolParts } from '#/components/ai-elements/tool-timeline.tsx'

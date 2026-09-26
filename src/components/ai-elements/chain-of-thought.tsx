@@ -70,10 +70,13 @@ export const ChainOfThought = memo(
 
 export type ChainOfThoughtHeaderProps = ComponentProps<
   typeof CollapsibleTrigger
->;
+> & {
+  /** Replaces the default leading icon (e.g. a live loader or status check). */
+  icon?: ReactNode;
+};
 
 export const ChainOfThoughtHeader = memo(
-  ({ className, children, ...props }: ChainOfThoughtHeaderProps) => {
+  ({ className, children, icon, ...props }: ChainOfThoughtHeaderProps) => {
     const { isOpen, setIsOpen } = useChainOfThought();
 
     return (
@@ -85,7 +88,7 @@ export const ChainOfThoughtHeader = memo(
           )}
           {...props}
         >
-          <BrainIcon className="size-4" />
+          {icon ?? <BrainIcon className="size-4" />}
           <span className="flex-1 text-left">
             {children ?? "Chain of Thought"}
           </span>
@@ -101,11 +104,22 @@ export const ChainOfThoughtHeader = memo(
   }
 );
 
-export type ChainOfThoughtStepProps = ComponentProps<"div"> & {
+export type ChainOfThoughtStepProps = Omit<ComponentProps<"div">, "onChange"> & {
   icon?: LucideIcon;
+  /** Fully replaces the rendered icon (e.g. a live loader). */
+  iconNode?: ReactNode;
   label: ReactNode;
   description?: ReactNode;
   status?: "complete" | "active" | "pending";
+  /** Omit the connector on the final step so the rail ends cleanly. */
+  last?: boolean;
+  /** Force a step to be inert even though it has children, or vice versa. */
+  collapsible?: boolean;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Softer label for steps whose label *is* the content (e.g. reasoning). */
+  labelMuted?: boolean;
 };
 
 const stepStatusStyles = {
@@ -118,34 +132,87 @@ export const ChainOfThoughtStep = memo(
   ({
     className,
     icon: Icon = DotIcon,
+    iconNode,
     label,
     description,
     status = "complete",
+    last = false,
+    collapsible,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    labelMuted = false,
     children,
     ...props
-  }: ChainOfThoughtStepProps) => (
-    <div
-      className={cn(
-        "flex gap-2 text-sm",
-        stepStatusStyles[status],
-        "fade-in-0 slide-in-from-top-2 animate-in",
-        className
-      )}
-      {...props}
-    >
-      <div className="relative mt-0.5">
-        <Icon className="size-4" />
-        <div className="absolute top-7 bottom-0 left-1/2 -mx-px w-px bg-border" />
-      </div>
-      <div className="flex-1 space-y-2 overflow-hidden">
-        <div>{label}</div>
-        {description && (
-          <div className="text-muted-foreground text-xs">{description}</div>
+  }: ChainOfThoughtStepProps) => {
+    const [isOpen, setIsOpen] = useControllableState({
+      defaultProp: defaultOpen,
+      onChange: onOpenChange,
+      prop: open
+    });
+
+    const canCollapse = collapsible ?? Boolean(children);
+
+    return (
+      <Collapsible
+        className={cn(
+          "relative text-sm",
+          stepStatusStyles[status],
+          "fade-in-0 slide-in-from-top-2 animate-in",
+          className
         )}
-        {children}
-      </div>
-    </div>
-  )
+        data-last={last}
+        disabled={!canCollapse}
+        onOpenChange={setIsOpen}
+        open={canCollapse && isOpen}
+        {...props}
+      >
+        <CollapsibleTrigger
+          className={cn(
+            "group/step flex w-full max-w-full items-start gap-2 text-left transition-colors outline-none",
+            canCollapse && "cursor-pointer",
+            labelMuted
+              ? "text-muted-foreground hover:text-foreground"
+              : "font-semibold text-foreground hover:text-foreground/80"
+          )}
+        >
+          <span className="relative mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
+            {iconNode ?? <Icon className="size-4" />}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+          {canCollapse && (
+            <ChevronDownIcon
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground/60 transition-transform",
+                isOpen ? "rotate-180" : "rotate-0"
+              )}
+            />
+          )}
+        </CollapsibleTrigger>
+
+        {/* Continuous rail bridging the gap down to the next step. */}
+        {!last && (
+          <div className="absolute top-6 -bottom-3 left-2 -mx-px w-px bg-border" />
+        )}
+
+        <div className="min-w-0 space-y-2 pl-6">
+          {description && (
+            <div className="mt-2 text-muted-foreground text-xs">
+              {description}
+            </div>
+          )}
+          <CollapsibleContent
+            className={cn(
+              "mt-2 space-y-2",
+              "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=open]:animate-in"
+            )}
+          >
+            {children}
+          </CollapsibleContent>
+        </div>
+      </Collapsible>
+    );
+  }
 );
 
 export type ChainOfThoughtSearchResultsProps = ComponentProps<"div">;

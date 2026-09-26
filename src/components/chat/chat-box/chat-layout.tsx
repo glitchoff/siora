@@ -176,7 +176,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
                 />
               ))}
             </Virtualizer>
-            <div className="h-24 shrink-0" />
+            <div className="h-6 shrink-0" />
           </div>
         )}
       </div>
@@ -196,7 +196,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
       <SelectionQuoteToolbar containerRef={scrollContainerRef} onQuote={handleQuoteSelection} />
 
-      <div className="relative shrink-0 bg-background">
+      <div className="sticky bottom-0 z-20 shrink-0 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto w-full max-w-3xl px-4 pb-3 pt-1">
           <ChatInput
             ref={textareaRef}
