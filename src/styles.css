@@ -10,7 +10,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root,
-[data-theme='ink'] {
+[data-theme='ink-light'] {
   --sea-ink: #1e293b;
   --sea-ink-soft: #64748b;
   --lagoon: #6366f1;
@@ -78,7 +78,7 @@
 }
 
 .dark,
-.dark[data-theme='ink'] {
+[data-theme='ink-dark'] {
   --sea-ink: #f4f4f5;
   --sea-ink-soft: #a1a1aa;
   --lagoon: #818cf8;

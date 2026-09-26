@@ -9,7 +9,7 @@ export const Route = createFileRoute('/blog')({
 function BlogLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader />
+      <SiteHeader showSignIn={false} />
       <main className="flex-1">
         <Outlet />
       </main>
