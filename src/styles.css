@@ -36,7 +36,11 @@
   --footer-to: #6366f1;
   --footer-fg: #ffffff;
   --footer-pill: #ffffff;
-  --footer-pill-fg: #1e1b4b;
+  --footer-pill-fg: #ffffff;
+  --footer-btn-border: rgba(255, 255, 255, 0.55);
+  --footer-btn-hover: rgba(255, 255, 255, 0.2);
+  --footer-link-hover: #c7d2fe;
+  --outline-rail: rgba(100, 116, 139, 0.5);
 
   --background: #f8fafc;
   --foreground: #0f172a;
@@ -98,7 +102,10 @@
   --footer-to: #a5b4fc;
   --footer-fg: #1e1b4b;
   --footer-pill: #312e81;
-  --footer-pill-fg: #ffffff;
+  --footer-pill-fg: #1e1b4b;
+  --footer-btn-border: rgba(30, 27, 75, 0.5);
+  --footer-btn-hover: rgba(30, 27, 75, 0.14);
+  --footer-link-hover: #312e81;
 
   --background: #000000;
   --foreground: var(--sea-ink);
@@ -227,17 +234,6 @@ body::after {
   mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
 }
 
-a {
-  color: var(--lagoon-deep);
-  text-decoration-color: rgba(50, 143, 151, 0.4);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
-a:hover {
-  color: var(--lagoon-deep);
-}
-
 code {
   font-size: 0.9em;
   border: 1px solid var(--line);
@@ -360,6 +356,20 @@ a {
     linear-gradient(158deg, var(--footer-from) 0%, var(--footer-to) 100%);
 }
 
+/* The global `a { color: var(--lagoon-deep) }` rule is unlayered, so it beats
+   Tailwind's `utilities` layer. These footer links must override it explicitly
+   or they render the same indigo as the field behind them. They reuse
+   --footer-fg so they stay in lockstep with the wordmark above them. */
+.footer-field a,
+.footer-field a:hover {
+  color: var(--footer-fg);
+  text-decoration-color: currentColor;
+}
+
+.footer-field a:hover {
+  color: var(--footer-link-hover);
+}
+
 .footer-wordmark {
   font-size: clamp(2.75rem, 25vw, 17rem);
   line-height: 0.82;
@@ -380,6 +390,22 @@ a {
   * {
     @apply border-border outline-ring/50;
   }
+
+  /* Anchors are styled here, inside @layer base, rather than as a bare
+     top-level rule. Unlayered CSS outranks every @layer, so an unlayered
+     `a { color }` silently beats Tailwind's `utilities` layer and kills any
+     text colour utility applied to a link. */
+  a {
+    color: var(--lagoon-deep);
+    text-decoration-color: rgba(50, 143, 151, 0.4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: var(--lagoon-deep);
+  }
+
   body {
     background-color: var(--background);
     color: var(--foreground);

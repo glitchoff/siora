@@ -196,22 +196,6 @@ function BlogIndex() {
                 </div>
               </section>
             ) : null}
-
-            <Card className="mt-20 overflow-hidden rounded-3xl border-[var(--chip-line)] bg-[radial-gradient(ellipse_at_top_left,var(--hero-a),transparent_60%),var(--surface-strong)] p-10 text-center backdrop-blur-xl">
-              <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Build with Siora
-              </h3>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Connect MCP tools, run code in sandboxes, and switch between frontier models
-                in one workspace.
-              </p>
-              <Button size="lg" className="mt-6 rounded-full">
-                <Link to="/c/new" className="inline-flex items-center gap-2">
-                  Start chatting free
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </Card>
           </>
         )}
       </div>
