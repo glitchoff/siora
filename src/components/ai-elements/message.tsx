@@ -17,14 +17,15 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
 import {
   createContext,
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
-import { Markify } from "#/components/markify/config.tsx";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -321,17 +322,34 @@ export type MessageResponseProps = {
   isStreaming?: boolean;
 };
 
+/**
+ * The markdown renderer is ~500 kB of the chat mount graph (react-markdown,
+ * remark/rehype, KaTeX, highlight.js, every custom component). It is loaded on
+ * demand instead, with the raw text as the streaming-friendly placeholder.
+ */
+const Markify = lazy(() =>
+  import("#/components/markify/config.tsx").then((m) => ({ default: m.Markify })),
+);
+
 export const MessageResponse = memo(
   ({ className, isStreaming, ...props }: MessageResponseProps) => (
-    <Markify
-      className={cn(
-        "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-        className
-      )}
-      isStreaming={isStreaming}
+    <Suspense
+      fallback={
+        <div className={cn("size-full whitespace-pre-wrap", className)}>
+          {props.children}
+        </div>
+      }
     >
-      {props.children}
-    </Markify>
+      <Markify
+        className={cn(
+          "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+          className
+        )}
+        isStreaming={isStreaming}
+      >
+        {props.children}
+      </Markify>
+    </Suspense>
   ),
   (prevProps, nextProps) =>
     prevProps.children === nextProps.children &&

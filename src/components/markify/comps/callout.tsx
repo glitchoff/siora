@@ -1,8 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PencilSimple, Flame, Warning, Info, CheckCircle, Question, ListChecks, CheckSquare, XCircle, WarningDiamond, Bug, Flask, Quotes } from "@phosphor-icons/react";
 import { cn } from "./_lib";
+
+import { PencilSimple } from "@phosphor-icons/react/dist/icons/PencilSimple";
+import { Flame } from "@phosphor-icons/react/dist/icons/Flame";
+import { Warning } from "@phosphor-icons/react/dist/icons/Warning";
+import { Info } from "@phosphor-icons/react/dist/icons/Info";
+import { CheckCircle } from "@phosphor-icons/react/dist/icons/CheckCircle";
+import { Question } from "@phosphor-icons/react/dist/icons/Question";
+import { ListChecks } from "@phosphor-icons/react/dist/icons/ListChecks";
+import { CheckSquare } from "@phosphor-icons/react/dist/icons/CheckSquare";
+import { XCircle } from "@phosphor-icons/react/dist/icons/XCircle";
+import { WarningDiamond } from "@phosphor-icons/react/dist/icons/WarningDiamond";
+import { Bug } from "@phosphor-icons/react/dist/icons/Bug";
+import { Flask } from "@phosphor-icons/react/dist/icons/Flask";
+import { Quotes } from "@phosphor-icons/react/dist/icons/Quotes";
 
 /* ── Callout parsing (GitHub-style `> [!TYPE]`) ───────────────────────── */
 

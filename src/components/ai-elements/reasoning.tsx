@@ -7,15 +7,13 @@ import {
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
 import { cn } from "#/lib/utils.ts";
-import { cjk } from "@streamdown/cjk";
-import { code } from "@streamdown/code";
-import { math } from "@streamdown/math";
-import { mermaid } from "@streamdown/mermaid";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import {
   createContext,
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -23,7 +21,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Streamdown } from "streamdown";
 
 import { Shimmer } from "./shimmer";
 
@@ -204,7 +201,27 @@ export type ReasoningContentProps = ComponentProps<
   children: string;
 };
 
-const streamdownPlugins = { cjk, code, math, mermaid };
+/**
+ * Streamdown and its plugins (mermaid in particular) are ~650 kB of the chat
+ * mount graph, and the reasoning body is collapsed by default. Load them only
+ * when a collapsed panel is actually opened.
+ */
+const StreamdownWithPlugins = lazy(async () => {
+  const [{ Streamdown }, { cjk }, { code }, { math }, { mermaid }] =
+    await Promise.all([
+      import("streamdown"),
+      import("@streamdown/cjk"),
+      import("@streamdown/code"),
+      import("@streamdown/math"),
+      import("@streamdown/mermaid"),
+    ]);
+  const plugins = { cjk, code, math, mermaid };
+  return {
+    default: ({ text }: { text: string }) => (
+      <Streamdown plugins={plugins}>{text}</Streamdown>
+    ),
+  };
+});
 
 export const ReasoningContent = memo(
   ({ className, children, ...props }: ReasoningContentProps) => (
@@ -216,7 +233,9 @@ export const ReasoningContent = memo(
       )}
       {...props}
     >
-      <Streamdown plugins={streamdownPlugins}>{children}</Streamdown>
+      <Suspense fallback={<p className="whitespace-pre-wrap">{children}</p>}>
+        <StreamdownWithPlugins text={children} />
+      </Suspense>
     </CollapsibleContent>
   )
 );
