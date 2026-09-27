@@ -6,7 +6,8 @@
   "main": "@tanstack/react-start/server-entry",
   "vars": {
     "GOOGLE_CLIENT_ID": "958018343392-9m5129f1fkkak5v74kkplt3pn7carapn.apps.googleusercontent.com",
-    "GITHUB_CLIENT_ID": "Ov23libHwQloNvQ1KunB"
+    "GITHUB_CLIENT_ID": "Ov23libHwQloNvQ1KunB",
+    "NEXT_PUBLIC_APP_URL": "https://siora-ai.glitchxabhay.workers.dev"
   },
   "ai": {
     "binding": "AI"
