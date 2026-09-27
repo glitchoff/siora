@@ -27,6 +27,8 @@ import { Route as appSettingsRouteImport } from './routes/(app)/settings'
 import { Route as appSkillsRouteImport } from './routes/(app)/skills'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMeRouteImport } from './routes/api/me'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
+import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
@@ -35,6 +37,8 @@ import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/f
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
 import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
 import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/create'
+import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
+import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
@@ -128,6 +132,16 @@ const ApiMeRoute = ApiMeRouteImport.update({
   path: '/api/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadsRoute = ApiUploadsRouteImport.update({
+  id: '/api/uploads',
+  path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -168,6 +182,16 @@ const ApiThreadsCreateRoute = ApiThreadsCreateRouteImport.update({
   path: '/api/threads/create',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadConfirmRoute = ApiUploadConfirmRouteImport.update({
+  id: '/confirm',
+  path: '/confirm',
+  getParentRoute: () => ApiUploadRoute,
+} as any)
+const ApiUploadsIdRoute = ApiUploadsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiUploadsRoute,
+} as any)
 const appCIdIndexRoute = appCIdIndexRouteImport.update({
   id: '/c/$id/',
   path: '/c/$id/',
@@ -202,12 +226,16 @@ export interface FileRoutesByFullPath {
   '/skills': typeof appSkillsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
+  '/api/upload': typeof ApiUploadRouteWithChildren
+  '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/api/upload/confirm': typeof ApiUploadConfirmRoute
+  '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
@@ -231,12 +259,16 @@ export interface FileRoutesByTo {
   '/skills': typeof appSkillsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
+  '/api/upload': typeof ApiUploadRouteWithChildren
+  '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/api/upload/confirm': typeof ApiUploadConfirmRoute
+  '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
@@ -263,12 +295,16 @@ export interface FileRoutesById {
   '/(app)/skills': typeof appSkillsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/me': typeof ApiMeRoute
+  '/api/upload': typeof ApiUploadRouteWithChildren
+  '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
+  '/api/upload/confirm': typeof ApiUploadConfirmRoute
+  '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
@@ -295,12 +331,16 @@ export interface FileRouteTypes {
     | '/skills'
     | '/api/chat'
     | '/api/me'
+    | '/api/upload'
+    | '/api/uploads'
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
+    | '/api/upload/confirm'
+    | '/api/uploads/$id'
     | '/c/'
     | '/api/threads/'
     | '/api/threads/$id/branch'
@@ -324,12 +364,16 @@ export interface FileRouteTypes {
     | '/skills'
     | '/api/chat'
     | '/api/me'
+    | '/api/upload'
+    | '/api/uploads'
     | '/blog/$slug'
     | '/blog'
     | '/api/auth/$'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
+    | '/api/upload/confirm'
+    | '/api/uploads/$id'
     | '/c'
     | '/api/threads'
     | '/api/threads/$id/branch'
@@ -355,12 +399,16 @@ export interface FileRouteTypes {
     | '/(app)/skills'
     | '/api/chat'
     | '/api/me'
+    | '/api/upload'
+    | '/api/uploads'
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
+    | '/api/upload/confirm'
+    | '/api/uploads/$id'
     | '/(app)/c/'
     | '/api/threads/'
     | '/api/threads/$id/branch'
@@ -380,6 +428,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiMeRoute: typeof ApiMeRoute
+  ApiUploadRoute: typeof ApiUploadRouteWithChildren
+  ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
@@ -515,6 +565,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/uploads': {
+      id: '/api/uploads'
+      path: '/api/uploads'
+      fullPath: '/api/uploads'
+      preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -570,6 +634,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/threads/create'
       preLoaderRoute: typeof ApiThreadsCreateRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/upload/confirm': {
+      id: '/api/upload/confirm'
+      path: '/confirm'
+      fullPath: '/api/upload/confirm'
+      preLoaderRoute: typeof ApiUploadConfirmRouteImport
+      parentRoute: typeof ApiUploadRoute
+    }
+    '/api/uploads/$id': {
+      id: '/api/uploads/$id'
+      path: '/$id'
+      fullPath: '/api/uploads/$id'
+      preLoaderRoute: typeof ApiUploadsIdRouteImport
+      parentRoute: typeof ApiUploadsRoute
     }
     '/(app)/c/$id/': {
       id: '/(app)/c/$id/'
@@ -635,6 +713,30 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface ApiUploadRouteChildren {
+  ApiUploadConfirmRoute: typeof ApiUploadConfirmRoute
+}
+
+const ApiUploadRouteChildren: ApiUploadRouteChildren = {
+  ApiUploadConfirmRoute: ApiUploadConfirmRoute,
+}
+
+const ApiUploadRouteWithChildren = ApiUploadRoute._addFileChildren(
+  ApiUploadRouteChildren,
+)
+
+interface ApiUploadsRouteChildren {
+  ApiUploadsIdRoute: typeof ApiUploadsIdRoute
+}
+
+const ApiUploadsRouteChildren: ApiUploadsRouteChildren = {
+  ApiUploadsIdRoute: ApiUploadsIdRoute,
+}
+
+const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
+  ApiUploadsRouteChildren,
+)
+
 interface ApiThreadsIdRouteChildren {
   ApiThreadsIdBranchRoute: typeof ApiThreadsIdBranchRoute
   ApiThreadsIdLoadRoute: typeof ApiThreadsIdLoadRoute
@@ -661,6 +763,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiMeRoute: ApiMeRoute,
+  ApiUploadRoute: ApiUploadRouteWithChildren,
+  ApiUploadsRoute: ApiUploadsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,

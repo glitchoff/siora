@@ -1,11 +1,83 @@
 "use client";
 
 import { useCallback, useState, useRef, useEffect } from "react";
+import { Command, Layers, Search } from "lucide-react";
 import { useChatStore } from "#/lib/stores/chat";
+import { useUploadStore } from "#/lib/stores/upload";
 import { goToThread } from "#/lib/router";
 import { useUserStore } from "#/lib/use-user";
+import { useSourceStore } from "#/lib/stores/source";
+import { useCommandMenuStore } from "#/lib/stores/command-menu";
+import { sourceConfig } from "#/lib/tools/group-config";
+import { sourceIcons } from "#/components/chat/source-visuals";
+import { Kbd } from "#/components/ui/kbd";
 import { ChatInput } from "#/components/chat/chat-input";
 import { Greeting } from "#/components/chat/greeting";
+
+const STACK_ICONS_MAX = 4;
+
+function HeaderCommandPill() {
+  const sources = useSourceStore((s) => s.sources);
+  const isMenuOpen = useCommandMenuStore((s) => s.isOpen);
+
+  const label = sources.length === 1 ? sourceConfig[sources[0]].label : "Sources";
+  const shown = sources.slice(0, STACK_ICONS_MAX);
+  const overflow = sources.length - shown.length;
+  const buttonLabel =
+    sources.length === 0
+      ? "Sources and commands"
+      : sources.length === 1
+        ? `Source: ${sourceConfig[sources[0]].label} — sources and commands`
+        : `Sources: ${sources.length} selected — sources and commands`;
+
+  return (
+    <button
+      type="button"
+      data-onboarding-sources
+      onClick={() => useCommandMenuStore.getState().open()}
+      title="Sources and commands"
+      aria-label={buttonLabel}
+      aria-haspopup="dialog"
+      aria-expanded={isMenuOpen}
+      className="group inline-flex max-w-full items-center gap-3 rounded-lg border border-border/50 bg-card/80 py-2.5 pl-4 pr-3.5 text-sm font-medium text-foreground shadow-sm backdrop-blur transition-all hover:border-border hover:bg-muted/60 active:scale-[0.97] cursor-pointer select-none"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {sources.length === 0 ? (
+          <Layers className="size-[18px] shrink-0 text-muted-foreground" />
+        ) : (
+          <span className="flex shrink-0 -space-x-1">
+            {shown.map((source) => {
+              const Icon = sourceIcons[source];
+              return (
+                <span
+                  key={source}
+                  className="flex size-5 items-center justify-center rounded-none bg-transparent text-muted-foreground"
+                >
+                  <Icon className="size-[18px]" />
+                </span>
+              );
+            })}
+            {overflow > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-none bg-transparent text-[10px] font-bold text-muted-foreground">
+                +{overflow}
+              </span>
+            )}
+          </span>
+        )}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="h-5 w-px shrink-0 bg-border/60" aria-hidden />
+      <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+        <Search className="size-[18px]" />
+        <span className="hidden sm:inline">Commands</span>
+      </span>
+      <Kbd className="shrink-0 h-7 min-w-7" aria-hidden>
+        <Command className="size-3.5" />
+        <span>K</span>
+      </Kbd>
+    </button>
+  );
+}
 
 export function NewChat() {
   const user = useUserStore((s) => s.user);
@@ -96,7 +168,12 @@ export function NewChat() {
     async (e: React.FormEvent) => {
       e.preventDefault();
       const text = input.trim();
-      if (!text) return;
+      // Files-only send is valid: queued uploads transfer to the new thread and
+      // get attached there. Empty text + nothing to send must not create a thread.
+      const hasSendableFiles = useUploadStore
+        .getState()
+        .uploads.some((u) => u.status !== "error");
+      if (!text && !hasSendableFiles) return;
       // Clear synchronously before navigation unmounts us — otherwise the
       // draft-save effect never runs and the old text is restored next visit.
       setInput("");
@@ -114,6 +191,10 @@ export function NewChat() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(var(--primary)/0.08),transparent_55%)]" />
       </div>
       <main className="relative z-10 flex flex-1 flex-col px-4 md:px-6 md:justify-center">
+        <div className="w-full max-w-2xl mx-auto flex justify-center max-md:pr-12 pt-2 md:absolute md:top-2.5 md:left-1/2 md:-translate-x-1/2 md:pt-0 md:px-2">
+          <HeaderCommandPill />
+        </div>
+
         <div className="w-full max-w-2xl mx-auto flex flex-1 md:flex-none flex-col items-center justify-center gap-5 text-center">
           <Greeting name={user?.name} />
         </div>
@@ -128,6 +209,9 @@ export function NewChat() {
             stop={() => {}}
             isCreatingThread={isCreatingThread}
             autoFocus
+            // No thread exists yet on this screen, so files are queued as
+            // "pending" and transferred to the new thread once it's created.
+            autoUploadFiles={false}
           />
         </div>
       </main>

@@ -48,6 +48,7 @@ export const Route = createFileRoute('/api/chat')({
           reasoning,
           userId,
           previousDbMessagesRaw,
+          tools,
         } = prepared
 
         const assistantMsgId = crypto.randomUUID()
@@ -80,7 +81,7 @@ export const Route = createFileRoute('/api/chat')({
         // model's vision capability, everything else stays description-text.
         const formattedMessages = formatMessagesForModel(fullMessages, {
           imageParts: model.capabilities.vision,
-          fileParts: false,
+          fileParts: model.capabilities.filePart,
         })
 
         // ── Generation ──────────────────────────────────────────────────────
@@ -130,6 +131,7 @@ export const Route = createFileRoute('/api/chat')({
           temperature: model.defaults.temperature,
           maxOutputTokens: model.defaults.maxTokens,
           abortSignal: abortController.signal,
+          ...(Object.keys(tools).length > 0 ? { tools } : {}),
           ...callbacks,
         })
         console.log('[api/chat] generation started:', { threadId, assistantMsgId })

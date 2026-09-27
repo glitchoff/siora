@@ -13,6 +13,7 @@ import { ChatTitleBar } from "#/components/chat/chat-title-bar";
 import { ChatOutline } from "#/components/chat/chat-outline";
 import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
+import { useUploadStore } from "#/lib/stores/upload";
 import { evictOldestIfNeeded, inputCache } from "#/lib/message-cache";
 import { MessageItem } from "./message-item";
 import { ChatSkeleton } from "./chat-skeleton";
@@ -87,16 +88,76 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   const isRunning = status === "submitted" || status === "streaming";
 
+  const { uploads, isUploading, whenSettled, processQueue, getFileParts, clearUploads } = useUploadStore();
+
+  // Queued-send guard: while uploads are in flight, an early send press is held
+  // until they settle, then ships text + all successfully-uploaded parts.
+  const awaitingRef = useRef(false);
+  const aliveRef = useRef(true);
+  const [isAwaitingUploads, setIsAwaitingUploads] = useState(false);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
   const handleSend = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
+      if (awaitingRef.current) return;
       const text = input.trim();
-      if (!text || isRunning || branchingMsgId) return;
-      sendMessage({ text });
-      setInput("");
-      requestAnimationFrame(growTextarea);
+      const fileParts = getFileParts();
+      const isEmpty = !text && fileParts.length === 0;
+      if (
+        (isEmpty && !isUploading) ||
+        status === "submitted" ||
+        status === "streaming" ||
+        isLoading ||
+        branchingMsgId
+      ) {
+        return;
+      }
+
+      const doSend = (sendText: string, parts: ReturnType<typeof getFileParts>) => {
+        const t = sendText.trim();
+        if (!t && parts.length === 0) return;
+        if (t && parts.length) {
+          sendMessage({ text: t, files: parts });
+        } else if (t) {
+          sendMessage({ text: t });
+        } else {
+          sendMessage({ files: parts });
+        }
+        setInput("");
+        clearUploads();
+        requestAnimationFrame(growTextarea);
+      };
+
+      if (!isUploading) {
+        doSend(text, fileParts);
+        return;
+      }
+
+      // Queue the send behind the in-flight uploads.
+      awaitingRef.current = true;
+      setIsAwaitingUploads(true);
+      try {
+        await whenSettled();
+      } finally {
+        awaitingRef.current = false;
+        setIsAwaitingUploads(false);
+      }
+      if (!aliveRef.current) return;
+
+      const settled = useUploadStore.getState();
+      const stillBusy = settled.uploads.some((u) => u.status === "uploading" || u.status === "pending");
+      // A failed attachment keeps the message unsent so the user can retry it.
+      if (stillBusy || settled.uploads.some((u) => u.status === "error")) return;
+      // Re-read the draft — the user may have kept typing during the wait.
+      doSend(input, settled.getFileParts());
     },
-    [input, isRunning, sendMessage, growTextarea, branchingMsgId],
+    [input, status, sendMessage, isLoading, isUploading, getFileParts, clearUploads, whenSettled, branchingMsgId, growTextarea],
   );
 
   const handleQuoteSelection = useCallback(
@@ -117,31 +178,69 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
   );
 
   // ── Pending first message (new chat → thread) ─────────────────────────────
-  // The new-chat screen parks the composed text in the store as pendingMessage.
-  // Once this chat surface is fully mounted, seed the composer and send through
-  // the exact same sendMessage the input box uses — so the message appears as
-  // the first user message and is POSTed to /api/chat. Runs exactly once per
-  // mounted thread via a ref.
+  // The new-chat screen parks the composed text (+ queued uploads) in the store
+  // as pendingMessage. Once this chat surface is fully mounted, ensure the
+  // thread is persisted (uploads carry a thread FK), upload any queued files,
+  // then send through the exact same sendMessage the input box uses — so the
+  // message appears as the first user message and is POSTed to /api/chat.
+  const pendingMessage = useChatStore((s) => s.pendingMessage);
   const sentPendingRef = useRef(false);
+  const threadEnsuredRef = useRef(false);
   useEffect(() => {
-    if (sentPendingRef.current) return;
-    const pending = useChatStore.getState().pendingMessage;
-    if (!pending?.text) return;
+    if (!pendingMessage) {
+      sentPendingRef.current = false;
+      threadEnsuredRef.current = false;
+      return;
+    }
     if (isRunning || branchingMsgId) return;
-    sentPendingRef.current = true;
-    setInput(pending.text);
-    // Wait a tick so the input is reflected in state before sending, exactly
-    // like the composer's handleSend path.
-    requestAnimationFrame(() => {
-      sendMessage({ text: pending.text });
-      setInput("");
-      useChatStore.getState().setPendingMessage(null);
-    });
-  }, [sendMessage, isRunning, branchingMsgId, setInput]);
+
+    // Pending uploads need a persisted thread first (FK on uploads.thread_id).
+    const pendingUploads = uploads.filter((u) => u.status === "pending");
+    if (pendingUploads.length > 0 && !threadEnsuredRef.current) {
+      threadEnsuredRef.current = true;
+      void (async () => {
+        const state = useChatStore.getState();
+        if (state.currentId) {
+          await state.createThread(state.currentId, state.currentTitle || undefined);
+        }
+        processQueue();
+      })();
+      return;
+    }
+
+    // Wait out uploads; bail on errors so the user can see/fix them.
+    if (isUploading || uploads.some((u) => u.status === "error")) return;
+    if (uploads.length > 0 && !uploads.every((u) => u.status === "done")) return;
+
+    if (!sentPendingRef.current) {
+      sentPendingRef.current = true;
+      const files = getFileParts();
+      const text = pendingMessage.text ?? "";
+      if (!text && files.length === 0) {
+        sentPendingRef.current = false;
+        return;
+      }
+      setInput(text);
+      // Wait a tick so the input is reflected in state before sending, exactly
+      // like the composer's handleSend path.
+      requestAnimationFrame(() => {
+        if (text && files.length) {
+          sendMessage({ text, files });
+        } else if (text) {
+          sendMessage({ text });
+        } else {
+          sendMessage({ files });
+        }
+        setInput("");
+        useChatStore.getState().setPendingMessage(null);
+        clearUploads();
+      });
+    }
+  }, [pendingMessage, isRunning, branchingMsgId, uploads, isUploading, processQueue, getFileParts, sendMessage, setInput, clearUploads]);
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="hidden md:block">
+      <div className="sticky top-0 z-20 hidden shrink-0 border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:block">
         <ChatTitleBar />
       </div>
 
@@ -206,6 +305,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             status={isRunning ? status : "idle"}
             stop={stop}
             isLoading={isLoading || !!branchingMsgId}
+            isAwaitingUploads={isAwaitingUploads}
           />
         </div>
       </div>

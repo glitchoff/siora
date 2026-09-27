@@ -13,6 +13,8 @@ import type { SioraModel } from '#/lib/ai/model.ts'
 import { resolveReasoningEffort } from '#/lib/ai/model.ts'
 import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
+import { getToolsForSources } from '#/lib/tools'
+import type { Source } from '#/lib/tools/group-config'
 
 /** How many historical messages to include as context. */
 export const RECENT_MESSAGES_LIMIT = 30
@@ -25,6 +27,7 @@ export type ParsedChatBody = {
   isNew?: boolean
   title?: string
   reasoning?: string
+  sources?: Source[]
 }
 
 export type PreparedChatRequest = {
@@ -40,6 +43,7 @@ export type PreparedChatRequest = {
   languageModel: ResolvedModel['languageModel']
   reasoning: ReturnType<typeof resolveReasoningEffort>
   previousDbMessagesRaw: StoredMessage[]
+  tools: import('ai').ToolSet
 }
 
 export type PrepareResult =
@@ -76,10 +80,12 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     isNew,
     title,
     reasoning: reasoningBody,
+    sources,
   } = body
 
   const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
   const reasoning = resolveReasoningEffort(model, reasoningBody)
+  const tools = getToolsForSources(sources ?? [])
 
   // ── Concurrent loading: session + history ─────────────────────────────────
   const [session, previousDbMessagesRaw] = await Promise.all([
@@ -123,5 +129,6 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     languageModel,
     reasoning,
     previousDbMessagesRaw,
+    tools,
   }
 }

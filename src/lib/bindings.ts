@@ -36,6 +36,9 @@ export interface AppBindings {
   TMDB_API_KEY?: string
   MASTER_KEY?: string
   EMAIL_FROM?: string
+  TINYFISH_API_KEY?: string
+  PARALLEL_WEB_TOKEN?: string
+  EXA_API_TOKEN?: string
 
   HYPERDRIVE?: Hyperdrive
   R2?: R2Bucket

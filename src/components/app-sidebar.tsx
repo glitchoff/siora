@@ -70,7 +70,7 @@ export function AppSidebar() {
   )
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="group-data-[side=left]:border-r! group-data-[side=left]:border-[color-mix(in_oklab,var(--sea-ink-soft)_18%,transparent)]!">
       <SidebarHeader>
         <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           {collapsed ? (
@@ -81,11 +81,11 @@ export function AppSidebar() {
               title="Open sidebar"
               className="flex items-center gap-2 px-2 py-1 transition-transform hover:scale-105 active:scale-95"
             >
-              <SioraMark className="h-7 w-auto text-[var(--lagoon)]" />
+              <SioraMark className="h-9 w-auto text-[var(--lagoon)]" />
             </button>
           ) : (
             <Link to={"/c/new" as never} onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
-              <SioraMark className="h-7 w-auto shrink-0 text-[var(--lagoon)]" />
+              <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
               <span className="truncate text-sm font-bold tracking-tight">Siora AI</span>
             </Link>
           )}

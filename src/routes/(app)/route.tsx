@@ -2,6 +2,8 @@ import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { AppSidebar } from '#/components/app-sidebar'
 import { SidebarInset, SidebarProvider } from '#/components/ui/sidebar'
 import { NavigationHandler } from '#/components/navigation-handler'
+import { KeyboardShortcuts } from '#/components/keyboard-shortcuts'
+import { CommandBar } from '#/components/chat/composer-commands'
 import { useUser } from '#/lib/use-user'
 
 export const Route = createFileRoute('/(app)')({
@@ -22,6 +24,8 @@ function AppGroupLayout() {
       <SidebarInset>
         <Outlet />
       </SidebarInset>
+      <KeyboardShortcuts />
+      <CommandBar />
     </SidebarProvider>
   )
 }

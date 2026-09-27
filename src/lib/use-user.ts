@@ -80,3 +80,25 @@ export function useUser() {
   const error = useUserStore((s) => s.error)
   return { user, loading, error }
 }
+
+export interface FeatureLimitEntry {
+  used: number
+  limit: number
+  allowed: boolean
+}
+
+/**
+ * Daily feature/category limits — not enforced in this port (no billing).
+ * Returns an empty map so the model selector treats every model as available.
+ */
+export function useFeatureLimits(): Record<string, FeatureLimitEntry> {
+  return {}
+}
+
+/** Mirror server-reported feature usage into the user store (no-op stub). */
+export function updateFeatureUsage(
+  _feature: string,
+  _usage: { used: number; limit: number; allowed: boolean },
+): void {
+  // Not enforced in this port (no billing).
+}
