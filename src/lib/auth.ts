@@ -23,13 +23,24 @@ async function createAuth() {
     },
     secret: bindings.BETTER_AUTH_SECRET,
     baseURL: {
+      // Hosts are matched against the raw `host` header, which INCLUDES the
+      // port — a bare "localhost" never matches "localhost:3000", and the
+      // mismatch silently falls through to `fallback` (i.e. production).
       allowedHosts: [
         'siora-ai.glitchxabhay.workers.dev',
-        'localhost',
-        '127.0.0.1',
+        'localhost:3000',
+        '127.0.0.1:3000',
       ],
       fallback: 'https://siora-ai.glitchxabhay.workers.dev',
     },
+    // Required because baseURL is a dynamic config: better-auth can no longer
+    // derive a single default origin from it, so the CSRF origin check needs
+    // the full list (scheme + port) of every origin we serve.
+    trustedOrigins: [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'https://siora-ai.glitchxabhay.workers.dev',
+    ],
     trustedProxyHeaders: true,
     socialProviders: {
       google: {
