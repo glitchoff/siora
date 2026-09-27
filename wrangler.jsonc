@@ -4,6 +4,10 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "vars": {
+    "GOOGLE_CLIENT_ID": "958018343392-9m5129f1fkkak5v74kkplt3pn7carapn.apps.googleusercontent.com",
+    "GITHUB_CLIENT_ID": "Ov23libHwQloNvQ1KunB"
+  },
   "ai": {
     "binding": "AI"
   },
