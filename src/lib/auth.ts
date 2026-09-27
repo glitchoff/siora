@@ -22,6 +22,14 @@ async function createAuth() {
       },
     },
     secret: bindings.BETTER_AUTH_SECRET,
+    baseURL: {
+      allowedHosts: [
+        'siora-ai.glitchxabhay.workers.dev',
+        'localhost',
+        '127.0.0.1',
+      ],
+      fallback: 'https://siora-ai.glitchxabhay.workers.dev',
+    },
     trustedProxyHeaders: true,
     socialProviders: {
       google: {
