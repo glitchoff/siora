@@ -23,10 +23,15 @@ let cachedWorkersAI: ReturnType<typeof createWorkersAI> | null = null
 async function getWorkersAI() {
   if (cachedWorkersAI) return cachedWorkersAI
   const bindings = await getBindings()
-  cachedWorkersAI = createWorkersAI({
-    accountId: bindings.CLOUDFLARE_ACCOUNT_ID ?? '',
-    apiKey: bindings.CLOUDFLARE_WORKERS_AI_API_KEY ?? '',
-  })
+  // Prefer the AI binding: it needs no credentials, so it cannot drift or
+  // arrive malformed. Fall back to explicit credentials where the binding is
+  // unavailable (plain Node, outside wrangler).
+  cachedWorkersAI = bindings.AI
+    ? createWorkersAI({ binding: bindings.AI })
+    : createWorkersAI({
+        accountId: bindings.CLOUDFLARE_ACCOUNT_ID ?? '',
+        apiKey: bindings.CLOUDFLARE_WORKERS_AI_API_KEY ?? '',
+      })
   return cachedWorkersAI
 }
 
