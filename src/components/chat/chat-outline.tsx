@@ -56,6 +56,7 @@ export function ChatOutline({ messages }: { messages: UIMessage[] }) {
   const activeId = useChatStore((s) => s.activeOutlineMsgId);
   const [openId, setOpenId] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
 
   const clearTimers = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -105,6 +106,15 @@ export function ChatOutline({ messages }: { messages: UIMessage[] }) {
     return result;
   }, [messages]);
 
+  useEffect(() => {
+    if (!activeId) return;
+    const rail = railRef.current;
+    const marker = rail?.querySelector<HTMLElement>(
+      `[data-outline-id="${CSS.escape(activeId)}"]`,
+    );
+    marker?.scrollIntoView({ block: "nearest" });
+  }, [activeId, pairs.length]);
+
   if (sidebarOpen || pairs.length < 2) return null;
 
   const scrollToMessage = (id: string) => {
@@ -114,7 +124,13 @@ export function ChatOutline({ messages }: { messages: UIMessage[] }) {
   };
 
   return (
-    <div className="absolute right-2 sm:right-3 top-1/2 z-20 -translate-y-1/2 flex flex-col items-end gap-2">
+    <div className="pointer-events-none fixed right-2 top-1/2 z-20 flex max-h-[calc(100dvh-9rem)] -translate-y-1/2 flex-col items-end sm:right-3">
+      <div
+        ref={(node) => {
+          railRef.current = node;
+        }}
+        className="pointer-events-auto flex max-h-[calc(100dvh-9rem)] min-h-0 flex-col items-end gap-2 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
       {pairs.map(({ user, assistant }) => {
         const userText = getMessageText(user);
         const assistantText = assistant ? stripMarkdown(getMessageText(assistant)) : "";
@@ -140,6 +156,7 @@ export function ChatOutline({ messages }: { messages: UIMessage[] }) {
                 <button
                   type="button"
                   data-outline-trigger=""
+                  data-outline-id={user.id}
                   onClick={() => scrollToMessage(user.id)}
                   onPointerEnter={() => handleEnter(user.id)}
                   onPointerLeave={handleLeave}
@@ -186,6 +203,7 @@ export function ChatOutline({ messages }: { messages: UIMessage[] }) {
           </HoverCard>
         );
       })}
+      </div>
     </div>
   );
 }

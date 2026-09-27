@@ -241,7 +241,7 @@ export const markifyConfig = {
 	} as MarkifyMermaidConfig,
 
 	chess: {
-		enabled: false,
+		enabled: true,
 		maxWidth: 420,
 		showNotation: true,
 	} as ChessSettings,
