@@ -4,6 +4,9 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "vars": {
+    "BETTER_AUTH_URL": "https://siora-ai.glitchxabhay.workers.dev"
+  },
   "ai": {
     "binding": "AI"
   },
