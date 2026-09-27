@@ -128,5 +128,5 @@ export function buildWelcomeEmail(name: string): {
 }
 
 function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? "https://sioralabs.com";
+  return process.env.VITE_PUBLIC_APP_URL ?? "https://sioralabs.com";
 }
