@@ -13,6 +13,7 @@ import {
   ToolOutput,
 } from "./tool";
 import { McpAppWrapper } from "#/components/chat/mcp-app-wrapper";
+import { McpToolCard } from "./tool-renderers-mcp";
 import { TOOL_DEBUG } from "#/lib/tool-debug";
 import { ToolDebugPart } from "./tool-debug-part";
 import { extractToolPartData } from "./tool-part-utils";
@@ -33,6 +34,12 @@ export function ToolPartContent({ part }: { part: any }) {
 
   const Renderer = getToolRenderer(toolPartData.toolName);
   if (Renderer) return <Renderer part={toolPartData} />;
+
+  // MCP tools have dynamic namespaced names, so they can't be registered by exact
+  // name — route them to a dedicated card that shows the app + tool.
+  if (typeof toolPartData.toolName === "string" && toolPartData.toolName.startsWith("mcp_")) {
+    return <McpToolCard part={toolPartData} />;
+  }
 
   // Suppress hallucinated / failed unknown tool calls
   if (

@@ -15,6 +15,7 @@ import "./tool-renderers-misc"
 import "./tool-renderers-sandbox"
 import "./tool-renderers-crypto"
 import "./tool-renderers-memory"
+import "./tool-renderers-mcp"
 // ── Public re-exports ─────────────────────────────────────────────────────────
 export { GroupedToolParts } from "./tool-part-grouped"
 export { groupMessageParts, isToolPart } from "./tool-part-grouping"
