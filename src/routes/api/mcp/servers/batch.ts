@@ -1,24 +1,22 @@
 /**
- * /api/mcp/servers/batch — apply many enable/disable updates in one transaction.
+ * /api/mcp/servers/batch — apply many enable/disable updates.
  *
- * Body: { updates: [{ id, isEnabled }] }. Every id is scoped to the caller, and
- * the whole batch is atomic (single DB transaction), mirroring siora-chat's
- * `/api/mcp/servers/batch`.
+ * Body: { updates: [{ id, isEnabled }] }. Every id is scoped to the caller.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
 import { getSession } from '#/lib/auth.ts'
 import { z } from 'zod'
-import { createLogger, withRequestLog } from '#/lib/logger'
+import { createLogger } from '#/lib/logger'
 
 export const Route = createFileRoute('/api/mcp/servers/batch')({
   server: {
     handlers: {
-      PATCH: async ({ request }: ServerRouteContext) =>
-        withRequestLog(createLogger('mcp', 'batch'), 'PATCH', '/api/mcp/servers/batch', async () => {
-          const session = await getSession(request.headers)
-          const userId = session?.user?.id
-          if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
+      PATCH: async ({ request }: ServerRouteContext) => {
+        const log = createLogger('mcp', 'batch')
+        const session = await getSession(request.headers)
+        const userId = session?.user?.id
+        if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
         const bodySchema = z
           .object({
@@ -33,6 +31,7 @@ export const Route = createFileRoute('/api/mcp/servers/batch')({
         try {
           body = bodySchema.parse(await request.json())
         } catch (error) {
+          log.error('invalid body', error)
           return Response.json(
             { error: error instanceof Error ? error.message : 'Invalid body' },
             { status: 400 },
@@ -47,8 +46,8 @@ export const Route = createFileRoute('/api/mcp/servers/batch')({
 
         try {
           // Each update is scoped by (id, userId), so ownership is enforced per
-          // row. A plain loop works with every driver; no explicit transaction
-          // (the Neon HTTP client's transaction path is what was failing).
+          // row. A plain loop keeps it working on the Neon HTTP driver (the
+          // transaction path was returning 500).
           for (const u of body.updates) {
             await db
               .update(serversTable)
@@ -56,14 +55,16 @@ export const Route = createFileRoute('/api/mcp/servers/batch')({
               .where(and(eq(serversTable.id, u.id), eq(serversTable.userId, userId)))
           }
         } catch (error) {
+          log.error('update failed', error)
           return Response.json(
             { error: error instanceof Error ? error.message : 'Batch update failed' },
             { status: 500 },
           )
         }
 
+        log.info({ updates: body.updates.map(u => ({ id: u.id, isEnabled: u.isEnabled })) })
         return Response.json({ success: true })
-        })
+      },
     },
   },
 })
