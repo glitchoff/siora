@@ -45,6 +45,10 @@ export type PreparedChatRequest = {
   previousDbMessagesRaw: StoredMessage[]
   tools: import('ai').ToolSet
   toolsContext: Record<string, any>
+  /** Enabled MCP connectors, for the system prompt. */
+  mcpConnectors: { id: string; name: string }[]
+  /** Close every MCP client opened during this request. */
+  closeMcpClients: () => Promise<void>
 }
 
 export type PrepareResult =
@@ -112,12 +116,19 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // the auth check above.
   const { tools, toolsContext } = getToolsForSources(sources ?? [], userId)
 
+  // MCP connectors: lazy-init + per-request cache (serverless). Only a
+  // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
+  const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
+  const mcp = await buildMcpChatTools(userId)
+  Object.assign(tools, mcp.tools)
+
   console.log('[api/chat] session ok, history loaded:', {
     userId,
     threadId,
     isNew,
     previousDbMessages: previousDbMessagesRaw.length,
     modelSlug: rawModelSlug,
+    mcpConnectors: mcp.connectors.length,
   })
 
   return {
@@ -135,5 +146,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     previousDbMessagesRaw,
     tools,
     toolsContext,
+    mcpConnectors: mcp.connectors,
+    closeMcpClients: mcp.closeAll,
   }
 }

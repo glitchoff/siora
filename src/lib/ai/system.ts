@@ -72,9 +72,14 @@ export type UserContext = {
   anon?: boolean
 }
 
-export function buildSystemPrompt(sources: Source[], user?: UserContext | null): string {
+export function buildSystemPrompt(
+  sources: Source[],
+  user?: UserContext | null,
+  mcpConnectors?: { id: string; name: string }[],
+): string {
   const active = new Set(sources)
   const toolNames = getActiveToolNames(sources)
+  const connectors = mcpConnectors ?? []
 
   const clean = (s: string) => s.replace(/[\r\n`]+/g, " ").trim().slice(0, 80)
   const userLines: string[] = []
@@ -96,6 +101,13 @@ export function buildSystemPrompt(sources: Source[], user?: UserContext | null):
 
   if (active.size > 0) {
     sections.push(commonToolsSection)
+  }
+
+  if (connectors.length > 0) {
+    sections.push(`## MCP CONNECTORS
+The user has connected these MCP apps. To use one, call \`load_mcp_tool\` with its \`serverId\` first — its tools then become available as \`mcp_<app>_<tool>\` in later steps.
+
+- ${connectors.map(c => `\`${c.id}\` — ${c.name}`).join('\n- ')}`)
   }
 
   for (const source of sources) {

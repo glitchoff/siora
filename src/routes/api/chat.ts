@@ -51,11 +51,13 @@ export const Route = createFileRoute('/api/chat')({
           previousDbMessagesRaw,
           tools,
           toolsContext,
+          mcpConnectors,
+          closeMcpClients,
         } = prepared
 
         const assistantMsgId = crypto.randomUUID()
 
-        const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [])
+        const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [], undefined, mcpConnectors)
 
         // ── Conversation assembly + user-message persistence ────────────────
         const {
@@ -146,9 +148,14 @@ export const Route = createFileRoute('/api/chat')({
 
         // fire-and-forget: consume stream in background (triggers callbacks)
         result.consumeStream().then(
-          () => console.log('[api/chat] stream finished (onEnd)', { threadId, assistantMsgId }),
-          (err) =>
-            console.error('[api/chat] stream error', { threadId, assistantMsgId }, err),
+          () => {
+            console.log('[api/chat] stream finished (onEnd)', { threadId, assistantMsgId })
+            void closeMcpClients()
+          },
+          (err) => {
+            console.error('[api/chat] stream error', { threadId, assistantMsgId }, err)
+            void closeMcpClients()
+          },
         )
 
         const stream = createUIMessageStream({
