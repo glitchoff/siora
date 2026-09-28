@@ -25,6 +25,9 @@ import {
 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip'
+import { Switch } from '#/components/ui/switch'
+import { ScrollArea } from '#/components/ui/scroll-area'
+import { useMcpStore } from '#/lib/mcp/store'
 import { ReasoningVariantsList } from '#/components/chat/reasoning-variants-list'
 import { Kbd } from '#/components/ui/kbd'
 import { sourceIcons } from '#/components/chat/source-visuals'
@@ -196,14 +199,28 @@ function ReasoningVariantsPanel({
 }
 
 /** Connections (MCP) panel — stubbed; MCP is not ported yet. */
-function ConnectionsStub() {
+function ConnectionsPanel() {
   const { open: openAuthModal } = useAuthModal()
   const { user } = useUser()
+  const servers = useMcpStore(s => s.servers)
+  const activeServers = useMcpStore(s => s.activeServers)
+  const toggleServer = useMcpStore(s => s.toggleServer)
+
+  const enabledCount = servers.filter(s => activeServers[s.id]).length
+
   return (
     <div className="flex flex-col h-full min-h-[150px]">
-      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 border-b border-border/40 mb-1">
-        MCP Connections
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-border/40 mb-1">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+          Connections
+        </span>
+        {enabledCount > 0 && (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+            {enabledCount}
+          </span>
+        )}
       </div>
+
       {user?.anon ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4 text-center select-none">
           <div className="flex size-10 items-center justify-center rounded-xl border border-border/30 bg-muted/40">
@@ -218,9 +235,9 @@ function ConnectionsStub() {
             Sign in <ArrowRight className="size-3" />
           </button>
         </div>
-      ) : (
+      ) : servers.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-6 px-3 text-center gap-2 flex-1">
-          <p className="text-xs text-muted-foreground">No sources connected yet.</p>
+          <p className="text-xs text-muted-foreground">No apps connected yet.</p>
           <button
             onClick={() => goTo('/apps')}
             className="text-xs font-semibold text-primary hover:underline cursor-pointer"
@@ -228,15 +245,48 @@ function ConnectionsStub() {
             Add connections
           </button>
         </div>
+      ) : (
+        <ScrollArea className="max-h-[180px] pr-2 flex-1">
+          <div className="space-y-0.5">
+            {servers.map(server => {
+              const pending = server.authType === 'oauth' && server.oauthConnected !== true
+              const active = !!activeServers[server.id]
+              return (
+                <div
+                  key={server.id}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40"
+                >
+                  <span className="truncate max-w-[150px] text-xs font-medium">
+                    {server.name}
+                  </span>
+                  {pending ? (
+                    <span className="shrink-0 rounded-full border border-amber-500/40 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                      Pending
+                    </span>
+                  ) : (
+                    <Switch
+                      checked={active}
+                      onCheckedChange={() => toggleServer(server.id)}
+                      className="scale-90"
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </ScrollArea>
       )}
-      <div className="border-t border-border/40 mt-auto pt-2">
-        <button
-          onClick={() => goTo('/apps')}
-          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer font-medium"
-        >
-          <Settings className="size-3.5" /> Manage connections
-        </button>
-      </div>
+
+      {!user?.anon && servers.length > 0 && (
+        <div className="border-t border-border/40 mt-auto pt-2">
+          <button
+            onClick={() => goTo('/apps')}
+            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer font-medium"
+          >
+            <Settings className="size-3.5" /> Manage connections
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -269,6 +319,15 @@ useEffect(() => {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  // Refresh the connections list whenever the popover is opened, so OAuth status
+  // (oauthConnected) is fresh — otherwise a just-finished OAuth shows stale Pending.
+  const mcpRefresh = useMcpStore(s => s.refresh)
+  const mcpFlush = useMcpStore(s => s.flush)
+  const { user: mcpUser } = useUser()
+  useEffect(() => {
+    if (toolsOpen && mcpUser && !mcpUser.anon) void mcpRefresh()
+  }, [toolsOpen, mcpUser, mcpRefresh])
+
   const shownSource = allSources.find((s) => sources.includes(s)) ?? sources[0]
 
   if (fileOnly) {
@@ -298,7 +357,11 @@ useEffect(() => {
       open={toolsOpen}
       onOpenChange={(v) => {
         setToolsOpen(v)
-        if (!v) setActivePanel(null)
+        if (!v) {
+          setActivePanel(null)
+          // Persist any local-only toggles as one batch when the popover closes.
+          void mcpFlush()
+        }
       }}
     >
       <div className="flex items-center gap-2 select-none">
@@ -492,7 +555,7 @@ useEffect(() => {
                     Connections
                   </span>
                 </div>
-                <ConnectionsStub />
+                <ConnectionsPanel />
               </div>
             )}
           </div>
@@ -601,7 +664,7 @@ useEffect(() => {
 
             {activePanel === 'apps' && (
               <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <ConnectionsStub />
+                <ConnectionsPanel />
               </div>
             )}
 

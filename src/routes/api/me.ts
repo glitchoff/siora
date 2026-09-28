@@ -14,7 +14,38 @@ export const Route = createFileRoute('/api/me')({
 
           if (session) {
             const { id, name, email, emailVerified, image, createdAt, updatedAt } = session.user
-            return Response.json({ user: { id, name, email, emailVerified, image, createdAt, updatedAt } })
+
+            // Fold the caller's MCP servers in so the client's first /api/me
+            // call seeds both the user store and the MCP store in one request.
+            const { listUserMcpServers } = await import('#/lib/db/mcp-servers.ts')
+            const { hasMcpSecret } = await import('#/lib/mcp/secrets.ts')
+
+            const rows = await listUserMcpServers(id)
+            const servers = await Promise.all(
+              rows.map(async s => ({
+                id: s.id,
+                catalogId: s.catalogId,
+                name: s.name,
+                transportType: s.transportType,
+                url: s.url,
+                authType: s.authType,
+                isEnabled: s.isEnabled,
+                disabledTools: s.disabledTools ?? [],
+                lastTestedAt: s.lastTestedAt?.toISOString() ?? null,
+                lastError: s.lastError,
+                negotiatedProtocolVersion: s.negotiatedProtocolVersion,
+                sessionDependence: s.sessionDependence,
+                oauthConnected:
+                  s.authType === 'oauth' ? await hasMcpSecret(id, s.id) : undefined,
+                createdAt: s.createdAt.toISOString(),
+                updatedAt: s.updatedAt.toISOString(),
+              })),
+            )
+
+            return Response.json({
+              user: { id, name, email, emailVerified, image, createdAt, updatedAt },
+              mcp: { servers },
+            })
           }
         } catch {
           // fall through to anon
@@ -31,6 +62,7 @@ export const Route = createFileRoute('/api/me')({
             createdAt: now,
             updatedAt: now,
           },
+          mcp: { servers: [] },
         })
       },
     },

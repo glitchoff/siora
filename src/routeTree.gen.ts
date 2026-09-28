@@ -44,6 +44,7 @@ import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
 import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers/index'
 import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
+import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
 import { Route as ApiMcpServersIdToolsRouteImport } from './routes/api/mcp/servers/$id.tools'
@@ -225,6 +226,11 @@ const ApiMcpServersIdRoute = ApiMcpServersIdRouteImport.update({
   path: '/api/mcp/servers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMcpServersBatchRoute = ApiMcpServersBatchRouteImport.update({
+  id: '/api/mcp/servers/batch',
+  path: '/api/mcp/servers/batch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
   id: '/branch',
   path: '/branch',
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
+  '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id/': typeof appCIdIndexRoute
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
+  '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id': typeof appCIdIndexRoute
@@ -376,6 +384,7 @@ export interface FileRoutesById {
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
+  '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
@@ -420,6 +429,7 @@ export interface FileRouteTypes {
     | '/api/threads/'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
+    | '/api/mcp/servers/batch'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id/'
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/api/threads'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
+    | '/api/mcp/servers/batch'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id'
@@ -504,6 +515,7 @@ export interface FileRouteTypes {
     | '/api/threads/'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
+    | '/api/mcp/servers/batch'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/(app)/c/$id/'
@@ -536,6 +548,7 @@ export interface RootRouteChildren {
   ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
   ApiMcpOauthCallbackRoute: typeof ApiMcpOauthCallbackRoute
   ApiMcpServersIdRoute: typeof ApiMcpServersIdRouteWithChildren
+  ApiMcpServersBatchRoute: typeof ApiMcpServersBatchRoute
   ApiMcpServersIndexRoute: typeof ApiMcpServersIndexRoute
 }
 
@@ -786,6 +799,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMcpServersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mcp/servers/batch': {
+      id: '/api/mcp/servers/batch'
+      path: '/api/mcp/servers/batch'
+      fullPath: '/api/mcp/servers/batch'
+      preLoaderRoute: typeof ApiMcpServersBatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/threads/$id/branch': {
       id: '/api/threads/$id/branch'
       path: '/branch'
@@ -949,6 +969,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiThreadsIndexRoute: ApiThreadsIndexRoute,
   ApiMcpOauthCallbackRoute: ApiMcpOauthCallbackRoute,
   ApiMcpServersIdRoute: ApiMcpServersIdRouteWithChildren,
+  ApiMcpServersBatchRoute: ApiMcpServersBatchRoute,
   ApiMcpServersIndexRoute: ApiMcpServersIndexRoute,
 }
 export const routeTree = rootRouteImport

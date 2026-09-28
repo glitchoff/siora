@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { McpServerInfo } from '#/lib/mcp/store'
 
 export interface User {
   id: string
@@ -54,8 +55,15 @@ export async function fetchUser(attempt = 1) {
 
     if (!res.ok) throw new Error('Failed to fetch user session')
 
-    const data = (await res.json()) as { user: User }
+    const data = (await res.json()) as { user: User; mcp?: { servers: McpServerInfo[] } }
     useUserStore.setState({ user: data.user, loading: false, error: null })
+
+    // Seed the MCP store from the same request, so connected apps are already
+    // populated without the MCP store making its own /api/mcp/servers call.
+    if (!data.user.anon && data.mcp?.servers) {
+      const { useMcpStore } = await import('#/lib/mcp/store')
+      useMcpStore.getState().setServers(data.mcp.servers)
+    }
   } catch (err) {
     if (attempt < 3) {
       setTimeout(() => fetchUser(attempt + 1), attempt * 300)
