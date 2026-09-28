@@ -27,7 +27,7 @@ import type { ChatController } from "./use-chat-controller";
 import { SelectionQuoteToolbar } from "./selection-quote";
 
 export function ChatLayout({ controller }: { controller: ChatController }) {
-  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, ttftByMessage, onBranch, branchingMsgId } =
+  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId } =
     controller;
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
@@ -257,7 +257,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             ref={contentRef}
             className="mx-auto flex w-full max-w-3xl flex-col px-2 pt-3 md:px-4"
           >
-            <Virtualizer scrollRef={scrollContainerRef}>
+            <Virtualizer>
               {uniqueMessages.map((message, index) => (
                 <MessageItem
                   key={message.id ?? `msg-${index}`}
@@ -266,7 +266,6 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
                   isUser={message.role === "user"}
                   status={status}
                   isCopied={copiedMsgId === message.id}
-                  ttftMs={ttftByMessage[message.id]}
                   onCopy={handleCopy}
                   regenerate={regenerate}
                   onBranch={onBranch}

@@ -5,19 +5,7 @@
  * Pure logic only, no JSX — the node components and the timeline root both
  * import from here, which is what keeps them from importing each other.
  */
-
-export type ToolPartData = {
-  toolName: string;
-  input: Record<string, unknown>;
-  output: unknown;
-  state:
-    | "input-streaming"
-    | "input-available"
-    | "output-available"
-    | "output-error"
-    | "output-denied";
-  errorText?: string;
-};
+import { extractToolPartData } from "./tool-part-utils";
 
 export type TimelinePart = { type?: string } & Record<string, unknown>;
 
@@ -27,6 +15,8 @@ export type TimelineKind =
   | "retrieve"
   | "academic"
   | "code"
+  | "entertainment"
+  | "sports"
   | "crypto"
   | "sandbox"
   | "datetime"
@@ -43,6 +33,24 @@ const KIND_BY_TOOL: Record<string, TimelineKind> = {
   read_paper_abstract: "academic",
   read_arxiv_paper: "academic",
   grep_search: "code",
+  movie_tv_search: "entertainment",
+  trending_movies: "entertainment",
+  trending_tv: "entertainment",
+  search_anime: "entertainment",
+  get_seasonal_anime: "entertainment",
+  get_top_anime: "entertainment",
+  get_anime_details: "entertainment",
+  search_manga: "entertainment",
+  get_manga_details: "entertainment",
+  get_top_manga: "entertainment",
+  get_sports_scoreboard: "sports",
+  get_sports_news: "sports",
+  get_sports_teams: "sports",
+  get_sports_game_summary: "sports",
+  get_sports_rankings: "sports",
+  get_cricket_scores: "sports",
+  get_cricket_match_details: "sports",
+  get_cricket_match_commentary: "sports",
   crypto_price: "crypto",
   crypto_trending: "crypto",
   crypto_market_data: "crypto",
@@ -73,14 +81,13 @@ export function kindOfPart(part: TimelinePart | undefined): TimelineKind {
 
 export type TimelineGroup = {
   kind: TimelineKind;
+  // One part per group. Every tool call gets its own row.
   parts: [TimelinePart];
   key: string;
 };
 
 /** Every tool call and each consecutive reasoning run becomes its own step. */
-export function groupTimelineParts(
-  parts: readonly TimelinePart[]
-): TimelineGroup[] {
+export function groupTimelineParts(parts: readonly TimelinePart[]): TimelineGroup[] {
   const groups: TimelineGroup[] = [];
   let reasoningRun: TimelinePart[] = [];
   const flushReasoning = () => {
@@ -108,8 +115,8 @@ export function groupTimelineParts(
     flushReasoning();
     if (kind === "other") continue;
     const toolName =
-      typeof (part as { toolName?: unknown }).toolName === "string"
-        ? ((part as { toolName: string }).toolName)
+      typeof (part as any).toolName === "string"
+        ? ((part as any).toolName as string)
         : kind;
     groups.push({ kind, parts: [part], key: `${kind}-${i}-${toolName}` });
   }
@@ -148,24 +155,30 @@ export function groupError(group: TimelineGroup): string | undefined {
   return undefined;
 }
 
+export function queriesOf(part: TimelinePart): string[] {
+  const data = extractToolPartData(part);
+  if (!data) return [];
+  const input = data.input as Record<string, unknown> | undefined;
+  if (!input) return [];
+  const query = input.query ?? input.q ?? input.keyword;
+  if (Array.isArray(query)) return query.filter(Boolean).map(String);
+  if (typeof query === "string" && query.trim()) return [query.trim()];
+  return [];
+}
+
 /** Human-readable summary counts for the collapsed header. */
 export function summarize(groups: readonly TimelineGroup[]): string[] {
   const notes = groups
     .filter((g) => g.kind === "reasoning")
     .reduce((sum, g) => sum + g.parts.length, 0);
   const searches = groups
-    .filter(
-      (g) => g.kind === "search" || g.kind === "academic" || g.kind === "code"
-    )
+    .filter((g) => g.kind === "search" || g.kind === "academic" || g.kind === "code")
     .reduce((sum, g) => sum + g.parts.length, 0);
   const sources = groups
     .filter((g) => g.kind === "retrieve")
     .reduce((sum, g) => sum + g.parts.length, 0);
   const others = groups
-    .filter(
-      (g) =>
-        !["reasoning", "search", "academic", "code", "retrieve"].includes(g.kind)
-    )
+    .filter((g) => !["reasoning", "search", "academic", "code", "retrieve"].includes(g.kind))
     .reduce((sum, g) => sum + g.parts.length, 0);
 
   const bits: string[] = [];
@@ -177,6 +190,9 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
   if (groups.length === 1 && others === 1 && bits.length === 0) {
     const kind = groups[0].kind;
     const label: Partial<Record<TimelineKind, string>> = {
+      entertainment: "1 media lookup",
+      sports: "1 score check",
+      crypto: "1 market lookup",
       sandbox: "1 code run",
       datetime: "1 time check",
       weather: "1 weather check",
@@ -186,41 +202,6 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
     return [word];
   }
   if (others > 0) bits.push(`${others} step${others === 1 ? "" : "s"}`);
-  if (bits.length === 0)
-    bits.push(`${groups.length} step${groups.length === 1 ? "" : "s"}`);
+  if (bits.length === 0) bits.push(`${groups.length} step${groups.length === 1 ? "" : "s"}`);
   return bits;
-}
-
-// ── Part extraction ───────────────────────────────────────────────────────────
-
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === "object" && val !== null;
-}
-
-export function extractToolPartData(
-  part: unknown
-): ToolPartData | null {
-  if (!isRecord(part)) return null;
-  const type = (part.type as string) ?? "";
-  const toolName =
-    type === "dynamic-tool"
-      ? (part.toolName as string)
-      : type.startsWith("tool-")
-        ? type.replace(/^tool-/, "")
-        : null;
-  if (!toolName) return null;
-  return {
-    toolName,
-    input: (part.input ?? part.args ?? {}) as Record<string, unknown>,
-    output: part.output,
-    state: (part.state ??
-      (part.errorText
-        ? "output-error"
-        : part.output !== undefined
-          ? "output-available"
-          : part.input
-            ? "input-available"
-            : "input-streaming")) as ToolPartData["state"],
-    errorText: part.errorText as string | undefined,
-  };
 }

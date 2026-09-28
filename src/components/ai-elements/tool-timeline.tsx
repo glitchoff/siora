@@ -1,61 +1,65 @@
 "use client";
 
-/**
- * tool-timeline.tsx — the grouped tool rail.
- *
- * Renders one step per tool call (plus a step per reasoning run) inside a
- * single collapsible card: a live header while work is happening, a summary
- * once it's done. Dedicated step components exist for tools with a real card
- * shape (sandbox, weather, crypto, date & time, memory); everything else gets
- * the generic result list.
- */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "#/lib/utils";
 import {
-  BarChart3,
-  Brain,
-  Circle,
   CircleCheck,
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
   CloudSun,
-  Code2,
-  FileEdit,
-  FilePlus,
-  FileText,
-  GraduationCap,
+  Sun,
   Lightbulb,
-  Link2,
-  Loader2,
+  Terminal,
+  FilePlus,
+  FileEdit,
+  FileText,
   Puzzle,
   Search,
-  Sun,
-  Terminal,
-  ToolCase,
+  Link2,
+  GraduationCap,
+  Code2,
+  Clapperboard,
+  Trophy,
+  BarChart3,
+  Clock,
+  Brain,
+  Circle,
+  Loader2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "#/lib/utils.ts";
 import {
   ChainOfThought,
   ChainOfThoughtContent,
   ChainOfThoughtHeader,
+  ChainOfThoughtStep,
   ChainOfThoughtSearchResult,
   ChainOfThoughtSearchResults,
-  ChainOfThoughtStep,
-} from "#/components/ai-elements/chain-of-thought.tsx";
-import { ResultRow } from "#/components/ai-elements/search-results.tsx";
+} from "./chain-of-thought";
+import { ResultRow } from "./search-results";
 import {
-  extractUnifiedResults,
-  getQueryPills,
-  type UnifiedResult,
-} from "#/components/ai-elements/tool-part-utils.ts";
+  AnimeCardGrid,
+  AnimeDetailCard,
+} from "./tool-renderers-entertainment";
 import {
   extractToolPartData,
+  extractUnifiedResults,
+  getQueryPills,
+  arr,
+} from "./tool-part-utils";
+import {
   groupError,
   groupTimelineParts,
   isPartDone,
+  queriesOf,
   summarize,
   type TimelineGroup,
-  type TimelineKind,
   type TimelinePart,
-} from "#/components/ai-elements/tool-timeline-parts.ts";
+  type TimelineKind,
+} from "./tool-timeline-parts";
 
 // ── Per-kind icons ────────────────────────────────────────────────────────────
 
@@ -64,13 +68,15 @@ const KIND_ICON: Record<TimelineKind, LucideIcon> = {
   retrieve: Link2,
   academic: GraduationCap,
   code: Code2,
+  entertainment: Clapperboard,
+  sports: Trophy,
   crypto: BarChart3,
   sandbox: Terminal,
-  datetime: Circle,
+  datetime: Clock,
   weather: CloudSun,
   memory: Brain,
   reasoning: Lightbulb,
-  other: ToolCase,
+  other: Circle,
 };
 
 const SANDBOX_ICON: Record<string, LucideIcon> = {
@@ -88,6 +94,8 @@ const ACTION_BY_KIND: Record<TimelineKind, string> = {
   retrieve: "Reading sources",
   academic: "Searching papers",
   code: "Searching code",
+  entertainment: "Looking up titles",
+  sports: "Checking scores",
   crypto: "Pulling market data",
   sandbox: "Running code",
   datetime: "Checking the time",
@@ -99,11 +107,11 @@ const ACTION_BY_KIND: Record<TimelineKind, string> = {
 
 function Live() {
   return (
-    <span className="grid h-4 w-4 shrink-0 grid-cols-3 gap-[3px]">
+    <span className="shrink-0 grid grid-cols-3 gap-[3px] w-4 h-4">
       {Array.from({ length: 9 }).map((_, i) => (
         <span
-          className="size-[3px] animate-pulse rounded-full bg-primary"
           key={i}
+          className="w-[3px] h-[3px] rounded-full bg-primary animate-pulse"
           style={{ animationDelay: `${i * 90}ms` }}
         />
       ))}
@@ -111,27 +119,24 @@ function Live() {
   );
 }
 
-/** Compacted AI step tail shown while the assistant is still working. */
+// ── Compacted AI step tail ──────────────────────────────────────────────────
+
 function WorkingStep() {
   return (
     <ChainOfThoughtStep
-      collapsible={false}
+      last
       iconNode={
-        <span
-          aria-label="working"
-          className="flex shrink-0 items-center gap-[3px]"
-        >
+        <span className="flex shrink-0 items-center gap-[3px]" aria-label="working">
           {[0, 1, 2].map((i) => (
             <span
-              className="size-1.5 animate-pulse rounded-full bg-muted-foreground/50"
               key={i}
+              className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse"
               style={{ animationDelay: `${i * 200}ms` }}
             />
           ))}
         </span>
       }
       label={<span />}
-      last
     />
   );
 }
@@ -153,25 +158,25 @@ function ResultList({
   results,
   scroll = false,
 }: {
-  results: UnifiedResult[];
+  results: ReturnType<typeof extractUnifiedResults>;
   scroll?: boolean;
 }) {
   if (results.length === 0) return null;
   const list = (
     <div className="divide-y divide-border/60 overflow-hidden rounded-xl border bg-card/10">
       {results.map((r, i) => (
-        <ResultRow icon={<span className="size-3" />} key={i} result={r} />
+        <ResultRow key={i} result={r} icon={<span className="size-3" />} />
       ))}
     </div>
   );
   if (!scroll) return list;
-  // Compact scrollable box when a step carries many results.
+  // Compact scrollable box when a step carries many results
   return (
     <div
       className={cn(
         "not-prose overflow-y-auto pr-1",
         "[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5",
-        "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border"
+        "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border",
       )}
       style={{ maxHeight: 264 }}
     >
@@ -181,18 +186,15 @@ function ResultList({
 }
 
 function displayToolName(name: string) {
-  return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return name
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-// ── Sandbox inline renderer ───────────────────────────────────────────────────
+// ── Sandbox inline renderer (miniscira's run-code/bash look) ─────────────────
 
 function basename(path: string) {
-  return (
-    path
-      .split(/[/\\]/)
-      .filter(Boolean)
-      .pop() ?? path
-  );
+  return path.split(/[/\\]/).filter(Boolean).pop() ?? path;
 }
 
 function firstLine(text: string) {
@@ -220,7 +222,7 @@ function CodeBlock({ text, destructive }: { text: string; destructive?: boolean 
   );
 }
 
-/** Live write-file stream: plain <pre>, autoscroll pinned to bottom. */
+// Live write-file stream: plain <pre>, autoscroll pinned to bottom, no lag.
 function StreamingWriteBox({ text, path }: { text: string; path: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -238,17 +240,17 @@ function StreamingWriteBox({ text, path }: { text: string; path: string }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-card px-3 py-2 font-mono text-xs shadow-sm">
+      <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-card px-3 py-2 shadow-sm font-mono text-xs">
         <span className="shrink-0 select-none text-muted-foreground">writing</span>
         <span className="min-w-0 flex-1 truncate text-foreground">{path}</span>
-        <span className="shrink-0 text-muted-foreground tabular-nums">
+        <span className="shrink-0 tabular-nums text-muted-foreground">
           {text.length.toLocaleString()} chars
         </span>
       </div>
       <div
-        className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/60 p-2.5 font-mono text-xs leading-relaxed text-foreground [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border"
-        onScroll={onScroll}
         ref={boxRef}
+        onScroll={onScroll}
+        className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/60 p-2.5 font-mono text-xs leading-relaxed text-foreground [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border"
       >
         {text}
         <span className="ml-px inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse bg-primary/80" />
@@ -260,39 +262,44 @@ function StreamingWriteBox({ text, path }: { text: string; path: string }) {
 function SandboxStepContent({ part }: { part: TimelinePart }) {
   const data = extractToolPartData(part);
   if (!data) return null;
-  const input = data.input;
-  const output = isRecord(data.output) ? data.output : undefined;
+  const input = data.input as Record<string, unknown>;
+  const output = data.output as Record<string, unknown> | undefined;
   const loading = !isPartDone(part);
 
   if (data.toolName === "sandbox_bash") {
-    const command = String(input.command ?? "");
-    const stdout = String(output?.output ?? "");
-    const stderr = String(output?.error ?? "");
-    const exitCode = output?.exitCode as number | undefined;
+    const command: string = String(input?.command ?? "");
+    const stdout: string = String(output?.output ?? "");
+    const stderr: string = String(output?.error ?? "");
+    const exitCode: number | undefined = output?.exitCode as number | undefined;
     return (
       <div className="space-y-2">
-        <div className="rounded-lg border border-border/50 bg-card px-3 py-2 font-mono text-xs text-foreground shadow-sm">
-          <span className="mr-1.5 select-none text-muted-foreground">$</span>
+        <div className="rounded-lg border border-border/50 bg-card px-3 py-2 shadow-sm font-mono text-xs text-foreground">
+          <span className="mr-1.5 text-muted-foreground select-none">$</span>
           {command}
         </div>
         {stdout && <CodeBlock text={stdout} />}
-        {stderr && <CodeBlock destructive text={stderr} />}
+        {stderr && <CodeBlock text={stderr} destructive />}
         {!loading && !stdout && !stderr && exitCode !== undefined && (
-          <div className="text-xs text-muted-foreground">exit code {exitCode}</div>
+          <div className="text-muted-foreground text-xs">exit code {exitCode}</div>
         )}
       </div>
     );
   }
 
   const isView = data.toolName === "sandbox_view";
-  const content = String(output?.content ?? "");
-  const message = String(output?.message ?? "");
+  const content: string = String(output?.content ?? "");
+  const message: string = String(
+    (output as Record<string, unknown>)?.message ?? ""
+  );
 
   if (data.toolName === "sandbox_create_file" && loading) {
-    const streaming = String(input.content ?? "");
+    const streaming = String(input?.content ?? "");
     if (streaming) {
       return (
-        <StreamingWriteBox path={String(input.path ?? "")} text={streaming} />
+        <StreamingWriteBox
+          text={streaming}
+          path={String(input?.path ?? "")}
+        />
       );
     }
   }
@@ -300,17 +307,20 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
   if (isView) {
     if (loading) return null;
     if (content) return <CodeBlock text={content} />;
-    return <div className="text-xs text-muted-foreground">empty</div>;
+    return <div className="text-muted-foreground text-xs">empty</div>;
   }
 
   if (data.toolName === "sandbox_load_skills") {
-    const requested = Array.isArray(input.names)
-      ? (input.names as unknown[]).map(String).filter(Boolean)
+    const requested = Array.isArray(input?.names)
+      ? input.names.map(String).filter(Boolean)
       : [];
     const rawSkills = output?.skills;
     const entries: [string, string][] =
-      isRecord(rawSkills) && !Array.isArray(rawSkills)
-        ? Object.entries(rawSkills).map(([k, v]) => [k, typeof v === "string" ? v : ""])
+      rawSkills && typeof rawSkills === "object" && !Array.isArray(rawSkills)
+        ? Object.entries(rawSkills).map(([k, v]) => [
+            k,
+            typeof v === "string" ? v : "",
+          ])
         : [];
     const loaded = entries.map(([k]) => k);
     const shown = loaded.length > 0 ? loaded : requested;
@@ -320,9 +330,7 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
         const fence = /^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/.exec(md.trim());
         if (!fence) return "";
         const fm = fence[1].trim();
-        return fm.length > 600
-          ? `---\n${fm.slice(0, 600)}\n… [truncated]\n---`
-          : `---\n${fm}\n---`;
+        return fm.length > 600 ? `---\n${fm.slice(0, 600)}\n… [truncated]\n---` : `---\n${fm}\n---`;
       })
       .filter(Boolean)
       .join("\n\n");
@@ -332,13 +340,13 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {shown.map((s) => (
               <span
+                key={s}
                 className={cn(
                   "inline-flex items-center gap-1 rounded-md border border-border/50 px-1.5 py-0.5 font-mono text-[11px]",
                   loading
                     ? "bg-muted/20 text-muted-foreground"
-                    : "bg-muted/40 text-foreground/80"
+                    : "bg-muted/40 text-foreground/80",
                 )}
-                key={s}
               >
                 {loading ? (
                   <Loader2 className="size-3 animate-spin text-muted-foreground" />
@@ -350,14 +358,16 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
             ))}
           </div>
         )}
-        {loading && <div className="text-xs text-muted-foreground">Downloading…</div>}
+        {loading && (
+          <div className="text-muted-foreground text-xs">Downloading…</div>
+        )}
         {!loading && fmBlocks && <CodeBlock text={fmBlocks} />}
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card px-3 py-2 text-xs text-muted-foreground shadow-sm">
+    <div className="rounded-lg border border-border/50 bg-card px-3 py-2 shadow-sm text-muted-foreground text-xs">
       {message || (loading ? "Working…" : "Done")}
     </div>
   );
@@ -375,7 +385,7 @@ function sandboxStepArg(input: Record<string, unknown>) {
   const command = String(input.command ?? "");
   if (command) return basename(firstLine(command));
   const names = Array.isArray(input.names)
-    ? (input.names as unknown[]).map(String).filter(Boolean)
+    ? input.names.map(String).filter(Boolean)
     : [];
   if (names.length > 0) return names.join(", ");
   return basename(String(input.path ?? ""));
@@ -386,7 +396,7 @@ function SandboxStep({ group, last, active }: StepProps) {
   const part = group.parts[0];
   const data = extractToolPartData(part);
   const toolName = data?.toolName ?? "";
-  const arg = sandboxStepArg(data?.input ?? {});
+  const arg = sandboxStepArg((data?.input as Record<string, unknown>) ?? {});
 
   let labelText = LABEL_NICE[toolName] ?? toolName;
   let showArg = arg;
@@ -396,10 +406,18 @@ function SandboxStep({ group, last, active }: StepProps) {
     if (!done) {
       labelText = "Loading skills…";
     } else {
-      const rawSkills = (data?.output as Record<string, unknown> | undefined)?.skills;
-      const loadedNames = isRecord(rawSkills) ? Object.keys(rawSkills) : [];
-      const requested = Array.isArray(data?.input.names)
-        ? (data!.input.names as unknown[]).map(String).filter(Boolean)
+      const rawSkills = (data?.output as Record<string, unknown> | undefined)
+        ?.skills;
+      const loadedNames =
+        rawSkills && typeof rawSkills === "object" && !Array.isArray(rawSkills)
+          ? Object.keys(rawSkills)
+          : [];
+      const requested = Array.isArray(
+        (data?.input as Record<string, unknown>)?.names,
+      )
+        ? ((data!.input as Record<string, unknown>).names as unknown[])
+            .map(String)
+            .filter(Boolean)
         : [];
       const names = loadedNames.length > 0 ? loadedNames : requested;
       labelText =
@@ -411,20 +429,20 @@ function SandboxStep({ group, last, active }: StepProps) {
 
   return (
     <ChainOfThoughtStep
-      defaultOpen={active}
+      last={last}
       icon={SANDBOX_ICON[toolName] ?? Terminal}
       iconNode={live ? <Live /> : undefined}
       label={
         <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
           <span className="truncate">{labelText}</span>
           {showArg && (
-            <span className="truncate font-mono text-xs text-muted-foreground">
+            <span className="truncate font-mono text-muted-foreground text-xs">
               {showArg}
             </span>
           )}
         </span>
       }
-      last={last}
+      defaultOpen={active}
     >
       <SandboxStepContent part={part} />
     </ChainOfThoughtStep>
@@ -433,91 +451,111 @@ function SandboxStep({ group, last, active }: StepProps) {
 
 // ── Research steps ────────────────────────────────────────────────────────────
 
-function resultsFor(part: TimelinePart) {
-  const data = extractToolPartData(part);
-  if (!data) return { results: [] as UnifiedResult[], datetime: "" };
-  return { results: extractUnifiedResults(data), datetime: datetimeOf(data) };
-}
+const CARD_TOOLS = new Set([
+  "search_anime",
+  "get_seasonal_anime",
+  "get_top_anime",
+  "search_manga",
+  "get_top_manga",
+]);
 
-function datetimeOf(data: {
-  toolName: string;
-  output: unknown;
-}): string {
-  if (data.toolName !== "datetime") return "";
-  const o = isRecord(data.output) ? data.output : null;
-  if (!o) return "";
-  const raw = (o.datetime ?? o.date ?? o.time) as string | undefined;
-  if (!raw) return "";
-  try {
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return raw;
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      timeZone: (o.timezone as string) || undefined,
-      timeZoneName: "short",
-    }).format(d);
-  } catch {
-    return raw;
+function listResultsFor(part: TimelinePart) {
+  const data = extractToolPartData(part);
+  if (!data) return { results: [], rawItems: [], rawDetail: null, datetime: "", error: "" };
+  const o = data.output && typeof data.output === "object" ? data.output : null;
+  const error = o && typeof (o as any).error === "string" ? (o as any).error : "";
+  let rawItems: Record<string, unknown>[] = [];
+  // TMDB trending lists → poster-card shape (reuse AnimeCardGrid).
+  if (data.toolName === "trending_movies" || data.toolName === "trending_tv") {
+    const isMovies = data.toolName === "trending_movies";
+    rawItems = arr<any>((o as any)?.results).map((t) => ({
+      mal_id: t.id,
+      title: t.name || t.title,
+      title_english: t.name || t.title,
+      type: isMovies ? "Movie" : "TV",
+      score: t.rating,
+      year: t.year,
+      image: t.poster,
+      url: `https://www.themoviedb.org/${isMovies ? "movie" : "tv"}/${t.id}`,
+    }));
+  } else if (CARD_TOOLS.has(data.toolName) && o) {
+    rawItems = arr<Record<string, unknown>>((o as any).results);
   }
+  const rawDetail =
+    (data.toolName === "get_anime_details" || data.toolName === "get_manga_details") &&
+    o &&
+    !(o as any).error
+      ? o
+      : null;
+  let datetime = "";
+  if (data.toolName === "datetime" && o) {
+    const raw = (o as any).datetime ?? (o as any).date ?? (o as any).time;
+    if (raw) {
+      try {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          datetime = new Intl.DateTimeFormat("en-US", {
+            weekday: "short",
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            timeZone: (o as any).timezone || undefined,
+            timeZoneName: "short",
+          }).format(d);
+        } else datetime = raw;
+      } catch {
+        datetime = raw;
+      }
+    }
+  }
+  return { results: extractUnifiedResults(data), rawItems, rawDetail, datetime, error };
 }
 
 function ResultStep({ group, last, active }: StepProps) {
   const [userOpen, setUserOpen] = useState(false);
   const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
   const open = active || userOpen;
-  const data = extractToolPartData(group.parts[0]);
-  if (!data) return null;
+  const data = extractToolPartData(group.parts[0])!;
   const labelText = displayToolName(data.toolName);
   // Pills that merely repeat the step label add noise — drop them.
   const queries = getQueryPills(data).filter(
-    (q) => q.toLowerCase() !== labelText.toLowerCase()
+    (q) => q.toLowerCase() !== labelText.toLowerCase(),
   );
   const isRetrieve = data.toolName === "retrieve" || data.toolName === "basic_retrieve";
   // For retrieved pages, show the actual page text instead of a list of URLs.
   const retrieveResults = isRetrieve
-    ? isRecord(data.output)
-      ? (Array.isArray(data.output.results) ? data.output.results : [])
-      : []
+    ? arr<any>((data.output as Record<string, unknown> | undefined)?.results)
     : [];
-  const pageText = (retrieveResults as Record<string, unknown>[])
+  const pageText = retrieveResults
     .map((r) => r.content as string | null)
     .filter(Boolean)
     .join("\n\n---\n\n");
-  const retrieveErrors = (retrieveResults as Record<string, unknown>[])
+  const retrieveErrors = retrieveResults
     .map((r) => r.error as string | null)
     .filter(Boolean) as string[];
-  const results = resultsFor(group.parts[0]).results;
+  const results = listResultsFor(group.parts[0]).results;
   const n = results.length;
   const Icon = KIND_ICON[group.kind] ?? Search;
-
   return (
     <ChainOfThoughtStep
-      collapsible
+      last={last}
       icon={Icon}
       iconNode={live ? <Live /> : undefined}
       label={<span className="truncate">{labelText}</span>}
-      last={last}
-      onOpenChange={setUserOpen}
       open={open}
+      onOpenChange={setUserOpen}
+      collapsible
     >
       <QueryBadges queries={queries} />
       {isRetrieve ? (
         <>
-          {!data.output && (
-            <p className="text-xs text-muted-foreground">Fetching page…</p>
-          )}
+          {!data.output && <p className="text-muted-foreground text-xs">Fetching page…</p>}
           {pageText && <CodeBlock text={pageText} />}
           {retrieveErrors.map((e, i) => (
-            <p
-              className="flex items-start gap-1.5 text-xs text-destructive/90"
-              key={i}
-            >
+            <p key={i} className="flex items-start gap-1.5 text-destructive/90 text-xs">
               <span className="mt-px size-3 shrink-0">!</span>
               {e}
             </p>
@@ -526,7 +564,7 @@ function ResultStep({ group, last, active }: StepProps) {
       ) : (
         <>
           {n > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               {n} result{n === 1 ? "" : "s"}
             </p>
           )}
@@ -537,97 +575,165 @@ function ResultStep({ group, last, active }: StepProps) {
   );
 }
 
+function EntertainmentStep({ group, last, active }: StepProps) {
+  const [userOpen, setUserOpen] = useState(false);
+  const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
+  const open = active || userOpen;
+  const data = extractToolPartData(group.parts[0])!;
+  const labelText = displayToolName(data.toolName);
+  // Pills that merely repeat the step label add noise — drop them.
+  const queries = getQueryPills(data).filter(
+    (q) => q.toLowerCase() !== labelText.toLowerCase(),
+  );
+  const listData = listResultsFor(group.parts[0]);
+  const Icon = KIND_ICON[group.kind] ?? Search;
+  return (
+    <ChainOfThoughtStep
+      last={last}
+      icon={Icon}
+      iconNode={live ? <Live /> : undefined}
+      label={<span className="truncate">{labelText}</span>}
+      open={open}
+      onOpenChange={setUserOpen}
+      collapsible
+    >
+      <QueryBadges queries={queries} />
+      {listData.rawDetail ? (
+        <AnimeDetailCard a={listData.rawDetail as any} />
+      ) : listData.rawItems.length > 0 ? (
+        <AnimeCardGrid items={listData.rawItems as any} disableScroll={active} />
+      ) : listData.error ? (
+        <p className="text-destructive/90 text-xs">{listData.error}</p>
+      ) : null}
+    </ChainOfThoughtStep>
+  );
+}
+
+// ── Cricket card ──────────────────────────────────────────────────────────────
+
+function CricketStep({ group, last }: StepProps) {
+  const data = extractToolPartData(group.parts[0])!;
+  const o = (data.output ?? {}) as Record<string, any>;
+  const loading = !isPartDone(group.parts[0]);
+  const toolName = data.toolName;
+  const rows = listResultsFor(group.parts[0]).results;
+
+  let header = "Cricket";
+  if (toolName === "get_cricket_scores") {
+    const live = arr<any>(o.liveMatches).length;
+    const recent = arr<any>(o.recentMatches).length;
+    const up = arr<any>(o.upcomingMatches).length;
+    header = ["Cricket Scores", live && `${live} live`, recent && `${recent} recent`, up && `${up} upcoming`]
+      .filter(Boolean)
+      .join(" · ");
+  } else if (toolName === "get_cricket_match_details") {
+    const md = o.matchDetails;
+    header = [md?.matchDesc ?? "Match Details", md?.status].filter(Boolean).join(" · ");
+  } else if (toolName === "get_cricket_match_commentary") {
+    header = "Cricket Commentary";
+  }
+
+  return (
+    <ChainOfThoughtStep
+      last={last}
+      icon={Trophy}
+      label={<span className="text-[15px] font-semibold text-foreground">{header}</span>}
+      open
+    >
+      {loading ? (
+        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
+          Fetching…
+        </div>
+      ) : o.error ? (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive/90 text-xs">
+          {String(o.error)}
+        </div>
+      ) : toolName === "get_cricket_match_details" && o.matchDetails?.venue ? (
+        <div className="mb-1.5 rounded-lg border border-border/30 bg-muted/20 px-3 py-1.5 text-[11px] text-muted-foreground">
+          {o.matchDetails.venue}
+        </div>
+      ) : null}
+      {rows.length > 0 ? <ResultList results={rows} scroll={rows.length > 5} /> : null}
+    </ChainOfThoughtStep>
+  );
+}
+
 // ── Weather card ──────────────────────────────────────────────────────────────
 
 const WMO: Record<number, { label: string; icon: LucideIcon }> = {
   0: { label: "Clear sky", icon: Sun },
   1: { label: "Mainly clear", icon: Sun },
   2: { label: "Partly cloudy", icon: CloudSun },
-  3: { label: "Overcast", icon: CloudSun },
-  45: { label: "Foggy", icon: CloudSun },
-  48: { label: "Freezing fog", icon: CloudSun },
-  51: { label: "Light drizzle", icon: CloudSun },
-  53: { label: "Drizzle", icon: CloudSun },
-  55: { label: "Heavy drizzle", icon: CloudSun },
-  61: { label: "Light rain", icon: CloudSun },
-  63: { label: "Rain", icon: CloudSun },
-  65: { label: "Heavy rain", icon: CloudSun },
-  71: { label: "Light snow", icon: CloudSun },
-  73: { label: "Snow", icon: CloudSun },
-  75: { label: "Heavy snow", icon: CloudSun },
-  80: { label: "Rain showers", icon: CloudSun },
-  81: { label: "Rain showers", icon: CloudSun },
-  82: { label: "Violent showers", icon: CloudSun },
-  95: { label: "Thunderstorm", icon: CloudSun },
-  96: { label: "Thunderstorm, hail", icon: CloudSun },
-  99: { label: "Thunderstorm, hail", icon: CloudSun },
+  3: { label: "Overcast", icon: Cloud },
+  45: { label: "Foggy", icon: CloudFog },
+  48: { label: "Freezing fog", icon: CloudFog },
+  51: { label: "Light drizzle", icon: CloudDrizzle },
+  53: { label: "Drizzle", icon: CloudDrizzle },
+  55: { label: "Heavy drizzle", icon: CloudDrizzle },
+  61: { label: "Light rain", icon: CloudRain },
+  63: { label: "Rain", icon: CloudRain },
+  65: { label: "Heavy rain", icon: CloudRain },
+  71: { label: "Light snow", icon: CloudSnow },
+  73: { label: "Snow", icon: CloudSnow },
+  75: { label: "Heavy snow", icon: CloudSnow },
+  80: { label: "Rain showers", icon: CloudRain },
+  81: { label: "Rain showers", icon: CloudRain },
+  82: { label: "Violent showers", icon: CloudRain },
+  95: { label: "Thunderstorm", icon: CloudLightning },
+  96: { label: "Thunderstorm, hail", icon: CloudLightning },
+  99: { label: "Thunderstorm, hail", icon: CloudLightning },
 };
 
-function dirLabel(deg: number): string {
-  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  return dirs[Math.round(deg / 45) % 8];
-}
-
 function WeatherStep({ group, last }: StepProps) {
-  const data = extractToolPartData(group.parts[0]);
-  const o = isRecord(data?.output) ? data!.output : {};
+  const data = extractToolPartData(group.parts[0])!;
+  const o = (data.output ?? {}) as Record<string, any>;
   const loading = !isPartDone(group.parts[0]);
   // New tool returns a flat object; older persisted messages carry the raw
   // Open-Meteo payload nested under current_weather.
-  const cw = (isRecord(o.current_weather) ? o.current_weather : o) as Record<
-    string,
-    unknown
-  >;
-  const cond =
-    WMO[cw.weathercode as number] ?? ({ label: "Unknown", icon: CloudSun } as const);
+  const cw = (o.current_weather ?? o) as Record<string, any>;
+  const cond = WMO[cw.weathercode as number] ?? { label: "Unknown", icon: CloudSun };
   const CondIcon = cond.icon;
-  const input = data?.input ?? {};
+  const input = data.input as Record<string, any>;
   const location =
     typeof o.location === "string" && o.location
       ? o.location
-      : typeof input.location === "string" && input.location
+      : typeof input?.location === "string" && input.location
         ? input.location
         : typeof o.latitude === "number" && typeof o.longitude === "number"
           ? `${o.latitude.toFixed(2)}, ${o.longitude.toFixed(2)}`
-          : typeof input.latitude === "number" && typeof input.longitude === "number"
+          : typeof input?.latitude === "number" && typeof input?.longitude === "number"
             ? `${input.latitude.toFixed(2)}, ${input.longitude.toFixed(2)}`
             : "";
-
   return (
     <ChainOfThoughtStep
+      last={last}
       icon={CloudSun}
       label={
         <span className="text-[15px] font-semibold text-foreground">
           Weather{location ? ` · ${location}` : ""}
         </span>
       }
-      last={last}
+      open
     >
       {loading ? (
-        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-xs text-muted-foreground shadow-sm">
+        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
           Fetching…
         </div>
-      ) : typeof o.error === "string" ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive/90">
-          {o.error}
+      ) : o.error ? (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive/90 text-xs">
+          {String(o.error)}
         </div>
       ) : (
         <div className="flex items-center gap-4 rounded-xl border border-border/50 bg-card px-4 py-3 shadow-sm">
-          <CondIcon className="size-9 shrink-0 text-primary" strokeWidth={1.5} />
+          <CondIcon className="size-9 shrink-0 text-info" strokeWidth={1.5} />
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-2xl font-semibold leading-none text-foreground tabular-nums">
-              {cw.temperature != null
-                ? `${Math.round(cw.temperature as number)}°C`
-                : "--"}
+            <div className="font-mono text-2xl font-semibold tabular-nums leading-none text-foreground">
+              {cw.temperature != null ? `${Math.round(cw.temperature as number)}°C` : "--"}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">{cond.label}</div>
           </div>
           <div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-            <div>
-              {cw.windspeed != null
-                ? `${Math.round(cw.windspeed as number)} km/h`
-                : ""}
-            </div>
+            <div>{cw.windspeed != null ? `${Math.round(cw.windspeed as number)} km/h` : ""}</div>
             <div>
               {cw.winddirection != null
                 ? `${Math.round(cw.winddirection as number)}° ${dirLabel(cw.winddirection as number)}`
@@ -640,7 +746,12 @@ function WeatherStep({ group, last }: StepProps) {
   );
 }
 
-// ── Crypto cards ──────────────────────────────────────────────────────────────
+function dirLabel(deg: number): string {
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+// ── Crypto price card ────────────────────────────────────────────────────────
 
 function fmtPrice(n: number): string {
   if (n >= 1000) return `$${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
@@ -649,63 +760,58 @@ function fmtPrice(n: number): string {
 }
 
 function CryptoPriceStep({ group, last }: StepProps) {
-  const data = extractToolPartData(group.parts[0]);
-  const o = isRecord(data?.output) ? data!.output : {};
+  const data = extractToolPartData(group.parts[0])!;
+  const o = (data.output ?? {}) as Record<string, any>;
   const loading = !isPartDone(group.parts[0]);
   const coins = Array.isArray(o.results) ? o.results : [];
-
   return (
     <ChainOfThoughtStep
-      icon={BarChart3}
-      label={
-        <span className="text-[15px] font-semibold text-foreground">Crypto Prices</span>
-      }
       last={last}
+      icon={BarChart3}
+      label={<span className="text-[15px] font-semibold text-foreground">Crypto Prices</span>}
+      open
     >
       {loading ? (
-        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-xs text-muted-foreground shadow-sm">
+        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
           Fetching…
         </div>
-      ) : typeof o.error === "string" ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive/90">
-          {o.error}
+      ) : o.error ? (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive/90 text-xs">
+          {String(o.error)}
         </div>
       ) : (
         <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
-          {(coins as Record<string, unknown>[]).map((c) => {
-            const change = c.price_change_percentage_24h as number | undefined;
+          {coins.map((c: any) => {
+            const change = c.price_change_percentage_24h;
             const up = typeof change === "number" && change >= 0;
             return (
-              <div className="flex items-center gap-3 px-4 py-2.5" key={c.id as string}>
+              <div key={c.id} className="flex items-center gap-3 px-4 py-2.5">
                 {c.image ? (
-                  <img alt="" className="size-6 shrink-0 rounded-full" src={c.image as string} />
+                  <img src={c.image} alt="" className="size-6 shrink-0 rounded-full" />
                 ) : (
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted/50 font-mono text-[10px]">
-                    {String(c.symbol ?? "?").slice(0, 2)}
+                    {(c.symbol ?? "?").slice(0, 2)}
                   </span>
                 )}
                 <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-sm font-medium text-foreground">
-                    {c.name as string}{" "}
-                    <span className="text-muted-foreground/60">{c.symbol as string}</span>
+                  <div className="text-sm font-medium text-foreground truncate">
+                    {c.name} <span className="text-muted-foreground/60">{c.symbol}</span>
                   </div>
-                  {typeof c.market_cap === "number" && c.market_cap > 0 && (
+                  {c.market_cap != null && c.market_cap > 0 && (
                     <div className="text-[11px] text-muted-foreground/70 tabular-nums">
                       MCap ${(c.market_cap / 1e9).toFixed(1)}B
                     </div>
                   )}
                 </div>
                 <div className="shrink-0 text-right leading-tight">
-                  <div className="font-mono text-sm font-semibold text-foreground tabular-nums">
-                    {typeof c.current_price === "number"
-                      ? fmtPrice(c.current_price)
-                      : "--"}
+                  <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                    {typeof c.current_price === "number" ? fmtPrice(c.current_price) : "--"}
                   </div>
                   {typeof change === "number" && (
                     <div
                       className={cn(
                         "text-[11px] font-medium tabular-nums",
-                        up ? "text-primary" : "text-destructive"
+                        up ? "text-success" : "text-destructive",
                       )}
                     >
                       {up ? "↑" : "↓"} {Math.abs(change).toFixed(2)}%
@@ -721,51 +827,41 @@ function CryptoPriceStep({ group, last }: StepProps) {
   );
 }
 
+// ── Fear & Greed card ─────────────────────────────────────────────────────────
+
 function fearGreedMeta(value: number): { label: string; color: string; pct: number } {
   if (value < 25) return { label: "Extreme Fear", color: "text-destructive", pct: value };
-  if (value < 45) return { label: "Fear", color: "text-primary", pct: value };
-  if (value < 55) return { label: "Neutral", color: "text-primary", pct: value };
-  if (value < 75) return { label: "Greed", color: "text-primary", pct: value };
-  return { label: "Extreme Greed", color: "text-primary", pct: value };
+  if (value < 45) return { label: "Fear", color: "text-warning", pct: value };
+  if (value < 55) return { label: "Neutral", color: "text-warning", pct: value };
+  if (value < 75) return { label: "Greed", color: "text-success", pct: value };
+  return { label: "Extreme Greed", color: "text-success", pct: value };
 }
 
 function FearGreedStep({ group, last }: StepProps) {
-  const data = extractToolPartData(group.parts[0]);
-  const o = isRecord(data?.output) ? data!.output : {};
+  const data = extractToolPartData(group.parts[0])!;
+  const o = (data.output ?? {}) as Record<string, unknown>;
   const loading = !isPartDone(group.parts[0]);
-  const current = isRecord(o.current) ? o.current : null;
-  const value =
-    typeof current?.value === "number" ? current.value : Number(current?.value);
-  const meta = !Number.isNaN(value) ? fearGreedMeta(value) : null;
-
+  const current = o.current as Record<string, unknown> | null;
+  const value = typeof current?.value === "number" ? current.value : Number(current?.value);
+  const meta = !isNaN(value) ? fearGreedMeta(value) : null;
   return (
     <ChainOfThoughtStep
-      icon={BarChart3}
-      label={
-        <span className="text-[15px] font-semibold text-foreground">
-          Fear &amp; Greed Index
-        </span>
-      }
       last={last}
+      icon={BarChart3}
+      label={<span className="text-[15px] font-semibold text-foreground">Fear &amp; Greed Index</span>}
+      open
     >
       {loading ? (
-        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-xs text-muted-foreground shadow-sm">
+        <div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
           Fetching…
         </div>
       ) : meta && current ? (
         <div className="rounded-xl border border-border/50 bg-card px-4 py-3 shadow-sm">
           <div className="flex items-baseline gap-2">
-            <span
-              className={cn(
-                "font-mono text-2xl font-semibold leading-none tabular-nums",
-                meta.color
-              )}
-            >
+            <span className={`font-mono text-2xl font-semibold tabular-nums leading-none ${meta.color}`}>
               {value}
             </span>
-            <span className="text-xs text-muted-foreground">
-              / 100 · {meta.label}
-            </span>
+            <span className="text-xs text-muted-foreground">/ 100 · {meta.label}</span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
             <div
@@ -773,14 +869,14 @@ function FearGreedStep({ group, last }: StepProps) {
               style={{ width: `${Math.max(4, meta.pct)}%` }}
             />
           </div>
-          {Array.isArray(o.results) && o.results.length > 1 && (
+          {(o.results as any[])?.length > 1 && (
             <div className="mt-1.5 text-[11px] text-muted-foreground/60">
-              {o.results.length}-day history
+              {(o.results as any[]).length}-day history
             </div>
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive/90">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive/90 text-xs">
           No index data available.
         </div>
       )}
@@ -789,13 +885,14 @@ function FearGreedStep({ group, last }: StepProps) {
 }
 
 function DatetimeStep({ group, last }: StepProps) {
-  const { datetime } = resultsFor(group.parts[0]);
+  const part = group.parts[0];
+  const { datetime } = listResultsFor(part);
   // Two-line display: "Sunday, Aug 24" over "10:32:05 AM IST"
   let dateLine = "";
   let timeLine = "";
   if (datetime) {
     const d = new Date(datetime);
-    if (!Number.isNaN(d.getTime())) {
+    if (!isNaN(d.getTime())) {
       try {
         dateLine = new Intl.DateTimeFormat("en-US", {
           weekday: "long",
@@ -818,24 +915,25 @@ function DatetimeStep({ group, last }: StepProps) {
   }
   return (
     <ChainOfThoughtStep
-      icon={Circle}
+      last={last}
+      icon={Clock}
       label={
         <span className="text-[15px] font-semibold text-foreground">Date &amp; Time</span>
       }
-      last={last}
+      open
     >
       <div className="rounded-xl border border-border/50 bg-card px-4 py-3 shadow-sm">
         {dateLine ? (
           <div className="flex flex-col gap-0.5 leading-snug">
             <span className="text-sm font-medium text-foreground">{dateLine}</span>
             {timeLine && (
-              <span className="font-mono text-lg font-semibold text-foreground/90 tabular-nums">
+              <span className="font-mono text-lg font-semibold tabular-nums text-foreground/90">
                 {timeLine}
               </span>
             )}
           </div>
         ) : (
-          <span className="text-xs text-muted-foreground">Unavailable</span>
+          <span className="text-muted-foreground text-xs">Unavailable</span>
         )}
       </div>
     </ChainOfThoughtStep>
@@ -846,15 +944,15 @@ function DatetimeStep({ group, last }: StepProps) {
 
 function MemoryStep({ group, last, active }: StepProps) {
   const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
-  const data = extractToolPartData(group.parts[0]);
-  const o = isRecord(data?.output) ? data!.output : {};
+  const data = extractToolPartData(group.parts[0])!;
+  const o = (data.output ?? {}) as Record<string, unknown>;
   const loading = !isPartDone(group.parts[0]);
-  const isAdd = data?.toolName === "add_memory";
+  const isAdd = data.toolName === "add_memory";
   const note = typeof o.note === "string" ? o.note : "";
 
   return (
     <ChainOfThoughtStep
-      defaultOpen={active}
+      last={last}
       icon={Brain}
       iconNode={live ? <Live /> : undefined}
       label={
@@ -862,16 +960,14 @@ function MemoryStep({ group, last, active }: StepProps) {
           {isAdd ? "Remembered" : "Forgotten"}
         </span>
       }
-      last={last}
+      defaultOpen={active}
     >
       {loading ? (
-        <div className="text-xs text-muted-foreground">
+        <div className="text-muted-foreground text-xs">
           {isAdd ? "Remembering…" : "Forgetting…"}
         </div>
       ) : (
-        <div className="text-xs text-muted-foreground">
-          {note || "Profile will be updated."}
-        </div>
+        <div className="text-xs text-muted-foreground">{note || "Profile will be updated."}</div>
       )}
     </ChainOfThoughtStep>
   );
@@ -881,20 +977,21 @@ function ReasoningStep({ group, last, active }: StepProps) {
   const [userOpen, setUserOpen] = useState(false);
   const open = active || userOpen;
   const text = String(group.parts[0].text ?? "");
-  const narrated = firstLine(text) || "Thinking";
+  const firstLine = text.trim().split("\n").find(Boolean) ?? "Thinking";
+  const narrated = firstLine.length > 90 ? `${firstLine.slice(0, 90)}…` : firstLine;
   return (
     <ChainOfThoughtStep
-      collapsible={Boolean(text.trim())}
+      last={last}
       icon={Lightbulb}
       iconNode={active ? <Live /> : undefined}
       label={active ? "Thinking" : narrated}
       labelMuted
-      last={last}
-      onOpenChange={setUserOpen}
       open={open}
+      onOpenChange={setUserOpen}
+      collapsible={Boolean(text.trim())}
     >
       {text.trim() && (
-        <div className="whitespace-pre-wrap break-words text-xs italic leading-relaxed text-muted-foreground">
+        <div className="whitespace-pre-wrap text-muted-foreground text-xs italic leading-relaxed">
           {text}
         </div>
       )}
@@ -907,10 +1004,8 @@ function FailureNote({ group, last }: { group: TimelineGroup; last: boolean }) {
   if (!failure) return null;
   return (
     <div className="relative pl-6">
-      {!last && (
-        <span className="absolute inset-y-0 left-2 -mx-px w-px bg-border" />
-      )}
-      <p className="flex items-start gap-1.5 py-1 text-xs text-destructive/90">
+      {!last && <span className="absolute inset-y-0 left-2 -mx-px w-px bg-border" />}
+      <p className="flex items-start gap-1.5 py-1 text-destructive/90 text-xs">
         <span className="mt-px size-3.5 shrink-0">!</span>
         <span className="min-w-0 flex-1">{failure}</span>
       </p>
@@ -924,15 +1019,14 @@ type StepProps = {
   active: boolean;
 };
 
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === "object" && val !== null;
-}
-
-const NODE_BY_KIND: Partial<Record<string, (p: StepProps) => React.ReactElement | null>> = {
+const NODE_BY_KIND: Partial<Record<string, (p: StepProps) => JSX.Element>> = {
   search: ResultStep,
   retrieve: ResultStep,
   academic: ResultStep,
   code: ResultStep,
+  sports: ResultStep,
+  crypto: ResultStep,
+  entertainment: EntertainmentStep,
   sandbox: SandboxStep,
   datetime: DatetimeStep,
   weather: WeatherStep,
@@ -949,10 +1043,7 @@ export function ToolTimeline({
   parts: any[];
   isStreaming?: boolean;
 }) {
-  const groups = useMemo(
-    () => groupTimelineParts(parts as TimelinePart[]),
-    [parts]
-  );
+  const groups = useMemo(() => groupTimelineParts(parts as TimelinePart[]), [parts]);
   const isLoadingAny = groups.some((g) => g.parts.some((p) => !isPartDone(p)));
   const working = isStreaming || isLoadingAny;
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
@@ -970,9 +1061,7 @@ export function ToolTimeline({
 
   const lastIdx = groups.length - 1;
   const doneCount = groups.filter((g) => g.parts.every(isPartDone)).length;
-  const currentGroup = [...groups]
-    .reverse()
-    .find((g) => g.parts.some((p) => !isPartDone(p)));
+  const currentGroup = [...groups].reverse().find((g) => g.parts.some((p) => !isPartDone(p)));
   const headerIcon = working ? (
     <Live />
   ) : (
@@ -987,15 +1076,15 @@ export function ToolTimeline({
 
   return (
     <ChainOfThought
-      className="mb-3 space-y-0 rounded-2xl border border-border/50 bg-card/30 px-3.5 py-3 shadow-sm"
-      onOpenChange={(v) => setUserOpen(v)}
       open={open}
+      onOpenChange={(v) => setUserOpen(v)}
+      className="mb-3 space-y-0 rounded-2xl border border-border/50 bg-card/30 px-3.5 py-3 shadow-sm"
     >
       <ChainOfThoughtHeader className="font-medium text-foreground" icon={headerIcon}>
         <span className="flex min-w-0 items-center gap-2 text-[15px]">
           <span className="truncate">{headerLabel}</span>
           {working && (
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
               {summary}
             </span>
           )}
@@ -1011,14 +1100,16 @@ export function ToolTimeline({
               ? FearGreedStep
               : g.kind === "crypto" && firstTool === "crypto_price"
                 ? CryptoPriceStep
-                : NODE_BY_KIND[g.kind];
+                : g.kind === "sports" && firstTool?.startsWith("get_cricket")
+                  ? CricketStep
+                  : NODE_BY_KIND[g.kind];
           const rendered = Node ? (
-            <Node active={working} group={g} last={i === lastIdx} />
+            <Node group={g} last={i === lastIdx} active={working} />
           ) : null;
           return (
             <div
-              className="animate-in fade-in slide-in-from-bottom-1 py-1 duration-200 motion-reduce:animate-none"
               key={g.key}
+              className="fade-in slide-in-from-bottom-1 animate-in py-1 duration-200 motion-reduce:animate-none"
               style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}
             >
               {rendered}

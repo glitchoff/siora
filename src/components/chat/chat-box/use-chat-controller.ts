@@ -8,7 +8,6 @@ import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
 import { useSourceStore } from "#/lib/stores/source";
 import { applyStreamDataPart } from "./stream-data";
-import { messageHasFirstToken } from "./types";
 
 export type ChatController = ReturnType<typeof useChatController>;
 
@@ -79,6 +78,9 @@ export function useChatController() {
     messages: currentMessages,
     transport,
     onData: applyStreamDataPart,
+    // Batch rapid stream deltas (~5ms) so the message tree doesn't re-render on
+    // every token — avoids render thrash / update-depth during long streams.
+    throttle: 5,
   });
 
   // ── Error surface ────────────────────────────────────────────────────────
@@ -97,25 +99,6 @@ export function useChatController() {
     }
   }, [messages, currentId, currentMetadata]);
 
-  // ── TTFT tracking ────────────────────────────────────────────────────────
-  const ttftStartRef = useRef<number | null>(null);
-  const [ttftByMessage, setTtftByMessage] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    if (status === "submitted") {
-      ttftStartRef.current ??= performance.now();
-      return;
-    }
-    if ((status === "streaming" || status === "ready") && ttftStartRef.current !== null) {
-      const last = [...messages].reverse().find((m) => m.role === "assistant");
-      if (last && messageHasFirstToken(last)) {
-        const ttft = Math.round(performance.now() - ttftStartRef.current);
-        ttftStartRef.current = null;
-        setTtftByMessage((prev) => (prev[last.id] ? prev : { ...prev, [last.id]: ttft }));
-      }
-    }
-  }, [status, messages]);
-
   // ── Branch ───────────────────────────────────────────────────────────────
   const branchThread = useChatStore((s) => s.branchThread);
   const branchingMsgId = useChatStore((s) => s.branchingMsgId);
@@ -132,7 +115,6 @@ export function useChatController() {
     regenerate,
     stop,
     isLoading: isThreadLoading,
-    ttftByMessage,
     onBranch,
     branchingMsgId,
     user,

@@ -38,8 +38,8 @@ import {
   ToolPartAppWrapper,
   GroupedToolParts,
   isToolPart,
+  groupMessageParts,
 } from "#/components/ai-elements/tool-part";
-import { groupMessageParts } from "#/lib/tool-parts";
 import {
   USER_MESSAGE_MAX_HEIGHT,
   type ChatMessagePart,
@@ -86,7 +86,6 @@ type MessageItemProps = {
   isUser: boolean;
   status: MessageStatus;
   isCopied: boolean;
-  ttftMs?: number;
   onCopy: (messageId: string, text: string) => void;
   regenerate?: (options?: { messageId?: string }) => Promise<void> | void;
   onBranch: (messageId: string) => void;
@@ -153,7 +152,6 @@ function MessageActionsRow({
   status,
   textContent,
   isCopied,
-  ttftMs,
   onCopy,
   regenerate,
   onBranch,
@@ -191,7 +189,7 @@ function MessageActionsRow({
       </MessageAction>
 
       {!isUser && (
-        <MessageAnalyticsModal message={message} ttftSec={ttftMs ? ttftMs / 1000 : undefined} />
+        <MessageAnalyticsModal message={message} />
       )}
 
       {!isUser && currentId && <MessageFeedbackDialog message={message} threadId={currentId} />}
@@ -449,7 +447,6 @@ function areMessageItemsEqual(prev: MessageItemProps, next: MessageItemProps): b
     prev.isCopied === next.isCopied &&
     prev.isBranching === next.isBranching &&
     prev.branchingInProgress === next.branchingInProgress &&
-    prev.ttftMs === next.ttftMs &&
     prev.onCopy === next.onCopy &&
     prev.onBranch === next.onBranch
   );
