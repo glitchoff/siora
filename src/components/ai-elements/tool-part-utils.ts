@@ -15,6 +15,7 @@ import {
 import { createElement } from "react";
 import type { ToolPartData } from "#/lib/ai/tool-registry";
 import type { UnifiedResult } from "./search-results";
+import { ACCENTS, type AccentTheme } from "./tool-part-themes";
 
 // ── Low-level helpers ─────────────────────────────────────────────────────────
 
@@ -473,10 +474,7 @@ export function extractUnifiedResults(part: ToolPartData): UnifiedResult[] {
 type Theme = {
   label: string;
   icon: ReactNode;
-  accent: string;
-  borderAccent: string;
-  pillAccent: string;
-};
+} & AccentTheme;
 
 export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
   const names = new Set(parts.map(p => p.toolName));
@@ -485,27 +483,21 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Date & Time",
       icon: createElement(Clock, { className: "h-3.5 w-3.5" }),
-      accent: "text-muted-foreground",
-      borderAccent: "border-border/20",
-      pillAccent: "bg-muted/10 border-border/20 text-muted-foreground/60",
+      ...ACCENTS.muted,
     };
   }
   if (Array.from(names).every(n => n === "weather")) {
     return {
       label: "Weather",
       icon: createElement(CloudSun, { className: "h-3.5 w-3.5" }),
-      accent: "text-info",
-      borderAccent: "border-info/20",
-      pillAccent: "bg-info/10 border-info/20 text-info/80",
+      ...ACCENTS.info,
     };
   }
   if (Array.from(names).every(n => n === "web_search" || n === "duckduckgo_search")) {
     return {
       label: "Web Search",
       icon: createElement(Globe, { className: "h-3.5 w-3.5" }),
-      accent: "text-info",
-      borderAccent: "border-info/20",
-      pillAccent: "bg-info/10 border-info/20 text-info/80",
+      ...ACCENTS.info,
     };
   }
   if (
@@ -516,27 +508,21 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Retrieved Pages",
       icon: createElement(Link2, { className: "h-3.5 w-3.5" }),
-      accent: "text-info",
-      borderAccent: "border-info/20",
-      pillAccent: "bg-info/10 border-info/20 text-info/80",
+      ...ACCENTS.info,
     };
   }
   if (Array.from(names).every(n => n === "academic_search")) {
     return {
       label: "Academic Search",
       icon: createElement(GraduationCap, { className: "h-3.5 w-3.5" }),
-      accent: "text-brand",
-      borderAccent: "border-brand/20",
-      pillAccent: "bg-brand/10 border-brand/20 text-brand/80",
+      ...ACCENTS.lagoon,
     };
   }
   if (Array.from(names).every(n => n === "grep_search")) {
     return {
       label: "Code Search",
       icon: createElement(Terminal, { className: "h-3.5 w-3.5" }),
-      accent: "text-warning",
-      borderAccent: "border-warning/20",
-      pillAccent: "bg-warning/10 border-warning/20 text-warning/80",
+      ...ACCENTS.warning,
     };
   }
   const ENTERTAINMENT = new Set([
@@ -555,9 +541,7 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Entertainment & Media",
       icon: createElement(Clapperboard, { className: "h-3.5 w-3.5" }),
-      accent: "text-brand",
-      borderAccent: "border-brand/20",
-      pillAccent: "bg-brand/10 border-brand/20 text-brand/80",
+      ...ACCENTS.lagoon,
     };
   }
   const SPORTS = new Set([
@@ -574,9 +558,7 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Sports Update",
       icon: createElement(Trophy, { className: "h-3.5 w-3.5" }),
-      accent: "text-success",
-      borderAccent: "border-success/20",
-      pillAccent: "bg-success/10 border-success/20 text-success/80",
+      ...ACCENTS.success,
     };
   }
   const CRYPTO = new Set([
@@ -590,9 +572,7 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Crypto & Prediction",
       icon: createElement(BarChart3, { className: "h-3.5 w-3.5" }),
-      accent: "text-brand",
-      borderAccent: "border-brand/20",
-      pillAccent: "bg-brand/10 border-brand/20 text-brand/80",
+      ...ACCENTS.lagoon,
     };
   }
   const MEMORY = new Set(["add_memory", "delete_memory"]);
@@ -600,9 +580,7 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Memory",
       icon: createElement(Brain, { className: "h-3.5 w-3.5" }),
-      accent: "text-destructive",
-      borderAccent: "border-destructive/20",
-      pillAccent: "bg-destructive/10 border-destructive/20 text-destructive/80",
+      ...ACCENTS.destructive,
     };
   }
   const SANDBOX = new Set([
@@ -615,16 +593,12 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Code Sandbox",
       icon: createElement(FlaskConical, { className: "h-3.5 w-3.5" }),
-      accent: "text-warning",
-      borderAccent: "border-warning/20",
-      pillAccent: "bg-warning/10 border-warning/20 text-warning/80",
+      ...ACCENTS.warning,
     };
   }
   return {
     label: "Search & Research",
     icon: createElement(Globe, { className: "h-3.5 w-3.5" }),
-    accent: "text-info",
-    borderAccent: "border-info/20",
-    pillAccent: "bg-info/10 border-info/20 text-info/80",
+    ...ACCENTS.info,
   };
 }

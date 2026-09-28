@@ -4,6 +4,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { Toaster } from 'sonner'
 
 import { ThemeProvider } from '#/components/theme-provider'
+import { PostHogProvider } from '#/components/posthog-provider'
 import { HapticsProvider } from '#/lib/use-haptics.tsx'
 import appCss from '../styles.css?url'
 
@@ -58,7 +59,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <HapticsProvider>{children}</HapticsProvider>
+          <PostHogProvider>
+            <HapticsProvider>{children}</HapticsProvider>
+          </PostHogProvider>
         </ThemeProvider>
         <Toaster position="top-center" />
         <TanStackDevtools

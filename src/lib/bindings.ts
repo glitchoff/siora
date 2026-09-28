@@ -40,6 +40,13 @@ export interface AppBindings {
   PARALLEL_WEB_TOKEN?: string
   EXA_API_TOKEN?: string
 
+  /** Public client-side values. Not secrets — these ship in the browser
+   *  bundle. The browser reads them via `import.meta.env`; they are declared
+   *  here so the server-side surface mirrors `wrangler.jsonc` `vars`. */
+  VITE_PUBLIC_APP_URL?: string
+  VITE_PUBLIC_POSTHOG_KEY?: string
+  VITE_PUBLIC_POSTHOG_HOST?: string
+
   HYPERDRIVE?: Hyperdrive
   R2?: R2Bucket
   EMAIL?: SendEmail

@@ -80,7 +80,6 @@ export const VoiceSelector = ({
 
   const [open, setOpen] = useControllableState({
     defaultProp: defaultOpen,
-    onChange: onOpenChange,
     prop: openProp,
   });
 
@@ -91,7 +90,17 @@ export const VoiceSelector = ({
 
   return (
     <VoiceSelectorContext.Provider value={voiceSelectorContext}>
-      <Dialog onOpenChange={setOpen} open={open} {...props}>
+      {/* Radix's useControllableState takes a 1-arg change handler, but this
+          Dialog is base-ui and hands us an event-details second argument.
+          State is synced here instead, where both signatures are available. */}
+      <Dialog
+        onOpenChange={(nextOpen, eventDetails) => {
+          setOpen(nextOpen);
+          onOpenChange?.(nextOpen, eventDetails);
+        }}
+        open={open}
+        {...props}
+      >
         {children}
       </Dialog>
     </VoiceSelectorContext.Provider>

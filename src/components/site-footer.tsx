@@ -22,8 +22,11 @@ export function SiteFooter() {
 						<nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
 							{pills.map((pill) => (
 								<Link
-									key={pill.to}
+									key={pill.label}
 									to={pill.to}
+									/* The $id segment only resolves when its params are
+									   passed; omitting them rendered /c/undefined. */
+									params={"params" in pill ? pill.params : undefined}
 									className="group/link inline-flex items-center gap-1.5 text-base font-semibold underline decoration-2 underline-offset-[6px] transition-colors focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-[var(--footer-btn-border)]"
 								>
 									{pill.label}

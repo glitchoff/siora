@@ -19,7 +19,7 @@ function loadOutline(): boolean {
   }
 }
 
-export const useSettingsStore = create<SettingsState>((set, get) => ({
+export const useSettingsStore = create<SettingsState>((set) => ({
   chatOutlineEnabled: loadOutline(),
   setChatOutlineEnabled: (enabled) => {
     set({ chatOutlineEnabled: enabled })

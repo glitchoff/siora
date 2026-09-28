@@ -58,9 +58,12 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed' && !isMobile
   const label = user?.anon ? 'Sign in' : (user?.name ?? user?.email ?? 'Account')
 
+  /* "/c/new" is a value of the $id segment, not a declared route, so it is
+     addressed through the param rather than cast. */
   const newChatButton = (
     <Link
-      to={"/c/new" as never}
+      to="/c/$id"
+      params={{ id: "new" }}
       onClick={closeMobile}
       className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-card px-3 text-[15px] font-semibold text-foreground ring-1 ring-border/80 shadow-xs transition-all duration-150 hover:bg-accent/50 active:scale-[0.98]"
     >
@@ -84,7 +87,7 @@ export function AppSidebar() {
               <SioraMark className="h-9 w-auto text-[var(--lagoon)]" />
             </button>
           ) : (
-            <Link to={"/c/new" as never} onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
+            <Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
               <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
               <span className="truncate text-sm font-bold tracking-tight">Siora AI</span>
             </Link>
@@ -107,7 +110,7 @@ export function AppSidebar() {
               </SidebarMenuItem>
               <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
                 <SidebarMenuButton
-                  render={<Link to={"/c/new" as never} onClick={closeMobile} />}
+                  render={<Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} />}
                   tooltip="New chat"
                   className="size-10 items-center justify-center gap-0 rounded-lg bg-card p-2 text-sidebar-foreground ring-1 ring-border/80 shadow-xs hover:bg-accent/50 hover:text-foreground"
                 >

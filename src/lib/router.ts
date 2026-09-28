@@ -28,6 +28,10 @@ export const NAVIGATE_EVENT = "siora:navigate";
 
 export function threadHref(target: ThreadTarget): string {
   if (target.href) return target.href;
+  /* A target with no thread id means the branch row had no parent thread.
+     Without this the template literal silently produced "/c/undefined", which
+     the prerenderer then crawled as a real page. */
+  if (!target.threadId) return "/c/new";
   return target.agentId ? `/a/${target.agentId}/${target.threadId}` : `/c/${target.threadId}`;
 }
 

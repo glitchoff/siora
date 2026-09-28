@@ -8,7 +8,7 @@ import {
   type UnifiedResult,
 } from "./search-results";
 import { Tool, ToolHeader, ToolContent, ToolOutput } from "./tool";
-import { VIOLET_THEME } from "./tool-part-themes";
+import { ACCENTS } from "./tool-part-themes";
 import { out, arr, isLoading } from "./tool-part-utils";
 import {
   ChangeBadge,
@@ -40,9 +40,9 @@ registerToolRenderer("crypto_price", ({ part }) => {
   if (!results.length) return null;
 
   return (
-    <div className="not-prose my-3 w-full rounded-xl border border-brand/20 overflow-hidden bg-card/20">
+    <div className="not-prose my-3 w-full rounded-xl border border-lagoon/20 overflow-hidden bg-card/20">
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/20">
-        <span className="text-brand">{BAR_CHART}</span>
+        <span className="text-lagoon">{BAR_CHART}</span>
         <span className="text-sm font-medium text-foreground/80">Crypto Price</span>
       </div>
       <div className="divide-y divide-border/10">
@@ -118,7 +118,7 @@ registerToolRenderer("crypto_trending", ({ part }) => {
   }));
 
   return (
-    <SearchPanel label="Trending Coins" icon={TRENDING_UP} results={unified} {...VIOLET_THEME} />
+    <SearchPanel label="Trending Coins" icon={TRENDING_UP} results={unified} {...ACCENTS.lagoon} />
   );
 });
 
@@ -145,9 +145,9 @@ registerToolRenderer("crypto_market_data", ({ part }) => {
   const mcapChange = o.market_cap_change_percentage_24h_usd as number | undefined;
 
   return (
-    <div className="not-prose my-3 w-full rounded-xl border border-brand/20 overflow-hidden bg-card/20">
+    <div className="not-prose my-3 w-full rounded-xl border border-lagoon/20 overflow-hidden bg-card/20">
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/20">
-        <span className="text-brand">{BAR_CHART}</span>
+        <span className="text-lagoon">{BAR_CHART}</span>
         <span className="text-sm font-medium text-foreground/80">Global Market Data</span>
       </div>
       <div className="grid grid-cols-2 gap-px bg-border/10">
@@ -232,14 +232,14 @@ registerToolRenderer("fear_greed_index", ({ part }) => {
   };
 
   return (
-    <div className="not-prose my-3 w-full rounded-xl border border-brand/20 overflow-hidden bg-card/20">
+    <div className="not-prose my-3 w-full rounded-xl border border-lagoon/20 overflow-hidden bg-card/20">
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/20">
-        <span className="text-brand">{BRAIN}</span>
+        <span className="text-lagoon">{BRAIN}</span>
         <span className="text-sm font-medium text-foreground/80">Fear & Greed Index</span>
       </div>
       {current && (
         <div className="px-4 py-3 flex items-center gap-3 border-b border-border/10">
-          <div className="flex items-center justify-center size-12 rounded-full bg-brand/10 border border-brand/20">
+          <div className="flex items-center justify-center size-12 rounded-full bg-lagoon/10 border border-lagoon/20">
             <span className="text-lg font-black text-foreground/90">{current.value}</span>
           </div>
           <div>
@@ -298,10 +298,10 @@ registerToolRenderer("crypto_ohlc", ({ part }) => {
   }));
 
   return (
-    <div className="not-prose my-3 w-full rounded-xl border border-brand/20 overflow-hidden bg-card/20">
+    <div className="not-prose my-3 w-full rounded-xl border border-lagoon/20 overflow-hidden bg-card/20">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border/20 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-brand shrink-0">{BAR_CHART}</span>
+          <span className="text-lagoon shrink-0">{BAR_CHART}</span>
           <span className="text-sm font-medium text-foreground/80 truncate">
             {coinName.charAt(0).toUpperCase() + coinName.slice(1)} Price Chart
           </span>

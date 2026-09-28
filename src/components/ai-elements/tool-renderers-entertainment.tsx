@@ -2,23 +2,6 @@
 
 import { Clapperboard, BookOpen } from "lucide-react";
 import { cn } from "#/lib/utils";
-
-/** next/image isn't available in this stack — plain <img>, ignoring fill/unoptimized. */
-function Image(props: {
-  src: string
-  alt: string
-  className?: string
-  loading?: string
-}) {
-  return (
-    <img
-      src={props.src}
-      alt={props.alt}
-      className={props.className}
-      loading={props.loading}
-    />
-  )
-}
 import { registerToolRenderer } from "#/lib/ai/tool-registry";
 import type { ToolPartData } from "#/lib/ai/tool-registry";
 import {
@@ -27,8 +10,40 @@ import {
   type UnifiedResult,
 } from "./search-results";
 import { Tool, ToolHeader, ToolContent, ToolOutput } from "./tool";
-import { FUCHSIA_THEME } from "./tool-part-themes";
+import { ACCENTS } from "./tool-part-themes";
 import { out, arr, isLoading } from "./tool-part-utils";
+
+/**
+ * Stand-in for next/image, which this stack doesn't have.
+ *
+ * `fill` is honoured rather than ignored — the poster containers are
+ * `relative h-40 overflow-hidden`, so without absolute positioning the image
+ * renders at its intrinsic size and overflows instead of covering. `unoptimized`
+ * is accepted and dropped: a plain <img> is never optimized anyway.
+ */
+function Image({
+  src,
+  alt,
+  className,
+  fill,
+  loading,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  fill?: boolean;
+  unoptimized?: boolean;
+  loading?: "lazy" | "eager";
+}) {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={cn(fill && "absolute inset-0 h-full w-full", className)}
+      loading={loading}
+    />
+  );
+}
 
 // ── Anime card types ──────────────────────────────────────────────────────────
 
@@ -227,7 +242,7 @@ registerToolRenderer("movie_tv_search", ({ part }) => {
       icon={<Clapperboard className="h-3.5 w-3.5" />}
       queries={query ? [query] : []}
       results={unified}
-      {...FUCHSIA_THEME}
+      {...ACCENTS.lagoon}
     />
   );
 });
@@ -250,7 +265,7 @@ function tmdbListRenderer(label: string, titleKey: "title" | "name") {
         label={label}
         icon={<Clapperboard className="h-3.5 w-3.5" />}
         results={unified}
-        {...FUCHSIA_THEME}
+        {...ACCENTS.lagoon}
       />
     );
   };

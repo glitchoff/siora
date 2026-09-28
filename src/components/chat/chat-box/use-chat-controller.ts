@@ -1,15 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
 import { useSourceStore } from "#/lib/stores/source";
+import { getPosthog } from "#/lib/posthog";
 import { applyStreamDataPart } from "./stream-data";
 
 export type ChatController = ReturnType<typeof useChatController>;
+
+/** Fires a PostHog `$ai_generation` event; never throws into React. */
+function trackGeneration(payload: Record<string, unknown>) {
+  try {
+    void getPosthog().then((posthog) => posthog.capture("$ai_generation", payload));
+  } catch (err) {
+    console.error("Failed to capture PostHog LLM event:", err);
+  }
+}
 
 function useChatTransport() {
   const currentId = useChatStore((s) => s.currentId);
@@ -86,9 +96,40 @@ export function useChatController() {
   // ── Error surface ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!error) return;
-    toast.error(error.message || "Something went wrong");
+    const msg = error.message || "Something went wrong";
+    trackGeneration({
+      $ai_model: useChatStore.getState().selectedModelSlug || "unknown",
+      $ai_input_tokens: 0,
+      $ai_output_tokens: 0,
+      $ai_latency: 0,
+      $ai_http_status: msg.includes("402") || msg.includes("credits") ? 402 : 500,
+    });
+    toast.error(msg);
     clearError();
   }, [error, clearError]);
+
+  // Capture one analytics event when a generation finishes successfully. The
+  // metadata is written by the server's messageMetadata callback; its shape
+  // isn't part of the SDK's types.
+  const prevStatusRef = useRef(status);
+  useEffect(() => {
+    if (prevStatusRef.current === "streaming" && status === "ready") {
+      const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+      const meta = lastAssistant?.metadata as
+        | { model?: string; usage?: Record<string, number>; durationSec?: number; status?: number }
+        | undefined;
+      if (lastAssistant && meta?.model && meta?.usage) {
+        trackGeneration({
+          $ai_model: meta.model,
+          $ai_input_tokens: meta.usage.promptTokens ?? 0,
+          $ai_output_tokens: meta.usage.completionTokens ?? 0,
+          $ai_latency: meta.durationSec ?? 0,
+          $ai_http_status: meta.status ?? 200,
+        });
+      }
+    }
+    prevStatusRef.current = status;
+  }, [status, messages]);
 
   // ── Message cache for instant thread switches ─────────────────────────────
   useEffect(() => {

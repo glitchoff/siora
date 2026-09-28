@@ -43,6 +43,14 @@
   --footer-link-hover: #c7d2fe;
   --outline-rail: rgba(100, 116, 139, 0.5);
 
+  /* Status accents. The chat tool layer needs an info/success/warning trio to
+     distinguish "ran fine" from "needs attention"; Ink's base ramp is
+     indigo/slate, so these are the only non-brand hues. Darkened here and
+     brightened in the dark block so both pass contrast on their own surface. */
+  --info: #0284c7;
+  --success: #047857;
+  --warning: #b45309;
+
   --background: #f8fafc;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -108,6 +116,10 @@
   --footer-btn-hover: rgba(30, 27, 75, 0.14);
   --footer-link-hover: #312e81;
 
+  --info: #38bdf8;
+  --success: #34d399;
+  --warning: #fbbf24;
+
   --background: #000000;
   --foreground: var(--sea-ink);
   --card: #131316;
@@ -163,6 +175,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-lagoon: var(--lagoon);
+  --color-palm: var(--palm);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

@@ -7,12 +7,11 @@ import {
   ChevronDown,
   GraduationCap,
   Terminal,
-  FileCode,
-  BookOpen,
   Link2,
   Loader2,
 } from "lucide-react";
 import { cn } from "#/lib/utils";
+import { ACCENTS } from "./tool-part-themes";
 
 // ── Shared result shape ───────────────────────────────────────────────────────
 
@@ -38,11 +37,12 @@ export interface SearchPanelProps {
   queries?: string[];
   /** Results list */
   results: UnifiedResult[];
-  /** Accent class for query pills & icon color, e.g. "text-brand" */
+  /** Accent class for query pills & icon color. Prefer a spread of an
+   *  `ACCENTS` entry from ./tool-part-themes over writing these by hand. */
   accent?: string;
-  /** Border accent class, e.g. "border-brand/20" */
+  /** Border accent class, paired with `accent` */
   borderAccent?: string;
-  /** Pill bg accent, e.g. "bg-brand/10 border-brand/20 text-brand/80" */
+  /** Pill bg accent, paired with `accent` */
   pillAccent?: string;
   /** Whether search or retrieve is actively loading */
   isLoading?: boolean;
@@ -344,7 +344,8 @@ export function AcademicResults({
   isLoading?: boolean;
 }) {
   const icon = <GraduationCap className="h-3.5 w-3.5" />;
-  const label = source || "Academic Search";
+  const base = source || "Academic Search";
+  const label = total != null ? `${base} · ${total}` : base;
 
   if (isLoading) return <SearchPanelSkeleton label={label} icon={icon} />;
   if (!results?.length) return null;
@@ -365,9 +366,7 @@ export function AcademicResults({
       icon={icon}
       queries={query ? [query] : []}
       results={unified}
-      accent="text-brand"
-      borderAccent="border-brand/20"
-      pillAccent="bg-brand/10 border-brand/20 text-brand/80"
+      {...ACCENTS.lagoon}
     />
   );
 }
@@ -385,7 +384,7 @@ export function CodeSearchResults({
   isLoading?: boolean;
 }) {
   const icon = <Terminal className="h-3.5 w-3.5" />;
-  const label = "Code Search";
+  const label = total != null ? `Code Search · ${total}` : "Code Search";
 
   if (isLoading) return <SearchPanelSkeleton label={label} icon={icon} />;
   if (!results?.length) return null;
@@ -404,9 +403,7 @@ export function CodeSearchResults({
       icon={icon}
       queries={query ? [query] : []}
       results={unified}
-      accent="text-warning"
-      borderAccent="border-warning/20"
-      pillAccent="bg-warning/10 border-warning/20 text-warning/80"
+      {...ACCENTS.warning}
     />
   );
 }
@@ -414,11 +411,9 @@ export function CodeSearchResults({
 /** URL Retrieve results */
 export function RetrieveResults({
   results,
-  urls,
   isLoading,
 }: {
   results: Array<{ url: string; content: string | null; error: string | null }>;
-  urls?: string[];
   isLoading?: boolean;
 }) {
   const icon = <Link2 className="h-3.5 w-3.5" />;
@@ -442,9 +437,7 @@ export function RetrieveResults({
       label={label}
       icon={icon}
       results={unified}
-      accent="text-info"
-      borderAccent="border-info/20"
-      pillAccent="bg-info/10 border-info/20 text-info/80"
+      {...ACCENTS.info}
     />
   );
 }

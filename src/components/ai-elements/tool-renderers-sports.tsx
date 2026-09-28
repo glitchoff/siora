@@ -8,8 +8,7 @@ import {
   SearchPanelSkeleton,
   type UnifiedResult,
 } from "./search-results";
-import { Tool, ToolHeader, ToolContent, ToolOutput } from "./tool";
-import { EMERALD_THEME } from "./tool-part-themes";
+import { ACCENTS } from "./tool-part-themes";
 import { out, arr, isLoading } from "./tool-part-utils";
 
 const TROPHY = <Trophy className="h-3.5 w-3.5" />;
@@ -19,7 +18,7 @@ const TROPHY = <Trophy className="h-3.5 w-3.5" />;
 function makeSportsPanelRenderer(
   label: string,
   getUnified: (o: Record<string, unknown>) => UnifiedResult[],
-  needsData: (o: Record<string, unknown>) => boolean = (o) => true,
+  needsData: (o: Record<string, unknown>) => boolean = () => true,
 ) {
   return ({ part }: { part: ToolPartData }) => {
     const o = out(part);
@@ -28,7 +27,7 @@ function makeSportsPanelRenderer(
     if (!o) return null;
     const results = getUnified(o);
     if (!results.length) return null;
-    return <SearchPanel label={label} icon={TROPHY} results={results} {...EMERALD_THEME} />;
+    return <SearchPanel label={label} icon={TROPHY} results={results} {...ACCENTS.success} />;
   };
 }
 
@@ -102,7 +101,7 @@ function makeCricketRenderer(label: string, needsData: (o: Record<string, unknow
     if (!o) return null;
     const results = extractUnifiedResults(part);
     if (!results.length) return null;
-    return <SearchPanel label={label} icon={TROPHY} results={results} {...EMERALD_THEME} />;
+    return <SearchPanel label={label} icon={TROPHY} results={results} {...ACCENTS.success} />;
   };
 }
 

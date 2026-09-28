@@ -121,25 +121,38 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
           )}
         </div>
         <ArtifactActions>
-          <ArtifactAction tooltip="Open in new tab" label="Open in new tab">
-            <a href={url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="size-4" />
-            </a>
-          </ArtifactAction>
-          <ArtifactAction tooltip="Download" label="Download">
-            <a href={url} download={filename}>
-              <Download className="size-4" />
-            </a>
-          </ArtifactAction>
-          <ArtifactAction
-            tooltip="Preview"
-            label="Preview"
-            onClick={() => openPreview(url, filename, sizeBytes, useChatStore.getState().currentId)}
-            variant="default"
-            className="size-8 p-0 text-primary-foreground hover:text-primary-foreground"
-          >
-            <Eye className="size-4" />
-          </ArtifactAction>
+          {/* Every action here needs a URL; without one the links would be
+              dead and openPreview has nothing to show. */}
+          {url ? (
+            <>
+              <ArtifactAction tooltip="Open in new tab" label="Open in new tab">
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="size-4" />
+                </a>
+              </ArtifactAction>
+              <ArtifactAction tooltip="Download" label="Download">
+                <a href={url} download={filename}>
+                  <Download className="size-4" />
+                </a>
+              </ArtifactAction>
+              <ArtifactAction
+                tooltip="Preview"
+                label="Preview"
+                onClick={() =>
+                  openPreview(
+                    url,
+                    filename,
+                    sizeBytes,
+                    useChatStore.getState().currentId,
+                  )
+                }
+                variant="default"
+                className="size-8 p-0 text-primary-foreground hover:text-primary-foreground"
+              >
+                <Eye className="size-4" />
+              </ArtifactAction>
+            </>
+          ) : null}
         </ArtifactActions>
       </ArtifactHeader>
     </Artifact>

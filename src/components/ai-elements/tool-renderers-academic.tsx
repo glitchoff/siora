@@ -8,7 +8,7 @@ import {
   SearchPanelSkeleton,
   type UnifiedResult,
 } from "./search-results";
-import { INDIGO_THEME } from "./tool-part-themes";
+import { ACCENTS } from "./tool-part-themes";
 import { out, arr, isLoading } from "./tool-part-utils";
 
 registerToolRenderer("academic_search", ({ part }) => {
@@ -47,7 +47,7 @@ registerToolRenderer("read_paper_abstract", ({ part }) => {
       label={unified.length === 1 ? "Paper" : `Papers (${unified.length})`}
       icon={<BookOpen className="h-3.5 w-3.5" />}
       results={unified}
-      {...INDIGO_THEME}
+      {...ACCENTS.lagoon}
     />
   );
 });
@@ -78,7 +78,7 @@ registerToolRenderer("read_arxiv_paper", ({ part }) => {
         label={`arXiv:${arxivId} — Sections`}
         icon={<BookOpen className="h-3.5 w-3.5" />}
         results={unified}
-        {...INDIGO_THEME}
+        {...ACCENTS.lagoon}
       />
     );
   }
@@ -95,7 +95,7 @@ registerToolRenderer("read_arxiv_paper", ({ part }) => {
       label="arXiv Section"
       icon={<BookOpen className="h-3.5 w-3.5" />}
       results={unified}
-      {...INDIGO_THEME}
+      {...ACCENTS.lagoon}
     />
   );
 });

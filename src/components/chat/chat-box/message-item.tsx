@@ -74,7 +74,9 @@ function AttachmentTypeIcon({ mediaType }: { mediaType?: string }) {
 }
 
 type BranchInfo = {
-  threadId: string;
+  /** Optional: this is cast out of loosely-typed message metadata, so a
+   *  branch row with a null parent thread yields no id here. */
+  threadId?: string;
   threadTitle: string;
   messageId: string;
   clonedMessageId?: string;
@@ -327,12 +329,12 @@ function AssistantSegment({
     return (
       <Fragment>
         <ToolPartContent part={part} />
-        <ToolPartAppWrapper />
+        <ToolPartAppWrapper part={part} />
       </Fragment>
     );
   }
 
-  return <ToolPartAppWrapper />;
+  return <ToolPartAppWrapper part={part} />;
 }
 
 /**
@@ -345,6 +347,8 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
 
   const currentMetadata = useChatStore((s) => s.currentMetadata);
   const branchInfo = currentMetadata?.branchedFrom as BranchInfo;
+  /* Hoisted so the narrowing survives into the onClick closure below. */
+  const branchThreadId = branchInfo?.threadId;
   const isBranchPoint = branchInfo && message.id === branchInfo.clonedMessageId;
 
   const textContent = useTextContent(message);
@@ -392,18 +396,18 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
           </MessageToolbar>
         )}
 
-        {isBranchPoint && branchInfo && (
+        {isBranchPoint && branchThreadId && (
           <div className="mt-3 mb-1 flex items-center justify-center">
             <Link
               to="/c/$id"
-              params={{ id: branchInfo.threadId }}
+              params={{ id: branchThreadId }}
               hash={`msg-${branchInfo.messageId}`}
               onClick={(e) => {
                 e.preventDefault();
                 goToThread({
-                  threadId: branchInfo.threadId,
+                  threadId: branchThreadId,
                   title: branchInfo.threadTitle,
-                  href: `/c/${branchInfo.threadId}#msg-${branchInfo.messageId}`,
+                  href: `/c/${branchThreadId}#msg-${branchInfo.messageId}`,
                 });
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/65 hover:bg-accent/80 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all hover:text-foreground hover:shadow-xs cursor-pointer"

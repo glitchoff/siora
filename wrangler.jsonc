@@ -7,7 +7,9 @@
   "vars": {
     "GOOGLE_CLIENT_ID": "958018343392-9m5129f1fkkak5v74kkplt3pn7carapn.apps.googleusercontent.com",
     "GITHUB_CLIENT_ID": "Ov23libHwQloNvQ1KunB",
-    "VITE_PUBLIC_APP_URL": "https://siora-ai.glitchxabhay.workers.dev"
+    "VITE_PUBLIC_APP_URL": "https://siora-ai.glitchxabhay.workers.dev",
+    "VITE_PUBLIC_POSTHOG_KEY": "phc_rmNHpz5baYGq65a8vsWmHTqhwbPHSZPvpVwvQjxpNQAf",
+    "VITE_PUBLIC_POSTHOG_HOST": "https://ok.sioralabs.com"
   },
   "ai": {
     "binding": "AI"
