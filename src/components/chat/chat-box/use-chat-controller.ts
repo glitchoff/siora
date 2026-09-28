@@ -6,6 +6,7 @@ import { DefaultChatTransport } from "ai";
 import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
+import { useSourceStore } from "#/lib/stores/source";
 import { applyStreamDataPart } from "./stream-data";
 import { messageHasFirstToken } from "./types";
 
@@ -22,6 +23,7 @@ function useChatTransport() {
         prepareSendMessagesRequest: ({ messages }) => {
           const { selectedModelSlug, selectedReasoning, currentTitle } =
             useChatStore.getState();
+          const sources = useSourceStore.getState().sources;
           const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
           const isNew = messages.length === 1;
 
@@ -43,6 +45,7 @@ function useChatTransport() {
               message: latestUserMessage ?? messages[messages.length - 1],
               modelSlug: selectedModelSlug,
               threadId: currentId,
+              sources,
               timezone: tz,
               ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
               ...(isNew ? { isNew: true, title: currentTitle } : {}),

@@ -257,7 +257,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             ref={contentRef}
             className="mx-auto flex w-full max-w-3xl flex-col px-2 pt-3 md:px-4"
           >
-            <Virtualizer>
+            <Virtualizer scrollRef={scrollContainerRef}>
               {uniqueMessages.map((message, index) => (
                 <MessageItem
                   key={message.id ?? `msg-${index}`}

@@ -23,8 +23,15 @@ export interface SourceConfig {
 
 export const commonTools = ['datetime', 'weather']
 
-/** Sources currently functional in this port — everything else is UI-only. */
-export const ENABLED_SOURCES: Source[] = ['web']
+/** Sources selectable in the composer — excludes sources whose tools aren't ported. */
+export const ENABLED_SOURCES: Source[] = [
+  'web',
+  'code',
+  'academic',
+  'entertainment',
+  'sports',
+  'crypto',
+]
 
 export const sourceConfig: Record<Source, SourceConfig> = {
   web: {

@@ -1,36 +1,147 @@
 import { type Tool, type ToolSet } from 'ai'
 import { getActiveToolNames, type Source } from '#/lib/tools/group-config'
+
+export { datetimeTool } from './datetime'
+export { weatherTool } from './weather'
+export { greetingTool } from './shared/greeting'
+export { webSearchTool } from './web/web-search'
+export { duckduckgoSearchTool } from './web/ddg-search'
+export { basicRetrieveTool } from './web/basic-retrieve'
+export { retrieveTool } from './web/retrieve'
+export { academicSearchTool } from './academic/academic-search'
+export { readPaperAbstractTool } from './academic/read-paper'
+export { readArxivPaperTool } from './academic/read-arxiv-paper'
+export { movieTvSearchTool, trendingMoviesTool, trendingTvTool } from './entertainment/tmdb'
+export {
+  searchAnimeTool,
+  getAnimeDetailsTool,
+  getSeasonalAnimeTool,
+  getTopAnimeTool,
+} from './entertainment/anime'
+export { searchMangaTool, getMangaDetailsTool, getTopMangaTool } from './entertainment/manga'
+export {
+  sportsScoreboardTool,
+  sportsNewsTool,
+  sportsTeamsTool,
+  sportsGameSummaryTool,
+  sportsRankingsTool,
+} from './sports/espn'
+export {
+  getCricketScoresTool,
+  getCricketMatchDetailsTool,
+  getCricketMatchCommentaryTool,
+} from './sports/cricbuzz'
+export { cryptoPriceTool } from './crypto/crypto-price'
+export { cryptoTrendingTool } from './crypto/crypto-trending'
+export { cryptoMarketDataTool } from './crypto/crypto-market-data'
+export { fearGreedIndexTool } from './crypto/fear-greed-index'
+export { cryptoOHLCTool } from './crypto/crypto-ohlc'
+export { analyzeChessPositionTool } from './chess/chessdb'
+export { exploreChessOpeningTool } from './chess/opening-explorer'
+export { getChessPuzzleTool } from './chess/puzzles'
+export { getChessTablebaseTool } from './chess/tablebase'
+export { getChessGamesTool } from './chess/games'
+export { getChessPlayerTool } from './chess/player'
+export { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+
 import { webSearchTool } from './web/web-search'
 import { retrieveTool } from './web/retrieve'
 import { basicRetrieveTool } from './web/basic-retrieve'
 import { duckduckgoSearchTool } from './web/ddg-search'
 import { datetimeTool } from './datetime'
 import { weatherTool } from './weather'
+import { greetingTool } from './shared/greeting'
+import { academicSearchTool } from './academic/academic-search'
+import { readPaperAbstractTool } from './academic/read-paper'
+import { readArxivPaperTool } from './academic/read-arxiv-paper'
+import { grepSearchTool } from './code-search/grep-search'
+import { movieTvSearchTool, trendingMoviesTool, trendingTvTool } from './entertainment/tmdb'
+import { searchAnimeTool, getAnimeDetailsTool, getSeasonalAnimeTool, getTopAnimeTool } from './entertainment/anime'
+import { searchMangaTool, getMangaDetailsTool, getTopMangaTool } from './entertainment/manga'
+import { sportsScoreboardTool, sportsNewsTool, sportsTeamsTool, sportsGameSummaryTool, sportsRankingsTool } from './sports/espn'
+import { getCricketScoresTool, getCricketMatchDetailsTool, getCricketMatchCommentaryTool } from './sports/cricbuzz'
+import { cryptoPriceTool } from './crypto/crypto-price'
+import { cryptoTrendingTool } from './crypto/crypto-trending'
+import { cryptoMarketDataTool } from './crypto/crypto-market-data'
+import { fearGreedIndexTool } from './crypto/fear-greed-index'
+import { cryptoOHLCTool } from './crypto/crypto-ohlc'
+import { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
 
 /**
- * Tool name → tool object. Only tools wired up in this port live here; any
- * source whose tools aren't yet ported simply contributes nothing.
+ * Tool name → tool object. All ported tools live here; sources pull their
+ * subset via `getActiveToolNames`.
  */
 const TOOL_REGISTRY: Record<string, Tool> = {
+  // common
+  datetime: datetimeTool,
+  weather: weatherTool,
+  greeting: greetingTool,
+  // web
   web_search: webSearchTool,
   retrieve: retrieveTool,
   basic_retrieve: basicRetrieveTool,
   duckduckgo_search: duckduckgoSearchTool,
-  datetime: datetimeTool,
-  weather: weatherTool,
+  // code
+  grep_search: grepSearchTool,
+  // academic
+  academic_search: academicSearchTool,
+  read_paper_abstract: readPaperAbstractTool,
+  read_arxiv_paper: readArxivPaperTool,
+  // entertainment
+  movie_tv_search: movieTvSearchTool,
+  trending_movies: trendingMoviesTool,
+  trending_tv: trendingTvTool,
+  search_anime: searchAnimeTool,
+  get_anime_details: getAnimeDetailsTool,
+  get_seasonal_anime: getSeasonalAnimeTool,
+  get_top_anime: getTopAnimeTool,
+  search_manga: searchMangaTool,
+  get_manga_details: getMangaDetailsTool,
+  get_top_manga: getTopMangaTool,
+  // sports
+  get_sports_scoreboard: sportsScoreboardTool,
+  get_sports_news: sportsNewsTool,
+  get_sports_teams: sportsTeamsTool,
+  get_sports_game_summary: sportsGameSummaryTool,
+  get_sports_rankings: sportsRankingsTool,
+  get_cricket_scores: getCricketScoresTool,
+  get_cricket_match_details: getCricketMatchDetailsTool,
+  get_cricket_match_commentary: getCricketMatchCommentaryTool,
+  // crypto
+  crypto_price: cryptoPriceTool,
+  crypto_trending: cryptoTrendingTool,
+  crypto_market_data: cryptoMarketDataTool,
+  fear_greed_index: fearGreedIndexTool,
+  crypto_ohlc: cryptoOHLCTool,
+  // memory (authed users only)
+  add_memory: addMemoryTool,
+  delete_memory: deleteMemoryTool,
+}
+
+export interface BuiltTools {
+  tools: ToolSet
+  /** Per-tool context (v7 toolsContext) — currently only memory tools need it. */
+  toolsContext: Record<string, any>
 }
 
 /**
- * Build the tool set for a set of active sources. `commonTools` are always
- * included (datetime/weather); source tools are gated by the registry so
- * un-ported sources contribute nothing.
+ * Build the tool set + context for a set of active sources. `commonTools` are
+ * always included; memory tools (and their userId context) are added for
+ * authenticated users. Returns the tools object to pass to `streamText`.
  */
-export function getToolsForSources(sources: Source[]): ToolSet {
+export function getToolsForSources(sources: Source[], userId?: string): BuiltTools {
   const names = getActiveToolNames(sources)
   const tools: ToolSet = {}
+  const toolsContext: Record<string, unknown> = {}
   for (const name of names) {
     const t = TOOL_REGISTRY[name]
     if (t) tools[name] = t
   }
-  return tools
+  if (userId) {
+    tools.add_memory = TOOL_REGISTRY.add_memory
+    tools.delete_memory = TOOL_REGISTRY.delete_memory
+    toolsContext.add_memory = { userId }
+    toolsContext.delete_memory = { userId }
+  }
+  return { tools, toolsContext }
 }

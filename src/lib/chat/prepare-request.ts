@@ -44,6 +44,7 @@ export type PreparedChatRequest = {
   reasoning: ReturnType<typeof resolveReasoningEffort>
   previousDbMessagesRaw: StoredMessage[]
   tools: import('ai').ToolSet
+  toolsContext: Record<string, any>
 }
 
 export type PrepareResult =
@@ -85,7 +86,6 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
   const reasoning = resolveReasoningEffort(model, reasoningBody)
-  const tools = getToolsForSources(sources ?? [])
 
   // ── Concurrent loading: session + history ─────────────────────────────────
   const [session, previousDbMessagesRaw] = await Promise.all([
@@ -107,6 +107,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   if (!message && !clientMessages?.length) {
     return { error: jsonError('No message in request', 400) }
   }
+
+  // Tools depend on the user (memory tools) and session, so they're built after
+  // the auth check above.
+  const { tools, toolsContext } = getToolsForSources(sources ?? [], userId)
 
   console.log('[api/chat] session ok, history loaded:', {
     userId,
@@ -130,5 +134,6 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     reasoning,
     previousDbMessagesRaw,
     tools,
+    toolsContext,
   }
 }

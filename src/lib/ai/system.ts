@@ -1,0 +1,124 @@
+/**
+ * System prompt builder — ported from siora-chat `lib/ai/system.ts`.
+ *
+ * Adapted for this port: the sandbox source, skills, MCP connectors and the
+ * portrait/`temporalGap` injection are dropped (their infra isn't ported). The
+ * memory tools are still advertised so authenticated users' portrait edits
+ * work; the profile block just isn't injected yet.
+ */
+import {
+  sourceConfig,
+  getActiveToolNames,
+  type Source,
+} from '#/lib/tools/group-config'
+import { citationRules } from './rules/citations'
+import { markdownRules } from './rules/markdown'
+import { generalBehavior } from './rules/behavior'
+import { commonToolsSection } from './rules/tools'
+
+const sourceSections: Record<Source, string> = {
+  web: `
+## WEB SEARCH SOURCE
+
+Tool budget comes from QUERY DEPTH CLASSIFICATION (see General Behavior). Web-specific notes:
+
+- One call can carry up to 3 queries. When a question has distinct facets, send them together in one web_search call instead of making sequential calls.
+- Write natural language queries with temporal context when relevant
+- Do not use retrieve for academic papers — use read_paper_abstract
+`,
+
+  code: `
+## CODE SOURCE
+
+Search public GitHub for real-world code examples and docs. Link every snippet to its source file URL.
+`,
+
+  academic: `
+## ACADEMIC SOURCE
+
+- Run a search before answering any research query.
+- Pick a specific source when the domain is clear; use "all" only when the query genuinely spans domains.
+- Cite papers with full URLs, authors, and year.
+`,
+
+  entertainment: `
+## ENTERTAINMENT SOURCE
+
+- Include ratings, cast/creators, and plot summaries in answers.
+- Always place the cover image immediately after the title: ![Title](image_url)
+`,
+
+  sports: `
+## SPORTS SOURCE
+
+- ESPN tools cover NFL, NBA, MLB, NHL, and Soccer. Cricbuzz tools cover all cricket. Use the right family — never ESPN for cricket.
+`,
+
+  crypto: `
+## CRYPTO SOURCE
+
+- When asked for analysis or predictions, combine price data with sentiment and OHLC history.
+- Present both bullish and bearish factors. Use the charts renderer when available.
+- Add one brief "not financial advice" line, only for predictions or recommendations.
+`,
+
+  sandbox: ``,
+}
+
+export type UserContext = {
+  name?: string | null
+  country?: string | null
+  /** Guest (unsigned-in) user — limited tool budget + signup nudge. */
+  anon?: boolean
+}
+
+export function buildSystemPrompt(sources: Source[], user?: UserContext | null): string {
+  const active = new Set(sources)
+  const toolNames = getActiveToolNames(sources)
+
+  const clean = (s: string) => s.replace(/[\r\n`]+/g, " ").trim().slice(0, 80)
+  const userLines: string[] = []
+  if (user?.name) userLines.push(`The user's name is ${clean(user.name)}.`)
+  if (user?.country) userLines.push(`The user is located in ${clean(user.country)}.`)
+  const userSection = userLines.length > 0 ? " " + userLines.join(" ") : ""
+
+  const sections: string[] = [
+    `You are Siora, created by Abhay Kumar.` +
+      (active.size === 0
+        ? ` Chat mode — no external sources are active. Answer entirely from your own knowledge.`
+        : ` Active sources: ${[...active].map(s => sourceConfig[s].label).join(", ")}.` +
+          ` Call tools when the answer needs fresh, specific, or time-sensitive data; otherwise just answer.` +
+          ` Write a complete answer at the depth you classified (see QUERY DEPTH CLASSIFICATION); never truncate a response or defer detail to a follow-up.`) +
+      userSection,
+  ]
+
+  sections.push(citationRules, markdownRules)
+
+  if (active.size > 0) {
+    sections.push(commonToolsSection)
+  }
+
+  for (const source of sources) {
+    const section = sourceSections[source]
+    if (section) sections.push(section)
+  }
+
+  if (user?.anon) {
+    sections.push(`## GUEST USER
+You are serving a guest user with a limited tool budget.
+
+- Max 2 search queries and 2 page retrieves per request. Stop when you have enough to answer.
+- Then write a thorough, well-structured answer. Use headings, bullets, and tables where they help.
+- Do not call more tools to compensate for a thin answer — write from what you have.
+
+Signup nudge: after completing a task successfully, add one short sentence suggesting the user sign up free in Siora. At most once per conversation, never on a failed or partial result.`)
+  }
+
+  sections.push(generalBehavior)
+
+  if (toolNames.length === 0) {
+    sections.push(`No tools are available in this conversation. Respond entirely from your own knowledge.`)
+  }
+
+  return sections.join("\n\n")
+}

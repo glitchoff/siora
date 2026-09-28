@@ -19,6 +19,7 @@ import { prepareChatRequest } from '#/lib/chat/prepare-request.ts'
 import { prepareConversation } from '#/lib/chat/persist-conversation.ts'
 import { formatMessagesForModel } from '#/lib/chat/format-messages.ts'
 import { createGenerationState, buildModelCallbacks } from '#/lib/chat/model-hooks.ts'
+import { buildSystemPrompt } from '#/lib/ai/system'
 
 export const Route = createFileRoute('/api/chat')({
   server: {
@@ -49,9 +50,12 @@ export const Route = createFileRoute('/api/chat')({
           userId,
           previousDbMessagesRaw,
           tools,
+          toolsContext,
         } = prepared
 
         const assistantMsgId = crypto.randomUUID()
+
+        const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [])
 
         // ── Conversation assembly + user-message persistence ────────────────
         const {
@@ -92,7 +96,7 @@ export const Route = createFileRoute('/api/chat')({
         const forwardClientAbort = () => abortController.abort()
         request.signal.addEventListener('abort', forwardClientAbort, { once: true })
 
-        const { convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, pruneMessages, streamText, toUIMessageStream } =
+        const { convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, pruneMessages, streamText, toUIMessageStream, isStepCount } =
           await import('ai')
 
         const modelMessages = pruneMessages({
@@ -116,6 +120,7 @@ export const Route = createFileRoute('/api/chat')({
         const result = streamText({
           model: languageModel,
           messages: modelMessages,
+          instructions: systemPrompt,
           ...(reasoning
             ? {
                 reasoning: reasoning as
@@ -130,8 +135,11 @@ export const Route = createFileRoute('/api/chat')({
             : {}),
           temperature: model.defaults.temperature,
           maxOutputTokens: model.defaults.maxTokens,
+          // Allow up to 20 steps so the model can chain tool calls across
+          // multiple steps (search → retrieve → answer) before the stream ends.
+          stopWhen: isStepCount(20),
           abortSignal: abortController.signal,
-          ...(Object.keys(tools).length > 0 ? { tools } : {}),
+          ...(Object.keys(tools).length > 0 ? { tools, toolsContext: toolsContext as any } : {}),
           ...callbacks,
         })
         console.log('[api/chat] generation started:', { threadId, assistantMsgId })
