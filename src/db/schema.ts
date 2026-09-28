@@ -469,6 +469,11 @@ export const mcpServers = pgTable(
     disabledTools: jsonb("disabled_tools").$type<string[]>().default([]),
     lastTestedAt: timestamp("last_tested_at", { withTimezone: true }),
     lastError: text("last_error"),
+    /** Observed at verify time, never inferred from the URL (D19, D23). */
+    negotiatedProtocolVersion: text("negotiated_protocol_version"),
+    sessionDependence: text("session_dependence").$type<
+      "stateless" | "session-stateful" | "unknown" | null
+    >(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
   },

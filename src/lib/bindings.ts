@@ -23,8 +23,6 @@ export interface AppBindings {
   CLOUDFLARE_BROWSER_API_KEY?: string
   CLOUDFLARE_EMAIL_API_KEY?: string
   CLOUDFLARE_JWT_SECRET?: string
-  REDIS_URL?: string
-  REDIS_API_KEY?: string
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string
   R2_SECRET_ACCESS_KEY?: string
@@ -34,11 +32,33 @@ export interface AppBindings {
   DODO_WEBHOOK_SECRET?: string
   DODO_CREDIT_ENTITLEMENT_ID?: string
   TMDB_API_KEY?: string
-  MASTER_KEY?: string
   EMAIL_FROM?: string
   TINYFISH_API_KEY?: string
   PARALLEL_WEB_TOKEN?: string
   EXA_API_TOKEN?: string
+
+  /** AES-256-GCM key for the secrets service. Optional in the *type* so that
+   *  a missing value produces a clear runtime throw at the point of use,
+   *  rather than a wall of type errors across unrelated code. Required in
+   *  practice — the secrets service must throw when it is absent (D8). */
+  MASTER_KEY?: string
+
+  /** Upstash Redis, for MCP OAuth PKCE/state (D15) and the cross-instance
+   *  elicitation relay (D13). Both are optional: MCP degrades to a
+   *  single-instance, refresh-token-only mode when unset. */
+  REDIS_URL?: string
+  REDIS_API_KEY?: string
+
+  /** Managed OAuth clients for the MCP catalogue (D2). Each pair is used only
+   *  when its catalogue entry is enabled, so a partial set is valid — a user
+   *  with only GitHub connected never needs Dropbox or Slack. Values must be
+   *  set as worker *secrets*, never `vars`. */
+  GITHUB_MCP_CLIENT_ID?: string
+  GITHUB_MCP_CLIENT_SECRET?: string
+  DROPBOX_MCP_CLIENT_ID?: string
+  DROPBOX_MCP_CLIENT_SECRET?: string
+  SLACK_MCP_CLIENT_ID?: string
+  SLACK_MCP_CLIENT_SECRET?: string
 
   /** Public client-side values. Not secrets — these ship in the browser
    *  bundle. The browser reads them via `import.meta.env`; they are declared

@@ -33,6 +33,7 @@ import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
 import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
@@ -40,8 +41,15 @@ import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/creat
 import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
+import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
+import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers/index'
+import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
+import { Route as ApiMcpServersIdToolsRouteImport } from './routes/api/mcp/servers/$id.tools'
+import { Route as ApiMcpServersIdVerifyRouteImport } from './routes/api/mcp/servers/$id.verify'
+import { Route as ApiMcpServersIdOauthDisconnectRouteImport } from './routes/api/mcp/servers/$id.oauth.disconnect'
+import { Route as ApiMcpServersIdOauthStartRouteImport } from './routes/api/mcp/servers/$id.oauth.start'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -162,6 +170,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMcpTestRoute = ApiMcpTestRouteImport.update({
+  id: '/api/mcp/test',
+  path: '/api/mcp/test',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMessagesFeedbackRoute = ApiMessagesFeedbackRouteImport.update({
   id: '/api/messages/feedback',
   path: '/api/messages/feedback',
@@ -197,6 +210,21 @@ const appCIdIndexRoute = appCIdIndexRouteImport.update({
   path: '/c/$id/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const ApiMcpOauthCallbackRoute = ApiMcpOauthCallbackRouteImport.update({
+  id: '/api/mcp/oauth/callback',
+  path: '/api/mcp/oauth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpServersIndexRoute = ApiMcpServersIndexRouteImport.update({
+  id: '/api/mcp/servers/',
+  path: '/api/mcp/servers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpServersIdRoute = ApiMcpServersIdRouteImport.update({
+  id: '/api/mcp/servers/$id',
+  path: '/api/mcp/servers/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
   id: '/branch',
   path: '/branch',
@@ -207,6 +235,28 @@ const ApiThreadsIdLoadRoute = ApiThreadsIdLoadRouteImport.update({
   path: '/load',
   getParentRoute: () => ApiThreadsIdRoute,
 } as any)
+const ApiMcpServersIdToolsRoute = ApiMcpServersIdToolsRouteImport.update({
+  id: '/tools',
+  path: '/tools',
+  getParentRoute: () => ApiMcpServersIdRoute,
+} as any)
+const ApiMcpServersIdVerifyRoute = ApiMcpServersIdVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => ApiMcpServersIdRoute,
+} as any)
+const ApiMcpServersIdOauthDisconnectRoute =
+  ApiMcpServersIdOauthDisconnectRouteImport.update({
+    id: '/oauth/disconnect',
+    path: '/oauth/disconnect',
+    getParentRoute: () => ApiMcpServersIdRoute,
+  } as any)
+const ApiMcpServersIdOauthStartRoute =
+  ApiMcpServersIdOauthStartRouteImport.update({
+    id: '/oauth/start',
+    path: '/oauth/start',
+    getParentRoute: () => ApiMcpServersIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -231,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -238,9 +289,16 @@ export interface FileRoutesByFullPath {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
+  '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id/': typeof appCIdIndexRoute
+  '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
+  '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
+  '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
+  '/api/mcp/servers/$id/oauth/disconnect': typeof ApiMcpServersIdOauthDisconnectRoute
+  '/api/mcp/servers/$id/oauth/start': typeof ApiMcpServersIdOauthStartRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -264,6 +322,7 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -271,9 +330,16 @@ export interface FileRoutesByTo {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
+  '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
+  '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id': typeof appCIdIndexRoute
+  '/api/mcp/servers': typeof ApiMcpServersIndexRoute
+  '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
+  '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
+  '/api/mcp/servers/$id/oauth/disconnect': typeof ApiMcpServersIdOauthDisconnectRoute
+  '/api/mcp/servers/$id/oauth/start': typeof ApiMcpServersIdOauthStartRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -300,6 +366,7 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -307,9 +374,16 @@ export interface FileRoutesById {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
+  '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
+  '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
+  '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
+  '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
+  '/api/mcp/servers/$id/oauth/disconnect': typeof ApiMcpServersIdOauthDisconnectRoute
+  '/api/mcp/servers/$id/oauth/start': typeof ApiMcpServersIdOauthStartRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -336,6 +410,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
+    | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -343,9 +418,16 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/c/'
     | '/api/threads/'
+    | '/api/mcp/oauth/callback'
+    | '/api/mcp/servers/$id'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id/'
+    | '/api/mcp/servers/'
+    | '/api/mcp/servers/$id/tools'
+    | '/api/mcp/servers/$id/verify'
+    | '/api/mcp/servers/$id/oauth/disconnect'
+    | '/api/mcp/servers/$id/oauth/start'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -369,6 +451,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog'
     | '/api/auth/$'
+    | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -376,9 +459,16 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/c'
     | '/api/threads'
+    | '/api/mcp/oauth/callback'
+    | '/api/mcp/servers/$id'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id'
+    | '/api/mcp/servers'
+    | '/api/mcp/servers/$id/tools'
+    | '/api/mcp/servers/$id/verify'
+    | '/api/mcp/servers/$id/oauth/disconnect'
+    | '/api/mcp/servers/$id/oauth/start'
   id:
     | '__root__'
     | '/'
@@ -404,6 +494,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
+    | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -411,9 +502,16 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/(app)/c/'
     | '/api/threads/'
+    | '/api/mcp/oauth/callback'
+    | '/api/mcp/servers/$id'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/(app)/c/$id/'
+    | '/api/mcp/servers/'
+    | '/api/mcp/servers/$id/tools'
+    | '/api/mcp/servers/$id/verify'
+    | '/api/mcp/servers/$id/oauth/disconnect'
+    | '/api/mcp/servers/$id/oauth/start'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -431,10 +529,14 @@ export interface RootRouteChildren {
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMcpTestRoute: typeof ApiMcpTestRoute
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
   ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
   ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
+  ApiMcpOauthCallbackRoute: typeof ApiMcpOauthCallbackRoute
+  ApiMcpServersIdRoute: typeof ApiMcpServersIdRouteWithChildren
+  ApiMcpServersIndexRoute: typeof ApiMcpServersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -607,6 +709,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mcp/test': {
+      id: '/api/mcp/test'
+      path: '/api/mcp/test'
+      fullPath: '/api/mcp/test'
+      preLoaderRoute: typeof ApiMcpTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/messages/feedback': {
       id: '/api/messages/feedback'
       path: '/api/messages/feedback'
@@ -656,6 +765,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appCIdIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/api/mcp/oauth/callback': {
+      id: '/api/mcp/oauth/callback'
+      path: '/api/mcp/oauth/callback'
+      fullPath: '/api/mcp/oauth/callback'
+      preLoaderRoute: typeof ApiMcpOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp/servers/': {
+      id: '/api/mcp/servers/'
+      path: '/api/mcp/servers'
+      fullPath: '/api/mcp/servers/'
+      preLoaderRoute: typeof ApiMcpServersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp/servers/$id': {
+      id: '/api/mcp/servers/$id'
+      path: '/api/mcp/servers/$id'
+      fullPath: '/api/mcp/servers/$id'
+      preLoaderRoute: typeof ApiMcpServersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/threads/$id/branch': {
       id: '/api/threads/$id/branch'
       path: '/branch'
@@ -669,6 +799,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/threads/$id/load'
       preLoaderRoute: typeof ApiThreadsIdLoadRouteImport
       parentRoute: typeof ApiThreadsIdRoute
+    }
+    '/api/mcp/servers/$id/tools': {
+      id: '/api/mcp/servers/$id/tools'
+      path: '/tools'
+      fullPath: '/api/mcp/servers/$id/tools'
+      preLoaderRoute: typeof ApiMcpServersIdToolsRouteImport
+      parentRoute: typeof ApiMcpServersIdRoute
+    }
+    '/api/mcp/servers/$id/verify': {
+      id: '/api/mcp/servers/$id/verify'
+      path: '/verify'
+      fullPath: '/api/mcp/servers/$id/verify'
+      preLoaderRoute: typeof ApiMcpServersIdVerifyRouteImport
+      parentRoute: typeof ApiMcpServersIdRoute
+    }
+    '/api/mcp/servers/$id/oauth/disconnect': {
+      id: '/api/mcp/servers/$id/oauth/disconnect'
+      path: '/oauth/disconnect'
+      fullPath: '/api/mcp/servers/$id/oauth/disconnect'
+      preLoaderRoute: typeof ApiMcpServersIdOauthDisconnectRouteImport
+      parentRoute: typeof ApiMcpServersIdRoute
+    }
+    '/api/mcp/servers/$id/oauth/start': {
+      id: '/api/mcp/servers/$id/oauth/start'
+      path: '/oauth/start'
+      fullPath: '/api/mcp/servers/$id/oauth/start'
+      preLoaderRoute: typeof ApiMcpServersIdOauthStartRouteImport
+      parentRoute: typeof ApiMcpServersIdRoute
     }
   }
 }
@@ -751,6 +909,24 @@ const ApiThreadsIdRouteWithChildren = ApiThreadsIdRoute._addFileChildren(
   ApiThreadsIdRouteChildren,
 )
 
+interface ApiMcpServersIdRouteChildren {
+  ApiMcpServersIdToolsRoute: typeof ApiMcpServersIdToolsRoute
+  ApiMcpServersIdVerifyRoute: typeof ApiMcpServersIdVerifyRoute
+  ApiMcpServersIdOauthDisconnectRoute: typeof ApiMcpServersIdOauthDisconnectRoute
+  ApiMcpServersIdOauthStartRoute: typeof ApiMcpServersIdOauthStartRoute
+}
+
+const ApiMcpServersIdRouteChildren: ApiMcpServersIdRouteChildren = {
+  ApiMcpServersIdToolsRoute: ApiMcpServersIdToolsRoute,
+  ApiMcpServersIdVerifyRoute: ApiMcpServersIdVerifyRoute,
+  ApiMcpServersIdOauthDisconnectRoute: ApiMcpServersIdOauthDisconnectRoute,
+  ApiMcpServersIdOauthStartRoute: ApiMcpServersIdOauthStartRoute,
+}
+
+const ApiMcpServersIdRouteWithChildren = ApiMcpServersIdRoute._addFileChildren(
+  ApiMcpServersIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
@@ -766,10 +942,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMcpTestRoute: ApiMcpTestRoute,
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,
   ApiThreadsCreateRoute: ApiThreadsCreateRoute,
   ApiThreadsIndexRoute: ApiThreadsIndexRoute,
+  ApiMcpOauthCallbackRoute: ApiMcpOauthCallbackRoute,
+  ApiMcpServersIdRoute: ApiMcpServersIdRouteWithChildren,
+  ApiMcpServersIndexRoute: ApiMcpServersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
