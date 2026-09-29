@@ -39,6 +39,8 @@ export type ModelHooksDeps = {
   isFirstPersistedMessage: boolean
   getSaveDbPromise: () => Promise<void> | null
   titlePromise: Promise<string | null>
+  /** Live tool definitions, so persisted tool parts keep their metadata. */
+  tools: Record<string, any>
 }
 
 /** Builds the full callback object for streamText. */
@@ -53,6 +55,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
     isFirstPersistedMessage,
     getSaveDbPromise,
     titlePromise,
+    tools,
   } = deps
 
   /** Awaits the user-message write so assistant rows never race it. */
@@ -79,7 +82,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
       try {
         await awaitUserMessageSaved()
 
-        const partsToSave = buildPartsToSave(event?.steps)
+        const partsToSave = buildPartsToSave(event?.steps, tools)
 
         // The interrupted step never reached onStepEnd, so it isn't
         // in event.steps — append whatever streamed before the abort.
@@ -126,7 +129,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
       }
 
       try {
-        const partsToSave = buildPartsToSave(event?.steps)
+        const partsToSave = buildPartsToSave(event?.steps, tools)
 
         if (partsToSave.length > 0) {
           await awaitUserMessageSaved()

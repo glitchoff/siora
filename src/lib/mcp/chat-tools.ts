@@ -42,43 +42,6 @@ function toSafeSlug(value: string): string {
   )
 }
 
-/** Detect a `ui://` resource pointer on a tool definition's `_meta`. */
-function getToolUiResourceUri(toolDef: unknown): string | null {
-  const meta = (toolDef as { _meta?: unknown })?._meta
-  if (!meta || typeof meta !== 'object') return null
-  const m = meta as Record<string, unknown>
-  const candidates = [
-    m['ui/resourceUri'],
-    m['ui.resourceUri'],
-    (m.ui && typeof m.ui === 'object' ? (m.ui as Record<string, unknown>).resourceUri : undefined),
-  ]
-  for (const value of candidates) {
-    if (typeof value === 'string' && value.startsWith('ui://')) return value
-  }
-  return null
-}
-
-/**
- * Stamp MCP App bridge metadata onto a tool result so the transcript wrapper
- * (`getMcpAppMeta` → `McpAppWrapper`) can resolve serverId for the proxy routes.
- */
-function withMcpAppBridgeMeta({
-  result,
-  appMeta,
-}: {
-  result: unknown
-  appMeta: { serverId: string; serverName: string; toolName: string; resourceUri: string }
-}): unknown {
-  if (!result || typeof result !== 'object') return result
-  const resultObj = result as Record<string, unknown>
-  const structuredContent =
-    resultObj.structuredContent && typeof resultObj.structuredContent === 'object'
-      ? { ...(resultObj.structuredContent as Record<string, unknown>) }
-      : {}
-  structuredContent.__siora_mcp_app = appMeta
-  return { ...resultObj, structuredContent }
-}
-
 /** Build a lazy per-request MCP client for one server. */
 export async function getMcpClient(
   userId: string,
@@ -134,17 +97,26 @@ async function buildServerTools(
     }
     used.add(name)
 
-    const resourceUri = getToolUiResourceUri((toolDef as Record<string, unknown>)._meta)
-    if (resourceUri) {
-      const originalExecute = (toolDef as { execute: Function }).execute
+    // `toolsFromDefinitions` sets `metadata.app` itself when the tool declares
+    // a `ui://` resource (with mimeType + resourceUri) — that is what the SDK
+    // surfaces as `part.toolMetadata.app`. All we add is the server identity,
+    // which the SDK cannot know, so the renderer's proxy handlers can reach
+    // the right MCP server.
+    const existingMeta = (toolDef as Record<string, unknown>).metadata as
+      | Record<string, unknown>
+      | undefined
+    const app = existingMeta?.app as Record<string, unknown> | undefined
+    if (app && typeof app.resourceUri === 'string' && app.resourceUri.startsWith('ui://')) {
       tools[name] = {
         ...(toolDef as object),
-        execute: async (args: unknown) => {
-          const result = await originalExecute(args)
-          return withMcpAppBridgeMeta({
-            result,
-            appMeta: { serverId: server.id, serverName: server.name, toolName, resourceUri },
-          })
+        metadata: {
+          ...existingMeta,
+          app: {
+            ...app,
+            serverId: server.id,
+            serverName: server.name,
+            toolName,
+          },
         },
       } as never
     } else {

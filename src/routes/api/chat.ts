@@ -120,6 +120,7 @@ export const Route = createFileRoute('/api/chat')({
           isFirstPersistedMessage,
           getSaveDbPromise: () => saveDbPromise,
           titlePromise,
+          tools: tools as Record<string, any>,
         })
 
         const result = streamText({

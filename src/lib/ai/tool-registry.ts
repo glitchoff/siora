@@ -36,10 +36,31 @@ export function getToolRenderer(toolName: string): ToolRendererComponent | undef
   return registry.get(toolName);
 }
 
+/**
+ * The SDK's `experimental_MCPAppRenderer` resolves an app from
+ * `part.toolMetadata.app` — that is the only thing it reads. Our injected
+ * `mcp_<slug>_<tool>` names are synthetic, so the tool's own metadata is what
+ * carries the app descriptor (plus the `serverId` we add, which the SDK has no
+ * way to know).
+ */
+export function getMcpAppFromPart(part: unknown): Record<string, unknown> | null {
+  if (!part || typeof part !== "object") return null;
+  const meta = (part as { toolMetadata?: { app?: unknown } }).toolMetadata?.app;
+  if (!meta || typeof meta !== "object") return null;
+  const app = meta as Record<string, unknown>;
+  // Same shape check the SDK applies, so we agree on what counts as an app.
+  if (
+    app.mimeType !== "text/html;profile=mcp-app" ||
+    typeof app.resourceUri !== "string" ||
+    !app.resourceUri.startsWith("ui://")
+  )
+    return null;
+  return app;
+}
+
 export function getMcpAppMeta(
   output: unknown,
-): { serverId: string; resourceUri: string; toolName: string } | null {
-  if (!output) return null;
+): { serverId: string; resourceUri: string; toolName: string } | null {  if (!output) return null;
   let obj = output;
   if (typeof output === "string") {
     try {

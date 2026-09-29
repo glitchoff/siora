@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import {
   getToolRenderer,
-  getMcpAppMeta,
+  getMcpAppFromPart,
 } from "#/lib/ai/tool-registry";
 import {
   Tool,
@@ -25,7 +25,7 @@ import { extractToolPartData } from "./tool-part-utils";
  * - Everything else → generic collapsible Tool card
  */
 export function ToolPartContent({ part }: { part: any }) {
-  const appMeta = useMemo(() => getMcpAppMeta(part?.output), [part?.output]);
+  const appMeta = useMemo(() => getMcpAppFromPart(part), [part]);
   const toolPartData = useMemo(() => extractToolPartData(part), [part]);
 
   if (TOOL_DEBUG) return <ToolDebugPart part={part} />;
@@ -77,7 +77,7 @@ export function ToolPartContent({ part }: { part: any }) {
  * Renders MCP app frames at full width outside MessageContent.
  */
 export function ToolPartAppWrapper({ part }: { part: any }) {
-  const appMeta = useMemo(() => getMcpAppMeta(part?.output), [part?.output]);
+  const appMeta = useMemo(() => getMcpAppFromPart(part), [part]);
   if (!appMeta) return null;
   return (
     <div className="w-full mt-2">

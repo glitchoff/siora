@@ -1,5 +1,5 @@
 import {
-  getMcpAppMeta,
+  getMcpAppFromPart,
   isToolPartType,
   isGroupableTool,
 } from "#/lib/ai/tool-registry";
@@ -28,7 +28,7 @@ export function groupMessageParts(parts: any[] | undefined, isStreaming = false)
     if (!isToolPart(part)) return false;
     const toolPartData = extractToolPartData(part);
     if (!toolPartData) return false;
-    if (getMcpAppMeta(part.output)) return false;
+    if (getMcpAppFromPart(part)) return false;
     return isGroupableTool(toolPartData.toolName);
   };
 
