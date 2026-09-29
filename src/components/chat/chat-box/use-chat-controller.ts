@@ -111,15 +111,16 @@ export function useChatController() {
       $ai_latency: 0,
       $ai_http_status: msg.includes("402") || msg.includes("credits") ? 402 : 500,
     });
+    const action = presented.action;
     toast.error(presented.title, {
       description: presented.description ?? parsed?.error,
-      ...(presented.action
+      ...(action
         ? {
             action: {
-              label: presented.action.label,
-              ...(presented.action.href
-                ? { onClick: () => { window.location.href = presented.action!.href! } }
-                : {}),
+              label: action.label,
+              onClick: () => {
+                if (action.href) window.location.href = action.href;
+              },
             },
           }
         : {}),
