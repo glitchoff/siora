@@ -22,6 +22,7 @@ export type TimelineKind =
   | "datetime"
   | "weather"
   | "memory"
+  | "mcp"
   | "other";
 
 const KIND_BY_TOOL: Record<string, TimelineKind> = {
@@ -65,6 +66,7 @@ const KIND_BY_TOOL: Record<string, TimelineKind> = {
   weather: "weather",
   add_memory: "memory",
   delete_memory: "memory",
+  load_mcp_tool: "mcp",
 };
 
 export function kindOfToolName(toolName: string): TimelineKind {
@@ -178,15 +180,23 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
     .filter((g) => g.kind === "retrieve")
     .reduce((sum, g) => sum + g.parts.length, 0);
   const others = groups
-    .filter((g) => !["reasoning", "search", "academic", "code", "retrieve"].includes(g.kind))
+    .filter((g) => !["reasoning", "search", "academic", "code", "retrieve", "mcp"].includes(g.kind))
+    .reduce((sum, g) => sum + g.parts.length, 0);
+  const connectors = groups
+    .filter((g) => g.kind === "mcp")
     .reduce((sum, g) => sum + g.parts.length, 0);
 
   const bits: string[] = [];
   if (searches > 0) bits.push(`Ran ${searches} search${searches === 1 ? "" : "es"}`);
   if (sources > 0) bits.push(`read ${sources} source${sources === 1 ? "" : "s"}`);
+  if (connectors > 0)
+    bits.push(`${connectors} connector${connectors === 1 ? "" : "s"}`);
   if (notes > 0) bits.push(`${notes} note${notes === 1 ? "" : "s"}`);
 
   // A single non-search step gets a descriptive label instead of "1 step".
+  if (groups.length === 1 && connectors === 1 && bits.length === 0) {
+    return ["1 connector"];
+  }
   if (groups.length === 1 && others === 1 && bits.length === 0) {
     const kind = groups[0].kind;
     const label: Partial<Record<TimelineKind, string>> = {

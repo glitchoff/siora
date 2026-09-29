@@ -9,6 +9,9 @@
 
 import { saveMessagesQuietly } from '#/lib/db/messages.ts'
 import { renameThread } from '#/lib/db/threads.ts'
+import { buildPartsToSave } from '#/lib/chat/tool-part.ts'
+
+export { buildPartsToSave } from '#/lib/chat/tool-part.ts'
 
 /** Shared mutable state threaded between the stream transform and callbacks. */
 export type GenerationState = {
@@ -24,14 +27,6 @@ export type GenerationState = {
 /** Creates the mutable state shared by execute() and the model callbacks. */
 export function createGenerationState(): GenerationState {
   return { abortReason: null, partialStepText: '', partialStepReasoning: '' }
-}
-
-/** Flattens completed steps' content into the UI-part list we persist. */
-export function buildPartsToSave(steps: any[]): any[] {
-  const allParts = (steps ?? []).flatMap((s) => s?.content ?? []) as any[]
-  return allParts.filter(
-    (part) => part?.type === 'text' || part?.type === 'reasoning' || part?.type === 'file',
-  )
 }
 
 export type ModelHooksDeps = {

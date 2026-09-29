@@ -74,6 +74,7 @@ const KIND_ICON: Record<TimelineKind, LucideIcon> = {
   datetime: Clock,
   weather: CloudSun,
   memory: Brain,
+  mcp: Puzzle,
   reasoning: Lightbulb,
   other: Circle,
 };
@@ -100,6 +101,7 @@ const ACTION_BY_KIND: Record<TimelineKind, string> = {
   datetime: "Checking the time",
   weather: "Checking the weather",
   memory: "Checking memory",
+  mcp: "Loading connector",
   reasoning: "Thinking",
   other: "Working",
 };
@@ -972,6 +974,67 @@ function MemoryStep({ group, last, active }: StepProps) {
   );
 }
 
+function McpStep({ group, last, active }: StepProps) {
+  const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
+  const data = extractToolPartData(group.parts[0])!;
+  const input = data.input as Record<string, unknown> | undefined;
+  const output = data.output as Record<string, unknown> | undefined;
+  // Prefer the connector's display name from the tool output; the input only
+  // carries the raw server id.
+  const name = String(output?.name ?? "") || String(input?.id ?? input?.serverId ?? "");
+  const loading = !isPartDone(group.parts[0]);
+
+  return (
+    <ChainOfThoughtStep
+      last={last}
+      icon={Puzzle}
+      iconNode={live ? <Live /> : undefined}
+      label={
+        <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
+          <span className="truncate">{loading ? "Loading connector" : "Connector loaded"}</span>
+          {name && (
+            <span className="truncate font-mono text-muted-foreground text-xs">{name}</span>
+          )}
+        </span>
+      }
+      defaultOpen={active}
+    >
+      <McpStepContent part={group.parts[0]} />
+    </ChainOfThoughtStep>
+  );
+}
+
+function McpStepContent({ part }: { part: TimelinePart }) {
+  const data = extractToolPartData(part);
+  if (!data) return null;
+  const loading = !isPartDone(part);
+  if (loading) {
+    return <div className="text-muted-foreground text-xs">Connecting…</div>;
+  }
+  const tools = String((data.output as Record<string, unknown> | undefined)?.available_tools ?? "")
+    .split("\n")
+    .map((line) => line.replace(/^-\s*/, "").trim())
+    .filter(Boolean);
+  return (
+    <div className="space-y-1.5">
+      {tools.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {tools.map((t) => (
+            <span
+              key={t}
+              className="inline-flex items-center rounded-md border border-border/50 bg-muted/40 px-1.5 py-0.5 font-mono text-[11px] text-foreground/80"
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="text-xs text-muted-foreground">No tools exposed by this connector.</div>
+      )}
+    </div>
+  );
+}
+
 function ReasoningStep({ group, last, active }: StepProps) {
   const [userOpen, setUserOpen] = useState(() => Boolean(active));
   const open = userOpen;
@@ -1030,6 +1093,7 @@ const NODE_BY_KIND: Partial<Record<string, (p: StepProps) => JSX.Element>> = {
   datetime: DatetimeStep,
   weather: WeatherStep,
   memory: MemoryStep,
+  mcp: McpStep,
   reasoning: ReasoningStep,
 };
 

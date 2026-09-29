@@ -104,6 +104,9 @@ export const Route = createFileRoute('/api/chat')({
         const modelMessages = pruneMessages({
           messages: await convertToModelMessages(formattedMessages),
           reasoning: 'before-last-message',
+          // Keep a generous tool-call window: if the model can't see how it got
+          // earlier facts, it fabricates them on follow-ups.
+          toolCalls: 'before-last-10-messages',
           emptyMessages: 'remove',
         })
 
@@ -139,7 +142,9 @@ export const Route = createFileRoute('/api/chat')({
           maxOutputTokens: model.defaults.maxTokens,
           // Allow up to 20 steps so the model can chain tool calls across
           // multiple steps (search → retrieve → answer) before the stream ends.
-          stopWhen: isStepCount(20),
+          // A pending abort halts immediately rather than after the next step.
+          stopWhen: (options: any) =>
+            state.abortReason ? true : isStepCount(20)(options),
           abortSignal: abortController.signal,
           ...(Object.keys(tools).length > 0 ? { tools, toolsContext: toolsContext as any } : {}),
           ...callbacks,

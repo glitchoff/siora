@@ -62,7 +62,7 @@ function AppsPage() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
+    <div className="mx-auto h-full w-full max-w-6xl overflow-y-auto px-4 py-10 thin-scrollbar">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight">Apps</h1>
         <p className="text-muted-foreground mt-1.5 text-sm">

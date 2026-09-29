@@ -33,6 +33,8 @@ import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
+import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-resource'
 import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
@@ -171,6 +173,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMcpAppCallRoute = ApiMcpAppCallRouteImport.update({
+  id: '/api/mcp/app-call',
+  path: '/api/mcp/app-call',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpAppResourceRoute = ApiMcpAppResourceRouteImport.update({
+  id: '/api/mcp/app-resource',
+  path: '/api/mcp/app-resource',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMcpTestRoute = ApiMcpTestRouteImport.update({
   id: '/api/mcp/test',
   path: '/api/mcp/test',
@@ -287,6 +299,8 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/app-call': typeof ApiMcpAppCallRoute
+  '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -329,6 +343,8 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/app-call': typeof ApiMcpAppCallRoute
+  '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -374,6 +390,8 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mcp/app-call': typeof ApiMcpAppCallRoute
+  '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -419,6 +437,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
+    | '/api/mcp/app-call'
+    | '/api/mcp/app-resource'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -461,6 +481,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog'
     | '/api/auth/$'
+    | '/api/mcp/app-call'
+    | '/api/mcp/app-resource'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -505,6 +527,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/'
     | '/api/auth/$'
+    | '/api/mcp/app-call'
+    | '/api/mcp/app-resource'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -541,6 +565,8 @@ export interface RootRouteChildren {
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMcpAppCallRoute: typeof ApiMcpAppCallRoute
+  ApiMcpAppResourceRoute: typeof ApiMcpAppResourceRoute
   ApiMcpTestRoute: typeof ApiMcpTestRoute
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
@@ -720,6 +746,20 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp/app-call': {
+      id: '/api/mcp/app-call'
+      path: '/api/mcp/app-call'
+      fullPath: '/api/mcp/app-call'
+      preLoaderRoute: typeof ApiMcpAppCallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp/app-resource': {
+      id: '/api/mcp/app-resource'
+      path: '/api/mcp/app-resource'
+      fullPath: '/api/mcp/app-resource'
+      preLoaderRoute: typeof ApiMcpAppResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp/test': {
@@ -962,6 +1002,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMcpAppCallRoute: ApiMcpAppCallRoute,
+  ApiMcpAppResourceRoute: ApiMcpAppResourceRoute,
   ApiMcpTestRoute: ApiMcpTestRoute,
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,

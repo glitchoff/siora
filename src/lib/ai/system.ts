@@ -105,11 +105,11 @@ export function buildSystemPrompt(
 
   if (connectors.length > 0) {
     sections.push(`## MCP CONNECTORS
-The user has connected these MCP apps. Use them via the single \`mcp_call\` tool with \`serverId\` + \`toolName\` + \`args\`.
+The user has connected these MCP apps. Load a connector's tools with \`load_mcp_tool\` using its id, then call its tools directly as \`mcp_<name>_<tool>\`.
 
 - ${connectors.map(c => `\`${c.id}\` — ${c.name}`).join('\n- ')}
 
-To discover what a connected app can do, call \`mcp_call\` with the app's \`serverId\` and any \`toolName\` — the app replies with its available tool names if the name is wrong. Then call the real tool with the arguments it needs.`)
+To use an app, first call \`load_mcp_tool\` with its id — it replies with the now-available \`mcp_<name>_<tool>\` tool names. Then call the real tool with the arguments it needs.`)
   }
 
   for (const source of sources) {

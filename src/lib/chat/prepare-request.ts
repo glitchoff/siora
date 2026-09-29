@@ -118,8 +118,12 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
   // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
+  // `buildMcpChatTools` mutates the same `tools` object given to streamText, so
+  // a `load_mcp_tool` call in one step exposes the injected `mcp_<name>_<tool>`
+  // tools on the next step (AI SDK re-reads the live map when `activeTools` is
+  // unset).
   const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
-  const mcp = await buildMcpChatTools(userId)
+  const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools)
   Object.assign(tools, mcp.tools)
 
   console.log('[api/chat] session ok, history loaded:', {

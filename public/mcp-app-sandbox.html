@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>MCP App Sandbox</title>
+    <style>
+      html,
+      body,
+      #frame {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe id="frame" sandbox="allow-scripts allow-forms" title="MCP App"></iframe>
+    <script>
+      // MCP Apps sandbox proxy (TICKET-014).
+      //
+      // The AI SDK's experimental_MCPAppRenderer mounts this page as the outer
+      // iframe src. The protocol:
+      //   1. this page signals readiness with `ui/notifications/sandbox-proxy-ready`
+      //   2. the host replies with `ui/notifications/sandbox-resource-ready`
+      //      carrying { html, csp, sandbox, allow }
+      //   3. we mount the untrusted app HTML in the inner iframe below
+      //   4. we relay JSON-RPC between the host and the app in both directions
+      //
+      // The app HTML is arbitrary third-party markup. It runs in the inner
+      // sandboxed iframe (no allow-same-origin) and can only talk to us via
+      // postMessage; we forward to the host, which re-validates every call.
+      var parentOrigin = (function () {
+        try {
+          return new URL(window.location.href).origin;
+        } catch (e) {
+          return null;
+        }
+      })();
+      var frame = document.getElementById("frame");
+
+      function forwardToHost(message) {
+        if (parentOrigin) window.parent.postMessage(message, parentOrigin);
+      }
+
+      function forwardToApp(message) {
+        var w = frame.contentWindow;
+        if (!w) return;
+        w.postMessage(message, "*");
+      }
+
+      // Inner app → host
+      window.addEventListener("message", function (event) {
+        if (event.source !== frame.contentWindow) return;
+        if (!event.data || event.data.jsonrpc !== "2.0") return;
+        forwardToHost(event.data);
+      });
+
+      // Host → inner app
+      window.addEventListener("message", function (event) {
+        if (event.source !== window.parent) return;
+        if (parentOrigin && event.origin !== parentOrigin) return;
+        var data = event.data;
+        if (!data || data.jsonrpc !== "2.0") return;
+        if (data.method === "ui/notifications/sandbox-resource-ready") {
+          var p = data.params || {};
+          frame.setAttribute("sandbox", p.sandbox || "allow-scripts allow-forms");
+          if (p.allow) frame.setAttribute("allow", p.allow);
+          else frame.removeAttribute("allow");
+          frame.srcdoc = appDocument(p.html || "", p.csp);
+          return;
+        }
+        forwardToApp(data);
+      });
+
+      // Wrap app HTML in a document that applies the host-supplied CSP.
+      function appDocument(html, csp) {
+        var meta = "";
+        if (csp) meta = '<meta http-equiv="Content-Security-Policy" content="' + escapeAttr(csp) + '" />';
+        return (
+          "<!doctype html><html><head>" +
+          meta +
+          '<meta charset="utf-8" /></head><body style="margin:0;padding:0">' +
+          html +
+          "</body></html>"
+        );
+      }
+      function escapeAttr(value) {
+        return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      forwardToHost({ jsonrpc: "2.0", method: "ui/notifications/sandbox-proxy-ready" });
+    </script>
+  </body>
+</html>

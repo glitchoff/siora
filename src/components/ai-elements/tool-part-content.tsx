@@ -81,13 +81,7 @@ export function ToolPartAppWrapper({ part }: { part: any }) {
   if (!appMeta) return null;
   return (
     <div className="w-full mt-2">
-      <McpAppWrapper
-        serverId={appMeta.serverId}
-        resourceUri={appMeta.resourceUri}
-        toolName={appMeta.toolName}
-        toolArgs={part?.input}
-        toolResult={part?.output}
-      />
+      <McpAppWrapper part={part} />
     </div>
   );
 }
