@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "#/lib/utils";
 import {
   CircleCheck,
@@ -514,9 +514,9 @@ function listResultsFor(part: TimelinePart) {
 }
 
 function ResultStep({ group, last, active }: StepProps) {
-  const [userOpen, setUserOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(() => Boolean(active));
   const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
-  const open = active || userOpen;
+  const open = userOpen;
   const data = extractToolPartData(group.parts[0])!;
   const labelText = displayToolName(data.toolName);
   // Pills that merely repeat the step label add noise — drop them.
@@ -575,9 +575,9 @@ function ResultStep({ group, last, active }: StepProps) {
 }
 
 function EntertainmentStep({ group, last, active }: StepProps) {
-  const [userOpen, setUserOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(() => Boolean(active));
   const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
-  const open = active || userOpen;
+  const open = userOpen;
   const data = extractToolPartData(group.parts[0])!;
   const labelText = displayToolName(data.toolName);
   // Pills that merely repeat the step label add noise — drop them.
@@ -973,8 +973,8 @@ function MemoryStep({ group, last, active }: StepProps) {
 }
 
 function ReasoningStep({ group, last, active }: StepProps) {
-  const [userOpen, setUserOpen] = useState(false);
-  const open = active || userOpen;
+  const [userOpen, setUserOpen] = useState(() => Boolean(active));
+  const open = userOpen;
   const text = String(group.parts[0].text ?? "");
   const firstLine = text.trim().split("\n").find(Boolean) ?? "Thinking";
   const narrated = firstLine.length > 90 ? `${firstLine.slice(0, 90)}…` : firstLine;
@@ -1045,7 +1045,22 @@ export function ToolTimeline({
   const groups = useMemo(() => groupTimelineParts(parts as TimelinePart[]), [parts]);
   const isLoadingAny = groups.some((g) => g.parts.some((p) => !isPartDone(p)));
   const working = isStreaming || isLoadingAny;
-  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  // Decouple the controlled `open` from the derived `working` flag: feeding a
+  // value that changes every render into the controlled collapsible (via
+  // useControllableState) makes it call onOpenChange -> setUserOpen -> new open
+  // -> render -> loop. Instead, auto-open ONCE when work begins, then hand
+  // control to the user so the controlled prop stays stable.
+  const [userOpen, setUserOpen] = useState<boolean>(false);
+  const wasWorking = useRef(false);
+  const setOpen = useCallback((v: boolean) => setUserOpen(v), []);
+  useEffect(() => {
+    if (working && !wasWorking.current) {
+      setUserOpen(true)
+      wasWorking.current = true
+    } else if (!working) {
+      wasWorking.current = false
+    }
+  }, [working]);
 
   if (groups.length === 0) {
     if (!isStreaming) return null;
@@ -1056,7 +1071,7 @@ export function ToolTimeline({
     );
   }
 
-  const open = userOpen ?? working;
+  const open = userOpen;
 
   const lastIdx = groups.length - 1;
   const doneCount = groups.filter((g) => g.parts.every(isPartDone)).length;
@@ -1076,7 +1091,7 @@ export function ToolTimeline({
   return (
     <ChainOfThought
       open={open}
-      onOpenChange={(v) => setUserOpen(v)}
+      onOpenChange={setOpen}
       className="mb-3 space-y-0 rounded-2xl border border-border/50 bg-card/30 px-3.5 py-3 shadow-sm"
     >
       <ChainOfThoughtHeader className="font-medium text-foreground" icon={headerIcon}>

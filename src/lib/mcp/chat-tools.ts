@@ -76,7 +76,7 @@ export async function buildMcpChatTools(userId: string): Promise<McpChatTools> {
       inputSchema: z.object({
         serverId: z.string().describe('The id of the connected MCP app (from the connectors list).'),
         toolName: z.string().describe('The name of the tool to call on that app.'),
-        args: z.record(z.any()).optional().describe('Arguments to pass to the tool.'),
+        args: z.record(z.string(), z.any()).optional().describe('Arguments to pass to the tool.'),
       }),
       execute: async ({ serverId, toolName, args }) => {
         const server = byId.get(serverId)

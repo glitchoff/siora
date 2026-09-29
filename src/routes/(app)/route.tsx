@@ -18,10 +18,10 @@ function AppGroupLayout() {
   }
 
   return (
-    <SidebarProvider className="min-h-dvh">
+    <SidebarProvider className="max-h-svh overflow-hidden">
       <NavigationHandler />
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-h-0">
         <Outlet />
       </SidebarInset>
       <KeyboardShortcuts />

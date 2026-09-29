@@ -32,7 +32,22 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
 
-  const { scrollRef, contentRef, isAtBottom, scrollToBottom } = useStickToBottom({ initial: true });
+  const { scrollRef, contentRef, scrollToBottom } = useStickToBottom({ initial: true });
+
+  // Reliability fallback: the stick-to-bottom hook's `isAtBottom` can stay
+  // true, so track the real scroll position and show the button once the user
+  // scrolls up from the bottom.
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      setShowScrollButton(el.scrollHeight - el.scrollTop - el.clientHeight > 80);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollRef]);
 
   const uniqueMessages = useMemo(() => {
     const seen = new Set<string>();
@@ -279,7 +294,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
         )}
       </div>
 
-      {!isAtBottom ? (
+      {showScrollButton ? (
         <Button
           onClick={() => scrollToBottom()}
           aria-label="Scroll to bottom"

@@ -190,9 +190,7 @@ function MessageActionsRow({
         {isBranching ? <Loader2 className="size-3.5 animate-spin" /> : <GitFork className="size-3.5" />}
       </MessageAction>
 
-      {!isUser && (
-        <MessageAnalyticsModal message={message} />
-      )}
+      {!isUser && <MessageAnalyticsModal message={message} />}
 
       {!isUser && currentId && <MessageFeedbackDialog message={message} threadId={currentId} />}
     </MessageActions>
@@ -353,7 +351,8 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
 
   const textContent = useTextContent(message);
 
-  const isMessageStreaming = isLastAssistant && status === "streaming";
+  const isMessageStreaming =
+    isLastAssistant && (status === "streaming" || status === "submitted");
 
   const hasToolPart = useMemo(
     () =>

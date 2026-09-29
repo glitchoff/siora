@@ -7,6 +7,7 @@
  */
 import {
   forwardRef,
+  memo,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -63,8 +64,9 @@ const inputTheme = {
   buttonHover: 'hover:bg-primary/90',
 }
 
-export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
-  (
+export const ChatInput = memo(
+  forwardRef<HTMLTextAreaElement, ChatInputProps>(
+    (
     {
       input,
       setInput,
@@ -325,6 +327,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
       </div>
     )
   },
+  ),
 )
 
 ChatInput.displayName = 'ChatInput'
