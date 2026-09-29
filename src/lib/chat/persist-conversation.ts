@@ -9,9 +9,9 @@
  * The promises are intentionally NOT awaited here — generation starts while
  * they run; the stream callbacks await them before persisting assistant data.
  *
- * Ported from siora-chat `app/api/chat/persist-user-message.ts` — the
- * anonymous branch is gone (chat requires a session now) and there are no
- * agents/files to describe.
+ * Ported from siora-chat `app/api/chat/persist-user-message.ts` — there are no
+ * agents/files to describe. The anonymous branch is ported too: a guest's
+ * transcript is client-only, so nothing is written.
  */
 import { generateChatTitle } from '#/lib/ai/title.ts'
 import { ensureThread, touchThread } from '#/lib/db/threads.ts'
@@ -32,7 +32,7 @@ type UIMessage = import('ai').UIMessage
  * Builds conversation state and kicks off persistence side effects.
  */
 export function prepareConversation(opts: {
-  userId: string
+  userId: string | null
   threadId: string | null
   isNew: boolean
   title?: string
@@ -49,6 +49,38 @@ export function prepareConversation(opts: {
     clientMessages,
     previousDbMessagesRaw,
   } = opts
+
+  // ── Anonymous / guest ─────────────────────────────────────────────────────
+  // No user means no owned thread row, so nothing may be written. The client
+  // holds the transcript and resends it as `clientMessages` every turn, which
+  // is also the only history a guest has.
+  if (!userId) {
+    const partsOf = (m: any): ChatPart[] =>
+      m?.parts ?? (m?.content ? [{ type: 'text', text: m.content } as ChatPart] : [])
+
+    const fullMessages: Omit<UIMessage, 'id'>[] =
+      clientMessages && clientMessages.length > 0
+        ? clientMessages.map(
+            (m: any) => ({ role: m.role, parts: partsOf(m), content: '' }) as Omit<UIMessage, 'id'>,
+          )
+        : message
+          ? [
+              {
+                role: message.role ?? 'user',
+                parts: partsOf(message),
+                content: '',
+              } as Omit<UIMessage, 'id'>,
+            ]
+          : []
+
+    return {
+      fullMessages,
+      saveDbPromise: null,
+      titlePromise: Promise.resolve(null),
+      firstUserText: '',
+      isFirstPersistedMessage: false,
+    }
+  }
 
   // The incoming user turn — `message` is authoritative; the client list is
   // the fallback for callers that still send one.

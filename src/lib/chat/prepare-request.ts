@@ -2,11 +2,16 @@
  * Request preparation for POST /api/chat.
  *
  * Parses and validates the body, resolves the model, loads the session and
- * DB history concurrently, and enforces the one access gate: a real
- * better-auth session (401 otherwise — no anonymous chat, no `x-user-id`).
+ * DB history concurrently, and applies the guest access gate: a signed-out
+ * caller chats as an anonymous user, rate-limited by IP.
+ *
+ * An anonymous request is deliberately capability-less — see
+ * `.memory/guide/anon.md`. No MCP connectors (they are rows owned by a user)
+ * and no memory tools (they write to a user). The only thing it cannot do is
+ * persist, so the transcript lives entirely in the client.
  *
  * Ported from siora-chat `app/api/chat/prepare-request.ts` — tools, agents,
- * skills, portrait, billing and rate limits are out of scope for now.
+ * skills, portrait and billing are out of scope for now.
  */
 import { getSession } from '#/lib/auth.ts'
 import type { SioraModel } from '#/lib/ai/model.ts'
@@ -15,6 +20,8 @@ import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getToolsForSources } from '#/lib/tools'
 import type { Source } from '#/lib/tools/group-config'
+import { checkAnonRateLimit } from '#/lib/services/anon.ts'
+import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
 
 /** How many historical messages to include as context. */
 export const RECENT_MESSAGES_LIMIT = 30
@@ -35,7 +42,10 @@ export type PreparedChatRequest = {
   body: ParsedChatBody
   message: any
   clientMessages: any[] | undefined
-  userId: string
+  /** Null for an anonymous (guest) request — see `.memory/guide/anon.md`. */
+  userId: string | null
+  /** True when `userId` is null; the transcript is client-only. */
+  isAnon: boolean
   threadId: string | null
   isNew: boolean
   title: string | undefined
@@ -55,11 +65,8 @@ export type PrepareResult =
   | { error: Response }
   | PreparedChatRequest
 
-function jsonError(message: string, status: number, code?: string): Response {
-  return Response.json(
-    { error: message, ...(code ? { code } : {}) },
-    { status, headers: { 'Content-Type': 'application/json' } },
-  )
+function jsonError(message: string, status: number, code?: ApiErrorCode): Response {
+  return apiError(message, status, { code })
 }
 
 /**
@@ -88,51 +95,67 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     sources,
   } = body
 
+  // The session decides the mode, so resolve it before the model and gate —
+  // a guest must not be charged a model resolution it cannot use.
+  const session = await getSession(req.headers)
+  const userId = session?.user?.id ?? null
+  const isAnon = userId === null
+
+  // Guests are IP-rate-limited; failing open is handled inside the helper.
+  if (isAnon) {
+    const { allowed, limit, remaining, reset } = await checkAnonRateLimit(req)
+    if (!allowed) {
+      console.log('[api/chat] rejected: guest rate limit', { remaining, limit, reset })
+      return {
+        error: apiError(
+          `Guest limit reached (${limit} chats per 7 days). Sign in to keep chatting.`,
+          429,
+          { code: API_ERROR_CODES.ANON_RATE_LIMIT, reset },
+        ),
+      }
+    }
+  }
+
   const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
   const reasoning = resolveReasoningEffort(model, reasoningBody)
 
-  // ── Concurrent loading: session + history ─────────────────────────────────
-  const [session, previousDbMessagesRaw] = await Promise.all([
-    getSession(req.headers),
-    // A brand-new thread has no history worth loading; skip the query.
-    threadId && !isNew ? listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT }) : [],
-  ])
-
-  const userId = session?.user?.id
-  if (!userId) {
-    console.log('[api/chat] rejected: no session (401)', {
-      threadId,
-      isNew,
-      hasSession: Boolean(session),
-    })
-    return { error: jsonError('Sign in to chat', 401, 'UNAUTHENTICATED') }
-  }
+  // History is a DB read owned by a user. A guest's transcript arrives in
+  // `clientMessages` instead, so the query is skipped entirely for them.
+  const previousDbMessagesRaw =
+    userId && threadId && !isNew ? await listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT }) : []
 
   if (!message && !clientMessages?.length) {
     return { error: jsonError('No message in request', 400) }
   }
 
-  // Tools depend on the user (memory tools) and session, so they're built after
-  // the auth check above.
-  const { tools, toolsContext } = getToolsForSources(sources ?? [], userId)
+  // Memory tools are user-scoped writes; `getToolsForSources` omits them when no
+  // userId is passed, which is exactly the guest case.
+  const { tools, toolsContext } = getToolsForSources(sources ?? [], userId ?? undefined)
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
   // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
   // `buildMcpChatTools` mutates the same `tools` object given to streamText, so
   // a `load_mcp_tool` call in one step exposes the injected `mcp_<name>_<tool>`
   // tools on the next step (AI SDK re-reads the live map when `activeTools` is
-  // unset).
-  const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
-  const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools)
-  Object.assign(tools, mcp.tools)
+  // unset). Guests get none — connectors are rows owned by a user.
+  let mcpConnectors: { id: string; name: string }[] = []
+  let closeMcpClients: () => Promise<void> = async () => {}
+  if (userId) {
+    const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
+    const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools)
+    Object.assign(tools, mcp.tools)
+    mcpConnectors = mcp.connectors
+    closeMcpClients = mcp.closeAll
+  }
 
-  console.log('[api/chat] session ok, history loaded:', {
+  console.log('[api/chat] request ready:', {
     userId,
+    isAnon,
     threadId,
     isNew,
     previousDbMessages: previousDbMessagesRaw.length,
     modelSlug: rawModelSlug,
-    mcpConnectors: mcp.connectors.length,
+    mcpConnectors: mcpConnectors.length,
   })
 
   return {
@@ -141,6 +164,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     message,
     clientMessages,
     userId,
+    isAnon,
     threadId: threadId ?? null,
     isNew: Boolean(isNew),
     title,
@@ -150,7 +174,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     previousDbMessagesRaw,
     tools,
     toolsContext,
-    mcpConnectors: mcp.connectors,
-    closeMcpClients: mcp.closeAll,
+    mcpConnectors,
+    closeMcpClients,
   }
 }

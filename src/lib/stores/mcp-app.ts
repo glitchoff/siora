@@ -38,6 +38,26 @@ interface McpAppState {
 
 const keyOf = (serverId: string, resourceUri: string) => `${serverId}:${resourceUri}`
 
+/**
+ * Cap on cached app resources. An app's HTML is typically a few KB, so this is
+ * generous; the bound exists so a long session touching many `ui://` resources
+ * cannot grow the store without limit. Oldest insertion is evicted first, which
+ * matches the access pattern (a re-opened app is recent, not old).
+ */
+const MAX_ENTRIES = 32
+
+function evict(entries: Record<string, McpAppResourceEntry>) {
+  const keys = Object.keys(entries)
+  if (keys.length <= MAX_ENTRIES) return entries
+  // Never evict an in-flight request — its promise would be orphaned.
+  const evictable = keys.filter((k) => !entries[k]?.promise)
+  const overflow = keys.length - MAX_ENTRIES
+  if (overflow <= 0 || evictable.length === 0) return entries
+  const next = { ...entries }
+  for (const key of evictable.slice(0, overflow)) delete next[key]
+  return next
+}
+
 export const useMcpAppStore = create<McpAppState>((set, get) => ({
   entries: {},
 
@@ -56,10 +76,10 @@ export const useMcpAppStore = create<McpAppState>((set, get) => ({
       if (!response.ok) throw new Error('Failed to load MCP App resource')
       const resource = await response.json()
       set((state) => ({
-        entries: {
+        entries: evict({
           ...state.entries,
           [key]: { resource },
-        },
+        }),
       }))
       return resource
     })()

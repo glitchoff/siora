@@ -30,6 +30,7 @@ export const Route = createFileRoute('/api/chat')({
         console.log('[api/chat] request loaded:', {
           threadId: prepared.threadId,
           isNew: prepared.isNew,
+          isAnon: prepared.isAnon,
           title: prepared.title,
           model: prepared.model?.value,
           messageId: prepared.message?.id,
@@ -48,6 +49,7 @@ export const Route = createFileRoute('/api/chat')({
           languageModel,
           reasoning,
           userId,
+          isAnon,
           previousDbMessagesRaw,
           tools,
           toolsContext,
@@ -77,6 +79,7 @@ export const Route = createFileRoute('/api/chat')({
         console.log('[api/chat] conversation prepared:', {
           threadId,
           isNew,
+          isAnon,
           isFirstPersistedMessage,
           fullMessages: fullMessages.length,
           saveDbPromise: Boolean(saveDbPromise),

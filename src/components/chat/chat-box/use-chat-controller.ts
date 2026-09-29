@@ -8,6 +8,7 @@ import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
 import { useSourceStore } from "#/lib/stores/source";
 import { getPosthog } from "#/lib/posthog";
+import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { applyStreamDataPart } from "./stream-data";
 
 export type ChatController = ReturnType<typeof useChatController>;
@@ -96,7 +97,13 @@ export function useChatController() {
   // ── Error surface ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!error) return;
-    const msg = error.message || "Something went wrong";
+    // The transport hands us the raw response body as `error.message`, so map a
+    // known `code` to real copy + a recovery action instead of printing JSON.
+    const parsed = parseApiError(error);
+    const presented = presentApiError(parsed?.code);
+    const msg = presented.description
+      ? `${presented.title} ${parsed?.error ?? ''}`.trim()
+      : presented.title;
     trackGeneration({
       $ai_model: useChatStore.getState().selectedModelSlug || "unknown",
       $ai_input_tokens: 0,
@@ -104,7 +111,19 @@ export function useChatController() {
       $ai_latency: 0,
       $ai_http_status: msg.includes("402") || msg.includes("credits") ? 402 : 500,
     });
-    toast.error(msg);
+    toast.error(presented.title, {
+      description: presented.description ?? parsed?.error,
+      ...(presented.action
+        ? {
+            action: {
+              label: presented.action.label,
+              ...(presented.action.href
+                ? { onClick: () => { window.location.href = presented.action!.href! } }
+                : {}),
+            },
+          }
+        : {}),
+    });
     clearError();
   }, [error, clearError]);
 

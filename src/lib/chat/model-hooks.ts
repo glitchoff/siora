@@ -33,7 +33,8 @@ export type ModelHooksDeps = {
   state: GenerationState
   modelValue: string
   threadId: string | null
-  userId: string
+  /** Null for an anonymous (guest) turn, which persists nothing. */
+  userId: string | null
   startTime: number
   assistantMsgId: string
   isFirstPersistedMessage: boolean
@@ -64,6 +65,14 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
     if (saveDbPromise) await saveDbPromise
   }
 
+  /**
+   * Whether this turn may be written at all. Both conditions are required: a
+   * thread row to write into, and a user who owns it. A guest still sends a
+   * client-generated `threadId`, so keying on `threadId` alone would create
+   * orphan rows for transcripts that only exist in the browser.
+   */
+  const persistable = () => Boolean(userId && threadId)
+
   return {
     /** Terminal failure: nothing to persist. */
     onError: async ({ error }: { error: unknown }) => {
@@ -77,7 +86,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
      */
     onAbort: async (event: any) => {
       state.abortReason = (event?.reason as string) ?? 'aborted'
-      if (!threadId) return
+      if (!persistable()) return
 
       try {
         await awaitUserMessageSaved()
@@ -117,7 +126,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
      * thread when a generated title exists.
      */
     onEnd: async (event: any) => {
-      if (!threadId) return
+      if (!persistable()) return
 
       // An aborted generation is persisted by onAbort (partial, status 499).
       // When a stop lands after at least one step completed, the SDK fires
@@ -160,7 +169,8 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
         // writer is still open.
         if (isFirstPersistedMessage) {
           const generatedTitle = await titlePromise
-          if (generatedTitle) {
+          // `persistable()` above already established both are non-null.
+          if (generatedTitle && userId && threadId) {
             await renameThread(userId, threadId, generatedTitle)
           }
         }
