@@ -103,12 +103,14 @@ export class ChatGeneration {
     if (shouldReplay) {
       const chunks = (await this.state.storage.get<unknown[]>(STORAGE_CHUNKS)) ?? []
       console.log("[do:ws] connect", { status, chunkCount: chunks.length, wantsReplay })
+      // Replay goes ONLY to this socket — broadcasting old frames to tabs
+      // already mid-stream would duplicate their text.
       for (const chunk of chunks) {
-        this.dispatch(JSON.stringify({ type: "chat:chunk", chunk } as ChatSocketPayload))
+        this.enqueue(server, JSON.stringify({ type: "chat:chunk", chunk } as ChatSocketPayload))
       }
       // Not running (done/stopped/error): terminate the replayed stream.
       if (status !== "running") {
-        this.dispatch(JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
+        this.enqueue(server, JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
       }
     } else {
       console.log("[do:ws] listener attached", { status })
@@ -145,55 +147,76 @@ export class ChatGeneration {
   // ── Internal helpers ───────────────────────────────────────────────────
 
   private broadcast(payload: ChatSocketPayload) {
-    this.dispatch(JSON.stringify(payload))
+    const msg = JSON.stringify(payload)
+    for (const s of this.state.getWebSockets()) this.enqueue(s, msg)
   }
 
   /**
-   * Paced, ordered frame queue. Replays and live chunks share one path so
-   * ordering is guaranteed, and bursts (a 500-frame replay) are drained in
-   * batches instead of blasted in one go — large instant blasts die in the
-   * dev proxy (client sees code 1006 / received 0).
+   * Per-socket paced send queues. Live broadcasts go to every socket;
+   * replays go ONLY to the socket that asked for them (broadcasting a
+   * replay would re-deliver old frames to tabs already mid-stream and
+   * duplicate their text). A single pacer drains all queues in order;
+   * bursts are batched (a 500-frame blast in one go dies in the dev
+   * proxy — client sees 1006, received 0), and a freshly joined socket
+   * waits ~250ms before its first frame so the tunnel is settled.
    */
-  private sendQueue: string[] = []
-  private draining = false
-  /** When set, all sockets are closed once the queue drains. */
+  private socketQueues = new Map<WebSocket, { queue: string[]; readyAt: number }>()
+  private pacing = false
+  /** When set, all sockets are closed once every queue drains. */
   private closeAfterDrain = false
 
-  private dispatch(msg: string) {
-    this.sendQueue.push(msg)
-    if (this.draining) return
-    this.draining = true
-    this.state.waitUntil(this.drain())
+  private enqueue(ws: WebSocket, msg: string) {
+    let entry = this.socketQueues.get(ws)
+    if (!entry) {
+      entry = { queue: [], readyAt: Date.now() + 250 }
+      this.socketQueues.set(ws, entry)
+    }
+    entry.queue.push(msg)
+    this.schedulePacer()
   }
 
-  private async drain(): Promise<void> {
+  private schedulePacer() {
+    if (this.pacing) return
+    this.pacing = true
+    this.state.waitUntil(this.pace())
+  }
+
+  private async pace(): Promise<void> {
     try {
-      // Let the WS tunnel through the dev proxy settle before the first
-      // burst leaves — frames sent in the first ~100ms after accept die in
-      // the proxy (client sees 1006, received 0).
-      await new Promise((r) => setTimeout(r, 250))
-      while (this.sendQueue.length > 0) {
-        const batch = this.sendQueue.splice(0, 20)
-        const sockets = this.state.getWebSockets()
-        for (const m of batch) {
-          for (const s of sockets) {
-            try { s.send(m) } catch {}
+      while (true) {
+        const now = Date.now()
+        let pending = 0
+        for (const [ws, entry] of this.socketQueues) {
+          if (entry.queue.length > 0 && now >= entry.readyAt) {
+            const batch = entry.queue.splice(0, 20)
+            for (const m of batch) {
+              try { ws.send(m) } catch { this.socketQueues.delete(ws); break }
+            }
           }
+          pending += entry.queue.length
         }
-        if (this.sendQueue.length > 0) {
-          await new Promise((r) => setTimeout(r, 10))
+        if (pending === 0) {
+          // Nothing left anywhere (or everything waiting on readyAt): if
+          // any queue is still holdback-delayed, wait it out; else done.
+          let waiting = false
+          for (const [, entry] of this.socketQueues) {
+            if (entry.queue.length > 0 && Date.now() < entry.readyAt) waiting = true
+          }
+          if (!waiting) break
         }
-      }
-      // Generation ended and all frames are out: close every socket so no
-      // stale connections linger. Clients re-attach as fresh listeners.
-      if (this.closeAfterDrain) {
-        this.closeAfterDrain = false
-        for (const s of this.state.getWebSockets()) {
-          try { s.close(1000, "Generation finished") } catch {}
-        }
+        await new Promise((r) => setTimeout(r, 10))
       }
     } finally {
-      this.draining = false
+      this.pacing = false
+    }
+    // Generation ended and all frames are out: close every socket so no
+    // stale connections linger. Clients re-attach as fresh listeners.
+    if (this.closeAfterDrain) {
+      this.closeAfterDrain = false
+      for (const s of this.state.getWebSockets()) {
+        try { s.close(1000, "Generation finished") } catch {}
+      }
+      this.socketQueues.clear()
     }
   }
 
