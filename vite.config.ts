@@ -69,6 +69,30 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     resolve: { tsconfigPaths: true },
+    environments: {
+      ssr: {
+        build: {
+          rolldownOptions: {
+            output: {
+              // drizzle-orm's `column`/`sql` core and `pg-core` import each
+              // other. Rolldown's default splitting puts them in two chunks
+              // that then reference one another, and whichever entry workerd
+              // evaluates first sees the other still uninitialised --
+              // "Class extends value undefined" while prerendering. Forcing
+              // one chunk removes the cycle entirely.
+              advancedChunks: {
+                groups: [
+                  {
+                    name: 'drizzle',
+                    test: /[\\/]node_modules[\\/]drizzle-orm[\\/]/,
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
     plugins: [
       ...(isBuild ? [] : [devtools()]),
       cloudflare({ viteEnvironment: { name: 'ssr' } }),
