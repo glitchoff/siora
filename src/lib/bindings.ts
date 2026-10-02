@@ -73,6 +73,7 @@ export interface AppBindings {
   AI?: Ai
   KV?: KVNamespace
   DO?: DurableObjectNamespace
+  CHAT_GENERATION?: DurableObjectNamespace
   ASSETS?: { fetch: (request: Request) => Promise<Response> }
 }
 
@@ -122,4 +123,15 @@ export function getHttpDbUrl(b: AppBindings): string {
   const url = b.DATABASE_URL ?? b.NEON_DB_URL ?? b.HYPERDRIVE?.connectionString
   if (!url) throw new Error('No database connection: set DATABASE_URL or NEON_DB_URL')
   return url
+}
+
+let doEnv: AppBindings | null = null
+
+export function setDoEnv(env: AppBindings): void {
+  doEnv = env
+}
+
+export function getDoEnv(): AppBindings {
+  if (!doEnv) throw new Error('DO env not set')
+  return doEnv
 }

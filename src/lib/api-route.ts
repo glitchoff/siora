@@ -11,6 +11,8 @@
 export interface ServerRouteContext {
   request: Request
   params: Record<string, string | undefined>
+  /** Cloudflare bindings (available in the worker runtime). */
+  env?: Record<string, unknown>
 }
 
 export type ServerRouteHandler = (

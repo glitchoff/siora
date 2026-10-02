@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
 import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
-import { useSourceStore } from "#/lib/stores/source";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { applyStreamDataPart } from "./stream-data";
+import { WebSocketChatTransport } from "#/lib/chat/websocket-transport";
+import { useSourceStore } from "#/lib/stores/source";
 
 export type ChatController = ReturnType<typeof useChatController>;
 
@@ -28,9 +28,10 @@ function useChatTransport() {
 
   return useMemo(
     () =>
-      new DefaultChatTransport({
-        api: "/api/chat",
-        prepareSendMessagesRequest: ({ messages }) => {
+      new WebSocketChatTransport({
+        api: `${typeof window !== "undefined" && window.location.protocol === "https:" ? "wss" : "ws"}://${typeof window !== "undefined" ? window.location.host : ""}/api/chat/ws`,
+        onStart: async ({ messages }) => {
+          // POST /api/chat starts the DO generation and awaits /start.
           const { selectedModelSlug, selectedReasoning, currentTitle } =
             useChatStore.getState();
           const sources = useSourceStore.getState().sources;
@@ -50,8 +51,10 @@ function useChatTransport() {
             .reverse()
             .find((m) => m.role === "user");
 
-          return {
-            body: {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
               message: latestUserMessage ?? messages[messages.length - 1],
               modelSlug: selectedModelSlug,
               threadId: currentId,
@@ -59,11 +62,16 @@ function useChatTransport() {
               timezone: tz,
               ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
               ...(isNew ? { isNew: true, title: currentTitle } : {}),
-            },
-          };
+            }),
+          });
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error((errBody as { error?: string }).error ?? "Failed to start generation");
+          }
         },
       }),
-    [currentId, user],
+    [currentId, user?.id],
   );
 }
 
@@ -84,6 +92,7 @@ export function useChatController() {
     stop,
     error,
     clearError,
+    resumeStream,
   } = useChat({
     id: currentId ?? undefined,
     messages: currentMessages,
@@ -97,8 +106,6 @@ export function useChatController() {
   // ── Error surface ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!error) return;
-    // The transport hands us the raw response body as `error.message`, so map a
-    // known `code` to real copy + a recovery action instead of printing JSON.
     const parsed = parseApiError(error);
     const presented = presentApiError(parsed?.code);
     const msg = presented.description
@@ -128,9 +135,7 @@ export function useChatController() {
     clearError();
   }, [error, clearError]);
 
-  // Capture one analytics event when a generation finishes successfully. The
-  // metadata is written by the server's messageMetadata callback; its shape
-  // isn't part of the SDK's types.
+  // Capture one analytics event when a generation finishes successfully.
   const prevStatusRef = useRef(status);
   useEffect(() => {
     if (prevStatusRef.current === "streaming" && status === "ready") {
@@ -150,6 +155,41 @@ export function useChatController() {
     }
     prevStatusRef.current = status;
   }, [status, messages]);
+
+  // ── Stream resume after reload/navigation ────────────────────────────────
+  // If the last persisted message is still the user's, the thread may have an
+  // in-flight generation. Reconnect to the thread's DO — it replays buffered
+  // chunks from frame 0 and continues live. If nothing is running, the DO
+  // sends chat:done and the resume ends with no effect.
+  // The effect reads currentMessages imperatively (not via deps) so it never
+  // re-runs mid-stream — the infinite-loop lesson from the last attempt.
+  const hasAttemptedResumeRef = useRef(false);
+  const isManuallyStoppingRef = useRef(false);
+
+  useEffect(() => {
+    if (!currentId || user?.anon || !user?.id) return;
+    if (isThreadLoading) return;
+    if (isManuallyStoppingRef.current) return;
+    if (hasAttemptedResumeRef.current) return;
+
+    const last = useChatStore.getState().currentMessages.slice(-1)[0];
+    if (last?.role !== "user") return;
+
+    hasAttemptedResumeRef.current = true;
+    resumeStream();
+  }, [currentId, user?.id, isThreadLoading, resumeStream]);
+
+  // ── Explicit stop ─────────────────────────────────────────────────────────
+  const handleStop = () => {
+    isManuallyStoppingRef.current = true;
+    if (currentId) {
+      void fetch(`/api/chat/${currentId}/stop`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }).catch(() => {});
+    }
+    stop();
+  };
 
   // ── Message cache for instant thread switches ─────────────────────────────
   useEffect(() => {
@@ -174,7 +214,7 @@ export function useChatController() {
     sendMessage,
     status,
     regenerate,
-    stop,
+    stop: handleStop,
     isLoading: isThreadLoading,
     onBranch,
     branchingMsgId,

@@ -43,6 +43,7 @@ import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/creat
 import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
+import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
 import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers/index'
 import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
@@ -223,6 +224,11 @@ const appCIdIndexRoute = appCIdIndexRouteImport.update({
   path: '/c/$id/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
+  id: '/$id/stop',
+  path: '/$id/stop',
+  getParentRoute: () => ApiChatRoute,
+} as any)
 const ApiMcpOauthCallbackRoute = ApiMcpOauthCallbackRouteImport.update({
   id: '/api/mcp/oauth/callback',
   path: '/api/mcp/oauth/callback',
@@ -292,7 +298,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -336,7 +343,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
+  '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -383,7 +391,7 @@ export interface FileRoutesById {
   '/(app)/pricing': typeof appPricingRoute
   '/(app)/settings': typeof appSettingsRoute
   '/(app)/skills': typeof appSkillsRoute
-  '/api/chat': typeof ApiChatRoute
+  '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -447,6 +456,7 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/c/'
     | '/api/threads/'
+    | '/api/chat/$id/stop'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/c'
     | '/api/threads'
+    | '/api/chat/$id/stop'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/api/uploads/$id'
     | '/(app)/c/'
     | '/api/threads/'
+    | '/api/chat/$id/stop'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -560,7 +572,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
-  ApiChatRoute: typeof ApiChatRoute
+  ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiMeRoute: typeof ApiMeRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
@@ -818,6 +830,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appCIdIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/api/chat/$id/stop': {
+      id: '/api/chat/$id/stop'
+      path: '/$id/stop'
+      fullPath: '/api/chat/$id/stop'
+      preLoaderRoute: typeof ApiChatIdStopRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
     '/api/mcp/oauth/callback': {
       id: '/api/mcp/oauth/callback'
       path: '/api/mcp/oauth/callback'
@@ -931,6 +950,17 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface ApiChatRouteChildren {
+  ApiChatIdStopRoute: typeof ApiChatIdStopRoute
+}
+
+const ApiChatRouteChildren: ApiChatRouteChildren = {
+  ApiChatIdStopRoute: ApiChatIdStopRoute,
+}
+
+const ApiChatRouteWithChildren =
+  ApiChatRoute._addFileChildren(ApiChatRouteChildren)
+
 interface ApiUploadRouteChildren {
   ApiUploadConfirmRoute: typeof ApiUploadConfirmRoute
 }
@@ -997,7 +1027,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
-  ApiChatRoute: ApiChatRoute,
+  ApiChatRoute: ApiChatRouteWithChildren,
   ApiMeRoute: ApiMeRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
