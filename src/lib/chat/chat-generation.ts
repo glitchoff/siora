@@ -26,6 +26,14 @@ import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
 
+const SSE_HEADERS = {
+  "content-type": "text/event-stream",
+  "cache-control": "no-cache",
+  connection: "keep-alive",
+  "x-vercel-ai-ui-message-stream": "v1",
+  "x-accel-buffering": "no",
+}
+
 const log = createLogger("chat", "do")
 
 const STORAGE_CHUNKS = "chunks"
@@ -38,6 +46,8 @@ export class ChatGeneration {
   env: AppBindings
 
   private abortController: AbortController | null = null
+  /** Live SSE stream controllers for /stream resume connections. */
+  private sseControllers = new Set<ReadableStreamDefaultController<string>>()
 
   constructor(state: DurableObjectState, env: AppBindings) {
     this.state = state
@@ -60,6 +70,9 @@ export class ChatGeneration {
     if (url.pathname === "/stop" && request.method === "POST") {
       return this.handleStop(request)
     }
+    if (url.pathname === "/stream" && request.method === "GET") {
+      return this.handleStream(request)
+    }
     return new Response("Not found", { status: 404 })
   }
 
@@ -69,6 +82,7 @@ export class ChatGeneration {
     const storedUserId = (await this.state.storage.get<string>(STORAGE_USER_ID)) ?? null
     if (storedUserId) {
       const session = await getSession(request.headers)
+      console.log("[do:ws] auth check", { storedUserId, sessionUserId: session?.user?.id ?? null })
       if (session?.user?.id !== storedUserId) {
         return new Response("Unauthorized", { status: 403 })
       }
@@ -79,21 +93,27 @@ export class ChatGeneration {
 
     const status = await this.state.storage.get<string>(STORAGE_STATUS)
 
-    // Replay buffered chunks from frame 0.
-    const chunks = (await this.state.storage.get<unknown[]>(STORAGE_CHUNKS)) ?? []
-    for (const chunk of chunks) {
-      server.send(JSON.stringify({ type: "chat:chunk", chunk } as ChatSocketPayload))
+    // Replay is opt-in: a client that missed the reply (its last message is
+    // a user message — reload mid-generation, or a crash before persist)
+    // connects with ?replay=1. Plain listeners never receive old frames, so
+    // finished generations can't trigger reconnect loops.
+    const wantsReplay = new URL(request.url).searchParams.get("replay") === "1"
+    const shouldReplay = status === "running" || wantsReplay
+
+    if (shouldReplay) {
+      const chunks = (await this.state.storage.get<unknown[]>(STORAGE_CHUNKS)) ?? []
+      console.log("[do:ws] connect", { status, chunkCount: chunks.length, wantsReplay })
+      for (const chunk of chunks) {
+        this.dispatch(JSON.stringify({ type: "chat:chunk", chunk } as ChatSocketPayload))
+      }
+      // Not running (done/stopped/error): terminate the replayed stream.
+      if (status !== "running") {
+        this.dispatch(JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
+      }
+    } else {
+      console.log("[do:ws] listener attached", { status })
     }
 
-    // Not running (idle/done/stopped/error): the client must not hang. The
-    // finished answer is already persisted to the DB; end the stream.
-    if (status !== "running") {
-      server.send(JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
-      try { server.close(1000, "Generation finished") } catch {}
-      return new Response(null, { status: 101, webSocket: client })
-    }
-
-    // Running: socket stays open and receives live chunks via broadcast.
     return new Response(null, { status: 101, webSocket: client })
   }
 
@@ -125,14 +145,76 @@ export class ChatGeneration {
   // ── Internal helpers ───────────────────────────────────────────────────
 
   private broadcast(payload: ChatSocketPayload) {
-    const msg = JSON.stringify(payload)
-    for (const s of this.state.getWebSockets()) {
-      try { s.send(msg) } catch {}
+    this.dispatch(JSON.stringify(payload))
+  }
+
+  /**
+   * Paced, ordered frame queue. Replays and live chunks share one path so
+   * ordering is guaranteed, and bursts (a 500-frame replay) are drained in
+   * batches instead of blasted in one go — large instant blasts die in the
+   * dev proxy (client sees code 1006 / received 0).
+   */
+  private sendQueue: string[] = []
+  private draining = false
+  /** When set, all sockets are closed once the queue drains. */
+  private closeAfterDrain = false
+
+  private dispatch(msg: string) {
+    this.sendQueue.push(msg)
+    if (this.draining) return
+    this.draining = true
+    this.state.waitUntil(this.drain())
+  }
+
+  private async drain(): Promise<void> {
+    try {
+      // Let the WS tunnel through the dev proxy settle before the first
+      // burst leaves — frames sent in the first ~100ms after accept die in
+      // the proxy (client sees 1006, received 0).
+      await new Promise((r) => setTimeout(r, 250))
+      while (this.sendQueue.length > 0) {
+        const batch = this.sendQueue.splice(0, 20)
+        const sockets = this.state.getWebSockets()
+        for (const m of batch) {
+          for (const s of sockets) {
+            try { s.send(m) } catch {}
+          }
+        }
+        if (this.sendQueue.length > 0) {
+          await new Promise((r) => setTimeout(r, 10))
+        }
+      }
+      // Generation ended and all frames are out: close every socket so no
+      // stale connections linger. Clients re-attach as fresh listeners.
+      if (this.closeAfterDrain) {
+        this.closeAfterDrain = false
+        for (const s of this.state.getWebSockets()) {
+          try { s.close(1000, "Generation finished") } catch {}
+        }
+      }
+    } finally {
+      this.draining = false
     }
+  }
+
+  /** Push an SSE frame to all live /stream connections. */
+  private pushSse(frame: string) {
+    for (const c of this.sseControllers) {
+      try { c.enqueue(frame) } catch { this.sseControllers.delete(c) }
+    }
+  }
+
+  /** End all live /stream connections with the [DONE] sentinel. */
+  private closeSse() {
+    for (const c of this.sseControllers) {
+      try { c.enqueue("data: [DONE]\n\n"); c.close() } catch {}
+    }
+    this.sseControllers.clear()
   }
 
   private async appendChunk(chunk: unknown) {
     this.broadcast({ type: "chat:chunk", chunk })
+    this.pushSse(`data: ${JSON.stringify(chunk)}\n\n`)
     const chunks = (await this.state.storage.get<unknown[]>(STORAGE_CHUNKS)) ?? []
     chunks.push(chunk)
     await this.state.storage.put(STORAGE_CHUNKS, chunks)
@@ -199,6 +281,58 @@ export class ChatGeneration {
     })
   }
 
+  /**
+   * GET /stream — HTTP SSE resume endpoint (siora-chat parity).
+   * Replays all buffered chunks from frame 0, then follows the live
+   * generation until done. 204 when nothing is buffered to resume.
+   */
+  private async handleStream(request: Request): Promise<Response> {
+    const storedUserId = (await this.state.storage.get<string>(STORAGE_USER_ID)) ?? null
+    if (storedUserId) {
+      const session = await getSession(request.headers)
+      if (session?.user?.id !== storedUserId) {
+        return new Response("Unauthorized", { status: 403 })
+      }
+    }
+
+    const status = await this.state.storage.get<string>(STORAGE_STATUS)
+    const chunks = (await this.state.storage.get<unknown[]>(STORAGE_CHUNKS)) ?? []
+    console.log("[do:stream] get", { status, chunkCount: chunks.length })
+
+    if (chunks.length === 0) {
+      return new Response(null, { status: 204 })
+    }
+
+    const sseControllers = this.sseControllers
+    const running = status === "running"
+    let currentController: ReadableStreamDefaultController<string> | null = null
+
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        currentController = controller
+        for (const chunk of chunks) {
+          try {
+            controller.enqueue(`data: ${JSON.stringify(chunk)}\n\n`)
+          } catch {
+            return
+          }
+        }
+        if (!running) {
+          controller.enqueue("data: [DONE]\n\n")
+          controller.close()
+          return
+        }
+        sseControllers.add(controller)
+      },
+      cancel(reason) {
+        console.log("[do:stream] cancel", { reason: String(reason) })
+        if (currentController) sseControllers.delete(currentController)
+      },
+    })
+
+    return new Response(stream.pipeThrough(new TextEncoderStream()), { headers: SSE_HEADERS })
+  }
+
   // ── Core generation loop ────────────────────────────────────────────────
 
   private async runGeneration(syntheticRequest: Request, threadId: string) {
@@ -244,6 +378,16 @@ export class ChatGeneration {
         clientMessages,
         previousDbMessagesRaw,
       })
+
+      // Persist thread + user message BEFORE streaming. This guarantees a
+      // reload mid-generation sees the user message in the thread (so the
+      // client's "last message is user" resume heuristic fires), instead of a
+      // race where the background save hasn't landed yet.
+      if (saveDbPromise) {
+        await saveDbPromise.catch((err) => {
+          console.error('[do:chat] failed to save user message / thread:', err)
+        })
+      }
 
       const formattedMessages = formatMessagesForModel(fullMessages, {
         imageParts: model.capabilities.vision,
@@ -365,6 +509,8 @@ export class ChatGeneration {
         log.error("stream read error", err)
         await this.state.storage.put(STORAGE_STATUS, "error")
         this.broadcast({ type: "chat:error", error: "Stream error" } as ChatSocketPayload)
+        this.closeSse()
+        this.closeAfterDrain = true
         return
       } finally {
         reader.releaseLock()
@@ -376,12 +522,16 @@ export class ChatGeneration {
 
       this.broadcast({ type: "chat:done" } as ChatSocketPayload)
       this.broadcast({ type: "chat:ready" } as ChatSocketPayload)
+      this.closeSse()
+      this.closeAfterDrain = true
 
       log.info("generation finished", { threadId, status: finalStatus })
     } catch (err) {
       log.error("generation failed", err)
       await this.state.storage.put(STORAGE_STATUS, "error")
       this.broadcast({ type: "chat:error", error: "Generation failed" } as ChatSocketPayload)
+      this.closeSse()
+      this.closeAfterDrain = true
     } finally {
       if (closeMcpClients) {
         await closeMcpClients().catch((err) => log.warn("failed to close MCP clients", err))

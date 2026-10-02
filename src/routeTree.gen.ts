@@ -44,6 +44,7 @@ import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confir
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
+import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
 import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers/index'
 import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
@@ -229,6 +230,11 @@ const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
   path: '/$id/stop',
   getParentRoute: () => ApiChatRoute,
 } as any)
+const ApiChatIdStreamRoute = ApiChatIdStreamRouteImport.update({
+  id: '/$id/stream',
+  path: '/$id/stream',
+  getParentRoute: () => ApiChatRoute,
+} as any)
 const ApiMcpOauthCallbackRoute = ApiMcpOauthCallbackRouteImport.update({
   id: '/api/mcp/oauth/callback',
   path: '/api/mcp/oauth/callback',
@@ -316,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
+  '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -361,6 +368,7 @@ export interface FileRoutesByTo {
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
+  '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -409,6 +417,7 @@ export interface FileRoutesById {
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
+  '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
     | '/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
+    | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/c'
     | '/api/threads'
     | '/api/chat/$id/stop'
+    | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/(app)/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
+    | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
@@ -837,6 +849,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatIdStopRouteImport
       parentRoute: typeof ApiChatRoute
     }
+    '/api/chat/$id/stream': {
+      id: '/api/chat/$id/stream'
+      path: '/$id/stream'
+      fullPath: '/api/chat/$id/stream'
+      preLoaderRoute: typeof ApiChatIdStreamRouteImport
+      parentRoute: typeof ApiChatRoute
+    }
     '/api/mcp/oauth/callback': {
       id: '/api/mcp/oauth/callback'
       path: '/api/mcp/oauth/callback'
@@ -952,10 +971,12 @@ const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 interface ApiChatRouteChildren {
   ApiChatIdStopRoute: typeof ApiChatIdStopRoute
+  ApiChatIdStreamRoute: typeof ApiChatIdStreamRoute
 }
 
 const ApiChatRouteChildren: ApiChatRouteChildren = {
   ApiChatIdStopRoute: ApiChatIdStopRoute,
+  ApiChatIdStreamRoute: ApiChatIdStreamRoute,
 }
 
 const ApiChatRouteWithChildren =

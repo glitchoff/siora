@@ -16,14 +16,17 @@ export default {
 
     if (request.headers.get("Upgrade") === "websocket" && url.pathname === "/api/chat/ws") {
       const threadId = url.searchParams.get("threadId");
+      console.log("[ws-upgrade] path=", url.pathname, "threadId=", threadId);
       if (!threadId) {
         return new Response("Missing threadId", { status: 400 });
       }
       const binding = await getChatGenerationBinding();
       if (!binding) {
+        console.error("[ws-upgrade] CHAT_GENERATION binding missing");
         return new Response("CHAT_GENERATION binding missing", { status: 500 });
       }
       const stub = binding.get(binding.idFromName(threadId));
+      console.log("[ws-upgrade] routing to DO by threadId=", threadId);
       return stub.fetch(request);
     }
 

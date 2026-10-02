@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useChat } from "@ai-sdk/react";
+/**
+ * The brain of the chat UI — fully hand-rolled, low level.
+ *
+ * No AI SDK chat state, no resumable-stream machinery. The controller owns:
+ *
+ * - message state (the zustand chat store is the single source of truth)
+ * - sending (optimistic user message → POST /api/chat → WS stream)
+ * - reconnecting after reload/navigation (last persisted message is a user
+ *   message → just open the WS; the DO replays its buffered chunks from
+ *   frame 0 and continues live — the same code path as sending)
+ * - explicit stop, regenerate, error surfacing, PostHog telemetry
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { UIMessage } from "ai";
 import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
-import { applyStreamDataPart } from "./stream-data";
-import { WebSocketChatTransport } from "#/lib/chat/websocket-transport";
+import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
 import { useSourceStore } from "#/lib/stores/source";
 
 export type ChatController = ReturnType<typeof useChatController>;
@@ -22,59 +33,6 @@ function trackGeneration(payload: Record<string, unknown>) {
   }
 }
 
-function useChatTransport() {
-  const currentId = useChatStore((s) => s.currentId);
-  const user = useUserStore((s) => s.user);
-
-  return useMemo(
-    () =>
-      new WebSocketChatTransport({
-        api: `${typeof window !== "undefined" && window.location.protocol === "https:" ? "wss" : "ws"}://${typeof window !== "undefined" ? window.location.host : ""}/api/chat/ws`,
-        onStart: async ({ messages }) => {
-          // POST /api/chat starts the DO generation and awaits /start.
-          const { selectedModelSlug, selectedReasoning, currentTitle } =
-            useChatStore.getState();
-          const sources = useSourceStore.getState().sources;
-          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-          const isNew = messages.length === 1;
-
-          if (isNew && currentId && !user?.anon) {
-            useChatStore.getState().addThreadToList({
-              id: currentId,
-              title: currentTitle || "New Chat",
-              pinned: false,
-              updatedAt: new Date().toISOString(),
-            });
-          }
-
-          const latestUserMessage = [...messages]
-            .reverse()
-            .find((m) => m.role === "user");
-
-          const res = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              message: latestUserMessage ?? messages[messages.length - 1],
-              modelSlug: selectedModelSlug,
-              threadId: currentId,
-              sources,
-              timezone: tz,
-              ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
-              ...(isNew ? { isNew: true, title: currentTitle } : {}),
-            }),
-          });
-
-          if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            throw new Error((errBody as { error?: string }).error ?? "Failed to start generation");
-          }
-        },
-      }),
-    [currentId, user?.id],
-  );
-}
-
 export function useChatController() {
   const user = useUserStore((s) => s.user);
   const currentId = useChatStore((s) => s.currentId);
@@ -82,26 +40,217 @@ export function useChatController() {
   const currentMetadata = useChatStore((s) => s.currentMetadata);
   const isThreadLoading = useChatStore((s) => s.isThreadLoading);
 
-  const transport = useChatTransport();
+  const [status, setStatus] = useState<ChatStreamStatus>("ready");
+  const [error, setError] = useState<string | null>(null);
 
-  const {
-    messages,
-    sendMessage,
-    status,
-    regenerate,
-    stop,
-    error,
-    clearError,
-    resumeStream,
-  } = useChat({
-    id: currentId ?? undefined,
-    messages: currentMessages,
-    transport,
-    onData: applyStreamDataPart,
-    // Batch rapid stream deltas (~5ms) so the message tree doesn't re-render on
-    // every token — avoids render thrash / update-depth during long streams.
-    throttle: 5,
-  });
+  const streamRef = useRef<StreamHandle | null>(null);
+  const isManuallyStoppingRef = useRef(false);
+
+  // ── Store helpers ────────────────────────────────────────────────────────
+  const updateMessages = useCallback((updater: (prev: UIMessage[]) => UIMessage[]) => {
+    const s = useChatStore.getState();
+    s.setCurrentMessages(updater(s.currentMessages));
+  }, []);
+
+  /** Replaces (or appends) the streamed assistant message by id. */
+  const upsertAssistant = useCallback(
+    (message: UIMessage) => {
+      updateMessages((prev) => {
+        const idx = prev.findIndex(
+          (m) => m.id === message.id || (m.role === "assistant" && m.id.startsWith("draft-")),
+        );
+        if (idx === -1) return [...prev, message];
+        const next = [...prev];
+        next[idx] = message;
+        return next;
+      });
+    },
+    [updateMessages],
+  );
+
+  // ── Stream lifecycle ─────────────────────────────────────────────────────
+  // ONE persistent socket per mounted thread ("listener"). It serves every
+  // role: first-send delivery, reconnect-after-reload (the DO replays its
+  // buffered chunks from frame 0), and live updates across tabs/devices —
+  // every connected listener receives every frame.
+  const closeStream = useCallback(() => {
+    streamRef.current?.close();
+    streamRef.current = null;
+  }, []);
+
+  const ensureStream = useCallback(
+    (threadId: string, opts?: { replay?: boolean }) => {
+      if (streamRef.current?.isOpen()) return;
+      streamRef.current?.close();
+      console.debug("[stream] connecting", { threadId, replay: opts?.replay ?? false });
+      streamRef.current = connectChatStream(
+        threadId,
+        {
+        onMessage: (message) => {
+          if (useChatStore.getState().currentId !== threadId) {
+            // User switched threads: drop the local view; the DO keeps
+            // generating server-side and a later visit replays it.
+            closeStream();
+            return;
+          }
+          setStatus((prev) => (prev === "streaming" ? prev : "streaming"));
+          upsertAssistant(message);
+        },
+        onTitle: (title) => {
+          const s = useChatStore.getState();
+          if (s.currentId === threadId) s.updateThreadTitleLocally(threadId, title);
+        },
+        onDone: () => {
+          console.debug("[stream] done", { threadId });
+          if (useChatStore.getState().currentId === threadId) setStatus("ready");
+          streamRef.current = null;
+        },
+        onError: (err) => {
+          console.error("[stream] failed", { threadId, err });
+          if (useChatStore.getState().currentId === threadId) {
+            setStatus("error");
+            setError(err);
+          }
+            streamRef.current = null;
+        },
+      },
+        opts,
+      );
+    },
+    [closeStream, upsertAssistant],
+  );
+
+  // Attach the listener once a thread is hydrated. Replay only when this
+  // client actually missed the reply (its last message is a user message —
+  // a reload mid-generation); a settled thread attaches silently. The
+  // reconnect loop is self-healing: done → status ready → fresh listener.
+  useEffect(() => {
+    if (!currentId || !user?.id || user.anon) return;
+    if (isThreadLoading) return;
+    if (status !== "ready") return;
+    const msgs = useChatStore.getState().currentMessages;
+    if (msgs.length === 0) return;
+    if (isManuallyStoppingRef.current) {
+      isManuallyStoppingRef.current = false;
+      return;
+    }
+    const last = msgs[msgs.length - 1];
+    ensureStream(currentId, { replay: last?.role === "user" });
+  }, [currentId, user?.id, user?.anon, isThreadLoading, status, ensureStream]);
+
+  // Close the stream when the thread changes or the component unmounts.
+  useEffect(() => closeStream, [closeStream]);
+
+  // ── Sending ───────────────────────────────────────────────────────────────
+  const sendMessage = useCallback(
+    async (opts: { text?: string; files?: UIMessage["parts"] }) => {
+      const s = useChatStore.getState();
+      const threadId = s.currentId;
+      if (!threadId) return;
+      if (status === "submitted" || status === "streaming") return;
+
+      const fileParts = (opts.files ?? []) as UIMessage["parts"];
+      const text = (opts.text ?? "").trim();
+      if (!text && fileParts.length === 0) return;
+
+      const userMessage: UIMessage = {
+        id: crypto.randomUUID(),
+        role: "user",
+        parts: [...fileParts, ...(text ? [{ type: "text", text } as UIMessage["parts"][number]] : [])],
+      };
+
+      const isNew = s.currentMessages.length === 0;
+      s.setCurrentMessages([...s.currentMessages, userMessage]);
+      setStatus("submitted");
+
+      const { selectedModelSlug, selectedReasoning, currentTitle } = useChatStore.getState();
+      const sources = useSourceStore.getState().sources;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      if (isNew && !user?.anon) {
+        s.addThreadToList({
+          id: threadId,
+          title: currentTitle || "New Chat",
+          pinned: false,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: userMessage,
+            modelSlug: selectedModelSlug,
+            threadId,
+            sources,
+            timezone: tz,
+            ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
+            ...(isNew ? { isNew: true, title: currentTitle } : {}),
+          }),
+        });
+        if (!res.ok) {
+          const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errBody.error ?? "Failed to start generation");
+        }
+        ensureStream(threadId);
+      } catch (err) {
+        console.error("[chat] send failed", err);
+        setStatus("error");
+        setError(err instanceof Error ? err.message : "Failed to start generation");
+      }
+    },
+    [status, ensureStream, user?.anon],
+  );
+
+  // ── Regenerate ────────────────────────────────────────────────────────────
+  // Drops trailing assistant messages and re-runs the last user message.
+  const regenerate = useCallback(
+    async (_opts?: { messageId?: string }) => {
+      const s = useChatStore.getState();
+      const threadId = s.currentId;
+      if (!threadId || status === "submitted" || status === "streaming") return;
+
+      const msgs = s.currentMessages;
+      let cut = msgs.length;
+      while (cut > 0 && msgs[cut - 1].role === "assistant") cut--;
+      const lastUser = msgs[cut - 1];
+      if (!lastUser || lastUser.role !== "user") return;
+
+      s.setCurrentMessages(msgs.slice(0, cut));
+      setStatus("submitted");
+
+      const { selectedModelSlug, selectedReasoning } = useChatStore.getState();
+      const sources = useSourceStore.getState().sources;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: lastUser,
+            modelSlug: selectedModelSlug,
+            threadId,
+            sources,
+            timezone: tz,
+            ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
+          }),
+        });
+        if (!res.ok) {
+          const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errBody.error ?? "Failed to start generation");
+        }
+        ensureStream(threadId);
+      } catch (err) {
+        console.error("[chat] regenerate failed", err);
+        setStatus("error");
+        setError(err instanceof Error ? err.message : "Failed to start generation");
+      }
+    },
+    [status, ensureStream],
+  );
 
   // ── Error surface ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -109,7 +258,7 @@ export function useChatController() {
     const parsed = parseApiError(error);
     const presented = presentApiError(parsed?.code);
     const msg = presented.description
-      ? `${presented.title} ${parsed?.error ?? ''}`.trim()
+      ? `${presented.title} ${parsed?.error ?? ""}`.trim()
       : presented.title;
     trackGeneration({
       $ai_model: useChatStore.getState().selectedModelSlug || "unknown",
@@ -132,14 +281,17 @@ export function useChatController() {
           }
         : {}),
     });
-    clearError();
-  }, [error, clearError]);
+    setError(null);
+    setStatus("ready");
+  }, [error]);
 
   // Capture one analytics event when a generation finishes successfully.
   const prevStatusRef = useRef(status);
   useEffect(() => {
     if (prevStatusRef.current === "streaming" && status === "ready") {
-      const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+      const lastAssistant = [...useChatStore.getState().currentMessages]
+        .reverse()
+        .find((m) => m.role === "assistant");
       const meta = lastAssistant?.metadata as
         | { model?: string; usage?: Record<string, number>; durationSec?: number; status?: number }
         | undefined;
@@ -154,63 +306,42 @@ export function useChatController() {
       }
     }
     prevStatusRef.current = status;
-  }, [status, messages]);
+  }, [status, currentMessages]);
 
-  // ── Stream resume after reload/navigation ────────────────────────────────
-  // If the last persisted message is still the user's, the thread may have an
-  // in-flight generation. Reconnect to the thread's DO — it replays buffered
-  // chunks from frame 0 and continues live. If nothing is running, the DO
-  // sends chat:done and the resume ends with no effect.
-  // The effect reads currentMessages imperatively (not via deps) so it never
-  // re-runs mid-stream — the infinite-loop lesson from the last attempt.
-  const hasAttemptedResumeRef = useRef(false);
-  const isManuallyStoppingRef = useRef(false);
-
-  useEffect(() => {
-    if (!currentId || user?.anon || !user?.id) return;
-    if (isThreadLoading) return;
-    if (isManuallyStoppingRef.current) return;
-    if (hasAttemptedResumeRef.current) return;
-
-    const last = useChatStore.getState().currentMessages.slice(-1)[0];
-    if (last?.role !== "user") return;
-
-    hasAttemptedResumeRef.current = true;
-    resumeStream();
-  }, [currentId, user?.id, isThreadLoading, resumeStream]);
-
-  // ── Explicit stop ─────────────────────────────────────────────────────────
-  const handleStop = () => {
+  // ── Explicit stop ────────────────────────────────────────────────────────
+  const handleStop = useCallback(() => {
     isManuallyStoppingRef.current = true;
-    if (currentId) {
-      void fetch(`/api/chat/${currentId}/stop`, {
+    const threadId = useChatStore.getState().currentId;
+    closeStream();
+    if (threadId) {
+      void fetch(`/api/chat/${threadId}/stop`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       }).catch(() => {});
     }
-    stop();
-  };
+    setStatus("ready");
+  }, [closeStream]);
 
-  // ── Message cache for instant thread switches ─────────────────────────────
+  // ── Message cache for instant thread switches ────────────────────────────
   useEffect(() => {
-    if (currentId && messages.length > 0) {
+    if (currentId && currentMessages.length > 0) {
       import("#/lib/message-cache").then(({ cacheThread }) => {
-        cacheThread(currentId, messages, currentMetadata);
+        cacheThread(currentId, currentMessages, currentMetadata);
       });
     }
-  }, [messages, currentId, currentMetadata]);
+  }, [currentMessages, currentId, currentMetadata]);
 
   // ── Branch ───────────────────────────────────────────────────────────────
   const branchThread = useChatStore((s) => s.branchThread);
   const branchingMsgId = useChatStore((s) => s.branchingMsgId);
 
-  const onBranch = (messageId: string) => {
+  const onBranch = useCallback((messageId: string) => {
     void branchThread(messageId);
-  };
+  }, [branchThread]);
 
   return {
     chatId: currentId ?? "",
-    messages,
+    messages: currentMessages,
     sendMessage,
     status,
     regenerate,

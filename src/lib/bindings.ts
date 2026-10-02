@@ -102,6 +102,11 @@ export async function getBindings(): Promise<AppBindings> {
     cf = {}
   }
 
+  // Inside a Durable Object, `cloudflare:workers` is not guaranteed to expose
+  // the env; the DO constructor already received it via setDoEnv. Prefer the
+  // module-provided env, then fall back to the DO's so auth/db work there.
+  if (Object.keys(cf).length === 0 && doEnv) cf = doEnv
+
   cached = { ...process.env, ...cf } as AppBindings
   return cached
 }
