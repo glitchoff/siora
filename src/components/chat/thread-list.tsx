@@ -22,6 +22,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '#/components/ui/sidebar'
 import {
   DropdownMenu,
@@ -88,6 +89,7 @@ export function ThreadList() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const { user, loading: userLoading } = useUser()
+  const { isMobile, setOpenMobile } = useSidebar()
   const isAnon = !!user?.anon
 
   const visibleThreads = useMemo(() => {
@@ -171,7 +173,9 @@ export function ThreadList() {
     // Go through the central router event: navigation-handler pushStates the
     // URL and calls switchToThread so ChatPage renders off the store's view.
     goToThread({ threadId: thread.id, title: thread.title })
-  }, [])
+    // On mobile the list lives in the sheet — close it once the chat opens.
+    if (isMobile) setOpenMobile(false)
+  }, [isMobile, setOpenMobile])
 
   if (loading && threads.length === 0) {
     return (

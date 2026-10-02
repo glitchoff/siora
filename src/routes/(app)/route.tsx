@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { AppSidebar } from '#/components/app-sidebar'
+import { MobileSidebarTrigger } from '#/components/mobile-sidebar-trigger'
 import { SidebarInset, SidebarProvider } from '#/components/ui/sidebar'
 import { NavigationHandler } from '#/components/navigation-handler'
 import { KeyboardShortcuts } from '#/components/keyboard-shortcuts'
@@ -21,6 +22,7 @@ function AppGroupLayout() {
     <SidebarProvider className="max-h-svh overflow-hidden">
       <NavigationHandler />
       <AppSidebar />
+      <MobileSidebarTrigger />
       <SidebarInset className="min-h-0">
         <Outlet />
       </SidebarInset>
