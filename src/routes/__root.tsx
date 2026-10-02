@@ -3,6 +3,7 @@ import { Toaster } from 'sonner'
 
 import { ThemeProvider } from '#/components/theme-provider'
 import { PostHogProvider } from '#/components/posthog-provider'
+import { SignInModal } from '#/components/auth/signin-modal'
 import { HapticsProvider } from '#/lib/use-haptics.tsx'
 import appCss from '../styles.css?url'
 
@@ -62,6 +63,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           </PostHogProvider>
         </ThemeProvider>
         <Toaster position="top-center" />
+        <SignInModal />
         <Scripts />
       </body>
     </html>

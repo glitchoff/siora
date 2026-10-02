@@ -71,7 +71,7 @@ export function ThemeMenu() {
 		return (
 			<div
 				aria-hidden="true"
-        className="h-7 w-[22px] rounded-md bg-muted/40"
+        className="size-8 rounded-lg"
 			/>
 		);
 	}
@@ -85,9 +85,9 @@ export function ThemeMenu() {
 				aria-expanded={open}
 				aria-haspopup="true"
         className={cn(
-          'flex h-7 items-center rounded-md px-1.5 transition-all duration-200',
-          'bg-muted/40 hover:bg-muted/70 text-muted-foreground hover:text-foreground',
-          open && 'bg-muted/70 text-foreground',
+          'flex size-8 items-center justify-center rounded-lg transition-colors duration-150',
+          'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground',
+          open && 'bg-sidebar-hover text-foreground',
         )}
 			>
 				<ThemeSwatch size={14} swatch={current.swatch} />

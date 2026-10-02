@@ -131,6 +131,20 @@ export async function renameThread(
   return (row as ThreadSummary) ?? null
 }
 
+export async function setThreadPinned(
+  userId: string,
+  id: string,
+  pinned: boolean,
+): Promise<ThreadSummary | null> {
+  const db = await getDb()
+  const [row] = await db
+    .update(threadsTable)
+    .set({ pinned })
+    .where(and(eq(threadsTable.id, id), eq(threadsTable.userId, userId)))
+    .returning()
+  return (row as ThreadSummary) ?? null
+}
+
 export async function deleteThread(userId: string, id: string): Promise<boolean> {
   const db = await getDb()
   // Messages cascade via the foreign key.

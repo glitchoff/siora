@@ -5,8 +5,17 @@
  * never re-renders the sidebar. Rows warm the message cache on pointer-down
  * so clicking one paints instantly instead of waiting on the network.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { MessageCircleIcon, MoreHorizontalIcon, Trash2Icon } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import {
+  MessageCircleIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -20,23 +29,50 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '#/components/ui/dialog'
+import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { prefetchThread, useChatStore } from '#/lib/stores/chat'
 import type { ThreadListItem } from '#/lib/chat-api'
 import { goToThread } from '#/lib/router'
+import { cleanTitle } from '#/lib/clean-title'
+import { useUser } from '#/lib/use-user'
+import { useAuthModal } from '#/lib/stores/auth-modal'
+import { sidebarRowActionClasses } from '#/components/sidebar/row-classes'
 
-function relativeTime(iso: string): string {
+type ThreadGroup = 'Pinned' | 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older'
+
+const GROUP_ORDER: ThreadGroup[] = ['Pinned', 'Today', 'Yesterday', 'Previous 7 days', 'Older']
+
+function groupFor(iso: string): ThreadGroup {
   const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return ''
-  const seconds = Math.round((Date.now() - then) / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.round(hours / 24)
-  if (days < 7) return `${days}d ago`
-  return new Date(then).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  if (Number.isNaN(then)) return 'Older'
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const day = 24 * 60 * 60 * 1000
+  if (then >= startOfToday) return 'Today'
+  if (then >= startOfToday - day) return 'Yesterday'
+  if (then >= startOfToday - 7 * day) return 'Previous 7 days'
+  return 'Older'
+}
+
+function groupThreads(threads: ThreadListItem[]): Array<{ label: ThreadGroup; items: ThreadListItem[] }> {
+  const buckets = new Map<ThreadGroup, ThreadListItem[]>()
+  for (const t of threads) {
+    const g = t.pinned ? 'Pinned' : groupFor(t.updatedAt)
+    const list = buckets.get(g)
+    if (list) list.push(t)
+    else buckets.set(g, [t])
+  }
+  return GROUP_ORDER.filter(g => buckets.has(g)).map(g => ({ label: g, items: buckets.get(g)! }))
 }
 
 export function ThreadList() {
@@ -44,23 +80,87 @@ export function ThreadList() {
   const loading = useChatStore(s => s.allThreadsLoading)
   const hasMore = useChatStore(s => s.allThreadsHasMore)
   const currentId = useChatStore(s => s.currentId)
-  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null)
+  const [deletingThread, setDeletingThread] = useState<ThreadListItem | null>(null)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameDraft, setRenameDraft] = useState('')
+  const [query, setQuery] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const { user, loading: userLoading } = useUser()
+  const isAnon = !!user?.anon
+
+  const visibleThreads = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return threads
+    return threads.filter((t) => cleanTitle(t.title).toLowerCase().includes(q))
+  }, [threads, query])
 
   useEffect(() => {
-    void useChatStore.getState().fetchAllThreads()
-  }, [])
+    if (user?.id && !user.anon) void useChatStore.getState().fetchAllThreads({ limit: 25 })
+  }, [user?.id, user?.anon])
 
   const loadMore = useCallback(() => {
     const { allThreadsOffset, fetchAllThreads } = useChatStore.getState()
     void fetchAllThreads({ offset: allThreadsOffset, append: true })
   }, [])
 
+  const loadingMoreRef = useRef(false)
+
+  useEffect(() => {
+    if (isAnon || !hasMore) return
+    const el = sentinelRef.current
+    if (!el) return
+    const root = document.querySelector<HTMLElement>('[data-sidebar="content"]')
+    const io = new IntersectionObserver(
+      entries => {
+        if (!entries[0]?.isIntersecting || loadingMoreRef.current) return
+        const store = useChatStore.getState()
+        if (!store.allThreadsHasMore || store.allThreadsLoading) return
+        loadingMoreRef.current = true
+        void store
+          .fetchAllThreads({ limit: 25, offset: store.allThreadsOffset, append: true })
+          .finally(() => {
+            loadingMoreRef.current = false
+          })
+      },
+      { root, rootMargin: '0px 0px 240px 0px', threshold: 0 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore, isAnon])
+
+  const togglePin = useCallback(async (thread: ThreadListItem) => {
+    const ok = await useChatStore.getState().toggleThreadPin(thread.id)
+    if (!ok) toast.error(thread.pinned ? 'Failed to unpin' : 'Failed to pin')
+  }, [])
+
+  const startRename = useCallback((thread: ThreadListItem) => {
+    setRenamingId(thread.id)
+    setRenameDraft(thread.title)
+  }, [])
+
+  const commitRename = useCallback(
+    async (id: string) => {
+      const title = renameDraft.trim()
+      setRenamingId(null)
+      if (!title) return
+      const ok = await useChatStore.getState().renameThread(id, title)
+      if (ok) toast.success('Chat renamed')
+      else toast.error('Failed to rename')
+    },
+    [renameDraft],
+  )
+
   const handleDelete = useCallback(
     async (id: string) => {
-      setConfirmingDelete(null)
+      setDeletingThread(null)
       const deleted = await useChatStore.getState().deleteThread(id)
-      if (deleted && currentId === id) {
-        useChatStore.getState().startNewChat()
+      if (deleted) {
+        toast.success('Chat deleted')
+        if (currentId === id) useChatStore.getState().startNewChat()
+      } else {
+        toast.error('Failed to delete')
       }
     },
     [currentId],
@@ -87,7 +187,7 @@ export function ThreadList() {
     )
   }
 
-  if (threads.length === 0) {
+  if (threads.length === 0 && !isAnon) {
     return (
       <SidebarGroup className="group-data-[collapsible=icon]:hidden">
         <SidebarGroupContent>
@@ -106,61 +206,148 @@ export function ThreadList() {
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupContent>
         <div className="px-2 pb-1 pt-1">
-          <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <MessageCircleIcon size={15} />
-            <span>Chats</span>
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <MessageCircleIcon size={15} />
+              <span className="truncate">Chats</span>
+            </div>
+            {!isAnon && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSearch(prev => {
+                    if (prev) {
+                      setQuery('')
+                      searchInputRef.current?.blur()
+                    } else {
+                      queueMicrotask(() => searchInputRef.current?.focus())
+                    }
+                    return !prev
+                  })
+                }}
+                aria-label="Search chats"
+                title="Search chats"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-foreground aria-[data-on]:bg-sidebar-hover aria-[data-on]:text-foreground"
+                data-on={showSearch || undefined}
+              >
+                <SearchIcon size={14} />
+              </button>
+            )}
           </div>
         </div>
+        {showSearch && !isAnon && (
+          <div className="px-2 pb-2">
+            <div className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-sidebar-accent/40 px-2 py-1.5">
+              <SearchIcon size={13} className="shrink-0 text-muted-foreground" />
+              <input
+                ref={searchInputRef}
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search chats..."
+                className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70"
+                onKeyDown={e => {
+                  if (e.key === 'Escape') {
+                    setQuery('')
+                    setShowSearch(false)
+                  }
+                }}
+              />
+            </div>
+          </div>
+        )}
         <SidebarMenu>
-          {threads.map(thread => (
-            <SidebarMenuItem key={thread.id} className="group/thread relative">
+          {isAnon && !userLoading ? (
+            <SidebarMenuItem>
               <SidebarMenuButton
-                onClick={() => openThread(thread)}
-                isActive={currentId === thread.id}
-                className="h-9 gap-2 rounded-lg text-[14px] data-active:bg-[var(--lagoon)]/10 data-active:text-foreground"
+                onClick={() => useAuthModal.getState().open()}
+                tooltip="Sign in"
+                className="h-auto gap-2 px-2 py-2"
               >
-                <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground/70">
-                  {relativeTime(thread.updatedAt)}
+                <MessageCircleIcon size={15} className="shrink-0 text-primary" />
+                <span className="truncate text-[13px] font-medium text-primary">
+                  Sign in to view recent chats
                 </span>
               </SidebarMenuButton>
+            </SidebarMenuItem>
+          ) : groupThreads(visibleThreads).length === 0 && query.trim() ? (
+            <SidebarMenuItem>
+              <div className="px-2 py-6 text-center text-[13px] text-muted-foreground">
+                No matching chats
+              </div>
+            </SidebarMenuItem>
+          ) : (
+            groupThreads(visibleThreads).map(group => (
+            <Fragment key={group.label}>
+              <SidebarMenuItem className="pointer-events-none">
+                <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  {group.label}
+                </div>
+              </SidebarMenuItem>
+              {group.items.map(thread => (
+                <SidebarMenuItem key={thread.id} className="group/thread relative">
+                  <SidebarMenuButton
+                    onClick={() => openThread(thread)}
+                    isActive={currentId === thread.id}
+                    className="h-9 gap-2 rounded-lg text-[14px] data-active:bg-[var(--lagoon)]/12 data-active:text-foreground"
+                  >
+                    {renamingId === thread.id ? (
+                      <input
+                        autoFocus
+                        value={renameDraft}
+                        onChange={e => setRenameDraft(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') void commitRename(thread.id)
+                          if (e.key === 'Escape') setRenamingId(null)
+                        }}
+                        onBlur={() => void commitRename(thread.id)}
+                        onClick={e => e.stopPropagation()}
+                        className="h-full min-w-0 flex-1 rounded-md bg-background px-1.5 text-[14px] outline-none ring-1 ring-border"
+                      />
+                    ) : (
+                      <>
+                        {thread.pinned && (
+                          <span className="mr-1.5 inline-block size-1.5 shrink-0 rounded-full bg-primary" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate">{cleanTitle(thread.title)}</span>
+                      </>
+                    )}
+                  </SidebarMenuButton>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <button
                       type="button"
                       aria-label={`Options for ${thread.title}`}
-                      className="absolute top-1/2 right-1 z-10 -translate-y-1/2 rounded-md p-1 opacity-0 transition-opacity group-hover/thread:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-[popup-open]:opacity-100 hover:bg-sidebar-accent focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none"
+                      className={`absolute top-1/2 right-1 z-10 -translate-y-1/2 opacity-0 transition-opacity group-hover/thread:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-[popup-open]:opacity-100 ${sidebarRowActionClasses}`}
                     >
                       <MoreHorizontalIcon size={15} />
                     </button>
                   }
                 />
                 <DropdownMenuContent side="right" align="start">
-                  {confirmingDelete === thread.id ? (
-                    <DropdownMenuItem
-                      onSelect={event => {
-                        event.preventDefault()
-                        void handleDelete(thread.id)
-                      }}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <Trash2Icon size={14} />
-                      Confirm delete
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem
-                      onSelect={() => setConfirmingDelete(thread.id)}
-                    >
-                      <Trash2Icon size={14} />
-                      Delete
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem onClick={() => void togglePin(thread)}>
+                    {thread.pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />}
+                    {thread.pinned ? 'Unpin' : 'Pin'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => startRename(thread)}>
+                    <PencilIcon size={14} />
+                    Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setDeletingThread(thread)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2Icon size={14} />
+                    Delete
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </SidebarMenuItem>
-          ))}
-          {hasMore ? (
+              </SidebarMenuItem>
+              ))}
+            </Fragment>
+          ))
+          )}
+          {hasMore && !isAnon ? (
             <SidebarMenuItem>
               <SidebarMenuButton
                 onClick={loadMore}
@@ -170,8 +357,25 @@ export function ThreadList() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ) : null}
+          {hasMore && !isAnon && <div ref={sentinelRef} aria-hidden className="h-px" />}
         </SidebarMenu>
       </SidebarGroupContent>
+      <Dialog open={deletingThread !== null} onOpenChange={open => { if (!open) setDeletingThread(null) }}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Delete chat?</DialogTitle>
+            <DialogDescription>
+              &ldquo;{deletingThread?.title}&rdquo; will be permanently deleted. This can&rsquo;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button variant="destructive" onClick={() => deletingThread && void handleDelete(deletingThread.id)}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarGroup>
   )
 }

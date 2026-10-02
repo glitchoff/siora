@@ -34,14 +34,23 @@ export const Route = createFileRoute('/api/threads/$id')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        const { renameThread } = await import('#/lib/db/threads.ts')
+        const { renameThread, setThreadPinned } = await import('#/lib/db/threads.ts')
 
-        let body: { title?: string }
+        let body: { title?: string; pinned?: boolean }
         try {
           body = (await request.json()) as typeof body
         } catch {
           return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
         }
+
+        if (typeof body.pinned === 'boolean') {
+          const thread = await setThreadPinned(userId, params.id ?? '', body.pinned)
+          if (!thread) {
+            return Response.json({ error: 'Not found' }, { status: 404 })
+          }
+          return Response.json({ success: true, thread })
+        }
+
         if (!body.title?.trim()) {
           return Response.json({ error: 'Title is required' }, { status: 400 })
         }

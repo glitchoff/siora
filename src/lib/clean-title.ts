@@ -1,5 +1,6 @@
-const MAX_TITLE_LENGTH = 50;
+const MAX_TITLE_LENGTH = 50
 
+/** Strips markdown noise from a generated/edited thread title for display. */
 export function cleanTitle(value: string): string {
   return value
     .trim()

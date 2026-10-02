@@ -120,6 +120,15 @@ export async function patchThreadTitle(
   return data.thread?.title ?? title
 }
 
+export async function patchThreadPinned(id: string, pinned: boolean): Promise<boolean> {
+  const res = await fetch(`/api/threads/${id}`, {
+    method: 'PATCH',
+    headers: headers(),
+    body: JSON.stringify({ pinned }),
+  })
+  return res.ok
+}
+
 export async function fetchThreadPayload(
   id: string,
   signal?: AbortSignal,

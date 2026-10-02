@@ -7,6 +7,7 @@ import {
   fetchThreads,
   createThread,
   patchThreadTitle,
+  patchThreadPinned,
   deleteThread,
 } from '#/lib/chat-api'
 import type { ThreadListItem } from '#/lib/chat-api'
@@ -60,6 +61,7 @@ interface ChatState {
   createThread: (id: string, title?: string) => Promise<boolean>
   deleteThread: (id: string) => Promise<boolean>
   renameThread: (id: string, title: string) => Promise<boolean>
+  toggleThreadPin: (id: string) => Promise<boolean>
   addThreadToList: (thread: ThreadListItem) => void
   removeThreadFromList: (id: string) => void
   updateThreadTitleLocally: (id: string, title: string) => void
@@ -67,7 +69,6 @@ interface ChatState {
 }
 
 const STORAGE_KEY = 'siora-chat-store'
-const THREADS_CACHE_KEY = 'siora-threads-cache'
 
 /**
  * Module-level switch state (owned by the store, not React):
@@ -360,16 +361,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const append = opts?.append ?? false
 
     if (!append) {
-      // Cold boot: paint the last-known list from sessionStorage immediately.
-      if (get().allThreads.length === 0 && typeof sessionStorage !== 'undefined') {
-        try {
-          const raw = sessionStorage.getItem(THREADS_CACHE_KEY)
-          const cached = raw ? (JSON.parse(raw) as ThreadListItem[]) : null
-          if (Array.isArray(cached) && cached.length > 0) {
-            set({ allThreads: cached, allThreadsLoading: false })
-          }
-        } catch {}
-      }
       if (get().allThreads.length === 0) set({ allThreadsLoading: true })
     }
 
@@ -383,11 +374,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
           allThreadsOffset: threads.length,
           allThreadsLoading: false,
         })
-        try {
-          if (typeof sessionStorage !== 'undefined') {
-            sessionStorage.setItem(THREADS_CACHE_KEY, JSON.stringify(threads))
-          }
-        } catch {}
         return
       }
 
@@ -444,6 +430,30 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }))
       return true
     } catch {
+      return false
+    }
+  },
+
+  toggleThreadPin: async (id) => {
+    const current = get().allThreads.find((t) => t.id === id)
+    if (!current) return false
+    const next = !current.pinned
+    set((s) => ({
+      allThreads: s.allThreads.map((t) => (t.id === id ? { ...t, pinned: next } : t)),
+    }))
+    try {
+      const ok = await patchThreadPinned(id, next)
+      if (!ok) {
+        set((s) => ({
+          allThreads: s.allThreads.map((t) => (t.id === id ? { ...t, pinned: current.pinned } : t)),
+        }))
+        return false
+      }
+      return true
+    } catch {
+      set((s) => ({
+        allThreads: s.allThreads.map((t) => (t.id === id ? { ...t, pinned: current.pinned } : t)),
+      }))
       return false
     }
   },
