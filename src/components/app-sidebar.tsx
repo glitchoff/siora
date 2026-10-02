@@ -140,7 +140,7 @@ export function AppSidebar() {
               render={<Link to="/settings" onClick={closeMobile} />}
               isActive={isActivePath(pathname, '/settings')}
               tooltip="Settings"
-              className={`${sidebarRowClasses} ${sidebarRowActiveClasses}`}
+              className={`${sidebarRowClasses} ${isActivePath(pathname, '/settings') ? sidebarRowActiveClasses : ''}`}
               >
                 <SettingsIcon size={17} />
               <span>Settings</span>

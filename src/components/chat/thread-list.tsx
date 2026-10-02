@@ -48,33 +48,7 @@ import { cleanTitle } from '#/lib/clean-title'
 import { useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { sidebarRowActionClasses } from '#/components/sidebar/row-classes'
-
-type ThreadGroup = 'Pinned' | 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older'
-
-const GROUP_ORDER: ThreadGroup[] = ['Pinned', 'Today', 'Yesterday', 'Previous 7 days', 'Older']
-
-function groupFor(iso: string): ThreadGroup {
-  const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return 'Older'
-  const now = new Date()
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const day = 24 * 60 * 60 * 1000
-  if (then >= startOfToday) return 'Today'
-  if (then >= startOfToday - day) return 'Yesterday'
-  if (then >= startOfToday - 7 * day) return 'Previous 7 days'
-  return 'Older'
-}
-
-function groupThreads(threads: ThreadListItem[]): Array<{ label: ThreadGroup; items: ThreadListItem[] }> {
-  const buckets = new Map<ThreadGroup, ThreadListItem[]>()
-  for (const t of threads) {
-    const g = t.pinned ? 'Pinned' : groupFor(t.updatedAt)
-    const list = buckets.get(g)
-    if (list) list.push(t)
-    else buckets.set(g, [t])
-  }
-  return GROUP_ORDER.filter(g => buckets.has(g)).map(g => ({ label: g, items: buckets.get(g)! }))
-}
+import { groupThreads } from '#/lib/group-threads'
 
 export function ThreadList() {
   const threads = useChatStore(s => s.allThreads)

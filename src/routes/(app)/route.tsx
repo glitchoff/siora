@@ -23,7 +23,7 @@ function AppGroupLayout() {
       <NavigationHandler />
       <AppSidebar />
       <MobileSidebarTrigger />
-      <SidebarInset className="min-h-0">
+      <SidebarInset className="min-h-0 overflow-y-auto">
         <Outlet />
       </SidebarInset>
       <KeyboardShortcuts />
