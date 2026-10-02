@@ -29,6 +29,12 @@ export interface StreamHandlers {
   onError: (error: string) => void
   /** A title for the thread arrived on the stream. */
   onTitle: (title: string) => void
+  /**
+   * A replay request ended with nothing to apply — the generation finished
+   * and its storage was reclaimed. The caller should reload the thread from
+   * the DB (the persisted assistant is there).
+   */
+  onEmptyReplay?: () => void
 }
 
 export interface StreamHandle {
@@ -84,6 +90,7 @@ export function connectChatStream(
   let metadata: Record<string, unknown> | undefined = undefined
   const parts: DraftPart[] = []
   let received = 0
+  let emptyReplayFired = false
 
   function resetDraft() {
     messageId = null
@@ -221,6 +228,7 @@ export function connectChatStream(
     }
     ws = socket
     received = 0
+    emptyReplayFired = false
 
     socket.onmessage = (event) => {
       if (typeof event.data !== "string") return
@@ -249,7 +257,15 @@ export function connectChatStream(
           // Terminate only if this connection rendered something; a pure
           // listener stays open for the next generation.
           doneFrame = received > 0
-          if (!doneFrame) console.debug("[stream] idle done frame — listening on")
+          if (!doneFrame) {
+            console.debug("[stream] idle done frame — listening on")
+            // A replay that comes back empty means the generation finished
+            // and the DO reclaimed its storage — the answer is in the DB.
+            if (replay && !emptyReplayFired) {
+              emptyReplayFired = true
+              handlers.onEmptyReplay?.()
+            }
+          }
           break
         default:
           break

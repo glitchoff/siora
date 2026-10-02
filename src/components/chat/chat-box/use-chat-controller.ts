@@ -20,6 +20,7 @@ import { useChatStore } from "#/lib/stores/chat";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
+import { fetchThreadPayload } from "#/lib/chat-api";
 import { useSourceStore } from "#/lib/stores/source";
 
 export type ChatController = ReturnType<typeof useChatController>;
@@ -111,7 +112,22 @@ export function useChatController() {
             setStatus("error");
             setError(err);
           }
-            streamRef.current = null;
+          streamRef.current = null;
+        },
+        // Replay came back empty: the generation finished and the DO
+        // reclaimed its storage — pull the persisted assistant from the DB.
+        onEmptyReplay: () => {
+          if (useChatStore.getState().currentId !== threadId) return;
+          console.debug("[stream] empty replay — reloading thread from DB");
+          void fetchThreadPayload(threadId).then((data) => {
+            if (data && data !== "not_found") {
+              const s = useChatStore.getState();
+              if (s.currentId !== threadId) return;
+              const msgs = data.messages ?? [];
+              if (msgs.length > 0) s.setCurrentMessages(msgs);
+              if (data.title) s.setCurrentTitle(data.title);
+            }
+          }).catch(() => {});
         },
       },
         opts,

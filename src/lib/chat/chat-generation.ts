@@ -556,6 +556,13 @@ export class ChatGeneration {
       this.closeSse()
       this.closeAfterDrain = true
     } finally {
+      // Storage reset: a settled thread lives in the DB (Neon) — the DO is
+      // scratch space for the in-flight generation only. Zeroing its storage
+      // here keeps DO storage flat across any number of threads. Mid-
+      // generation reloads are unaffected (this runs only after settle, and
+      // a client that missed the reply is covered by the empty-replay
+      // fallback → thread reload from the DB).
+      await this.state.storage.deleteAll().catch(() => {})
       if (closeMcpClients) {
         await closeMcpClients().catch((err) => log.warn("failed to close MCP clients", err))
       }
