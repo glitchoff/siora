@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv } from 'vite'
-import { devtools } from '@tanstack/devtools-vite'
 
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
@@ -61,10 +60,6 @@ export default defineConfig(({ command, mode }) => {
       hyperdriveLocal
   }
 
-  // The TanStack devtools plugin rewrites `__root.tsx` during a build
-  // ("Removed devtools code from: /src/routes/__root.tsx"). Loading it in a
-  // production build is both pointless and a source of build-time surprises,
-  // so it is dev-only.
   const onPrerenderPage = prerender ? exitWhenCrawlFinishes() : undefined
 
   return {
@@ -94,7 +89,6 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     plugins: [
-      ...(isBuild ? [] : [devtools()]),
       cloudflare({ viteEnvironment: { name: 'ssr' } }),
       tanstackStart({
         prerender: {
