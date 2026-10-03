@@ -22,3 +22,7 @@ todos.json
 
 
 .cache/
+
+dev-err.log
+dev-out.log
+
