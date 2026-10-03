@@ -9,7 +9,9 @@
     "GITHUB_CLIENT_ID": "Ov23libHwQloNvQ1KunB",
     "VITE_PUBLIC_APP_URL": "https://siora-ai.glitchxabhay.workers.dev",
     "VITE_PUBLIC_POSTHOG_KEY": "phc_rmNHpz5baYGq65a8vsWmHTqhwbPHSZPvpVwvQjxpNQAf",
-    "VITE_PUBLIC_POSTHOG_HOST": "https://ok.sioralabs.com"
+    "VITE_PUBLIC_POSTHOG_HOST": "https://ok.sioralabs.com",
+    "R2_BUCKET_NAME": "siora-chat-bucket",
+    "R2_PUBLIC_URL": "https://api.sioralabs.com"
   },
   "ai": {
     "binding": "AI"
