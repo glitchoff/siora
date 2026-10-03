@@ -145,49 +145,69 @@ export class Sandbox extends DurableObject<AppBindings> {
     await this.ensureRunning()
     const mountPath = '/workspace/uploads'
     const keyPrefix = `${userId}/${threadId}`
-    try {
-      await this.mounts.mount({
-        mountPath,
-        source: {
-          type: 's3',
-          endpoint: `https://${this.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-          region: 'auto',
-          bucket: this.env.R2_BUCKET_NAME ?? 'siora-chat-bucket',
-          credentials: {
-            type: 'static',
-            accessKeyId: this.env.R2_ACCESS_KEY_ID ?? '',
-            secretAccessKey: this.env.R2_SECRET_ACCESS_KEY ?? '',
+
+    // The R2 mount is an enhancement, not a prerequisite. Without credentials
+    // (local dev, or a worker missing the R2 secrets) the sandbox is still
+    // fully usable for bash + files — the mount just silently degrades to
+    // "no uploads visible". Never let a mount failure block a tool call.
+    let mounted = false
+    const creds = {
+      accessKeyId: this.env.R2_ACCESS_KEY_ID,
+      secretAccessKey: this.env.R2_SECRET_ACCESS_KEY,
+    }
+    if (this.env.R2_ACCOUNT_ID && creds.accessKeyId && creds.secretAccessKey) {
+      try {
+        await this.mounts.mount({
+          mountPath,
+          source: {
+            type: 's3',
+            endpoint: `https://${this.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+            region: 'auto',
+            bucket: this.env.R2_BUCKET_NAME ?? 'siora-chat-bucket',
+            credentials: {
+              type: 'static',
+              accessKeyId: creds.accessKeyId as string,
+              secretAccessKey: creds.secretAccessKey as string,
+            },
           },
-        },
-        keyPrefix,
-        access: 'read-only',
-      })
-    } catch (e: unknown) {
-      // Reconnect: already mounted — safe to ignore.
-      const msg = e instanceof Error ? e.message : String(e)
-      if (/conflict|already/i.test(msg)) {
-        // fall through
-      } else {
-        return { error: `Mount failed: ${msg}` }
+          keyPrefix,
+          access: 'read-only',
+        })
+        mounted = true
+      } catch (e: unknown) {
+        // Reconnect (already mounted) is fine; anything else degrades gracefully.
+        const msg = e instanceof Error ? e.message : String(e)
+        mounted = /conflict|already/i.test(msg)
+        if (!mounted) console.warn(`[sandbox] R2 mount skipped: ${msg}`)
       }
     }
 
     await this.files.mkdir('/workspace', { recursive: true })
 
-    // Manifest of the user's uploaded files.
-    const r2Prefix = `${keyPrefix}/`
-    const objects = await this.env.R2?.list({ prefix: r2Prefix })
-    const files = (objects?.objects ?? []).map((obj) => ({
-      filename: obj.key.slice(r2Prefix.length),
-      size: obj.size,
-      path: `${mountPath}/${obj.key.slice(r2Prefix.length)}`,
-    }))
+    // Manifest of the user's uploaded files (only when mounted).
+    const files: { filename: string; size: number; path: string }[] = []
+    if (mounted) {
+      const r2Prefix = `${keyPrefix}/`
+      const objects = await this.env.R2?.list({ prefix: r2Prefix })
+      if (objects) {
+        for (const obj of objects.objects) {
+          files.push({
+            filename: obj.key.slice(r2Prefix.length),
+            size: obj.size,
+            path: `${mountPath}/${obj.key.slice(r2Prefix.length)}`,
+          })
+        }
+      }
+    }
 
     return {
       success: true,
       files,
       mountPath,
-      message: `R2 mounted readonly at ${mountPath} — cp to /workspace/ before editing`,
+      mounted,
+      message: mounted
+        ? `R2 mounted readonly at ${mountPath} — cp to /workspace/ before editing`
+        : 'Sandbox ready (R2 mount unavailable)',
     }
   }
 
