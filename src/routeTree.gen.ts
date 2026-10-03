@@ -31,6 +31,7 @@ import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as OgSplatRouteImport } from './routes/og.$'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
@@ -164,6 +165,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => BlogRoute,
+} as any)
+const OgSplatRoute = OgSplatRouteImport.update({
+  id: '/og/$',
+  path: '/og/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const appCIndexRoute = appCIndexRouteImport.update({
   id: '/c/',
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/og/$': typeof OgSplatRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/og/$': typeof OgSplatRoute
   '/blog': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
@@ -404,6 +412,7 @@ export interface FileRoutesById {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/og/$': typeof OgSplatRoute
   '/blog/': typeof BlogIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
@@ -453,6 +462,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/og/$'
     | '/blog/'
     | '/api/auth/$'
     | '/api/mcp/app-call'
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/og/$'
     | '/blog'
     | '/api/auth/$'
     | '/api/mcp/app-call'
@@ -547,6 +558,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/og/$'
     | '/blog/'
     | '/api/auth/$'
     | '/api/mcp/app-call'
@@ -588,6 +600,7 @@ export interface RootRouteChildren {
   ApiMeRoute: typeof ApiMeRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
+  OgSplatRoute: typeof OgSplatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMcpAppCallRoute: typeof ApiMcpAppCallRoute
   ApiMcpAppResourceRoute: typeof ApiMcpAppResourceRoute
@@ -757,6 +770,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/og/$': {
+      id: '/og/$'
+      path: '/og/$'
+      fullPath: '/og/$'
+      preLoaderRoute: typeof OgSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(app)/c/': {
       id: '/(app)/c/'
@@ -1052,6 +1072,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeRoute: ApiMeRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
+  OgSplatRoute: OgSplatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMcpAppCallRoute: ApiMcpAppCallRoute,
   ApiMcpAppResourceRoute: ApiMcpAppResourceRoute,

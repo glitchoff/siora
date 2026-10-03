@@ -15,7 +15,7 @@
  * Nothing here touches React or the SDK — callers wire the output into
  * whatever state container they use.
  */
-import type { UIMessage, UIMessageChunk } from "ai"
+import { parsePartialJson, type UIMessage, type UIMessageChunk } from "ai"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
 
 export type ChatStreamStatus = "ready" | "submitted" | "streaming" | "error"
@@ -43,10 +43,41 @@ export interface StreamHandle {
   isOpen: () => boolean
 }
 
-interface DraftPart {
+interface DraftTextPart {
   kind: "text" | "reasoning"
   id: string
   text: string
+}
+
+type ToolState =
+  | "input-streaming"
+  | "input-available"
+  | "output-available"
+  | "output-error"
+
+interface DraftToolPart {
+  kind: "tool"
+  toolCallId: string
+  toolName: string
+  dynamic: boolean
+  state: ToolState
+  input?: unknown
+  output?: unknown
+  errorText?: string
+  title?: string
+  /** MCP App descriptor — stored bare, matching the persisted part shape. */
+  toolMetadata?: unknown
+  providerExecuted?: boolean
+  preliminary?: boolean
+}
+
+type DraftPart = DraftTextPart | DraftToolPart
+
+/** Per-call accumulator for streaming tool input (raw JSON text). */
+interface PartialToolCall {
+  text: string
+  /** Length of the longest text already parsed and applied — regression guard. */
+  applied: number
 }
 
 const EMIT_INTERVAL_MS = 40
@@ -89,6 +120,7 @@ export function connectChatStream(
   let messageId: string | null = null
   let metadata: Record<string, unknown> | undefined = undefined
   const parts: DraftPart[] = []
+  const partialToolCalls = new Map<string, PartialToolCall>()
   let received = 0
   let emptyReplayFired = false
 
@@ -96,19 +128,64 @@ export function connectChatStream(
     messageId = null
     metadata = undefined
     parts.length = 0
+    partialToolCalls.clear()
     intake = []
     doneFrame = false
+  }
+
+  function findToolPart(toolCallId: string): DraftToolPart | undefined {
+    return parts.find(
+      (p): p is DraftToolPart => p.kind === "tool" && p.toolCallId === toolCallId,
+    )
+  }
+
+  /**
+   * Creates the tool part if we never saw its `tool-input-start` (a replay or
+   * reconnect can begin mid-call, and provider-executed tools skip straight to
+   * `tool-output-available`).
+   */
+  function ensureToolPart(
+    toolCallId: string,
+    toolName: string,
+    init: Partial<DraftToolPart> = {},
+  ): DraftToolPart {
+    const existing = findToolPart(toolCallId)
+    if (existing) return existing
+    const part: DraftToolPart = {
+      kind: "tool",
+      toolCallId,
+      toolName,
+      dynamic: init.dynamic ?? false,
+      state: init.state ?? "input-streaming",
+      ...init,
+    }
+    parts.push(part)
+    return part
+  }
+
+  /** Maps the internal draft onto the UI part shape the renderers expect. */
+  function toUiPart(part: DraftPart): Record<string, unknown> {
+    if (part.kind !== "tool") {
+      return part.kind === "text"
+        ? { type: "text", text: part.text }
+        : { type: "reasoning", text: part.text }
+    }
+    const { kind: _kind, toolCallId, toolName, dynamic, ...rest } = part
+    return {
+      // `dynamic-tool` carries the name in its own field; everything else
+      // encodes it in the type. `extractToolPartData` branches on exactly this.
+      type: dynamic ? "dynamic-tool" : `tool-${toolName}`,
+      toolCallId,
+      ...(dynamic ? { toolName } : {}),
+      ...rest,
+    }
   }
 
   function buildMessage(): UIMessage {
     return {
       id: messageId ?? `draft-${threadId}`,
       role: "assistant",
-      parts: parts.map((p) =>
-        p.kind === "text"
-          ? { type: "text", text: p.text }
-          : { type: "reasoning", text: p.text },
-      ),
+      parts: parts.map(toUiPart) as UIMessage["parts"],
       ...(metadata ? { metadata } : {}),
     }
   }
@@ -176,10 +253,101 @@ export function connectChatStream(
       }
       case "text-delta":
       case "reasoning-delta": {
-        const part = parts.find((p) => p.id === c.id)
+        const part = parts.find(
+          (p): p is DraftTextPart => p.kind !== "tool" && p.id === c.id,
+        )
         if (part) part.text += c.delta ?? ""
         emit()
         break
+      }
+      case "tool-input-start": {
+        partialToolCalls.set(c.toolCallId, { text: "", applied: 0 });
+        ensureToolPart(c.toolCallId, c.toolName, {
+          dynamic: c.dynamic ?? false,
+          state: "input-streaming",
+          input: undefined,
+          title: c.title,
+          toolMetadata: c.toolMetadata,
+          providerExecuted: c.providerExecuted,
+        });
+        emit();
+        break;
+      }
+      case "tool-input-delta": {
+        const partial = partialToolCalls.get(c.toolCallId);
+        const part = findToolPart(c.toolCallId);
+        if (!partial || !part) break;
+        partial.text += c.inputTextDelta ?? "";
+        const length = partial.text.length;
+        // parsePartialJson is async and the applier is sync (it runs on a
+        // setInterval tick), so resolve out of band. `applied` stops a
+        // slower earlier parse from overwriting a newer one.
+        const seen = length;
+        void parsePartialJson(partial.text).then(({ value }) => {
+          if (partial.applied > seen) return;
+          partial.applied = seen;
+          const current = findToolPart(c.toolCallId);
+          if (!current || current.state !== "input-streaming") return;
+          current.input = value;
+          emit(true);
+        });
+        break;
+      }
+      case "tool-input-available": {
+        partialToolCalls.delete(c.toolCallId);
+        const part = ensureToolPart(c.toolCallId, c.toolName, {
+          dynamic: c.dynamic ?? false,
+        });
+        part.state = "input-available";
+        part.input = c.input;
+        part.title = c.title ?? part.title;
+        // The descriptor must land bare on the part — `getMcpAppFromPart` reads
+        // `part.toolMetadata` directly, matching the persisted shape.
+        part.toolMetadata = c.toolMetadata ?? part.toolMetadata;
+        part.providerExecuted = c.providerExecuted ?? part.providerExecuted;
+        emit();
+        break;
+      }
+      case "tool-input-error": {
+        partialToolCalls.delete(c.toolCallId);
+        const part = ensureToolPart(c.toolCallId, c.toolName, {
+          dynamic: c.dynamic ?? false,
+        });
+        part.state = "output-error";
+        part.input = c.input;
+        part.errorText = c.errorText;
+        part.toolMetadata = c.toolMetadata ?? part.toolMetadata;
+        emit();
+        break;
+      }
+      case "tool-output-available": {
+        partialToolCalls.delete(c.toolCallId);
+        // `tool-output-available` carries no toolName, so a provider-executed
+        // call that never sent input frames needs the placeholder's name.
+        const existing = findToolPart(c.toolCallId);
+        const part = ensureToolPart(c.toolCallId, existing?.toolName ?? "tool", {
+          dynamic: c.dynamic ?? existing?.dynamic ?? false,
+        });
+        part.state = "output-available";
+        part.output = c.output;
+        part.preliminary = c.preliminary;
+        part.toolMetadata = c.toolMetadata ?? part.toolMetadata;
+        part.providerExecuted = c.providerExecuted ?? part.providerExecuted;
+        emit();
+        break;
+      }
+      case "tool-output-error": {
+        partialToolCalls.delete(c.toolCallId);
+        const existing = findToolPart(c.toolCallId);
+        const part = ensureToolPart(c.toolCallId, existing?.toolName ?? "tool", {
+          dynamic: c.dynamic ?? existing?.dynamic ?? false,
+        });
+        part.state = "output-error";
+        part.errorText = c.errorText;
+        part.toolMetadata = c.toolMetadata ?? part.toolMetadata;
+        part.providerExecuted = c.providerExecuted ?? part.providerExecuted;
+        emit();
+        break;
       }
       case "finish": {
         if (c.messageMetadata) metadata = c.messageMetadata

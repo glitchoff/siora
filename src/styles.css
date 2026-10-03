@@ -76,7 +76,7 @@
   --chart-4: #0ea5e9;
   --chart-5: #f43f5e;
   --radius: 0.625rem;
-  --sidebar: var(--background);
+  --sidebar: color-mix(in oklab, var(--sand) 78%, var(--card));
   --sidebar-foreground: var(--sea-ink);
   --sidebar-primary: var(--lagoon-deep);
   --sidebar-primary-foreground: #ffffff;
@@ -147,7 +147,7 @@
   --chart-3: var(--lagoon-deep);
   --chart-4: #38bdf8;
   --chart-5: #fb7185;
-  --sidebar: var(--background);
+  --sidebar: color-mix(in oklab, var(--sand) 70%, var(--card));
   --sidebar-foreground: var(--sea-ink);
   --sidebar-primary: var(--lagoon);
   --sidebar-primary-foreground: #0f0f10;
@@ -239,7 +239,7 @@ body {
     radial-gradient(1100px 620px at -8% -10%, var(--hero-a), transparent 58%),
     radial-gradient(1050px 620px at 112% -12%, var(--hero-b), transparent 62%),
     radial-gradient(720px 380px at 50% 115%, var(--hero-b), transparent 68%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sand) 68%, white) 0%, var(--foam) 44%, var(--bg-base) 100%);
+    linear-gradient(180deg, color-mix(in oklab, var(--sand) 68%, var(--foam)) 0%, var(--foam) 44%, var(--bg-base) 100%);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -253,7 +253,7 @@ body::before {
   z-index: -1;
   opacity: 0.28;
   background:
-    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.8), transparent 34%),
+    radial-gradient(circle at 20% 15%, color-mix(in oklab, var(--foam) 80%, transparent), transparent 34%),
     radial-gradient(circle at 78% 26%, var(--hero-a), transparent 42%),
     radial-gradient(circle at 42% 82%, var(--hero-b), transparent 36%);
 }
@@ -460,6 +460,7 @@ a {
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
   }
 }
 

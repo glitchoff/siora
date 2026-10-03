@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /settings/
+Disallow: /chats/
+Disallow: /files/
+Disallow: /c/
+
+Sitemap: https://sioralabs.com/sitemap.xml

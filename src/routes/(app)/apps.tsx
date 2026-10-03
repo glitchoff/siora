@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { site } from '#/lib/seo'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -19,6 +20,20 @@ import { useMcpStore, type McpServerInfo } from '#/lib/mcp/store'
 import { ConnectDialog } from '#/components/ai-elements/mcp/connect-dialog.tsx'
 
 export const Route = createFileRoute('/(app)/apps')({
+  head: () => ({
+    meta: [
+      { title: `Apps - ${site.name}` },
+      {
+        name: 'description',
+        content: `Connect ${site.name} to your favorite tools over MCP — GitHub, Dropbox, Slack, and more.`,
+      },
+      { property: 'og:title', content: `Apps - ${site.name}` },
+      { property: 'og:description', content: `Connect ${site.name} to your favorite tools over MCP.` },
+      { property: 'og:image', content: `${site.url}/og/apps` },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:image', content: `${site.url}/og/apps` },
+    ],
+  }),
   component: AppsPage,
 })
 

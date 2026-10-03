@@ -1,13 +1,13 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
+  BotIcon,
   FilesIcon,
   MessagesSquareIcon,
   PencilIcon,
   PuzzleIcon,
   SettingsIcon,
-  SparklesIcon,
   StoreIcon,
-} from 'lucide-react'
+} from '@animateicons/react/lucide'
 import { useCallback } from 'react'
 import {
   Sidebar,
@@ -28,12 +28,13 @@ import { SioraMark } from '#/components/siora-mark'
 import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
 import { sidebarRowActiveClasses, sidebarRowClasses } from '#/components/sidebar/row-classes'
+import { ClickIcon } from '#/components/sidebar/click-icon'
 import { ThreadList } from '#/components/chat/thread-list'
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
   { label: 'Files', to: '/files', icon: FilesIcon },
-  { label: 'Agents', to: '/agents', icon: SparklesIcon },
+  { label: 'Agents', to: '/agents', icon: BotIcon },
   { label: 'Apps', to: '/apps', icon: PuzzleIcon },
   { label: 'Skills', to: '/skills', icon: StoreIcon },
 ] as const
@@ -59,16 +60,20 @@ export function AppSidebar() {
       to="/c/$id"
       params={{ id: "new" }}
       onClick={closeMobile}
-      className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-card px-3 text-[15px] font-semibold text-foreground ring-1 ring-border/80 shadow-xs transition-all duration-150 hover:bg-[var(--lagoon)]/10 active:scale-[0.98]"
+      className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-gradient-to-b from-card to-[color-mix(in_oklab,var(--lagoon)_7%,var(--card))] px-3 text-[15px] font-semibold text-foreground ring-1 ring-[var(--lagoon)]/25 shadow-xs transition-all duration-150 hover:shadow-md hover:ring-[var(--lagoon)]/40 hover:brightness-[1.03] active:scale-[0.98]"
     >
-      <PencilIcon size={18} />
+      <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
       <span>New chat</span>
     </Link>
   )
 
   return (
-    <Sidebar collapsible="icon" className="group-data-[side=left]:border-r! group-data-[side=left]:border-[color-mix(in_oklab,var(--sea-ink-soft)_18%,transparent)]!">
-      <SidebarHeader>
+    <Sidebar collapsible="icon" variant="floating">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(120%_100%_at_50%_0%,color-mix(in_oklab,var(--lagoon)_10%,transparent),transparent_70%)]"
+      />
+      <SidebarHeader className="relative">
         <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           {collapsed ? (
             <button
@@ -106,9 +111,9 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   render={<Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} />}
                   tooltip="New chat"
-                  className="size-10 items-center justify-center gap-0 rounded-lg bg-card p-2 text-sidebar-foreground ring-1 ring-border/80 shadow-xs hover:bg-[var(--lagoon)]/10 hover:text-foreground"
+                  className="size-10 items-center justify-center gap-0 rounded-lg bg-card p-2 text-sidebar-foreground ring-1 ring-[var(--lagoon)]/25 shadow-xs hover:ring-[var(--lagoon)]/40 hover:text-foreground"
                 >
-                  <PencilIcon size={18} />
+                  <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
                   <span>New chat</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -120,7 +125,7 @@ export function AppSidebar() {
                     tooltip={item.label}
                     className={sidebarRowClasses}
                   >
-                    <item.icon size={17} />
+                    <ClickIcon icon={item.icon} size={17} duration={0.6} />
                     <span>{item.label}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -5,6 +5,7 @@ import { ThemeProvider } from '#/components/theme-provider'
 import { PostHogProvider } from '#/components/posthog-provider'
 import { SignInModal } from '#/components/auth/signin-modal'
 import { HapticsProvider } from '#/lib/use-haptics.tsx'
+import { site } from '#/lib/seo'
 import appCss from '../styles.css?url'
 
 const ICON_VERSION = 'v1'
@@ -24,16 +25,25 @@ export const Route = createRootRoute({
       {
         title: 'Siora AI',
       },
-      { property: 'og:title', content: 'Siora AI' },
+      { name: 'description', content: site.description },
+      { property: 'og:title', content: site.title },
       {
         property: 'og:description',
-        content:
-          'An agentic research engine that connects to your apps over MCP, runs code in isolated sandboxes, and switches between frontier models.',
+        content: site.description,
       },
       { property: 'og:type', content: 'website' },
-      { property: 'og:image', content: icon('/og-mark.png') },
+      { property: 'og:site_name', content: site.name },
+      { property: 'og:url', content: site.url },
+      { property: 'og:image', content: `${site.url}/og/` },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:type', content: 'image/png' },
+      { property: 'og:image:alt', content: 'Siora AI' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:image', content: icon('/og-mark.png') },
+      { name: 'twitter:title', content: site.title },
+      { name: 'twitter:description', content: site.description },
+      { name: 'twitter:image', content: `${site.url}/og/` },
+      { name: 'twitter:site', content: '@abhayglitch' },
     ],
     links: [
       {
