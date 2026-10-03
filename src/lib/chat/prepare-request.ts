@@ -59,6 +59,8 @@ export type PreparedChatRequest = {
   mcpConnectors: { id: string; name: string }[]
   /** Close every MCP client opened during this request. */
   closeMcpClients: () => Promise<void>
+  /** Close the sandbox session opened during this request. */
+  closeSandbox: () => Promise<void>
 }
 
 export type PrepareResult =
@@ -130,7 +132,11 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   // Memory tools are user-scoped writes; `getToolsForSources` omits them when no
   // userId is passed, which is exactly the guest case.
-  const { tools, toolsContext } = getToolsForSources(sources ?? [], userId ?? undefined)
+  const { tools, toolsContext, closeSandbox } = await getToolsForSources(
+    sources ?? [],
+    userId ?? undefined,
+    threadId ?? null,
+  )
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
   // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
@@ -176,5 +182,6 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     toolsContext,
     mcpConnectors,
     closeMcpClients,
+    closeSandbox,
   }
 }

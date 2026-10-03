@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "siora-ai",
   "compatibility_date": "2025-09-02",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "enable_ctx_exports"],
   "main": "src/server.ts",
   "vars": {
     "GOOGLE_CLIENT_ID": "958018343392-9m5129f1fkkak5v74kkplt3pn7carapn.apps.googleusercontent.com",
@@ -32,21 +32,45 @@
       "bucket_name": "siora-chat-bucket"
     }
   ],
+  "containers": [
+    {
+      "class_name": "Sandbox",
+      "name": "siora-ai-sandbox",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "sandbox": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {
         "name": "CHAT_GENERATION",
         "class_name": "ChatGeneration"
+      },
+      {
+        "name": "SANDBOX",
+        "class_name": "Sandbox"
       }
     ]
   },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": ["ChatGeneration"]
+  "exports": {
+    "ChatGeneration": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "Sandbox": {
+      "type": "durable-object",
+      "storage": "sqlite",
+      "container": "siora-ai-sandbox"
     }
-  ],
+  },
   "observability": {
     "enabled": true
+  },
+  "dev": {
+    "enable_containers": false
   }
 }

@@ -1,0 +1,63 @@
+/**
+ * Sandbox session — thin DO-RPC wrapper over the container DO.
+ *
+ * Replaces siora-chat's 202-line WebSocket client. The container DO is keyed by
+ * threadId and reached through the SANDBOX binding, so there is no cross-origin
+ * WebSocket, no requestId multiplexer, no reconnect/backoff, and no
+ * SANDBOX_WORKER_URL. Each call is a direct RPC to the stub.
+ */
+import { getBindings } from '#/lib/bindings'
+import type { SandboxRpcResult } from './cf-sandbox'
+
+export class SandboxSession {
+  constructor(
+    private readonly userId: string,
+    private readonly threadId: string,
+  ) {}
+
+  private async stub(): Promise<SandboxRpcStub> {
+    const env = await getBindings()
+    const ns = env.SANDBOX as DurableObjectNamespace | undefined
+    if (!ns) throw new Error('SANDBOX binding not configured')
+    const id = ns.idFromName(this.threadId)
+    return ns.get(id) as unknown as SandboxRpcStub
+  }
+
+  async init(): Promise<SandboxRpcResult> {
+    return (await this.stub()).init({ userId: this.userId, threadId: this.threadId })
+  }
+
+  async bash(command: string): Promise<SandboxRpcResult> {
+    return (await this.stub()).bash({ command })
+  }
+
+  async createFile(path: string, content: string): Promise<SandboxRpcResult> {
+    return (await this.stub()).createFile({ path, content })
+  }
+
+  async strReplace(path: string, target: string, replacement: string): Promise<SandboxRpcResult> {
+    return (await this.stub()).strReplace({ path, target, replacement })
+  }
+
+  async view(path: string, startLine?: number, endLine?: number): Promise<SandboxRpcResult> {
+    return (await this.stub()).view({ path, startLine, endLine })
+  }
+
+  async presentFiles(path: string): Promise<SandboxRpcResult> {
+    return (await this.stub()).presentFiles({ path, userId: this.userId, threadId: this.threadId })
+  }
+
+  /** Nothing to close for DO-RPC — kept for API parity with the old client. */
+  async close(): Promise<void> {
+    return
+  }
+}
+
+export type SandboxRpcStub = {
+  init: (p: { userId: string; threadId: string }) => Promise<SandboxRpcResult>
+  bash: (p: { command: string }) => Promise<SandboxRpcResult>
+  createFile: (p: { path: string; content: string }) => Promise<SandboxRpcResult>
+  strReplace: (p: { path: string; target: string; replacement: string }) => Promise<SandboxRpcResult>
+  view: (p: { path: string; startLine?: number; endLine?: number }) => Promise<SandboxRpcResult>
+  presentFiles: (p: { path: string; userId: string; threadId: string }) => Promise<SandboxRpcResult>
+}

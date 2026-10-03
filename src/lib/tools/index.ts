@@ -43,6 +43,13 @@ export { getChessTablebaseTool } from './chess/tablebase'
 export { getChessGamesTool } from './chess/games'
 export { getChessPlayerTool } from './chess/player'
 export { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+export {
+  sandboxBashTool,
+  sandboxCreateFileTool,
+  sandboxStrReplaceTool,
+  sandboxViewTool,
+  sandboxPresentFilesTool,
+} from './shared/code-tools'
 
 import { webSearchTool } from './web/web-search'
 import { retrieveTool } from './web/retrieve'
@@ -66,6 +73,13 @@ import { cryptoMarketDataTool } from './crypto/crypto-market-data'
 import { fearGreedIndexTool } from './crypto/fear-greed-index'
 import { cryptoOHLCTool } from './crypto/crypto-ohlc'
 import { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+import {
+  sandboxBashTool,
+  sandboxCreateFileTool,
+  sandboxStrReplaceTool,
+  sandboxViewTool,
+  sandboxPresentFilesTool,
+} from './shared/code-tools'
 
 /**
  * Tool name → tool object. All ported tools live here; sources pull their
@@ -116,12 +130,20 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   // memory (authed users only)
   add_memory: addMemoryTool,
   delete_memory: deleteMemoryTool,
+  // sandbox (authed users only)
+  sandbox_bash: sandboxBashTool,
+  sandbox_create_file: sandboxCreateFileTool,
+  sandbox_str_replace: sandboxStrReplaceTool,
+  sandbox_view: sandboxViewTool,
+  sandbox_present_files: sandboxPresentFilesTool,
 }
 
 export interface BuiltTools {
   tools: ToolSet
   /** Per-tool context (v7 toolsContext) — currently only memory tools need it. */
   toolsContext: Record<string, any>
+  /** Close the sandbox session if one was opened this request. */
+  closeSandbox: () => Promise<void>
 }
 
 /**
@@ -129,7 +151,11 @@ export interface BuiltTools {
  * always included; memory tools (and their userId context) are added for
  * authenticated users. Returns the tools object to pass to `streamText`.
  */
-export function getToolsForSources(sources: Source[], userId?: string): BuiltTools {
+export async function getToolsForSources(
+  sources: Source[],
+  userId?: string,
+  threadId?: string | null,
+): Promise<BuiltTools> {
   const names = getActiveToolNames(sources)
   const tools: ToolSet = {}
   const toolsContext: Record<string, unknown> = {}
@@ -143,5 +169,18 @@ export function getToolsForSources(sources: Source[], userId?: string): BuiltToo
     toolsContext.add_memory = { userId }
     toolsContext.delete_memory = { userId }
   }
-  return { tools, toolsContext }
+  // Sandbox session: only when the sandbox source is active, the user is
+  // authenticated, and a thread exists. One session object is shared by all
+  // five sandbox tools (mirrors siora-chat). DO-RPC has nothing to close.
+  let closeSandbox: () => Promise<void> = async () => {}
+  if (sources.includes('sandbox' as Source) && userId && threadId) {
+    const { SandboxSession } = await import('#/lib/sandbox/session')
+    const session = new SandboxSession(userId, threadId)
+    const ctx = { sandboxSession: session, userId, threadId }
+    for (const name of Object.keys(tools)) {
+      if (name.startsWith('sandbox_')) toolsContext[name] = ctx
+    }
+    closeSandbox = session.close.bind(session)
+  }
+  return { tools, toolsContext, closeSandbox }
 }

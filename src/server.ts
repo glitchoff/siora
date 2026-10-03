@@ -7,8 +7,10 @@
  */
 import handler from "@tanstack/react-start/server-entry";
 import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
+import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
 
-export { ChatGeneration };
+export { ChatGeneration, Sandbox };
+export { S3Gateway } from "@cloudflare/sandbox";
 
 export default {
   async fetch(request: Request, opts?: unknown): Promise<Response> {

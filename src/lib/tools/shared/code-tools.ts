@@ -1,0 +1,283 @@
+/**
+ * Sandbox tools — 5 tools (sandbox_load_skills deferred).
+ *
+ * Ported from siora-chat `lib/tools/shared/code-sandbox.ts`, adapted to call the
+ * `SandboxSession` (DO-RPC) instead of the WebSocket client, and to the Sandbox
+ * SDK 1.0 container API.
+ */
+import { tool } from 'ai'
+import { z } from 'zod'
+import { getDb } from '#/db'
+import { schema } from '#/db'
+import { SandboxSession } from '#/lib/sandbox/session'
+import { createLogger } from '#/lib/logger'
+import { MAX_TOOL_OUTPUT_CHARS } from '#/lib/sandbox/config'
+
+const slog = createLogger('sandbox')
+
+export interface SandboxToolContext {
+  sandboxSession?: SandboxSession
+  userId?: string | null
+  threadId?: string | null
+}
+
+const sandboxContextSchema = z.object({
+  sandboxSession: z.custom<SandboxSession>().optional(),
+  userId: z.string().nullable().optional(),
+  threadId: z.string().nullable().optional(),
+})
+
+type ExecuteOptions = { context?: unknown }
+
+function getSession(ctx: unknown): SandboxSession {
+  const session = (ctx as SandboxToolContext | undefined)?.sandboxSession
+  if (!session) {
+    throw new Error(
+      'No sandbox session in context. Ensure sandbox source is active and user is authenticated.',
+    )
+  }
+  return session
+}
+
+function getCtx(ctx: unknown): SandboxToolContext {
+  return (ctx as SandboxToolContext | undefined) ?? {}
+}
+
+/**
+ * Truncates large tool output keeping the head and the tail (errors usually
+ * land at the end of bash output), with a clear truncation marker in between.
+ */
+function truncateOutput(text: string, maxChars: number = MAX_TOOL_OUTPUT_CHARS): string {
+  if (text.length <= maxChars) return text
+  const headLen = Math.floor(maxChars * 0.7)
+  const tailLen = maxChars - headLen
+  const removed = text.length - maxChars
+  return (
+    `${text.slice(0, headLen)}\n\n… [output truncated: ` +
+    `${removed.toLocaleString()} chars removed] …\n\n${text.slice(-tailLen)}`
+  )
+}
+
+// ── Init guard — mount R2 exactly once per session ─────────────────────────
+const initMap = new WeakMap<SandboxSession, Promise<unknown>>()
+
+async function ensureInit(session: SandboxSession): Promise<void> {
+  if (!initMap.has(session)) {
+    initMap.set(
+      session,
+      session.init().then((r) => {
+        if (r.error) throw new Error(r.error as string)
+        return r
+      }),
+    )
+  }
+  await initMap.get(session)!
+}
+
+export const sandboxBashTool = tool({
+  description:
+    "Run any bash command inside an isolated Linux sandbox. " +
+    "Use this to execute scripts, compile and run code, process data, or perform any shell operation. " +
+    "Try installing dependencies with pip3, npm, or apt if needed — most common packages are pre-installed. " +
+    "Returns stdout, stderr, and exitCode. Non-zero exitCode means failure — always check it. " +
+    "Output is capped at ~4k tokens — for long output, redirect to a file and page through it with sandbox_view.",
+  inputSchema: z.object({
+    command: z
+      .string()
+      .describe(
+        "The bash command to run, e.g. 'python3 script.py' or 'pip install pandas && python3 analysis.py'",
+      ),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ command }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxBashTool:start', { threadId: ctx.threadId, cmd: command.slice(0, 120) })
+    await ensureInit(session)
+    try {
+      const result = await session.bash(command)
+      if (result.error && result.exitCode === undefined) throw new Error(result.error as string)
+      const rawOutput = (result.output as string) ?? ''
+      const output = truncateOutput(rawOutput)
+      slog.info('sandboxBashTool:done', {
+        threadId: ctx.threadId,
+        exitCode: result.exitCode,
+        outputLen: rawOutput.length,
+        truncated: rawOutput.length > MAX_TOOL_OUTPUT_CHARS,
+      })
+      return {
+        output,
+        error: (result.error as string) ?? '',
+        exitCode: (result.exitCode as number) ?? 0,
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxBashTool:error', { threadId: ctx.threadId, msg })
+      throw new Error(`[sandbox_bash] ${msg}`)
+    }
+  },
+})
+
+export const sandboxCreateFileTool = tool({
+  description:
+    "Write a file at the given path inside the sandbox. " +
+    "Parent directories are created automatically. " +
+    "Use this to write source code, config files, data, or any text content. " +
+    "IMPORTANT — you can only emit a limited number of tokens per response, so a large " +
+    "single write WILL be cut off mid-JSON. Keep each write small (roughly <=100 lines). " +
+    "For bigger files: write the first chunk with this tool, then extend the file with bash " +
+    "appends (cat >> file <<'EOF' … EOF) or further small writes.",
+  inputSchema: z.object({
+    path: z.string().describe("Absolute path in the sandbox, e.g. '/workspace/app.py'"),
+    content: z.string().describe('Full text content to write'),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ path, content }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxCreateFileTool:start', { threadId: ctx.threadId, path, size: content.length })
+    await ensureInit(session)
+    try {
+      const result = await session.createFile(path, content)
+      if (result.error) throw new Error(result.error as string)
+      slog.info('sandboxCreateFileTool:done', { threadId: ctx.threadId, path })
+      return { success: true, message: (result.message as string) ?? `Written to ${path}` }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxCreateFileTool:error', { threadId: ctx.threadId, path, msg })
+      throw new Error(`[sandbox_create_file] ${msg}`)
+    }
+  },
+})
+
+export const sandboxStrReplaceTool = tool({
+  description:
+    "Surgically replace a unique string in an existing sandbox file. " +
+    "The target must appear exactly once — make it more specific if not. " +
+    "Prefer this over rewriting whole files for small edits. " +
+    "You can only emit a limited number of tokens per response — keep each " +
+    "replacement small and split large edits into sequential replacements.",
+  inputSchema: z.object({
+    path: z.string().describe('Path of the file to edit'),
+    target: z.string().describe('Exact string to find — must appear exactly once in the file'),
+    replacement: z.string().describe('String to replace it with'),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ path, target, replacement }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxStrReplaceTool:start', { threadId: ctx.threadId, path, targetLen: target.length })
+    await ensureInit(session)
+    try {
+      const result = await session.strReplace(path, target, replacement)
+      if (result.error) throw new Error(result.error as string)
+      slog.info('sandboxStrReplaceTool:done', { threadId: ctx.threadId, path })
+      return { success: true, message: (result.message as string) ?? `Replaced in ${path}` }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxStrReplaceTool:error', { threadId: ctx.threadId, path, msg })
+      throw new Error(`[sandbox_str_replace] ${msg}`)
+    }
+  },
+})
+
+export const sandboxViewTool = tool({
+  description:
+    "Read a file's content or list a directory in the sandbox. " +
+    "Append '/' to the path to list a directory. " +
+    "Use startLine/endLine to read a slice of a large file. " +
+    "Large reads are capped at ~4k tokens — use startLine/endLine to page through. " +
+    "Binary files cannot be viewed — use sandbox_present_files instead.",
+  inputSchema: z.object({
+    path: z.string().describe("File path to read, or directory path ending with '/' to list"),
+    startLine: z.number().int().positive().optional().describe('First line to return (1-indexed, inclusive)'),
+    endLine: z.number().int().positive().optional().describe('Last line to return (1-indexed, inclusive)'),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ path, startLine, endLine }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxViewTool:start', { threadId: ctx.threadId, path, startLine, endLine })
+    await ensureInit(session)
+    try {
+      const result = await session.view(path, startLine, endLine)
+      if (result.error) throw new Error(result.error as string)
+      const rawContent = (result.content as string) ?? ''
+      const content = truncateOutput(rawContent)
+      slog.info('sandboxViewTool:done', {
+        threadId: ctx.threadId,
+        path,
+        contentLen: rawContent.length,
+        truncated: rawContent.length > MAX_TOOL_OUTPUT_CHARS,
+      })
+      return { content }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxViewTool:error', { threadId: ctx.threadId, path, msg })
+      throw new Error(`[sandbox_view] ${msg}`)
+    }
+  },
+})
+
+export const sandboxPresentFilesTool = tool({
+  description:
+    "Upload a file from the sandbox to cloud storage and return a public URL. " +
+    "The file must already exist in the sandbox (created via bash or create_file). " +
+    "Always call this for any output the user should download or view (CSV, PDF, image, zip, etc). " +
+    "Present the returned URL to the user as a clickable link.",
+  inputSchema: z.object({
+    path: z.string().describe("Path to the file in the sandbox, e.g. '/workspace/report.pdf'"),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ path }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxPresentFilesTool:start', { threadId: ctx.threadId, path })
+    await ensureInit(session)
+    try {
+      const result = await session.presentFiles(path)
+      if (result.error) throw new Error(result.error as string)
+
+      const url = result.url as string
+      const filename = result.filename as string
+      const key = result.key as string
+      const sizeBytes = (result.sizeBytes as number) ?? 0
+
+      // Record in uploads table so the file appears in the user's files page.
+      if (ctx.userId && ctx.threadId) {
+        const db = await getDb()
+        const ext = filename.split('.').pop()?.toLowerCase() ?? ''
+        const mimeMap: Record<string, string> = {
+          pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg',
+          jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml',
+          json: 'application/json', txt: 'text/plain', csv: 'text/csv',
+          html: 'text/html', md: 'text/markdown', zip: 'application/zip',
+          mp4: 'video/mp4', mp3: 'audio/mpeg',
+          doc: 'application/msword',
+          docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          ppt: 'application/vnd.ms-powerpoint',
+          pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          xls: 'application/vnd.ms-excel',
+          xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }
+        const fileType = mimeMap[ext] ?? 'application/octet-stream'
+        await db.insert(schema.uploads).values({
+          userId: ctx.userId,
+          threadId: ctx.threadId,
+          fileKey: key,
+          fileUrl: url,
+          fileName: filename,
+          fileSize: sizeBytes,
+          fileType,
+        }).onConflictDoNothing()
+      }
+
+      slog.info('sandboxPresentFilesTool:done', { threadId: ctx.threadId, path, url, sizeBytes })
+      return { url, filename, key, sizeBytes }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxPresentFilesTool:error', { threadId: ctx.threadId, path, msg })
+      throw new Error(`[sandbox_present_files] ${msg}`)
+    }
+  },
+})

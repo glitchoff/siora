@@ -74,6 +74,7 @@ export interface AppBindings {
   KV?: KVNamespace
   DO?: DurableObjectNamespace
   CHAT_GENERATION?: DurableObjectNamespace
+  SANDBOX?: DurableObjectNamespace
   ASSETS?: { fetch: (request: Request) => Promise<Response> }
 }
 

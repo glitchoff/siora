@@ -360,6 +360,7 @@ export class ChatGeneration {
 
   private async runGeneration(syntheticRequest: Request, threadId: string) {
     let closeMcpClients: (() => Promise<void>) | null = null
+    let closeSandbox: (() => Promise<void>) | null = null
     try {
       const prepared = await prepareChatRequest(syntheticRequest)
       if ("error" in prepared) {
@@ -384,6 +385,7 @@ export class ChatGeneration {
         mcpConnectors,
       } = prepared
       closeMcpClients = prepared.closeMcpClients
+      closeSandbox = prepared.closeSandbox
 
       const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [], undefined, mcpConnectors)
 
@@ -565,6 +567,9 @@ export class ChatGeneration {
       await this.state.storage.deleteAll().catch(() => {})
       if (closeMcpClients) {
         await closeMcpClients().catch((err) => log.warn("failed to close MCP clients", err))
+      }
+      if (closeSandbox) {
+        await closeSandbox().catch((err) => log.warn("failed to close sandbox session", err))
       }
     }
   }

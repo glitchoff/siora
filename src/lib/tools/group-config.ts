@@ -31,6 +31,7 @@ export const ENABLED_SOURCES: Source[] = [
   'entertainment',
   'sports',
   'crypto',
+  'sandbox',
 ]
 
 export const sourceConfig: Record<Source, SourceConfig> = {
@@ -102,7 +103,6 @@ export const sourceConfig: Record<Source, SourceConfig> = {
       'sandbox_str_replace',
       'sandbox_view',
       'sandbox_present_files',
-      'sandbox_load_skills',
     ],
   },
 }
