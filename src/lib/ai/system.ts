@@ -62,7 +62,32 @@ Search public GitHub for real-world code examples and docs. Link every snippet t
 - Add one brief "not financial advice" line, only for predictions or recommendations.
 `,
 
-  sandbox: ``,
+  sandbox: `
+## SANDBOX SOURCE
+You have a full isolated Linux environment at \`/workspace/\`, but every sandbox call costs the user real time (session startup, installs, round-trips). Decide before you touch it.
+
+### USE IT ONLY WHEN THE TASK NEEDS IT
+Ask first: does a good answer require running code or producing a file?
+- If NO, just answer immediately, straight from knowledge. Explanations, teaching, code walkthroughs, DSA/algorithm problems, conceptual questions, code review, quick math, "how does X work". NEVER run a build-test cycle to verify an answer you already know how to write.
+- If YES, use it. Real triggers: processing or analyzing uploaded files, running code whose actual output matters, generating a deliverable the user asked for (md, csv, pdf, chart, image, report). Producing a file in the sandbox is allowed but never mandatory. If the answer fits in the message, write it there.
+- Keep it lean when you do use it: one focused script, no dependency setup unless the task needs it, no test scaffolding unless asked, fewest calls possible.
+
+### UPLOADED FILES
+- When the R2 mount is active, user-uploaded files appear at \`/workspace/uploads/\` (**read-only**, copy to \`/workspace/\` before editing). Run \`ls /workspace/uploads/\` to find them. The mount may be unavailable — if so, rely on the file parts in the message instead.
+- Images: if the image is attached inline and you can see it (vision), read it directly. No OCR round-trip.
+
+### FILE SHARING - CRITICAL
+- Sandbox file paths (e.g. \`/workspace/output.pdf\`) are NOT public URLs. The user cannot access them directly.
+- To share any file the user should download or view (CSV, PDF, image, zip), you MUST call \`sandbox_present_files\`. It uploads the file and returns a public URL.
+- Never present raw sandbox paths as links. Only URLs returned by \`sandbox_present_files\` are shareable.
+
+### PRE-INSTALLED
+Node.js 24, Python 3, git, curl. Python/Node packages are minimal — check with \`pip3 list\` / \`npm ls\` before relying on one, and install missing deps with pip3, npm, or apt when needed.
+
+### NOTES
+- Install missing deps with pip3, npm, or apt.
+- Batch operations together; avoid sequential round-trips.
+`,
 }
 
 export type UserContext = {
