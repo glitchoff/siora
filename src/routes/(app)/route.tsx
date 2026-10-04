@@ -15,11 +15,11 @@ function AppGroupLayout() {
   const { loading } = useUser()
 
   if (loading) {
-    return <div className="min-h-screen bg-background" />
+    return <div className="min-h-dvh bg-background" />
   }
 
   return (
-    <SidebarProvider className="max-h-svh overflow-hidden bg-background">
+    <SidebarProvider className="max-h-dvh overflow-hidden bg-background">
       <NavigationHandler />
       <AppSidebar />
       <MobileSidebarTrigger />
