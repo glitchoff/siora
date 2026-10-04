@@ -14,16 +14,20 @@ export interface User {
 
 interface UserState {
   user: User | null
+  /** Today's per-feature usage counts (feature → count). */
+  featureUsage: Record<string, number>
   loading: boolean
   error: string | null
-  setUser: (user: User | null) => void
+  setUser: (user: User | null, featureUsage?: Record<string, number>) => void
 }
 
 export const useUserStore = create<UserState>((set) => ({
   user: null,
+  featureUsage: {},
   loading: true,
   error: null,
-  setUser: (user) => set({ user, loading: false, error: null }),
+  setUser: (user, featureUsage = {}) =>
+    set({ user, featureUsage, loading: false, error: null }),
 }))
 
 let started = false
@@ -55,8 +59,13 @@ export async function fetchUser(attempt = 1) {
 
     if (!res.ok) throw new Error('Failed to fetch user session')
 
-    const data = (await res.json()) as { user: User; mcp?: { servers: McpServerInfo[] } }
+    const data = (await res.json()) as {
+      user: User
+      featureUsage?: Record<string, number>
+      mcp?: { servers: McpServerInfo[] }
+    }
     useUserStore.setState({ user: data.user, loading: false, error: null })
+    if (data.featureUsage) useUserStore.getState().setUser(data.user, data.featureUsage)
 
     // Seed the MCP store from the same request, so connected apps are already
     // populated without the MCP store making its own /api/mcp/servers call.
@@ -96,17 +105,37 @@ export interface FeatureLimitEntry {
 }
 
 /**
- * Daily feature/category limits — not enforced in this port (no billing).
- * Returns an empty map so the model selector treats every model as available.
+ * Today's per-feature usage counts (feature → count). Tracking only — no
+ * limits are enforced in this port. Falls back to {} for anon users.
  */
-export function useFeatureLimits(): Record<string, FeatureLimitEntry> {
-  return {}
+export function useFeatureUsage(): Record<string, number> {
+  return useUserStore((s) => s.featureUsage)
 }
 
-/** Mirror server-reported feature usage into the user store (no-op stub). */
+/**
+ * Today's per-feature usage as {used, limit: -1, allowed: true} entries — no
+ * limits are enforced (limit -1 = unlimited), so every feature is available.
+ * Kept for call sites that render a limit shape; tracking comes from
+ * `useFeatureUsage`.
+ */
+export function useFeatureLimits(): Record<string, FeatureLimitEntry> {
+  const usage = useUserStore((s) => s.featureUsage)
+  return Object.fromEntries(
+    Object.entries(usage).map(([feature, used]) => [
+      feature,
+      { used, limit: -1, allowed: true },
+    ]),
+  )
+}
+
+/** Mirror server-reported usage into the user store (tracking only). */
 export function updateFeatureUsage(
-  _feature: string,
-  _usage: { used: number; limit: number; allowed: boolean },
+  feature: string,
+  usage: { used: number; limit?: number; allowed?: boolean },
 ): void {
-  // Not enforced in this port (no billing).
+  const { featureUsage, user } = useUserStore.getState()
+  if (!user?.id) return
+  useUserStore.setState({
+    featureUsage: { ...featureUsage, [feature]: usage.used },
+  })
 }

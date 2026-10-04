@@ -24,6 +24,9 @@ export class SandboxSession {
   }
 
   async init(): Promise<SandboxRpcResult> {
+    void import('#/lib/services/feature-usage').then(({ recordFeatureUse }) =>
+      recordFeatureUse(this.userId, 'sandbox_session'),
+    )
     return (await this.stub()).init({ userId: this.userId, threadId: this.threadId })
   }
 

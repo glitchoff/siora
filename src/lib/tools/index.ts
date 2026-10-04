@@ -146,6 +146,34 @@ export interface BuiltTools {
   closeSandbox: () => Promise<void>
 }
 
+/** Features recorded per tool call — web_search & retrieve are always paired. */
+const FEATURE_BY_TOOL: Record<string, string> = {
+  web_search: 'web_search',
+  retrieve: 'retrieve',
+}
+
+/**
+ * Wrap an execute so the feature use is recorded for an authenticated user.
+ * Tracking only — never blocks or throws.
+ */
+function withFeatureTracking(
+  tool: Tool,
+  userId: string,
+  feature: string,
+): Tool {
+  const originalExecute = tool.execute
+  if (!originalExecute) return tool
+  return {
+    ...tool,
+    execute: async (args: any, options: any) => {
+      void import('#/lib/services/feature-usage').then(({ recordFeatureUse }) =>
+        recordFeatureUse(userId, feature),
+      )
+      return originalExecute(args, options)
+    },
+  }
+}
+
 /**
  * Build the tool set + context for a set of active sources. `commonTools` are
  * always included; memory tools (and their userId context) are added for
@@ -161,7 +189,11 @@ export async function getToolsForSources(
   const toolsContext: Record<string, unknown> = {}
   for (const name of names) {
     const t = TOOL_REGISTRY[name]
-    if (t) tools[name] = t
+    if (!t) continue
+    // Record per-day feature usage for authenticated users (tracking only).
+    const feature = userId ? FEATURE_BY_TOOL[name] : undefined
+    if (feature && userId) tools[name] = withFeatureTracking(t, userId, feature)
+    else tools[name] = t
   }
   if (userId) {
     tools.add_memory = TOOL_REGISTRY.add_memory

@@ -76,7 +76,7 @@
   --chart-4: #0ea5e9;
   --chart-5: #f43f5e;
   --radius: 0.625rem;
-  --sidebar: color-mix(in oklab, var(--sand) 78%, var(--card));
+  --sidebar: var(--background);
   --sidebar-foreground: var(--sea-ink);
   --sidebar-primary: var(--lagoon-deep);
   --sidebar-primary-foreground: #ffffff;
@@ -147,7 +147,7 @@
   --chart-3: var(--lagoon-deep);
   --chart-4: #38bdf8;
   --chart-5: #fb7185;
-  --sidebar: color-mix(in oklab, var(--sand) 70%, var(--card));
+  --sidebar: var(--background);
   --sidebar-foreground: var(--sea-ink);
   --sidebar-primary: var(--lagoon);
   --sidebar-primary-foreground: #0f0f10;

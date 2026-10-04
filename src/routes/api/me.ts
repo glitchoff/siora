@@ -42,8 +42,13 @@ export const Route = createFileRoute('/api/me')({
               })),
             )
 
+            // Today's per-feature usage counts, best-effort.
+            const { getFeatureUsageToday } = await import('#/lib/services/feature-usage')
+            const featureUsage = await getFeatureUsageToday(id).catch(() => ({}))
+
             return Response.json({
               user: { id, name, email, emailVerified, image, createdAt, updatedAt },
+              featureUsage,
               mcp: { servers },
             })
           }

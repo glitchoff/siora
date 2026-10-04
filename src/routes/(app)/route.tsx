@@ -19,7 +19,7 @@ function AppGroupLayout() {
   }
 
   return (
-    <SidebarProvider className="max-h-svh overflow-hidden">
+    <SidebarProvider className="max-h-svh overflow-hidden bg-background">
       <NavigationHandler />
       <AppSidebar />
       <MobileSidebarTrigger />

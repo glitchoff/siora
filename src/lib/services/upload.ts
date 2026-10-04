@@ -102,6 +102,11 @@ export async function confirmUpload(
     fileType: normalizeMimeType(fileName, fileType),
   })
 
+  // Track per-day file upload usage (best-effort, non-blocking).
+  void import('#/lib/services/feature-usage').then(({ recordFeatureUse }) =>
+    recordFeatureUse(userId, UPLOAD_FEATURE),
+  )
+
   return { ok: true, fileUrl, used: 1, limit: uploadConfig.dailyLimit, allowed: true }
 }
 
