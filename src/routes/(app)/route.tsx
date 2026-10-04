@@ -30,8 +30,8 @@ function AppGroupLayout() {
       <SidebarInset className={cn('min-h-0 flex-col', isChatRoute ? 'overflow-hidden' : 'overflow-y-auto')}>
         <header
           className={cn(
-            'sticky top-0 z-30 border-b border-border/40 bg-background/80 backdrop-blur',
-            isChatRoute ? 'block pl-14 md:pl-0' : 'hidden',
+            'sticky top-0 z-30 flex items-center border-b border-border/40 bg-background/80 backdrop-blur',
+            isChatRoute ? 'h-11 pl-14 md:pl-0 md:h-auto md:block' : 'hidden',
           )}
         >
           <ChatTitleBar />

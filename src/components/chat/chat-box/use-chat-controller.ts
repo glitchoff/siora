@@ -50,10 +50,14 @@ export function useChatController() {
 
   const [status, setStatus] = useState<ChatStreamStatus>("ready");
   const [error, setError] = useState<string | null>(null);
-  // Parallel MCP elicitations queue — parallel tool calls can each elicit, so
-  // they stack. `activeElicitation` is the head; answering it pops to the next.
+  // Sequential MCP elicitations — parallel tool calls each elicit, but they are
+  // shown ONE card at a time, labelled `N / x`. `pendingElicitations` is the
+  // queue (the active card is always the head). `elicitationTotal` is the batch
+  // size; `elicitationDone` counts answered cards so the header reads 1/x, 2/x…
+  // Answering the active card pops it and reveals the next.
   const [pendingElicitations, setPendingElicitations] = useState<ActiveElicitation[]>([]);
-  const [activeElicitation, setActiveElicitation] = useState<ActiveElicitation | null>(null);
+  const [elicitationTotal, setElicitationTotal] = useState(0);
+  const [elicitationDone, setElicitationDone] = useState(0);
 
   const streamRef = useRef<StreamHandle | null>(null);
   const isManuallyStoppingRef = useRef(false);
@@ -116,8 +120,9 @@ export function useChatController() {
           console.debug("[stream] done", { threadId });
           if (useChatStore.getState().currentId === threadId) {
             setStatus("ready");
-            setActiveElicitation(null);
             setPendingElicitations([]);
+            setElicitationTotal(0);
+            setElicitationDone(0);
           }
           streamRef.current = null;
         },
@@ -126,8 +131,9 @@ export function useChatController() {
           if (useChatStore.getState().currentId === threadId) {
             setStatus("error");
             setError(err);
-            setActiveElicitation(null);
             setPendingElicitations([]);
+            setElicitationTotal(0);
+            setElicitationDone(0);
           }
           streamRef.current = null;
         },
@@ -136,19 +142,18 @@ export function useChatController() {
           // Queue by id so parallel tool calls don't clobber each other.
           setPendingElicitations((prev) => {
             if (prev.some((e) => e.id === id)) return prev;
-            const next = [...prev, { id, request }];
-            if (next.length > 0) setActiveElicitation(next[0]);
-            return next;
+            setElicitationTotal((t) => t + 1);
+            return [...prev, { id, request }];
           });
         },
         onElicitationClose: (id) => {
           if (useChatStore.getState().currentId !== threadId) return;
-          // Server cancelled a pending elicitation (timeout/abort) — drop it
-          // and advance to the next, mirroring an explicit answer.
+          // Server cancelled a pending elicitation (timeout/abort) — drop it;
+          // if it was already answered, it doesn't move the position counter.
           setPendingElicitations((prev) => {
-            const next = prev.filter((e) => e.id !== id);
-            setActiveElicitation(next[0] ?? null);
-            return next;
+            const idx = prev.findIndex((e) => e.id === id);
+            if (idx === -1) return prev;
+            return prev.filter((e) => e.id !== id);
           });
         },
         // Replay came back empty: the generation finished and the DO
@@ -362,17 +367,13 @@ export function useChatController() {
   }, [status, currentMessages]);
 
   // ── MCP elicitation answers ───────────────────────────────────────────────
-  // Answering sends the response, removes the id, and advances to the next
-  // pending elicitation (if any) so parallel tool calls are approved one at a
-  // time without needing a refresh — matching what a replay reconnect shows.
+  // Answering sends the response and removes the ACTIVE card (the head of the
+  // queue), bumping the position counter so the next card reads 2/x, 3/x…
   const answerElicitation = useCallback(
     (id: string, action: "accept" | "decline" | "cancel", content?: Record<string, unknown>) => {
       streamRef.current?.sendElicitation(id, action, content);
-      setPendingElicitations((prev) => {
-        const next = prev.filter((e) => e.id !== id);
-        setActiveElicitation(next[0] ?? null);
-        return next;
-      });
+      setPendingElicitations((prev) => prev.filter((e) => e.id !== id));
+      setElicitationDone((d) => d + 1);
     },
     [],
   );
@@ -389,8 +390,9 @@ export function useChatController() {
       }).catch(() => {});
     }
     setStatus("ready");
-    setActiveElicitation(null);
     setPendingElicitations([]);
+    setElicitationTotal(0);
+    setElicitationDone(0);
   }, [closeStream]);
 
   // ── Message cache for instant thread switches ────────────────────────────
@@ -421,8 +423,9 @@ export function useChatController() {
     onBranch,
     branchingMsgId,
     user,
-    activeElicitation,
-    pendingElicitationCount: pendingElicitations.length,
+    activeElicitation: pendingElicitations[0] ?? null,
+    elicitationPosition: elicitationDone + 1,
+    elicitationTotal,
     answerElicitation,
   };
 }

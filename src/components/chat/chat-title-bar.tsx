@@ -106,7 +106,7 @@ export function ChatTitleBar() {
   if (!user) {
     return (
       <div className="flex h-11 min-w-0 max-w-full items-center px-2">
-        <div className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-full border border-transparent px-3 text-[13px] font-medium text-foreground select-none">
+        <div className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-transparent px-3 text-[13px] font-medium text-foreground select-none">
           <span className="truncate">{cleanTitle(currentTitle) || "New chat"}</span>
         </div>
       </div>
@@ -116,7 +116,7 @@ export function ChatTitleBar() {
   if (editing) {
     return (
       <div className="flex h-11 min-w-0 max-w-full items-center px-2">
-        <div className={cn("inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-full border border-border/70 bg-popover shadow-sm", saving && "animate-pulse")}>
+        <div className={cn("inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-border/70 bg-popover shadow-sm", saving && "animate-pulse")}>
           <input
             ref={inputRef}
             value={draft}
@@ -153,7 +153,7 @@ export function ChatTitleBar() {
             <button
               type="button"
               onDoubleClick={(e) => { e.preventDefault(); startEditing(); }}
-              className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-full border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer"
+              className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer"
             >
               <span className={cn("truncate transition-all duration-300", animating && "text-primary")}>
                 {cleanTitle(currentTitle) || "New chat"}

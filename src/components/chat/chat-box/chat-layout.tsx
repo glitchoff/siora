@@ -9,7 +9,6 @@ import { Virtualizer } from "virtua";
 import { useStickToBottom } from "use-stick-to-bottom";
 import { Button } from "#/components/ui/button";
 import { ChatInput } from "#/components/chat/chat-input";
-import { ChatTitleBar } from "#/components/chat/chat-title-bar";
 import { ChatOutline } from "#/components/chat/chat-outline";
 import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
@@ -28,7 +27,7 @@ import { SelectionQuoteToolbar } from "./selection-quote";
 import { ElicitationCard } from "./elicitation-card";
 
 export function ChatLayout({ controller }: { controller: ChatController }) {
-  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId, activeElicitation, pendingElicitationCount, answerElicitation } =
+  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId, activeElicitation, elicitationPosition, elicitationTotal, answerElicitation } =
     controller;
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
@@ -256,10 +255,6 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="sticky top-0 z-20 hidden shrink-0 border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:block">
-        <ChatTitleBar />
-      </div>
-
       <div
         ref={scrollRef}
         aria-label="Messages"
@@ -294,7 +289,8 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
               <div className="mt-3">
                 <ElicitationCard
                   active={activeElicitation}
-                  total={pendingElicitationCount}
+                  position={elicitationPosition}
+                  total={elicitationTotal}
                   onAnswer={answerElicitation}
                 />
               </div>

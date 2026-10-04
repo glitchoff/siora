@@ -48,10 +48,12 @@ type ElicitParams = {
 
 export function ElicitationCard({
 	active,
+	position,
 	total,
 	onAnswer,
 }: {
 	active: ActiveElicitation;
+	position: number;
 	total: number;
 	onAnswer: (
 		id: string,
@@ -139,13 +141,15 @@ export function ElicitationCard({
 				<Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center justify-between gap-2">
-						<h3 className="text-sm font-semibold">{title}</h3>
 						<div className="flex items-center gap-2">
+							<h3 className="text-sm font-semibold">{title}</h3>
 							{total > 1 && (
-								<span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-									{1} / {total}
+								<span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+									{position} / {total}
 								</span>
 							)}
+						</div>
+						<div className="flex items-center gap-2">
 							{isApprovalMode && approvalTool && (
 								<div className="flex items-center gap-2 text-xs text-muted-foreground">
 									<span>{approvalTool.serverName}</span>
