@@ -70,6 +70,7 @@ export function ChatPage({ id }: { id: string }) {
 		(s) => s.updateThreadTitleLocally,
 	);
 	const previewOpen = useFilePreviewStore((s) => s.open);
+	const chatId = useChatStore((s) => s.currentId);
 	const isMobile = useIsMobile();
 	const groupRef = useGroupRef();
 	const previewPanelRef = usePanelRef();
@@ -78,9 +79,9 @@ export function ChatPage({ id }: { id: string }) {
 		userId: string | undefined;
 	} | null>(null);
 
-	// Collapse/expand rather than unmount, so opening a file never tears down
-	// the chat controller or interrupts a live stream. Closing also resets the
-	// ratio to the default, so reopening never inherits a stale dragged size.
+	// The group stays mounted so closing never remounts the chat. Only the
+	// preview content unmounts; the panel itself collapses to zero width, and
+	// closing resets the ratio so reopening never inherits a stale dragged size.
 	useEffect(() => {
 		const panel = previewPanelRef.current;
 		if (!panel) return;
@@ -91,6 +92,13 @@ export function ChatPage({ id }: { id: string }) {
 			panel.collapse();
 		}
 	}, [previewOpen, previewPanelRef, groupRef]);
+
+	// Preview is chat-scoped and ephemeral: a fresh thread or a reload starts
+	// with the pane closed. Keyed on the store's currentId because chat
+	// switches can happen via the store without a route change.
+	useEffect(() => {
+		useFilePreviewStore.getState().close();
+	}, [id, chatId]);
 
 	useEffect(() => {
 		hydrateStoredPreferences();
@@ -199,6 +207,7 @@ export function ChatPage({ id }: { id: string }) {
 					className={cn(
 						"after:w-3 hover:bg-accent/40 [&>div]:bg-border [&>div]:transition-colors hover:[&>div]:bg-foreground/40",
 						isMobile && "hidden",
+						!previewOpen && "invisible",
 					)}
 				/>
 
@@ -215,7 +224,7 @@ export function ChatPage({ id }: { id: string }) {
 					collapsedThreshold={22}
 					className={cn("flex min-h-0", isMobile && "hidden")}
 				>
-					{!isMobile ? (
+					{!isMobile && previewOpen ? (
 						<Suspense fallback={null}>
 							<FilePreviewPane />
 						</Suspense>
