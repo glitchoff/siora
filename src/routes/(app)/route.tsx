@@ -23,7 +23,15 @@ function AppGroupLayout() {
   }
 
   return (
-    <SidebarProvider className="max-h-dvh overflow-hidden bg-background">
+    <SidebarProvider
+      className={cn(
+        'max-h-dvh overflow-hidden bg-background',
+        // Chat routes are a fixed-viewport app: a definite height is what lets
+        // the transcript and the file-preview pane each claim their own space
+        // instead of collapsing to content height. Other routes still scroll.
+        isChatRoute && 'h-dvh',
+      )}
+    >
       <NavigationHandler />
       <AppSidebar />
       <MobileSidebarTrigger />

@@ -1,45 +1,50 @@
-import { create } from 'zustand'
+import { create } from "zustand";
 
-/**
- * File-preview store — STUB.
- *
- * Attachments/R2 are not ported yet. This keeps the state shape the
- * chat components (outline, message-item, sandbox renderer) read, so enabling
- * previews later is purely additive.
- */
-
-/** A single artifact to preview, as passed by the sandbox renderer. */
-interface FilePreviewTarget {
-  url: string
-  filename: string
-  sizeBytes?: number
-  /** Null while the message is not attached to a thread yet. */
-  threadId?: string | null
+export interface FileEntry {
+	url: string;
+	filename: string;
+	sizeBytes?: number;
 }
 
+/**
+ * File-preview store — one file at a time.
+ *
+ * Backs the preview pane (`components/chat/file-preview.tsx`). `close` clears
+ * the entry outright rather than just hiding the pane, so the store never
+ * retains a file the user has dismissed.
+ */
 interface FilePreviewState {
-  /** Preview sidebar/drawer open state (never opened until uploads land). */
-  open: boolean
-  setOpen: (open: boolean) => void
-  /**
-   * What is being previewed. Recorded but not rendered yet — the preview
-   * drawer ships with attachments/R2.
-   */
-  target: FilePreviewTarget | null
-  openPreview: (
-    url: string,
-    filename: string,
-    sizeBytes?: number,
-    threadId?: string | null,
-  ) => void
-  closePreview: () => void
+	open: boolean;
+	/**
+	 * Chat the preview was opened from. Previews are chat-scoped: switching to
+	 * another chat hides the pane instead of showing a stranger's file.
+	 */
+	ownerId: string | null;
+	current: FileEntry | null;
+	/** Soft-wrap for the code/text viewer. */
+	wrap: boolean;
+
+	openPreview: (
+		url: string,
+		filename: string,
+		sizeBytes?: number,
+		ownerId?: string | null,
+	) => void;
+	/** Dismiss the preview and drop the file from the store. */
+	close: () => void;
+	toggleWrap: () => void;
 }
 
 export const useFilePreviewStore = create<FilePreviewState>((set) => ({
-  open: false,
-  setOpen: (open) => set({ open }),
-  target: null,
-  openPreview: (url, filename, sizeBytes, threadId) =>
-    set({ target: { url, filename, sizeBytes, threadId }, open: true }),
-  closePreview: () => set({ target: null, open: false }),
-}))
+	open: false,
+	ownerId: null,
+	current: null,
+	wrap: false,
+
+	openPreview: (url, filename, sizeBytes, ownerId = null) =>
+		set({ open: true, ownerId, current: { url, filename, sizeBytes } }),
+
+	close: () => set({ open: false, ownerId: null, current: null }),
+
+	toggleWrap: () => set((s) => ({ wrap: !s.wrap })),
+}));
