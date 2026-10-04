@@ -191,7 +191,7 @@ export function NewChat() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(var(--primary)/0.08),transparent_55%)]" />
       </div>
       <main className="relative z-10 flex flex-1 flex-col px-4 md:px-6 md:justify-center">
-        <div className="w-full max-w-2xl mx-auto flex justify-center max-md:pr-12 pt-2 md:absolute md:top-2.5 md:left-1/2 md:-translate-x-1/2 md:pt-0 md:px-2">
+        <div className="absolute left-1/2 -translate-x-1/2 flex justify-center top-2.5 pt-0">
           <HeaderCommandPill />
         </div>
 

@@ -670,7 +670,7 @@ export function ModelSelector({
         type="button"
         data-onboarding-model-selector
         className={cn(
-          'group flex h-8 items-center justify-between gap-1.5 rounded-lg bg-muted/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border/20 px-2.5 text-xs font-semibold transition-all duration-150 select-none max-w-[170px] sm:max-w-[220px] w-auto shrink-0 outline-none focus-visible:ring-1.5 focus-visible:ring-ring/45 cursor-pointer shadow-sm',
+          'group flex h-8 items-center justify-between gap-1.5 rounded-lg bg-muted/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border/20 px-2 text-xs font-semibold transition-all duration-150 select-none max-w-[120px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[220px] w-auto shrink-0 outline-none focus-visible:ring-1.5 focus-visible:ring-ring/45 cursor-pointer shadow-sm',
           open && 'bg-muted text-foreground border-border/40',
           props.className,
         )}

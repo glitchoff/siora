@@ -46,7 +46,7 @@ export function ChatComposer({
         {attachments}
         {form}
         <div className="flex items-center justify-between px-3 pb-2 gap-1.5">
-          <div className="flex items-center gap-0.5">{toolbarLeft}</div>
+          <div className="flex items-center gap-0.5 min-w-0">{toolbarLeft}</div>
           <div className="flex items-center gap-1">{toolbarRight}</div>
         </div>
       </div>
