@@ -114,7 +114,11 @@ export function useChatController() {
         },
         onDone: () => {
           console.debug("[stream] done", { threadId });
-          if (useChatStore.getState().currentId === threadId) setStatus("ready");
+          if (useChatStore.getState().currentId === threadId) {
+            setStatus("ready");
+            setActiveElicitation(null);
+            setPendingElicitations([]);
+          }
           streamRef.current = null;
         },
         onError: (err) => {
@@ -122,6 +126,8 @@ export function useChatController() {
           if (useChatStore.getState().currentId === threadId) {
             setStatus("error");
             setError(err);
+            setActiveElicitation(null);
+            setPendingElicitations([]);
           }
           streamRef.current = null;
         },
@@ -132,6 +138,16 @@ export function useChatController() {
             if (prev.some((e) => e.id === id)) return prev;
             const next = [...prev, { id, request }];
             if (next.length > 0) setActiveElicitation(next[0]);
+            return next;
+          });
+        },
+        onElicitationClose: (id) => {
+          if (useChatStore.getState().currentId !== threadId) return;
+          // Server cancelled a pending elicitation (timeout/abort) — drop it
+          // and advance to the next, mirroring an explicit answer.
+          setPendingElicitations((prev) => {
+            const next = prev.filter((e) => e.id !== id);
+            setActiveElicitation(next[0] ?? null);
             return next;
           });
         },

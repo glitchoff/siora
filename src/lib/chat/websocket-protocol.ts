@@ -30,6 +30,7 @@ export type ServerToClientPayload =
 	| {
 			type: "chat:elicitation";
 			data: { id: string; request: ElicitationRequest };
-	  };
+	  }
+	| { type: "chat:elicitation-close"; data: { id: string } };
 
 export type ChatSocketPayload = ClientToServerPayload | ServerToClientPayload;

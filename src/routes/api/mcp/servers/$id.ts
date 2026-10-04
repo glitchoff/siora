@@ -54,6 +54,9 @@ export const Route = createFileRoute('/api/mcp/servers/$id')({
         const bodySchema = z
           .object({
             name: z.string().min(1).optional(),
+            url: z.string().url().optional(),
+            transportType: z.enum(['http', 'sse']).optional(),
+            authType: z.enum(['none', 'apiKey', 'oauth']).optional(),
             isEnabled: z.boolean().optional(),
             disabledTools: z.array(z.string()).optional(),
           })

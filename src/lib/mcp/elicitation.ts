@@ -45,6 +45,8 @@ const channels = new Map<
 	string,
 	(id: string, request: ElicitationRequest) => void
 >();
+/** streamId → callback that tells the browser a pending elicitation was cancelled (timeout/teardown). */
+const cancelChannels = new Map<string, (id: string) => void>();
 /** streamId → set of URL-mode `elicitationId`s the user already consented to. */
 const consentedUrlByStream = new Map<string, Set<string>>();
 
@@ -75,22 +77,38 @@ function declineAllForStream(streamId: string) {
 	for (const entry of map.values()) {
 		clearTimeout(entry.timer);
 		entry.resolve({ action: "decline" });
+		notifyCancelled(streamId, entry.id);
 	}
 	pendingByStream.delete(streamId);
 	consentedUrlByStream.delete(streamId);
+}
+
+/** Tells the browser a pending elicitation no longer needs an answer. */
+function notifyCancelled(streamId: string, id: string) {
+	const cancel = cancelChannels.get(streamId);
+	if (cancel) {
+		try {
+			cancel(id);
+		} catch {
+			// Browser may be gone — the server-side resolution is what matters.
+		}
+	}
 }
 
 /** Wires the browser channel for a generation. Called from the DO. */
 export function registerElicitationChannel(
 	streamId: string,
 	channel: (id: string, request: ElicitationRequest) => void,
+	cancelChannel?: (id: string) => void,
 ) {
 	channels.set(streamId, channel);
+	if (cancelChannel) cancelChannels.set(streamId, cancelChannel);
 }
 
 /** Tears down the channel and auto-declines anything still pending. */
 export function unregisterElicitationChannel(streamId: string) {
 	channels.delete(streamId);
+	cancelChannels.delete(streamId);
 	declineAllForStream(streamId);
 }
 
@@ -138,7 +156,10 @@ function elicit(
 			userId,
 			request,
 			timer: setTimeout(() => {
-				if (map?.delete(id)) resolve({ action: "cancel" });
+				if (map?.delete(id)) {
+					notifyCancelled(streamId, id);
+					resolve({ action: "cancel" });
+				}
 			}, timeout),
 			resolve,
 			reject,

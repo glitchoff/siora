@@ -38,6 +38,8 @@ export interface StreamHandlers {
   onEmptyReplay?: () => void
   /** An MCP elicitation/approval request arrived and needs a browser answer. */
   onElicitation?: (id: string, request: ElicitationRequest) => void
+  /** A pending MCP elicitation was cancelled server-side (timeout/abort). */
+  onElicitationClose?: (id: string) => void
 }
 
 export interface StreamHandle {
@@ -427,6 +429,9 @@ export function connectChatStream(
           break
         case "chat:elicitation":
           handlers.onElicitation?.(payload.data.id, payload.data.request)
+          break
+        case "chat:elicitation-close":
+          handlers.onElicitationClose?.(payload.data.id)
           break
         case "chat:done":
         case "chat:ready":

@@ -18,6 +18,7 @@ import {
 } from '#/lib/mcp/catalogue'
 import { useMcpStore, type McpServerInfo } from '#/lib/mcp/store'
 import { ConnectDialog } from '#/components/ai-elements/mcp/connect-dialog.tsx'
+import { CustomServerDialog } from '#/components/ai-elements/mcp/custom-server-dialog.tsx'
 
 export const Route = createFileRoute('/(app)/apps')({
   head: () => ({
@@ -59,6 +60,7 @@ function AppsPage() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryId>('all')
   const [tab, setTab] = useState('browse')
+  const [customOpen, setCustomOpen] = useState(false)
   const servers = useMcpStore(s => s.servers)
   const refresh = useMcpStore(s => s.refresh)
 
@@ -158,6 +160,14 @@ function AppsPage() {
         </TabsContent>
 
         <TabsContent value="mine" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              {servers.length} {servers.length === 1 ? 'connection' : 'connections'}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setCustomOpen(true)}>
+              + Add custom server
+            </Button>
+          </div>
           {servers.length === 0 ? (
             <EmptyMyApps onBrowse={() => setTab('browse')} />
           ) : (
@@ -165,6 +175,8 @@ function AppsPage() {
           )}
         </TabsContent>
       </Tabs>
+
+      <CustomServerDialog open={customOpen} onOpenChange={setCustomOpen} />
     </div>
   )
 }
@@ -341,6 +353,7 @@ function SavedServerCard({ server }: { server: McpServerInfo }) {
   const [testing, setTesting] = useState(false)
   const [result, setResult] = useState<TestResult | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const toggle = useMcpStore(s => s.toggle)
   const remove = useMcpStore(s => s.remove)
   const disconnectOauth = useMcpStore(s => s.disconnectOauth)
@@ -376,15 +389,16 @@ function SavedServerCard({ server }: { server: McpServerInfo }) {
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-4">
-      <div className="flex items-center gap-3">
-        {catalogueItem ? (
-          <AppIcon item={catalogueItem} />
-        ) : (
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted font-medium">
-            {server.name.charAt(0)}
-          </div>
-        )}
+    <>
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="flex items-center gap-3">
+          {catalogueItem ? (
+            <AppIcon item={catalogueItem} />
+          ) : (
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted font-medium">
+              {server.name.charAt(0)}
+            </div>
+          )}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -423,6 +437,11 @@ function SavedServerCard({ server }: { server: McpServerInfo }) {
         <Button size="sm" variant="outline" onClick={runTest} disabled={testing}>
           {testing ? 'Testing…' : 'Test connection'}
         </Button>
+        {!server.catalogId && (
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+            Edit
+          </Button>
+        )}
         {server.authType === 'oauth' && server.oauthConnected && (
           <Button size="sm" variant="ghost" onClick={() => void disconnectOauth(server.id)}>
             Re-auth
@@ -456,5 +475,12 @@ function SavedServerCard({ server }: { server: McpServerInfo }) {
         </div>
       </div>
     </div>
+
+      <CustomServerDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        server={server}
+      />
+    </>
   )
 }

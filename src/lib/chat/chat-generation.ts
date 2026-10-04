@@ -393,9 +393,15 @@ export class ChatGeneration {
     let closeSandbox: (() => Promise<void>) | null = null
     this.activeThreadId = threadId
     // Bridge MCP elicitation/approval requests to the browser over the WS.
-    registerElicitationChannel(threadId, (id, request) => {
-      this.broadcast({ type: "chat:elicitation", data: { id, request } } as ChatSocketPayload)
-    })
+    registerElicitationChannel(
+      threadId,
+      (id, request) => {
+        this.broadcast({ type: "chat:elicitation", data: { id, request } } as ChatSocketPayload)
+      },
+      (id) => {
+        this.broadcast({ type: "chat:elicitation-close", data: { id } } as ChatSocketPayload)
+      },
+    )
     try {
       const prepared = await prepareChatRequest(syntheticRequest)
       if ("error" in prepared) {
@@ -455,6 +461,14 @@ export class ChatGeneration {
       })
 
       this.abortController = new AbortController()
+      // Stop/abort must tear down the elicitation channel immediately so any
+      // pending approval/form/url is auto-declined instead of waiting out its
+      // full timeout. Idempotent with the finally block's cleanup.
+      this.abortController.signal.addEventListener(
+        "abort",
+        () => unregisterElicitationChannel(threadId),
+        { once: true },
+      )
 
       const {
         convertToModelMessages,

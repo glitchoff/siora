@@ -45,6 +45,13 @@ interface McpState {
     },
   ) => Promise<McpServerInfo | null>
   toggle: (id: string, enabled: boolean) => Promise<void>
+  update: (id: string, input: {
+    name?: string
+    url?: string
+    transportType?: ServerTransportType
+    authType?: ServerAuthType
+    isEnabled?: boolean
+  }) => Promise<void>
   /** Optimistic toggle (local-only, no network). Persisted on flush(). */
   toggleServer: (id: string) => void
   /** Send all pending toggles as one batch; revert locally on failure. */
@@ -128,6 +135,37 @@ export const useMcpStore = create<McpState>()((set, get) => ({
         await get().refresh()
         throw new Error('Failed to update')
       }
+    } finally {
+      set(s => ({ busy: { ...s.busy, [id]: false } }))
+    }
+  },
+
+  async update(id, input) {
+    set(s => ({ busy: { ...s.busy, [id]: true } }))
+    try {
+      const res = await fetch(`/api/mcp/servers/${id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(input),
+      })
+      if (!res.ok) {
+        await get().refresh()
+        throw new Error('Failed to update')
+      }
+      set(state => ({
+        servers: state.servers.map(s =>
+          s.id === id
+            ? {
+                ...s,
+                ...(input.name !== undefined ? { name: input.name } : {}),
+                ...(input.url !== undefined ? { url: input.url } : {}),
+                ...(input.transportType !== undefined ? { transportType: input.transportType } : {}),
+                ...(input.authType !== undefined ? { authType: input.authType } : {}),
+                ...(input.isEnabled !== undefined ? { isEnabled: input.isEnabled } : {}),
+              }
+            : s,
+        ),
+      }))
     } finally {
       set(s => ({ busy: { ...s.busy, [id]: false } }))
     }
