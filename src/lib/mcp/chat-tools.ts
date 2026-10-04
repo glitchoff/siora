@@ -10,6 +10,13 @@
  * request start would block the first token, so nothing connects until the
  * model asks.
  *
+ * Elicitation & approval: MCP servers may send `elicitation/create` requests
+ * (form fields, external URL consent) and any tool call that has no stored
+ * policy asks the user (allow once / allow always / deny). Both are bridged to
+ * the browser over the thread's WebSocket via `lib/mcp/elicitation`. Every
+ * injected MCP tool's `execute` is wrapped in the policy gate so the stored
+ * `mcp_tool_policies` row is honored before any call runs.
+ *
  * MCP Apps: app-backed tools are the real per-tool registrations produced by
  * `toolsFromDefinitions`, which attach `metadata.app` so the SDK surfaces
  * `part.toolMetadata.app` on the tool part — what the React renderer reads.
@@ -17,56 +24,151 @@
  * onto the result's `structuredContent` so the existing `getMcpAppMeta` /
  * `ToolPartAppWrapper` path can resolve serverId for the proxy routes.
  */
-import { createMCPClient, mcpAppClientCapabilities, splitMCPAppTools, type MCPClient } from '@ai-sdk/mcp'
-import { tool, type ToolSet } from 'ai'
-import { z } from 'zod'
-import { listUserMcpServers, type McpServerRow } from '#/lib/db/mcp-servers.ts'
-import { resolveAuthHeader } from '#/lib/mcp/oauth.ts'
-import { createLogger } from '#/lib/logger'
+import {
+	createMCPClient,
+	ElicitationRequestSchema,
+	type ElicitResult,
+	type MCPClient,
+	mcpAppClientCapabilities,
+	splitMCPAppTools,
+} from "@ai-sdk/mcp";
+import { type ToolSet, tool } from "ai";
+import { z } from "zod";
+import { getMcpToolPolicy, upsertMcpToolPolicy } from "#/lib/db/mcp-policy.ts";
+import { listUserMcpServers, type McpServerRow } from "#/lib/db/mcp-servers.ts";
+import { createLogger } from "#/lib/logger";
+import {
+	type ElicitationContext,
+	elicitApproval,
+	elicitInContext,
+} from "#/lib/mcp/elicitation.ts";
+import { resolveAuthHeader } from "#/lib/mcp/oauth.ts";
 
-const log = createLogger('mcp', 'chat-tools')
+const log = createLogger("mcp", "chat-tools");
 
 export interface McpChatTools {
-  tools: ToolSet
-  closeAll: () => Promise<void>
-  connectors: { id: string; name: string }[]
+	tools: ToolSet;
+	closeAll: () => Promise<void>;
+	connectors: { id: string; name: string }[];
 }
 
 function toSafeSlug(value: string): string {
-  return (
-    value
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 24) || 'server'
-  )
+	return (
+		value
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/^-|-$/g, "")
+			.slice(0, 24) || "server"
+	);
 }
 
 /** Build a lazy per-request MCP client for one server. */
 export async function getMcpClient(
-  userId: string,
-  server: McpServerRow,
-  clients: Map<string, MCPClient>,
+	userId: string,
+	server: McpServerRow,
+	clients: Map<string, MCPClient>,
+	elicitContext?: ElicitationContext,
 ): Promise<MCPClient> {
-  const existing = clients.get(server.id)
-  if (existing) return existing
-  const auth = server.authType === 'none' ? null : await resolveAuthHeader(userId, server.id)
-  const headers: Record<string, string> = {}
-  if (auth) headers[auth.headerName] = auth.value
-  const client = await createMCPClient({
-    transport: {
-      type: server.transportType,
-      url: server.url,
-      // workerd fixes: bound fetch + 'error' redirect is invalid there.
-      fetch: globalThis.fetch.bind(globalThis),
-      redirect: 'follow',
-      ...(Object.keys(headers).length > 0 ? { headers } : {}),
-    },
-    // Advertise MCP Apps support so the server exposes `ui://` resources.
-    capabilities: mcpAppClientCapabilities,
-  })
-  clients.set(server.id, client)
-  return client
+	const existing = clients.get(server.id);
+	if (existing) return existing;
+	const auth =
+		server.authType === "none"
+			? null
+			: await resolveAuthHeader(userId, server.id);
+	const headers: Record<string, string> = {};
+	if (auth) headers[auth.headerName] = auth.value;
+	const client = await createMCPClient({
+		transport: {
+			type: server.transportType,
+			url: server.url,
+			// workerd fixes: bound fetch + 'error' redirect is invalid there.
+			fetch: globalThis.fetch.bind(globalThis),
+			redirect: "follow",
+			...(Object.keys(headers).length > 0 ? { headers } : {}),
+		},
+		// Advertise MCP Apps support so the server exposes `ui://` resources, plus
+		// elicitation so servers may request in-band form input or out-of-band URL
+		// interactions mid-tool-call.
+		capabilities: {
+			...mcpAppClientCapabilities,
+			elicitation: { form: {}, url: {} },
+		},
+	});
+	// Fulfil `elicitation/create` requests by asking the human user in the
+	// browser (see lib/mcp/elicitation.ts). The MCP SDK driver then sends the
+	// user's response back to the server so it can continue the tool call.
+	client.onElicitationRequest(ElicitationRequestSchema, (request) => {
+		const ctx = elicitContext;
+		if (!ctx) {
+			log.warn("[chat-tools] elicitation request with no context — declining");
+			return { action: "decline" } as ElicitResult;
+		}
+		return elicitInContext(request, ctx);
+	});
+	clients.set(server.id, client);
+	return client;
+}
+
+/**
+ * Policy gate for a single MCP tool call: honors the stored policy
+ * (`always`/`deny`) or asks the user (allow once / allow always / deny). An
+ * "allow always" choice is persisted as a DB policy.
+ */
+async function runWithApproval(
+	server: McpServerRow,
+	toolName: string,
+	args: Record<string, unknown>,
+	ctx: ElicitationContext | undefined,
+	run: () => Promise<unknown>,
+): Promise<unknown> {
+	const policy = await getMcpToolPolicy(ctx?.userId ?? "", server.id, toolName);
+	if (policy === "deny") {
+		return {
+			content: [
+				{
+					type: "text",
+					text: "This tool is blocked by your MCP approval policy.",
+				},
+			],
+			isError: true,
+		};
+	}
+
+	if (policy !== "always" && ctx) {
+		log.info(
+			"[mcp-gate] tool=%s policy=%s stream=%s",
+			toolName,
+			policy ?? "none",
+			ctx.streamId,
+		);
+		const res = await elicitApproval(ctx.streamId, ctx.userId, {
+			serverName: server.name,
+			toolName,
+			args,
+		});
+		if (res.action !== "accept") {
+			return {
+				content: [
+					{ type: "text", text: "User denied approval for this tool call." },
+				],
+				isError: true,
+			};
+		}
+		if (res.decision === "allow-always" && ctx.userId) {
+			try {
+				await upsertMcpToolPolicy(ctx.userId, server.id, toolName, "always");
+			} catch (error) {
+				log.warn(
+					"[mcp-policy] failed to persist allow-always for %s/%s: %s",
+					server.name,
+					toolName,
+					error,
+				);
+			}
+		}
+	}
+
+	return run();
 }
 
 /**
@@ -74,56 +176,87 @@ export async function getMcpClient(
  * namespaced `mcp_<slug>_<tool>` set to inject into the shared tools map.
  */
 async function buildServerTools(
-  userId: string,
-  server: McpServerRow,
-  clients: Map<string, MCPClient>,
+	userId: string,
+	server: McpServerRow,
+	clients: Map<string, MCPClient>,
+	elicitContext?: ElicitationContext,
 ): Promise<ToolSet> {
-  const client = await getMcpClient(userId, server, clients)
-  const definitions = await client.listTools()
-  const { modelVisible } = splitMCPAppTools(definitions)
-  const injected = client.toolsFromDefinitions(modelVisible)
-  const slug = toSafeSlug(server.name)
+	const client = await getMcpClient(userId, server, clients, elicitContext);
+	const definitions = await client.listTools();
+	const { modelVisible } = splitMCPAppTools(definitions);
+	const injected = client.toolsFromDefinitions(modelVisible);
+	const slug = toSafeSlug(server.name);
 
-  const disabled = new Set(Array.isArray(server.disabledTools) ? server.disabledTools : [])
-  const tools: ToolSet = {}
-  const used = new Set<string>()
-  for (const [toolName, toolDef] of Object.entries(injected)) {
-    if (disabled.has(toolName)) continue
-    let name = `mcp_${slug}_${toolName}`
-    let counter = 2
-    while (used.has(name)) {
-      name = `mcp_${slug}_${toolName}_${counter}`
-      counter += 1
-    }
-    used.add(name)
+	const disabled = new Set(
+		Array.isArray(server.disabledTools) ? server.disabledTools : [],
+	);
+	const tools: ToolSet = {};
+	const used = new Set<string>();
+	for (const [toolName, toolDef] of Object.entries(injected)) {
+		if (disabled.has(toolName)) continue;
+		let name = `mcp_${slug}_${toolName}`;
+		let counter = 2;
+		while (used.has(name)) {
+			name = `mcp_${slug}_${toolName}_${counter}`;
+			counter += 1;
+		}
+		used.add(name);
 
-    // `toolsFromDefinitions` sets `metadata.app` itself when the tool declares
-    // a `ui://` resource (with mimeType + resourceUri) — that is what the SDK
-    // surfaces as `part.toolMetadata.app`. All we add is the server identity,
-    // which the SDK cannot know, so the renderer's proxy handlers can reach
-    // the right MCP server.
-    const existingMeta = (toolDef as Record<string, unknown>).metadata as
-      | Record<string, unknown>
-      | undefined
-    const app = existingMeta?.app as Record<string, unknown> | undefined
-    if (app && typeof app.resourceUri === 'string' && app.resourceUri.startsWith('ui://')) {
-      tools[name] = {
-        ...(toolDef as object),
-        metadata: {
-          ...existingMeta,
-          app: {
-            ...app,
-            serverId: server.id,
-            serverName: server.name,
-            toolName,
-          },
-        },
-      } as never
-    } else {
-      tools[name] = toolDef as never
-    }
-  }
-  return tools
+		// `toolsFromDefinitions` sets `metadata.app` itself when the tool declares
+		// a `ui://` resource (with mimeType + resourceUri) — that is what the SDK
+		// surfaces as `part.toolMetadata.app`. App-backed tools render in the
+		// iframe and don't need interactive approval, so they skip the gate.
+		const existingMeta = (toolDef as Record<string, unknown>).metadata as
+			| Record<string, unknown>
+			| undefined;
+		const app = existingMeta?.app as Record<string, unknown> | undefined;
+		const isAppTool =
+			!!app &&
+			typeof app.resourceUri === "string" &&
+			app.resourceUri.startsWith("ui://");
+
+		// Wrap the real execute with the approval gate so every non-app call
+		// respects the stored policy (or asks the user). `toolsFromDefinitions`
+		// produces an `execute` that reaches the server; we decorate it, not
+		// replace it.
+		const rawExecute = (toolDef as Record<string, unknown>).execute;
+		const wrappedExecute =
+			!isAppTool && typeof rawExecute === "function"
+				? async (args: Record<string, unknown>) =>
+						runWithApproval(server, toolName, args ?? {}, elicitContext, () =>
+							(rawExecute as (a: Record<string, unknown>) => Promise<unknown>)(
+								args,
+							),
+						)
+				: undefined;
+
+		const toolWithExecute: Record<string, unknown> = {
+			...(toolDef as object),
+			...(wrappedExecute ? { execute: wrappedExecute } : {}),
+		};
+
+		if (
+			app &&
+			typeof app.resourceUri === "string" &&
+			app.resourceUri.startsWith("ui://")
+		) {
+			tools[name] = {
+				...toolWithExecute,
+				metadata: {
+					...existingMeta,
+					app: {
+						...app,
+						serverId: server.id,
+						serverName: server.name,
+						toolName,
+					},
+				},
+			} as never;
+		} else {
+			tools[name] = toolWithExecute as never;
+		}
+	}
+	return tools;
 }
 
 /**
@@ -133,16 +266,23 @@ async function buildServerTools(
  * directly across serverless requests, without a fresh `load_mcp_tool` each turn.
  */
 export function extractLoadedMcpIds(messages: unknown[], window = 5): string[] {
-  const ids = new Set<string>()
-  for (const msg of messages.slice(-window)) {
-    const parts = Array.isArray((msg as { parts?: unknown[] })?.parts) ? (msg as { parts: unknown[] }).parts : []
-    for (const part of parts) {
-      const p = part as { type?: string; toolName?: string; input?: { id?: string } }
-      const isLoadCall = p?.type === 'tool-load_mcp_tool' || p?.toolName === 'load_mcp_tool'
-      if (isLoadCall && typeof p?.input?.id === 'string') ids.add(p.input.id)
-    }
-  }
-  return [...ids]
+	const ids = new Set<string>();
+	for (const msg of messages.slice(-window)) {
+		const parts = Array.isArray((msg as { parts?: unknown[] })?.parts)
+			? (msg as { parts: unknown[] }).parts
+			: [];
+		for (const part of parts) {
+			const p = part as {
+				type?: string;
+				toolName?: string;
+				input?: { id?: string };
+			};
+			const isLoadCall =
+				p?.type === "tool-load_mcp_tool" || p?.toolName === "load_mcp_tool";
+			if (isLoadCall && typeof p?.input?.id === "string") ids.add(p.input.id);
+		}
+	}
+	return [...ids];
 }
 
 /**
@@ -150,58 +290,68 @@ export function extractLoadedMcpIds(messages: unknown[], window = 5): string[] {
  * tools for connectors loaded in the last few messages.
  */
 export async function buildMcpChatTools(
-  userId: string,
-  previousMessages: unknown[] = [],
-  tools: ToolSet = {},
+	userId: string,
+	previousMessages: unknown[] = [],
+	tools: ToolSet = {},
+	elicitContext?: ElicitationContext,
 ): Promise<McpChatTools> {
-  const servers = (await listUserMcpServers(userId)).filter((s) => s.isEnabled)
-  const byId = new Map(servers.map((s) => [s.id, s]))
-  const clients = new Map<string, MCPClient>()
+	const servers = (await listUserMcpServers(userId)).filter((s) => s.isEnabled);
+	const byId = new Map(servers.map((s) => [s.id, s]));
+	const clients = new Map<string, MCPClient>();
 
-  const loadOne = async (server: McpServerRow): Promise<string[]> => {
-    try {
-      const serverTools = await buildServerTools(userId, server, clients)
-      const names = Object.keys(serverTools)
-      Object.assign(tools, serverTools)
-      return names
-    } catch (error) {
-      log.error('mcp load failed', server.id, server.name, error)
-      return []
-    }
-  }
+	const loadOne = async (server: McpServerRow): Promise<string[]> => {
+		try {
+			const serverTools = await buildServerTools(
+				userId,
+				server,
+				clients,
+				elicitContext,
+			);
+			const names = Object.keys(serverTools);
+			Object.assign(tools, serverTools);
+			return names;
+		} catch (error) {
+			log.error("mcp load failed", server.id, server.name, error);
+			return [];
+		}
+	};
 
-  tools.load_mcp_tool = tool({
-    description:
-      'Load the tools of an MCP connector (app) by its id. Returns the now-available tool names. Once loaded, you can call them directly (they are registered as `mcp_<name>_<tool>`).',
-    inputSchema: z.object({
-      id: z.string().describe('The MCP connector/app id to load'),
-    }),
-    execute: async ({ id }) => {
-      const server = byId.get(id)
-      if (!server) return `Unknown MCP connector id: ${id}`
-      const names = await loadOne(server)
-      return {
-        id: server.id,
-        name: server.name,
-        loaded: names.length,
-        available_tools: names.map((n) => `- ${n}`).join('\n'),
-      }
-    },
-  })
+	tools.load_mcp_tool = tool({
+		description:
+			"Load the tools of an MCP connector (app) by its id. Returns the now-available tool names. Once loaded, you can call them directly (they are registered as `mcp_<name>_<tool>`).",
+		inputSchema: z.object({
+			id: z.string().describe("The MCP connector/app id to load"),
+		}),
+		execute: async ({ id }) => {
+			const server = byId.get(id);
+			if (!server) return `Unknown MCP connector id: ${id}`;
+			const names = await loadOne(server);
+			return {
+				id: server.id,
+				name: server.name,
+				loaded: names.length,
+				available_tools: names.map((n) => `- ${n}`).join("\n"),
+			};
+		},
+	});
 
-  // Auto-reinject connectors that were loaded in the last few messages so the
-  // model can keep calling their tools directly across serverless requests.
-  const previouslyLoadedIds = extractLoadedMcpIds(previousMessages)
-  for (const id of previouslyLoadedIds) {
-    const server = byId.get(id)
-    if (!server) continue
-    await loadOne(server)
-  }
+	// Auto-reinject connectors that were loaded in the last few messages so the
+	// model can keep calling their tools directly across serverless requests.
+	const previouslyLoadedIds = extractLoadedMcpIds(previousMessages);
+	for (const id of previouslyLoadedIds) {
+		const server = byId.get(id);
+		if (!server) continue;
+		await loadOne(server);
+	}
 
-  const closeAll = async () => {
-    for (const client of clients.values()) await client.close().catch(() => {})
-    clients.clear()
-  }
+	const closeAll = async () => {
+		for (const client of clients.values()) await client.close().catch(() => {});
+		clients.clear();
+	};
 
-  return { tools, closeAll, connectors: servers.map((s) => ({ id: s.id, name: s.name })) }
+	return {
+		tools,
+		closeAll,
+		connectors: servers.map((s) => ({ id: s.id, name: s.name })),
+	};
 }

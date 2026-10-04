@@ -16,6 +16,7 @@
  * whatever state container they use.
  */
 import { parsePartialJson, type UIMessage, type UIMessageChunk } from "ai"
+import type { ElicitationRequest } from "@ai-sdk/mcp"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
 
 export type ChatStreamStatus = "ready" | "submitted" | "streaming" | "error"
@@ -35,12 +36,16 @@ export interface StreamHandlers {
    * the DB (the persisted assistant is there).
    */
   onEmptyReplay?: () => void
+  /** An MCP elicitation/approval request arrived and needs a browser answer. */
+  onElicitation?: (id: string, request: ElicitationRequest) => void
 }
 
 export interface StreamHandle {
   close: () => void
   /** True while the socket is open or still connecting. */
   isOpen: () => boolean
+  /** Sends an MCP elicitation answer to the DO. */
+  sendElicitation: (id: string, action: "accept" | "decline" | "cancel", content?: Record<string, unknown>) => void
 }
 
 interface DraftTextPart {
@@ -420,6 +425,9 @@ export function connectChatStream(
           // too late, or an empty generation), keep listening instead of dying.
           doneFrame = received > 0
           break
+        case "chat:elicitation":
+          handlers.onElicitation?.(payload.data.id, payload.data.request)
+          break
         case "chat:done":
         case "chat:ready":
           // Terminate only if this connection rendered something; a pure
@@ -482,6 +490,16 @@ export function connectChatStream(
     },
     isOpen() {
       return !closed && ws !== null && ws.readyState <= WebSocket.OPEN
+    },
+    sendElicitation(id, action, content) {
+      if (closed || !ws || ws.readyState !== WebSocket.OPEN) return
+      const payload: ChatSocketPayload = {
+        type: "chat:elicitation-response",
+        data: { id, action, ...(content !== undefined ? { content } : {}) },
+      }
+      try {
+        ws.send(JSON.stringify(payload))
+      } catch {}
     },
   }
 }

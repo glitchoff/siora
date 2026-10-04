@@ -24,6 +24,7 @@ import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hoo
 import { buildSystemPrompt } from "#/lib/ai/system"
 import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
+import { registerElicitationChannel, listPendingElicitations, submitElicitationResponse, unregisterElicitationChannel } from "#/lib/mcp/elicitation.ts"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
 
 const SSE_HEADERS = {
@@ -48,6 +49,8 @@ export class ChatGeneration {
   private abortController: AbortController | null = null
   /** Live SSE stream controllers for /stream resume connections. */
   private sseControllers = new Set<ReadableStreamDefaultController<string>>()
+  /** Thread id of the active (or last) generation — the elicitation streamId. */
+  private activeThreadId: string | null = null
 
   constructor(state: DurableObjectState, env: AppBindings) {
     this.state = state
@@ -108,6 +111,16 @@ export class ChatGeneration {
       for (const chunk of chunks) {
         this.enqueue(server, JSON.stringify({ type: "chat:chunk", chunk } as ChatSocketPayload))
       }
+      // Replay pending MCP elicitations so a reconnecting client can still
+      // answer an in-flight approval/form/url request it missed.
+      if (status === "running") {
+        for (const { id, request } of listPendingElicitations(this.threadId())) {
+          this.enqueue(
+            server,
+            JSON.stringify({ type: "chat:elicitation", data: { id, request } } as ChatSocketPayload),
+          )
+        }
+      }
       // Not running (done/stopped/error): terminate the replayed stream.
       if (status !== "running") {
         this.enqueue(server, JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
@@ -135,9 +148,26 @@ export class ChatGeneration {
         log.info("stop requested via ws")
         ws.send(JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
         break
+      case "chat:elicitation-response": {
+        const { id, action, content } = payload.data
+        const userId = (await this.state.storage.get<string>(STORAGE_USER_ID)) ?? null
+        const resolved = submitElicitationResponse(this.threadId(), id, userId, {
+          action,
+          ...(content !== undefined ? { content } : {}),
+        })
+        if (!resolved) {
+          log.warn("elicitation response for unknown/expired id", id)
+        }
+        break
+      }
       default:
         break
     }
+  }
+
+  /** The thread id this DO hosts (also the elicitation streamId). */
+  private threadId(): string {
+    return this.activeThreadId ?? ""
   }
 
   async webSocketClose(_ws: WebSocket, code: number, reason: string, wasClean: boolean) {
@@ -361,6 +391,11 @@ export class ChatGeneration {
   private async runGeneration(syntheticRequest: Request, threadId: string) {
     let closeMcpClients: (() => Promise<void>) | null = null
     let closeSandbox: (() => Promise<void>) | null = null
+    this.activeThreadId = threadId
+    // Bridge MCP elicitation/approval requests to the browser over the WS.
+    registerElicitationChannel(threadId, (id, request) => {
+      this.broadcast({ type: "chat:elicitation", data: { id, request } } as ChatSocketPayload)
+    })
     try {
       const prepared = await prepareChatRequest(syntheticRequest)
       if ("error" in prepared) {
@@ -565,6 +600,8 @@ export class ChatGeneration {
       // a client that missed the reply is covered by the empty-replay
       // fallback → thread reload from the DB).
       await this.state.storage.deleteAll().catch(() => {})
+      unregisterElicitationChannel(threadId)
+      this.activeThreadId = null
       if (closeMcpClients) {
         await closeMcpClients().catch((err) => log.warn("failed to close MCP clients", err))
       }

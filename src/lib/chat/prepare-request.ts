@@ -61,6 +61,8 @@ export type PreparedChatRequest = {
   closeMcpClients: () => Promise<void>
   /** Close the sandbox session opened during this request. */
   closeSandbox: () => Promise<void>
+  /** Stream context for MCP elicitation/approval, if the generation has one. */
+  elicitContext?: { streamId: string; userId: string | null }
 }
 
 export type PrepareResult =
@@ -148,7 +150,9 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   let closeMcpClients: () => Promise<void> = async () => {}
   if (userId) {
     const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
-    const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools)
+    const elicitContext =
+      threadId && !isAnon ? { streamId: threadId, userId } : undefined
+    const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools, elicitContext)
     Object.assign(tools, mcp.tools)
     mcpConnectors = mcp.connectors
     closeMcpClients = mcp.closeAll

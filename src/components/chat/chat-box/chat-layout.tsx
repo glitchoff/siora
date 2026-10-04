@@ -25,9 +25,10 @@ import {
 } from "./hooks";
 import type { ChatController } from "./use-chat-controller";
 import { SelectionQuoteToolbar } from "./selection-quote";
+import { ElicitationCard } from "./elicitation-card";
 
 export function ChatLayout({ controller }: { controller: ChatController }) {
-  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId } =
+  const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId, activeElicitation, pendingElicitationCount, answerElicitation } =
     controller;
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
@@ -289,6 +290,15 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
                 />
               ))}
             </Virtualizer>
+            {activeElicitation && (
+              <div className="mt-3">
+                <ElicitationCard
+                  active={activeElicitation}
+                  total={pendingElicitationCount}
+                  onAnswer={answerElicitation}
+                />
+              </div>
+            )}
             <div className="h-6 shrink-0" />
           </div>
         )}

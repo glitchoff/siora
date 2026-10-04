@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Loader2Icon, LogOutIcon } from 'lucide-react'
+import { Loader2Icon, LogOutIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { authClient } from '#/lib/auth-client'
 import { fetchUser, useUser, useUserStore } from '#/lib/use-user'
@@ -9,6 +9,14 @@ import { THEMES, useTheme } from '#/components/theme-provider'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 
 export const Route = createFileRoute('/(app)/settings')({
@@ -24,12 +32,16 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="account">Account</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="mcp-policies">MCP Policies</TabsTrigger>
         </TabsList>
         <TabsContent value="account">
           <AccountTab />
         </TabsContent>
         <TabsContent value="appearance">
           <AppearanceTab />
+        </TabsContent>
+        <TabsContent value="mcp-policies">
+          <McpPoliciesTab />
         </TabsContent>
       </Tabs>
     </div>
@@ -165,5 +177,119 @@ function ThemePreview({ name }: { name: string }) {
         </div>
       </div>
     </div>
+  )
+}
+
+type McpPolicy = {
+  id: string
+  serverName: string
+  toolName: string
+  action: 'always' | 'deny'
+  updatedAt: string
+}
+
+function McpPoliciesTab() {
+  const { user } = useUser()
+  const [policies, setPolicies] = useState<McpPolicy[] | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  if (!user || user.anon) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
+          <ShieldCheckIcon className="size-8 text-muted-foreground" />
+          <p className="text-sm text-foreground/85">Sign in to manage your MCP approval policies.</p>
+          <Button onClick={() => useAuthModal.getState().open()}>Sign In</Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const load = () => {
+    setLoading(true)
+    void fetch('/api/mcp/policies')
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('Failed to load policies'))))
+      .then((data: unknown) => setPolicies((data as { policies: McpPolicy[] }).policies))
+      .catch(() => toast.error('Failed to load MCP policies'))
+      .finally(() => setLoading(false))
+  }
+
+  if (policies === null && !loading) load()
+
+  async function remove(id: string) {
+    try {
+      const res = await fetch('/api/mcp/policies', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      if (!res.ok) throw new Error('Failed to remove policy')
+      toast.success('Policy removed')
+      setPolicies(prev => (prev ? prev.filter(p => p.id !== id) : prev))
+    } catch {
+      toast.error('Failed to remove policy')
+    }
+  }
+
+  const rows = policies ?? []
+
+  return (
+    <Card>
+      <CardContent className="py-6">
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold">MCP tool approvals</h2>
+          <p className="text-sm text-muted-foreground">
+            Tools marked "Always allowed" run without asking. "Denied" tools are blocked.
+            Everything else asks you each time in the chat.
+          </p>
+        </div>
+        {loading && policies === null ? (
+          <div className="flex items-center gap-3 py-6">
+            <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Loading policies…</span>
+          </div>
+        ) : rows.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">No approval policies yet.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Connector</TableHead>
+                <TableHead>Tool</TableHead>
+                <TableHead>Action</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(p => (
+                <TableRow key={p.id}>
+                  <TableCell className="font-medium">{p.serverName}</TableCell>
+                  <TableCell>
+                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                      {p.toolName}
+                    </code>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={p.action === 'always' ? 'default' : 'destructive'}>
+                      {p.action === 'always' ? 'Always' : 'Denied'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => void remove(p.id)}
+                    >
+                      <Trash2Icon className="size-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
   )
 }

@@ -22,8 +22,15 @@ import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
 import { fetchThreadPayload } from "#/lib/chat-api";
 import { useSourceStore } from "#/lib/stores/source";
+import type { ElicitationRequest } from "@ai-sdk/mcp";
 
 export type ChatController = ReturnType<typeof useChatController>;
+
+/** An MCP elicitation request surfaced to the browser for an answer. */
+export interface ActiveElicitation {
+  id: string;
+  request: ElicitationRequest;
+}
 
 /** Fires a PostHog `$ai_generation` event; never throws into React. */
 function trackGeneration(payload: Record<string, unknown>) {
@@ -43,6 +50,10 @@ export function useChatController() {
 
   const [status, setStatus] = useState<ChatStreamStatus>("ready");
   const [error, setError] = useState<string | null>(null);
+  // Parallel MCP elicitations queue — parallel tool calls can each elicit, so
+  // they stack. `activeElicitation` is the head; answering it pops to the next.
+  const [pendingElicitations, setPendingElicitations] = useState<ActiveElicitation[]>([]);
+  const [activeElicitation, setActiveElicitation] = useState<ActiveElicitation | null>(null);
 
   const streamRef = useRef<StreamHandle | null>(null);
   const isManuallyStoppingRef = useRef(false);
@@ -113,6 +124,16 @@ export function useChatController() {
             setError(err);
           }
           streamRef.current = null;
+        },
+        onElicitation: (id, request) => {
+          if (useChatStore.getState().currentId !== threadId) return;
+          // Queue by id so parallel tool calls don't clobber each other.
+          setPendingElicitations((prev) => {
+            if (prev.some((e) => e.id === id)) return prev;
+            const next = [...prev, { id, request }];
+            if (next.length > 0) setActiveElicitation(next[0]);
+            return next;
+          });
         },
         // Replay came back empty: the generation finished and the DO
         // reclaimed its storage — pull the persisted assistant from the DB.
@@ -324,6 +345,22 @@ export function useChatController() {
     prevStatusRef.current = status;
   }, [status, currentMessages]);
 
+  // ── MCP elicitation answers ───────────────────────────────────────────────
+  // Answering sends the response, removes the id, and advances to the next
+  // pending elicitation (if any) so parallel tool calls are approved one at a
+  // time without needing a refresh — matching what a replay reconnect shows.
+  const answerElicitation = useCallback(
+    (id: string, action: "accept" | "decline" | "cancel", content?: Record<string, unknown>) => {
+      streamRef.current?.sendElicitation(id, action, content);
+      setPendingElicitations((prev) => {
+        const next = prev.filter((e) => e.id !== id);
+        setActiveElicitation(next[0] ?? null);
+        return next;
+      });
+    },
+    [],
+  );
+
   // ── Explicit stop ────────────────────────────────────────────────────────
   const handleStop = useCallback(() => {
     isManuallyStoppingRef.current = true;
@@ -336,6 +373,8 @@ export function useChatController() {
       }).catch(() => {});
     }
     setStatus("ready");
+    setActiveElicitation(null);
+    setPendingElicitations([]);
   }, [closeStream]);
 
   // ── Message cache for instant thread switches ────────────────────────────
@@ -366,5 +405,8 @@ export function useChatController() {
     onBranch,
     branchingMsgId,
     user,
+    activeElicitation,
+    pendingElicitationCount: pendingElicitations.length,
+    answerElicitation,
   };
 }

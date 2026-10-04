@@ -36,6 +36,7 @@ import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
 import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-resource'
+import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
 import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
@@ -191,6 +192,11 @@ const ApiMcpAppResourceRoute = ApiMcpAppResourceRouteImport.update({
   path: '/api/mcp/app-resource',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMcpPoliciesRoute = ApiMcpPoliciesRouteImport.update({
+  id: '/api/mcp/policies',
+  path: '/api/mcp/policies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMcpTestRoute = ApiMcpTestRouteImport.update({
   id: '/api/mcp/test',
   path: '/api/mcp/test',
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
+  '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -367,6 +374,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
+  '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -417,6 +425,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
+  '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -467,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
+    | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -514,6 +524,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
+    | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
+    | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
     | '/api/threads/$id'
@@ -604,6 +616,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMcpAppCallRoute: typeof ApiMcpAppCallRoute
   ApiMcpAppResourceRoute: typeof ApiMcpAppResourceRoute
+  ApiMcpPoliciesRoute: typeof ApiMcpPoliciesRoute
   ApiMcpTestRoute: typeof ApiMcpTestRoute
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
@@ -804,6 +817,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mcp/app-resource'
       fullPath: '/api/mcp/app-resource'
       preLoaderRoute: typeof ApiMcpAppResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp/policies': {
+      id: '/api/mcp/policies'
+      path: '/api/mcp/policies'
+      fullPath: '/api/mcp/policies'
+      preLoaderRoute: typeof ApiMcpPoliciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp/test': {
@@ -1076,6 +1096,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMcpAppCallRoute: ApiMcpAppCallRoute,
   ApiMcpAppResourceRoute: ApiMcpAppResourceRoute,
+  ApiMcpPoliciesRoute: ApiMcpPoliciesRoute,
   ApiMcpTestRoute: ApiMcpTestRoute,
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,

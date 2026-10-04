@@ -5,15 +5,31 @@
  * messages. Each frame is a single object with a `type` discriminator.
  *
  * Generation is started exclusively via POST /api/chat (which awaits the DO's
- * /start), so the client WebSocket is listen-only plus `chat:stop`.
+ * /start), so the client WebSocket is listen-only plus `chat:stop` and MCP
+ * elicitation answers.
  */
-export type ClientToServerPayload = { type: "chat:stop" }
+import type { ElicitationRequest, ElicitResult } from "@ai-sdk/mcp";
+
+export type ClientToServerPayload =
+	| { type: "chat:stop" }
+	| {
+			type: "chat:elicitation-response";
+			data: {
+				id: string;
+				action: ElicitResult["action"];
+				content?: ElicitResult["content"];
+			};
+	  };
 
 export type ServerToClientPayload =
-  | { type: "chat:chunk"; chunk: unknown }
-  | { type: "chat:done" }
-  | { type: "chat:ready" }
-  | { type: "chat:title"; title: string }
-  | { type: "chat:error"; error: string }
+	| { type: "chat:chunk"; chunk: unknown }
+	| { type: "chat:done" }
+	| { type: "chat:ready" }
+	| { type: "chat:title"; title: string }
+	| { type: "chat:error"; error: string }
+	| {
+			type: "chat:elicitation";
+			data: { id: string; request: ElicitationRequest };
+	  };
 
-export type ChatSocketPayload = ClientToServerPayload | ServerToClientPayload
+export type ChatSocketPayload = ClientToServerPayload | ServerToClientPayload;
