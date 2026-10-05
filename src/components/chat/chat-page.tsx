@@ -1,9 +1,7 @@
 "use client";
 
-import { cn } from "cn";
 import { Home, Loader2, MessageSquareOff } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { type Layout, useGroupRef, usePanelRef } from "react-resizable-panels";
 import { NewChat } from "#/components/chat/new-chat";
 import { Button } from "#/components/ui/button";
 import {
@@ -21,10 +19,10 @@ import {
 import { useFilePreviewStore } from "#/lib/stores/file-preview";
 import { useUserStore } from "#/lib/use-user";
 
-// Chat / preview split as percentages, keyed by panel id. Deliberately NOT
-// persisted: closing the preview resets the split, so each session starts from
-// the same predictable ratio rather than a stale dragged value.
-const DEFAULT_SPLIT: Layout = { chat: 62, preview: 38 };
+// Chat / preview split as percentages, keyed by panel id. Applied as the
+// group's default layout whenever the preview panel is mounted; when the
+// preview is closed the panel unmounts and the chat takes the full width.
+const DEFAULT_SPLIT = { chat: 50, preview: 50 };
 
 // Chat engine is heavy (AI SDK + virtualizer + Markify). Client-only — never SSR.
 const ChatBox = lazy(() =>
@@ -72,26 +70,10 @@ export function ChatPage({ id }: { id: string }) {
 	const previewOpen = useFilePreviewStore((s) => s.open);
 	const chatId = useChatStore((s) => s.currentId);
 	const isMobile = useIsMobile();
-	const groupRef = useGroupRef();
-	const previewPanelRef = usePanelRef();
 	const lastSwitchedRef = useRef<{
 		id: string;
 		userId: string | undefined;
 	} | null>(null);
-
-	// The group stays mounted so closing never remounts the chat. Only the
-	// preview content unmounts; the panel itself collapses to zero width, and
-	// closing resets the ratio so reopening never inherits a stale dragged size.
-	useEffect(() => {
-		const panel = previewPanelRef.current;
-		if (!panel) return;
-		if (previewOpen) {
-			panel.expand();
-			groupRef.current?.setLayout(DEFAULT_SPLIT);
-		} else {
-			panel.collapse();
-		}
-	}, [previewOpen, previewPanelRef, groupRef]);
 
 	// Preview is chat-scoped and ephemeral: a fresh thread or a reload starts
 	// with the pane closed. Keyed on the store's currentId because chat
@@ -193,7 +175,6 @@ export function ChatPage({ id }: { id: string }) {
 			<ResizablePanelGroup
 				orientation="horizontal"
 				defaultLayout={DEFAULT_SPLIT}
-				groupRef={groupRef}
 				className="min-h-0 flex-1"
 			>
 				<ResizablePanel id="chat" minSize={30} className="flex min-h-0">
@@ -202,34 +183,24 @@ export function ChatPage({ id }: { id: string }) {
 					</Suspense>
 				</ResizablePanel>
 
-				<ResizableHandle
-					withHandle
-					className={cn(
-						"after:w-3 hover:bg-accent/40 [&>div]:bg-border [&>div]:transition-colors hover:[&>div]:bg-foreground/40",
-						isMobile && "hidden",
-						!previewOpen && "invisible",
-					)}
-				/>
+				{!isMobile && previewOpen && (
+					<ResizableHandle
+						withHandle
+						className="after:w-3 hover:bg-accent/40 [&>div]:bg-border [&>div]:transition-colors hover:[&>div]:bg-foreground/40"
+					/>
+				)}
 
-				<ResizablePanel
-					id="preview"
-					panelRef={previewPanelRef}
-					collapsible
-					collapsedSize={0}
-					minSize={22}
-					// Equal to minSize, so dragging can never collapse the panel — the
-					// collapse is only ever driven by closing the preview. Without this the
-					// handle can be dragged all the way to 0 and the pane becomes
-					// unreachable except via a reload.
-					collapsedThreshold={22}
-					className={cn("flex min-h-0", isMobile && "hidden")}
-				>
-					{!isMobile && previewOpen ? (
+				{!isMobile && previewOpen && (
+					<ResizablePanel
+						id="preview"
+						minSize={22}
+						className="flex min-h-0"
+					>
 						<Suspense fallback={null}>
 							<FilePreviewPane />
 						</Suspense>
-					) : null}
-				</ResizablePanel>
+					</ResizablePanel>
+				)}
 			</ResizablePanelGroup>
 
 			{/* On mobile there is no room to split, so the preview takes over the

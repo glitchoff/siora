@@ -13,7 +13,7 @@ async function getTinyFish(): Promise<TinyFish | null> {
   if (tinyFishClient) return tinyFishClient
   const b = await getBindings()
   if (!b.TINYFISH_API_KEY) return null
-  tinyFishClient = new TinyFish()
+  tinyFishClient = new TinyFish({ apiKey: b.TINYFISH_API_KEY })
   return tinyFishClient
 }
 

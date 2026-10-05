@@ -3,6 +3,7 @@ import {
   isToolPartType,
   isGroupableTool,
 } from "#/lib/ai/tool-registry";
+import { TOOL_DEBUG } from "#/lib/tool-debug";
 import { extractToolPartData } from "./tool-part-utils";
 
 export function isToolPart(part: { type?: string }): boolean {
@@ -17,13 +18,15 @@ export function isToolPart(part: { type?: string }): boolean {
  */
 export function groupMessageParts(parts: any[] | undefined, isStreaming = false) {
   if (!parts) {
-    if (isStreaming) {
+    if (isStreaming && !TOOL_DEBUG) {
       return [{ type: "grouped-tools", parts: [], key: "grouped-tools-unified" }];
     }
     return [];
   }
 
   const isGroupable = (part: any) => {
+    // Debug mode renders each tool call raw via tool.tsx — never collapse them.
+    if (TOOL_DEBUG) return false;
     if (part.type === "reasoning") return true;
     if (!isToolPart(part)) return false;
     const toolPartData = extractToolPartData(part);
@@ -51,7 +54,7 @@ export function groupMessageParts(parts: any[] | undefined, isStreaming = false)
   });
 
   const segments: any[] = [];
-  if (workflowParts.length > 0 || (isStreaming && !hasVisibleContent)) {
+  if (!TOOL_DEBUG && (workflowParts.length > 0 || (isStreaming && !hasVisibleContent))) {
     segments.push({ type: "grouped-tools", parts: workflowParts, key: "grouped-tools-unified" });
   }
   segments.push(...otherSegments);
