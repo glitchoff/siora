@@ -191,11 +191,7 @@ export function ChatPage({ id }: { id: string }) {
 				)}
 
 				{!isMobile && previewOpen && (
-					<ResizablePanel
-						id="preview"
-						minSize={22}
-						className="flex min-h-0"
-					>
+					<ResizablePanel id="preview" minSize={22} className="flex min-h-0">
 						<Suspense fallback={null}>
 							<FilePreviewPane />
 						</Suspense>
@@ -207,7 +203,7 @@ export function ChatPage({ id }: { id: string }) {
 			    whole app. Mounted only while open, so it can never sit invisible
 			    over the chat swallowing taps. */}
 			{isMobile && previewOpen && (
-				<div className="fixed inset-0 z-50 flex flex-col bg-background">
+				<div className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in-0 duration-150 ease-out motion-reduce:animate-none">
 					<Suspense
 						fallback={
 							<div className="flex flex-1 items-center justify-center">

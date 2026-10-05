@@ -13,6 +13,7 @@ import {
 	X,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+
 // The panel (and through it every viewer) is a separate chunk — the preview
 // pane costs nothing until someone actually opens a file.
 const FilePreviewPanel = lazy(() =>
@@ -20,6 +21,7 @@ const FilePreviewPanel = lazy(() =>
 		default: m.FilePreviewPanel,
 	})),
 );
+
 import {
 	CODE_EXTS,
 	CSV_EXTS,
@@ -99,7 +101,7 @@ export function FilePreviewPane() {
 	return (
 		<section
 			aria-label={`File preview: ${filename}`}
-			className="flex h-full min-h-0 w-full flex-1 flex-col bg-background"
+			className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
 		>
 			<div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-2 py-1.5 md:px-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
@@ -210,25 +212,25 @@ export function FilePreviewPane() {
 			    An iframe with `h-full` against a flex item can collapse; `inset-0`
 			    against a relative parent cannot — this is what makes PDF and Office
 			    previews fill the pane instead of sitting at content height. */}
-<div className="relative min-h-0 flex-1 overflow-hidden bg-muted/10">
-					<Suspense
-						fallback={
-							<div className="flex h-full items-center justify-center">
-								<Loader2 className="size-6 animate-spin text-muted-foreground" />
-							</div>
-						}
-					>
-						<div className="absolute inset-0">
-							<FilePreviewPanel
-								key={url}
-								url={url}
-								filename={filename}
-								sizeBytes={sizeBytes}
-								htmlSourceMode={htmlSourceMode}
-							/>
+			<div className="relative min-h-0 flex-1 overflow-hidden bg-muted/10">
+				<Suspense
+					fallback={
+						<div className="flex h-full items-center justify-center">
+							<Loader2 className="size-6 animate-spin text-muted-foreground" />
 						</div>
-					</Suspense>
-				</div>
+					}
+				>
+					<div className="absolute inset-0">
+						<FilePreviewPanel
+							key={url}
+							url={url}
+							filename={filename}
+							sizeBytes={sizeBytes}
+							htmlSourceMode={htmlSourceMode}
+						/>
+					</div>
+				</Suspense>
+			</div>
 		</section>
 	);
 }

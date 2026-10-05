@@ -1,14 +1,14 @@
 "use client";
 
-import { Download, ExternalLink, Eye, Loader2 } from "lucide-react";
-import { Badge } from "#/components/ui/badge";
+import { Download, Eye, Loader2 } from "lucide-react";
+import { Button } from "#/components/ui/button";
 import { registerToolRenderer } from "#/lib/ai/tool-registry";
 import { formatSize, getFileMeta } from "#/lib/files/preview";
 import { useChatStore } from "#/lib/stores/chat";
 import { useFilePreviewStore } from "#/lib/stores/file-preview";
+import { cn } from "#/lib/utils";
 import {
 	Artifact,
-	ArtifactAction,
 	ArtifactActions,
 	ArtifactHeader,
 	ArtifactTitle,
@@ -31,7 +31,10 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
 	const sizeBytes = o?.sizeBytes;
 	const { ext, icon: Icon } = getFileMeta(filename);
 
-	const openPreview = useFilePreviewStore((s) => s.openPreview);
+	const togglePreview = useFilePreviewStore((s) => s.togglePreview);
+	// Highlighted while this exact file is the one on screen. Read above the
+	// early returns below — a hook after a conditional return changes hook order.
+	const isOpen = useFilePreviewStore((s) => s.open && s.current?.url === url);
 
 	if (loading) {
 		return (
@@ -48,61 +51,74 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
 
 	if (!url) return null;
 
+	const toggle = () =>
+		togglePreview(url, filename, sizeBytes, useChatStore.getState().currentId);
+
 	return (
-		<Artifact className="not-prose my-3">
-			<ArtifactHeader>
-				<div className="flex min-w-0 flex-1 items-center gap-2.5">
-					<div className="shrink-0 text-muted-foreground">
-						<Icon className="size-4" />
-					</div>
-					<ArtifactTitle className="truncate">{filename}</ArtifactTitle>
-					{ext && (
-						<Badge
-							variant="secondary"
-							className="shrink-0 uppercase text-[10px] px-1.5 py-0"
-						>
-							{ext}
-						</Badge>
-					)}
-					{sizeBytes != null && (
-						<span className="shrink-0 text-[11px] text-muted-foreground">
-							{formatSize(sizeBytes)}
-						</span>
-					)}
+		<Artifact
+			className={cn(
+				"not-prose group/my-file my-3 bg-[var(--surface)] transition-[border-color,box-shadow] duration-150",
+				"border-[var(--line)]",
+				isOpen &&
+					"border-[var(--lagoon)]/45 shadow-[0_0_0_1px_var(--lagoon)]/25",
+			)}
+		>
+			<ArtifactHeader
+				role="button"
+				tabIndex={0}
+				aria-pressed={isOpen}
+				title={isOpen ? "Close preview" : "Open preview"}
+				onClick={toggle}
+				onKeyDown={(e) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						toggle();
+					}
+				}}
+				className="cursor-pointer gap-3 border-b-0 bg-transparent px-3 py-2.5 transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--lagoon)_6%,transparent)]"
+			>
+				<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_oklab,var(--lagoon)_12%,transparent)] text-[var(--lagoon-deep)] ring-1 ring-[color-mix(in_oklab,var(--lagoon)_25%,transparent)]">
+					<Icon className="size-4" />
 				</div>
-				<ArtifactActions>
-					{/* Every action here needs a URL; without one the links would be
-              dead and openPreview has nothing to show. */}
-					{url ? (
-						<>
-							<ArtifactAction tooltip="Open in new tab" label="Open in new tab">
-								<a href={url} target="_blank" rel="noopener noreferrer">
-									<ExternalLink className="size-4" />
-								</a>
-							</ArtifactAction>
-							<ArtifactAction tooltip="Download" label="Download">
-								<a href={url} download={filename}>
-									<Download className="size-4" />
-								</a>
-							</ArtifactAction>
-							<ArtifactAction
-								tooltip="Preview"
-								label="Preview"
-								onClick={() =>
-									openPreview(
-										url,
-										filename,
-										sizeBytes,
-										useChatStore.getState().currentId,
-									)
-								}
-								variant="default"
-								className="size-8 p-0 text-primary-foreground hover:text-primary-foreground"
-							>
-								<Eye className="size-4" />
-							</ArtifactAction>
-						</>
-					) : null}
+
+				<div className="flex min-w-0 flex-1 flex-col">
+					<ArtifactTitle className="truncate text-[var(--sea-ink)]">
+						{filename}
+					</ArtifactTitle>
+					<span className="truncate text-[11px] text-[var(--sea-ink-soft)] tabular-nums">
+						{[
+							sizeBytes != null ? formatSize(sizeBytes) : null,
+							ext?.toUpperCase(),
+						]
+							.filter(Boolean)
+							.join(" · ")}
+					</span>
+				</div>
+
+				{isOpen && (
+					<span className="hidden shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--lagoon)_14%,transparent)] px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--lagoon-deep)] uppercase sm:inline-flex">
+						<Eye className="size-3" />
+						Viewing
+					</span>
+				)}
+
+				{/* Its own target — stop the click from also toggling the preview. */}
+				<ArtifactActions
+					onClick={(e) => e.stopPropagation()}
+					onKeyDown={(e) => e.stopPropagation()}
+					className="shrink-0 gap-1"
+				>
+					<Button
+						render={
+							<a href={url} download={filename}>
+								<Download className="size-3.5" />
+								Download
+							</a>
+						}
+						variant="outline"
+						size="sm"
+						className="h-7 gap-1.5 px-2 text-[0.8rem] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+					/>
 				</ArtifactActions>
 			</ArtifactHeader>
 		</Artifact>
