@@ -19,8 +19,9 @@ let tinyFishClient: TinyFish | null = null;
 
 async function getTinyFish(): Promise<TinyFish | null> {
   if (tinyFishClient) return tinyFishClient;
-  if (!(await getBindings()).TINYFISH_API_KEY) return null;
-  tinyFishClient = new TinyFish();
+  const apiKey = (await getBindings()).TINYFISH_API_KEY;
+  if (!apiKey) return null;
+  tinyFishClient = new TinyFish({ apiKey });
   return tinyFishClient;
 }
 
