@@ -326,9 +326,9 @@ export const sandboxLoadSkillTool = tool({
   description:
     "Load a skill into the sandbox and get its instructions. Call this after " +
     "sandbox_search_skill picks a skillId. It returns the skill's SKILL.md to follow, " +
-    "and (for skill packs with scripts) extracts the skill's folder into " +
-    "/workspace/.skills/<skillId>/ so its scripts are runnable with sandbox_bash. " +
-    "Instruction-only skills just return their instructions.",
+    "and extracts the skill's folder into /workspace/.skills/<skillId>/ so its scripts " +
+    "and any reference files are runnable/readable with sandbox_bash and sandbox_view. " +
+    "Every skill — including instruction-only packs — lands on disk the same way.",
   inputSchema: z.object({
     skillId: z.string().describe(
       "The skillId to load, e.g. 'pdf' or 'frontend-design' (from sandbox_search_skill)",
@@ -347,32 +347,36 @@ export const sandboxLoadSkillTool = tool({
       )
     }
 
-    // Instruction-only skills: serve SKILL.md straight from R2, no container wake.
-    if (skill.instructionOnly) {
-      const { getBindings } = await import('#/lib/bindings')
-      const object = await (await getBindings()).R2?.get(skillMdKey(skill))
-      if (!object) throw new Error(`[sandbox_load_skill] Skill '${skillId}' is not seeded`)
-      const instructions = await object.text()
-      slog.info('sandboxLoadSkillTool:done', { threadId: ctx.threadId, skillId, mode: 'instructions-only' })
-      return { skillId, mode: 'instructions-only', instructions }
-    }
-
     const session = getSession(context)
     slog.info('sandboxLoadSkillTool:start', { threadId: ctx.threadId, skillId })
     await ensureInit(session)
+
+    // Read the instructions (fast, from the R2 SKILL.md sidecar) and extract the
+    // full folder into /workspace/.skills/<skillId>/ in parallel. All skills are
+    // handled identically — the folder is always on disk so referenced files work.
     try {
-      const result = await session.loadSkill(skillId)
-      if (result.error) throw new Error(result.error as string)
+      const { getBindings } = await import('#/lib/bindings')
+      const [sidecar, loaded] = await Promise.all([
+        (await getBindings()).R2?.get(skillMdKey(skill)).catch(() => undefined),
+        session.loadSkill(skillId).catch(() => undefined),
+      ])
+      if (!loaded || loaded.error) {
+        throw new Error(
+          (loaded as { error?: string } | undefined)?.error ?? `Failed to load skill '${skillId}'`,
+        )
+      }
+      const instructions =
+        sidecar ? await sidecar.text() : (loaded.skillMd as string)
       slog.info('sandboxLoadSkillTool:done', {
         threadId: ctx.threadId,
         skillId,
-        cached: result.cached,
+        cached: loaded.cached,
       })
       return {
         skillId,
         mode: 'full',
-        loadedPath: result.loadedPath,
-        instructions: result.skillMd,
+        loadedPath: loaded.loadedPath,
+        instructions,
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)

@@ -321,6 +321,9 @@ importers:
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
+      degit:
+        specifier: ^3.10.0
+        version: 3.10.0
       dotenv:
         specifier: ^17.3.1
         version: 17.4.2
@@ -4013,6 +4016,11 @@ packages:
 
   defu@6.1.7:
     resolution: {integrity: sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ==}
+
+  degit@3.10.0:
+    resolution: {integrity: sha512-xlFPgJs8X/2wnWNsuV6siWVHRd2mSGUNHYkiJLZYa918Ma9rZT/mM3Y2Rz6juwz3tHTkfNAnlX7szD9OLbcYQg==}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
 
   delaunator@5.1.0:
     resolution: {integrity: sha512-AGrQ4QSgssa1NGmWmLPqN5NY2KajF5MqxetNEO+o0n3ZwZZeTmt7bBnvzHWrmkZFxGgr4HdyFgelzgi06otLuQ==}
@@ -10031,6 +10039,8 @@ snapshots:
   define-lazy-prop@3.0.0: {}
 
   defu@6.1.7: {}
+
+  degit@3.10.0: {}
 
   delaunator@5.1.0:
     dependencies:

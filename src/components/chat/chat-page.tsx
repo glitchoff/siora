@@ -2,7 +2,6 @@
 
 import { Home, Loader2, MessageSquareOff } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { NewChat } from "#/components/chat/new-chat";
 import { Button } from "#/components/ui/button";
 import {
 	ResizableHandle,
@@ -27,6 +26,12 @@ const DEFAULT_SPLIT = { chat: 50, preview: 50 };
 // Chat engine is heavy (AI SDK + virtualizer + Markify). Client-only — never SSR.
 const ChatBox = lazy(() =>
 	import("#/components/chat/chat-box").then((m) => ({ default: m.ChatBox })),
+);
+
+// The composer, greeting and command pill are only ever used by the new-chat
+// screen, so an existing thread never downloads them.
+const NewChat = lazy(() =>
+	import("#/components/chat/new-chat").then((m) => ({ default: m.NewChat })),
 );
 
 // Preview pane + its viewers are all separate chunks — nothing here is fetched
@@ -86,8 +91,11 @@ export function ChatPage({ id }: { id: string }) {
 		hydrateStoredPreferences();
 	}, []);
 
-	// Preload the chat engine chunk during idle.
+	// Preload the chat engine chunk during idle — but only for a real thread.
+	// On /c/new ChatBox never renders, so prefetching it there just burns
+	// bandwidth the composer and greeting need instead.
 	useEffect(() => {
+		if (id === "new") return;
 		const preload = () => {
 			void import("#/components/chat/chat-box");
 		};
@@ -99,11 +107,11 @@ export function ChatPage({ id }: { id: string }) {
 				) => number;
 				cancelIdleCallback?: (id: number) => void;
 			};
-			const id = w.requestIdleCallback?.(preload, { timeout: 2000 });
-			return () => w.cancelIdleCallback?.(id);
+			const idleId = w.requestIdleCallback?.(preload, { timeout: 2000 });
+			return () => w.cancelIdleCallback?.(idleId);
 		}
 		preload();
-	}, []);
+	}, [id]);
 
 	const currentTitle = useChatStore((s) => s.currentTitle);
 	useEffect(() => {
@@ -166,7 +174,13 @@ export function ChatPage({ id }: { id: string }) {
 	}, [setCurrentTitle, updateThreadTitleLocally]);
 
 	const isNewChatView = view === "new" && id === "new";
-	if (isNewChatView) return <NewChat />;
+	if (isNewChatView) {
+		return (
+			<Suspense fallback={<div className="flex-1" />}>
+				<NewChat />
+			</Suspense>
+		);
+	}
 
 	if (threadError) return <ThreadErrorScreen />;
 

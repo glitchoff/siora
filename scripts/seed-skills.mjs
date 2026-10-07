@@ -1,11 +1,12 @@
 /**
  * Seed skill zips from GitHub into R2 — build/CI, run on its own job.
  *
- * For each catalog entry: pins the source repo's default-branch head SHA,
- * downloads the whole-repo zip from codeload, locates the skill folder by
- * matching SKILL.md frontmatter `name`, re-zips that folder root-first, and
- * uploads it to R2 at `skills/<repo>/<skillId>.zip` (plus a `.md` sidecar for
- * instruction-only skills). Already-seeded objects are skipped (immutable).
+ * For each catalog entry: clones the source repo with degit (just the current
+ * default branch / latest commit, no `.git` folder), locates the skill folder
+ * by matching SKILL.md frontmatter `name`, zips that folder root-first, and
+ * uploads it to R2 at `skills/<repo>/<skillId>.zip` plus a
+ * `skills/<repo>/<skillId>.md` sidecar of its SKILL.md. Already-seeded objects
+ * are skipped (immutable).
  *
  * Run from repo root:
  *   tsx scripts/seed-skills.mjs
@@ -15,9 +16,17 @@
  *        --force           re-upload even if the object already exists
  *        --skill <id>      seed only one skill
  */
+import { config } from 'dotenv'
+config({ path: '.env.local', quiet: true })
+config({ path: '.env', quiet: true })
+
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { S3mini } from 's3mini'
 import JSZip from 'jszip'
 import matter from 'gray-matter'
+import degit from 'degit'
 import { SKILL_CATALOG, skillZipKey, skillMdKey } from '../src/lib/skills/catalog.ts'
 
 const args = new Set(process.argv.slice(2))
@@ -47,36 +56,31 @@ const s3 = new S3mini({
   region: 'auto',
 })
 
-async function defaultBranchSha(repo) {
-  const meta = await (await fetch(`https://api.github.com/repos/${repo}`)).json()
-  if (!meta.default_branch) fatal(`Cannot resolve default branch for ${repo}: ${meta.message ?? '?'}`)
-  const head = await (
-    await fetch(`https://api.github.com/repos/${repo}/commits/${meta.default_branch}`)
-  ).json()
-  if (!head.sha) fatal(`Cannot resolve head SHA for ${repo}`)
-  return head.sha
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) walk(full, out)
+    else out.push(full)
+  }
+  return out
 }
 
-/** Find a SKILL.md entry whose frontmatter `name` matches skillId. */
-async function findSkillFolder(zip, skillId) {
+/** Locate a SKILL.md whose frontmatter `name` matches skillId (prefer shallowest). */
+async function findSkillDir(repoDir, skillId) {
   const matches = []
-  for (const rel of Object.keys(zip.files)) {
-    if (!/SKILL\.md$/i.test(rel)) continue
-    const file = zip.file(rel)
-    if (!file || file.dir) continue
-    const text = await file.async('string')
+  for (const file of walk(repoDir)) {
+    if (!/SKILL\.md$/i.test(path.basename(file))) continue
+    const text = fs.readFileSync(file, 'utf8')
     try {
       const fm = matter(text).data
-      if (String(fm.name ?? '').trim().toLowerCase() === skillId) matches.push(rel)
+      if (String(fm.name ?? '').trim().toLowerCase() === skillId) matches.push(file)
     } catch {
       /* not yaml frontmatter — skip */
     }
   }
   if (matches.length === 0) return null
-  // Prefer the shallowest (closest to the skill root) match.
-  matches.sort((a, b) => a.split('/').length - b.split('/').length)
-  const dir = matches[0].split('/').slice(0, -1).join('/')
-  return dir || ''
+  matches.sort((a, b) => a.split(/[\\/]/).length - b.split(/[\\/]/).length)
+  return path.dirname(matches[0])
 }
 
 async function seedSkill(skill) {
@@ -88,48 +92,46 @@ async function seedSkill(skill) {
     return
   }
 
-  const sha = await defaultBranchSha(skill.repo)
-  console.log(`  · pinned ${skill.repo} @ ${sha.slice(0, 7)}`)
+  // Clone just the current default branch, latest commit, no .git folder.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'seed-'))
+  try {
+    const emitter = degit(skill.repo, { force: true, cache: false })
+    await emitter.clone(tmp)
 
-  const res = await fetch(`https://codeload.github.com/${skill.repo}/zip/${sha}`)
-  if (!res.ok) fatal(`Download failed for ${skill.repo}: HTTP ${res.status}`)
-  const zip = await JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()))
+    const dir = await findSkillDir(tmp, skill.skillId)
+    if (dir === null) fatal(`No SKILL.md with name '${skill.skillId}' found in ${skill.repo}`)
 
-  const dir = await findSkillFolder(zip, skill.skillId)
-  if (dir === null) fatal(`No SKILL.md with name '${skill.skillId}' found in ${skill.repo}`)
-
-  // Rebuild the skill as its own zip with the folder contents at the root.
-  const out = new JSZip()
-  const prefix = dir ? `${dir}/` : ''
-  for (const rel of Object.keys(zip.files)) {
-    if (!rel.startsWith(prefix) || rel === prefix) continue
-    const file = zip.file(rel)
-    if (!file) continue
-    if (file.dir) {
-      out.folder(rel.slice(prefix.length))
-      continue
+    // Zip the skill folder with its contents at the root.
+    const out = new JSZip()
+    const files = walk(dir)
+    for (const file of files) {
+      const rel = path.relative(dir, file).split(path.sep).join('/')
+      out.file(rel, fs.readFileSync(file))
     }
-    out.file(rel.slice(prefix.length), await file.async('uint8array'))
-  }
-  const skillZip = await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-  console.log(`  · packaged ${Object.keys(zip.files).filter((r) => r.startsWith(prefix) && !zip.files[r].dir).length} files (${skillZip.length} bytes)`)
+    const skillZip = await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    console.log(`  · packaged ${files.length} files (${skillZip.length} bytes)`)
 
-  const putRes = await s3.putObject(skillZipKey(skill), skillZip, 'application/zip')
-  if (!putRes.ok) fatal(`Upload ${skillZipKey(skill)} failed: HTTP ${putRes.status}`)
-  console.log(`  · uploaded ${skillZipKey(skill)}`)
+    const putRes = await s3.putObject(skillZipKey(skill), skillZip, 'application/zip')
+    if (!putRes.ok) fatal(`Upload ${skillZipKey(skill)} failed: HTTP ${putRes.status}`)
+    console.log(`  · uploaded ${skillZipKey(skill)}`)
 
-  // Instruction-only skills also get a bare SKILL.md sidecar for fast loads.
-  if (skill.instructionOnly) {
-    const mdFile = zip.file(`${prefix}SKILL.md`)
-    if (mdFile) {
-      const md = await mdFile.async('string')
-      const mdRes = await s3.putObject(skillMdKey(skill), md, 'text/markdown; charset=utf-8')
+    // Bare SKILL.md sidecar so load_skill can return instructions instantly
+    // while the full folder is extracted into the sandbox in parallel.
+    const mdPath = path.join(dir, 'SKILL.md')
+    if (fs.existsSync(mdPath)) {
+      const mdRes = await s3.putObject(
+        skillMdKey(skill),
+        fs.readFileSync(mdPath, 'utf8'),
+        'text/markdown; charset=utf-8',
+      )
       if (!mdRes.ok) fatal(`Upload ${skillMdKey(skill)} failed: HTTP ${mdRes.status}`)
       console.log(`  · uploaded ${skillMdKey(skill)}`)
     }
-  }
 
-  console.log(`  · done`)
+    console.log('  · done')
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 }
 
 for (const skill of SKILL_CATALOG) {

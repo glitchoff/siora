@@ -1,5 +1,5 @@
-/**
- * Built-in skill catalog — metadata only, no runtime deps (pure data so the
+﻿/**
+ * Built-in skill catalog â€” metadata only, no runtime deps (pure data so the
  * `scripts/seed-skills.mjs` CI job can import it directly via tsx).
  *
  * A skill = a catalog entry (here) + one zip in R2 at
@@ -7,7 +7,7 @@
  * instruction-only skills), seeded by `scripts/seed-skills.mjs`.
  *
  * `description` is a trigger phrase: it should read like "use when the user
- * wants …" so `sandbox_search_skill` can match intent, not jargon.
+ * wants â€¦" so `sandbox_search_skill` can match intent, not jargon.
  */
 
 export interface SkillDef {
@@ -15,12 +15,10 @@ export interface SkillDef {
   skillId: string
   /** Trigger-phrase description matched by the search tool. */
   description: string
-  /** Source repo `owner/repo` — where the skill folder is fetched from. */
+  /** Source repo `owner/repo` â€” where the skill folder is fetched from. */
   repo: string
   /** Enabled by default for brand-new users (row-less). */
   core?: boolean
-  /** Pure instructions (no scripts): serve SKILL.md text, skip the container. */
-  instructionOnly?: boolean
 }
 
 const SKILL_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -68,51 +66,44 @@ export const SKILL_CATALOG: SkillDef[] = [
   {
     skillId: 'caveman',
     description:
-      'Compress answers to terse caveman-style prose — fewer tokens, same accuracy. Use when the user asks to be concise, terse, or "caveman".',
+      'Compress answers to terse caveman-style prose â€” fewer tokens, same accuracy. Use when the user asks to be concise, terse, or "caveman".',
     repo: 'JuliusBrussee/caveman',
-    instructionOnly: true,
   },
   {
     skillId: 'teach',
     description:
       'Teach a concept with progressive explanations and checks for understanding. Use when the user wants to learn or be taught something.',
     repo: 'mattpocock/skills',
-    instructionOnly: true,
   },
   {
     skillId: 'wayfinder',
     description:
       'Plan huge work as a shared map of decision tickets, resolved one at a time. Use for large, multi-session planning efforts.',
     repo: 'mattpocock/skills',
-    instructionOnly: true,
   },
   {
     skillId: 'wizard',
     description:
       'Guide the user through a multi-step wizard flow for complex setup or configuration. Use for step-by-step setup flows.',
     repo: 'mattpocock/skills',
-    instructionOnly: true,
   },
   {
     skillId: 'writing-for-agents',
     description:
       'Write docs and instructions that agents can follow reliably. Use when producing instructions, specs, or docs meant for an AI to execute.',
     repo: 'mattpocock/skills',
-    instructionOnly: true,
   },
   {
     skillId: 'prototype',
     description:
       'Build quick throwaway prototypes to explore an idea before committing. Use for fast experimentation or idea validation.',
     repo: 'mattpocock/skills',
-    instructionOnly: true,
   },
   {
     skillId: 'unslop',
     description:
-      'Cut AI tells and clichés from any writing. Use when the user wants to de-AI or de-jargon a piece of text.',
+      'Cut AI tells and clichÃ©s from any writing. Use when the user wants to de-AI or de-jargon a piece of text.',
     repo: 'cursor/plugins',
-    instructionOnly: true,
   },
 ]
 
@@ -124,7 +115,7 @@ export function getEnabledDefault(): string[] {
   return SKILL_CATALOG.filter((s) => s.core).map((s) => s.skillId)
 }
 
-/** R2 object keys (zip + md sidecar) — stable, content-immutable by discipline. */
+/** R2 object keys (zip + md sidecar) â€” stable, content-immutable by discipline. */
 export function skillZipKey(s: Pick<SkillDef, 'repo' | 'skillId'>): string {
   return `skills/${s.repo}/${s.skillId}.zip`
 }
