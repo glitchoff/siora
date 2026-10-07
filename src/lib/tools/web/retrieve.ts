@@ -17,7 +17,7 @@ interface RetrieveResult {
 async function getTinyFish(): Promise<TinyFish | null> {
   const b = await getBindings()
   if (!b.TINYFISH_API_KEY) return null
-  return new TinyFish()
+  return new TinyFish({ apiKey: b.TINYFISH_API_KEY })
 }
 
 function paginate(text: string, page: number): { content: string | null; totalChunks: number } {
