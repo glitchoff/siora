@@ -19,6 +19,7 @@ import {
   INSTANCE,
   MAX_FILE_SIZE,
 } from './config'
+import { getSkill, isValidSkillId, skillZipKey } from '#/lib/skills/catalog'
 
 const BINARY_EXTENSIONS = new Set([
   'pdf', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'bmp', 'tiff', 'ico',
@@ -297,5 +298,51 @@ export class Sandbox extends DurableObject<AppBindings> {
 
     const publicUrl = `${this.env.R2_PUBLIC_URL ?? 'https://api.sioralabs.com'}/${key}`
     return { success: true, url: publicUrl, filename, key, sizeBytes: bytes.byteLength }
+  }
+
+  /**
+   * Load one skill's folder into the container. Downloads its zip from R2,
+   * unzips it into `/workspace/.skills/<skillId>/`, and returns SKILL.md.
+   * Session-cached on the container filesystem (survives DO sleep, unlike an
+   * in-memory flag) — the marker is the extracted `SKILL.md` itself.
+   */
+  async loadSkill({ skillId }: { skillId: string }): Promise<SandboxRpcResult> {
+    if (!isValidSkillId(skillId)) return { error: `Invalid skillId: ${skillId}` }
+
+    await this.ensureRunning()
+    const skillDir = `/workspace/.skills/${skillId}`
+    const skillMdPath = `${skillDir}/SKILL.md`
+
+    // Cached already on disk? Return it without touching R2.
+    try {
+      await this.files.stat(skillMdPath)
+      const skillMd = await (await this.files.readFile(skillMdPath)).text()
+      return { success: true, skillId, skillMd, loadedPath: skillDir, cached: true }
+    } catch {
+      // not yet loaded — fall through
+    }
+
+    const skill = getSkill(skillId)
+    if (!skill) return { error: `Unknown skillId: ${skillId}` }
+
+    const key = skillZipKey(skill)
+    const object = await this.env.R2?.get(key)
+    if (!object) return { error: `Skill '${skillId}' is not seeded in R2` }
+    const bytes = new Uint8Array(await object.arrayBuffer())
+    await this.files.writeFile(`/tmp/${skillId}.zip`, bytes)
+
+    const extract = await this.run(
+      `mkdir -p ${skillDir} && cd /tmp && python3 -m zipfile -e ${skillId}.zip ${skillDir}`,
+    )
+    if (extract.exitCode !== 0) {
+      return { error: `Unzip failed: ${extract.error || extract.output}` }
+    }
+
+    try {
+      const skillMd = await (await this.files.readFile(skillMdPath)).text()
+      return { success: true, skillId, skillMd, loadedPath: skillDir, cached: false }
+    } catch {
+      return { error: `Skill '${skillId}' has no SKILL.md after extraction` }
+    }
   }
 }

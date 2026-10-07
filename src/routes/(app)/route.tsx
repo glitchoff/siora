@@ -17,8 +17,15 @@ function AppGroupLayout() {
   const { loading } = useUser()
   const location = useLocation()
   const isChatRoute = location.pathname.startsWith('/c/')
+  // The new-chat screen has no thread yet, so there is no title to show and no
+  // rename/export/delete to offer. Its own header (sources pill) takes that space.
+  const isNewChat = location.pathname === '/c/new'
 
-  if (loading) {
+  // Real threads wait for the session before rendering: ChatTitleBar branches on
+  // `user` (plain pill vs. rename/export/delete menu), so painting early would
+  // flash the wrong header. /c/new needs no session — it has no thread, no title
+  // and no per-user data, so it renders immediately instead of blanking.
+  if (loading && !isNewChat) {
     return <div className="min-h-dvh bg-background" />
   }
 
@@ -36,14 +43,18 @@ function AppGroupLayout() {
       <AppSidebar />
       <MobileSidebarTrigger />
       <SidebarInset className={cn('min-h-0 flex-col', isChatRoute ? 'overflow-hidden' : 'overflow-y-auto')}>
-        <header
-          className={cn(
-            'sticky top-0 z-30 flex items-center border-b border-border/40 bg-background/80 backdrop-blur',
-            isChatRoute ? 'h-11 pl-14 md:pl-0 md:h-auto md:block' : 'hidden',
-          )}
-        >
-          <ChatTitleBar />
-        </header>
+        {!isNewChat && (
+          <header
+            className={cn(
+              // Frosted on mobile, where the header floats over scrolling
+              // transcript content; desktop keeps the softer wash it always had.
+              'sticky top-0 z-30 flex items-center border-b border-border/40 bg-background/70 backdrop-blur-md backdrop-saturate-150 md:bg-background/80 md:backdrop-blur',
+              isChatRoute ? 'h-11 pl-14 md:pl-0 md:h-auto md:block' : 'hidden',
+            )}
+          >
+            <ChatTitleBar />
+          </header>
+        )}
         <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'pt-14 md:pt-0')}>
           <Outlet />
         </div>

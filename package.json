@@ -21,7 +21,8 @@
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
     "db:studio": "drizzle-kit studio",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "seed:skills": "tsx scripts/seed-skills.mjs"
   },
   "dependencies": {
     "@ai-sdk-tools/store": "^1.2.0",
@@ -131,6 +132,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "cross-env": "^10.1.0",
     "dotenv": "^17.3.1",
+    "jszip": "^3.10.2",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",

@@ -1,5 +1,6 @@
 import { type Tool, type ToolSet } from 'ai'
 import { getActiveToolNames, type Source } from '#/lib/tools/group-config'
+import type { SkillDef } from '#/lib/skills/catalog'
 
 export { datetimeTool } from './datetime'
 export { weatherTool } from './weather'
@@ -49,6 +50,8 @@ export {
   sandboxStrReplaceTool,
   sandboxViewTool,
   sandboxPresentFilesTool,
+  sandboxSearchSkillTool,
+  sandboxLoadSkillTool,
 } from './shared/code-tools'
 
 import { webSearchTool } from './web/web-search'
@@ -79,6 +82,8 @@ import {
   sandboxStrReplaceTool,
   sandboxViewTool,
   sandboxPresentFilesTool,
+  sandboxSearchSkillTool,
+  sandboxLoadSkillTool,
 } from './shared/code-tools'
 
 /**
@@ -136,6 +141,8 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   sandbox_str_replace: sandboxStrReplaceTool,
   sandbox_view: sandboxViewTool,
   sandbox_present_files: sandboxPresentFilesTool,
+  sandbox_search_skill: sandboxSearchSkillTool,
+  sandbox_load_skill: sandboxLoadSkillTool,
 }
 
 export interface BuiltTools {
@@ -183,6 +190,7 @@ export async function getToolsForSources(
   sources: Source[],
   userId?: string,
   threadId?: string | null,
+  enabledSkills?: SkillDef[],
 ): Promise<BuiltTools> {
   const names = getActiveToolNames(sources)
   const tools: ToolSet = {}
@@ -208,7 +216,7 @@ export async function getToolsForSources(
   if (sources.includes('sandbox' as Source) && userId && threadId) {
     const { SandboxSession } = await import('#/lib/sandbox/session')
     const session = new SandboxSession(userId, threadId)
-    const ctx = { sandboxSession: session, userId, threadId }
+    const ctx = { sandboxSession: session, userId, threadId, enabledSkills }
     for (const name of Object.keys(tools)) {
       if (name.startsWith('sandbox_')) toolsContext[name] = ctx
     }

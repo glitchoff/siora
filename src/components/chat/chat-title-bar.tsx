@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useChatStore } from "#/lib/stores/chat";
-import { useUserStore } from "#/lib/use-user";
 import { cn } from "#/lib/utils";
 import { messageCache } from "#/lib/message-cache";
 import { useDebounce } from "#/lib/use-debounce";
@@ -35,7 +34,6 @@ export function ChatTitleBar() {
   const currentTitle = useChatStore((s) => s.currentTitle);
   const renameThread = useChatStore((s) => s.renameThread);
   const deleteThread = useChatStore((s) => s.deleteThread);
-  const user = useUserStore((s) => s.user);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(currentTitle);
@@ -103,16 +101,6 @@ export function ChatTitleBar() {
     setEditing(true);
   }, [currentTitle]);
 
-  if (!user) {
-    return (
-      <div className="flex h-11 min-w-0 max-w-full items-center px-2">
-        <div className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-transparent px-3 text-[13px] font-medium text-foreground select-none">
-          <span className="truncate">{cleanTitle(currentTitle) || "New chat"}</span>
-        </div>
-      </div>
-    );
-  }
-
   if (editing) {
     return (
       <div className="flex h-11 min-w-0 max-w-full items-center px-2">
@@ -156,7 +144,7 @@ export function ChatTitleBar() {
               className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer"
             >
               <span className={cn("truncate transition-all duration-300", animating && "text-primary")}>
-                {cleanTitle(currentTitle) || "New chat"}
+                {cleanTitle(currentTitle) || "Untitled chat"}
               </span>
               <ChevronDown className="ml-1.5 size-3.5 shrink-0 text-muted-foreground" />
             </button>

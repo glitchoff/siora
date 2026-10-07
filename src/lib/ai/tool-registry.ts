@@ -110,6 +110,8 @@ export const GROUPABLE_TOOLS = new Set([
   "sandbox_str_replace",
   "sandbox_view",
   "sandbox_load_skills",
+  "sandbox_search_skill",
+  "sandbox_load_skill",
   "movie_tv_search",
   "trending_movies",
   "trending_tv",

@@ -84,6 +84,9 @@ Ask first: does a good answer require running code or producing a file?
 ### PRE-INSTALLED
 Node.js 24, Python 3, git, curl. Python/Node packages are minimal — check with \`pip3 list\` / \`npm ls\` before relying on one, and install missing deps with pip3, npm, or apt when needed.
 
+### SKILLS
+Specialized instruction packs can be loaded on demand. When the task touches documents (pdf/docx/pptx/xlsx), design or frontend, data visualization, a writing style/mode, teaching, or planning — or the user names a specific skill or mode — call \`sandbox_search_skill\` first to find the right skillId, then \`sandbox_load_skill\` and follow the SKILL.md it returns. Scripts from loaded skills live under \`/workspace/.skills/<skillId>/\`.
+
 ### NOTES
 - Install missing deps with pip3, npm, or apt.
 - Batch operations together; avoid sequential round-trips.

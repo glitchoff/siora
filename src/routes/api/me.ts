@@ -46,10 +46,15 @@ export const Route = createFileRoute('/api/me')({
             const { getFeatureUsageToday } = await import('#/lib/services/feature-usage')
             const featureUsage = await getFeatureUsageToday(id).catch(() => ({}))
 
+            // The user's enabled skills (core defaults when never customized).
+            const { getEnabledSkillIds } = await import('#/lib/db/user-settings.ts')
+            const enabledSkills = await getEnabledSkillIds(id).catch(() => [])
+
             return Response.json({
               user: { id, name, email, emailVerified, image, createdAt, updatedAt },
               featureUsage,
               mcp: { servers },
+              settings: { skills: enabledSkills },
             })
           }
         } catch {

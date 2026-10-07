@@ -20,6 +20,8 @@ import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getToolsForSources } from '#/lib/tools'
 import type { Source } from '#/lib/tools/group-config'
+import { getEnabledSkillIds } from '#/lib/db/user-settings.ts'
+import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
 import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
 
@@ -134,10 +136,16 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   // Memory tools are user-scoped writes; `getToolsForSources` omits them when no
   // userId is passed, which is exactly the guest case.
+  const enabledSkillIds = userId ? await getEnabledSkillIds(userId) : undefined
+  const enabledSkills =
+    enabledSkillIds
+      ?.map((id) => getSkill(id))
+      .filter((s): s is SkillDef => Boolean(s)) ?? undefined
   const { tools, toolsContext, closeSandbox } = await getToolsForSources(
     sources ?? [],
     userId ?? undefined,
     threadId ?? null,
+    enabledSkills,
   )
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a

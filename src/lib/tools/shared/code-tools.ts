@@ -12,6 +12,8 @@ import { schema } from '#/db'
 import { SandboxSession } from '#/lib/sandbox/session'
 import { createLogger } from '#/lib/logger'
 import { MAX_TOOL_OUTPUT_CHARS } from '#/lib/sandbox/config'
+import { getSkill, skillMdKey, getEnabledDefault, type SkillDef } from '#/lib/skills/catalog'
+import { rankSkills } from '#/lib/skills/ranker'
 
 const slog = createLogger('sandbox')
 
@@ -19,12 +21,15 @@ export interface SandboxToolContext {
   sandboxSession?: SandboxSession
   userId?: string | null
   threadId?: string | null
+  /** The user's enabled skills (full defs). Falls back to core defaults. */
+  enabledSkills?: SkillDef[]
 }
 
 const sandboxContextSchema = z.object({
   sandboxSession: z.custom<SandboxSession>().optional(),
   userId: z.string().nullable().optional(),
   threadId: z.string().nullable().optional(),
+  enabledSkills: z.custom<SkillDef[]>().optional(),
 })
 
 type ExecuteOptions = { context?: unknown }
@@ -278,6 +283,101 @@ export const sandboxPresentFilesTool = tool({
       const msg = err instanceof Error ? err.message : String(err)
       slog.error('sandboxPresentFilesTool:error', { threadId: ctx.threadId, path, msg })
       throw new Error(`[sandbox_present_files] ${msg}`)
+    }
+  },
+})
+
+function resolveEnabledSkills(ctx: SandboxToolContext): SkillDef[] {
+  return ctx.enabledSkills && ctx.enabledSkills.length > 0
+    ? ctx.enabledSkills
+    : getEnabledDefault().map((id) => getSkill(id)!).filter(Boolean)
+}
+
+export const sandboxSearchSkillTool = tool({
+  description:
+    "Find a skill to load. Skills are specialized instruction packs the model can load " +
+    "for specific work (documents, design, data viz, writing style, teaching, planning). " +
+    "Search when a task might need a skill — it ranks the user's enabled skills against " +
+    "your query and returns the matching skillIds and their descriptions. " +
+    "Then call sandbox_load_skill with the chosen skillId and follow its instructions.",
+  inputSchema: z.object({
+    query: z.string().describe(
+      "What the user wants to do, e.g. 'make a slideshow', 'generate a PDF report', 'draw a chart'",
+    ),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ query }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const enabled = resolveEnabledSkills(ctx)
+    slog.info('sandboxSearchSkillTool:start', { threadId: ctx.threadId, query, enabled: enabled.length })
+    const results = rankSkills(query, enabled).map((s) => ({
+      skillId: s.skillId,
+      description: s.description,
+    }))
+    return {
+      query,
+      count: results.length,
+      results,
+    }
+  },
+})
+
+export const sandboxLoadSkillTool = tool({
+  description:
+    "Load a skill into the sandbox and get its instructions. Call this after " +
+    "sandbox_search_skill picks a skillId. It returns the skill's SKILL.md to follow, " +
+    "and (for skill packs with scripts) extracts the skill's folder into " +
+    "/workspace/.skills/<skillId>/ so its scripts are runnable with sandbox_bash. " +
+    "Instruction-only skills just return their instructions.",
+  inputSchema: z.object({
+    skillId: z.string().describe(
+      "The skillId to load, e.g. 'pdf' or 'frontend-design' (from sandbox_search_skill)",
+    ),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ skillId }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const skill = getSkill(skillId)
+    if (!skill) throw new Error(`[sandbox_load_skill] Unknown skillId: ${skillId}`)
+
+    const enabled = new Set(resolveEnabledSkills(ctx).map((s) => s.skillId))
+    if (!enabled.has(skillId)) {
+      throw new Error(
+        `[sandbox_load_skill] Skill '${skillId}' is disabled. Call sandbox_search_skill to see enabled skills.`,
+      )
+    }
+
+    // Instruction-only skills: serve SKILL.md straight from R2, no container wake.
+    if (skill.instructionOnly) {
+      const { getBindings } = await import('#/lib/bindings')
+      const object = await (await getBindings()).R2?.get(skillMdKey(skill))
+      if (!object) throw new Error(`[sandbox_load_skill] Skill '${skillId}' is not seeded`)
+      const instructions = await object.text()
+      slog.info('sandboxLoadSkillTool:done', { threadId: ctx.threadId, skillId, mode: 'instructions-only' })
+      return { skillId, mode: 'instructions-only', instructions }
+    }
+
+    const session = getSession(context)
+    slog.info('sandboxLoadSkillTool:start', { threadId: ctx.threadId, skillId })
+    await ensureInit(session)
+    try {
+      const result = await session.loadSkill(skillId)
+      if (result.error) throw new Error(result.error as string)
+      slog.info('sandboxLoadSkillTool:done', {
+        threadId: ctx.threadId,
+        skillId,
+        cached: result.cached,
+      })
+      return {
+        skillId,
+        mode: 'full',
+        loadedPath: result.loadedPath,
+        instructions: result.skillMd,
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxLoadSkillTool:error', { threadId: ctx.threadId, skillId, msg })
+      throw new Error(`[sandbox_load_skill] ${msg}`)
     }
   },
 })

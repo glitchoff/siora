@@ -62,6 +62,8 @@ const KIND_BY_TOOL: Record<string, TimelineKind> = {
   sandbox_str_replace: "sandbox",
   sandbox_view: "sandbox",
   sandbox_load_skills: "sandbox",
+  sandbox_search_skill: "sandbox",
+  sandbox_load_skill: "sandbox",
   datetime: "datetime",
   weather: "weather",
   add_memory: "memory",

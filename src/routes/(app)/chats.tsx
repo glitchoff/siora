@@ -1,8 +1,21 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { MessagesSquareIcon, PinIcon, PinOffIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import {
+  MessagesSquareIcon,
+  MoreHorizontalIcon,
+  PinIcon,
+  PinOffIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogClose,
@@ -119,20 +132,20 @@ function ChatsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl p-4 lg:p-8">
-      <div className="mb-6 flex items-center gap-4">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">Chats</h1>
           <p className="text-sm text-muted-foreground">
             {threads.length} {threads.length === 1 ? 'chat' : 'chats'}{hasMore ? ' loaded' : ''}
           </p>
         </div>
-        <div className="relative">
+        <div className="relative w-full sm:w-48 lg:w-64">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search chats..."
             value={query}
             onChange={e => setQuery(e.target.value)}
-            className="w-48 pl-8 lg:w-64"
+            className="w-full pl-8"
           />
         </div>
       </div>
@@ -229,39 +242,61 @@ function Group({
       </h2>
       <div className="space-y-1">
         {items.map(thread => (
-          <div key={thread.id} className="group relative">
+          <div key={thread.id} className="group/row relative">
             <button
               type="button"
               onClick={() => onOpen(thread)}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 pr-24 text-left text-sm transition-colors ${
+              className={`flex w-full items-center gap-3 rounded-xl py-2.5 pl-4 pr-14 text-left text-sm transition-colors md:pr-12 ${
                 thread.pinned ? 'text-foreground' : 'text-foreground/90'
               } hover:bg-sidebar-hover`}
             >
               {thread.pinned && <PinIcon className="size-3 shrink-0 fill-current text-primary" />}
-              <span className="truncate">{cleanTitle(thread.title) || 'Untitled Chat'}</span>
-              <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate">{cleanTitle(thread.title) || 'Untitled Chat'}</span>
+              {/* Grouping already conveys recency, and a touch target can never
+                  be hovered — the date is desktop-only decoration. */}
+              <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline">
                 {new Date(thread.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               </span>
             </button>
-            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-              <button
-                type="button"
-                title={thread.pinned ? 'Unpin' : 'Pin'}
-                onClick={() => void onTogglePin(thread)}
-                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-sidebar-hover hover:text-foreground"
-              >
-                {thread.pinned
-                  ? <PinOffIcon className="size-3.5" />
-                  : <PinIcon className="size-3.5" />}
-              </button>
-              <button
-                type="button"
-                title="Delete chat"
-                onClick={() => onDelete(thread)}
-                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2Icon className="size-3.5" />
-              </button>
+            {/* Hover-revealed on pointer devices, always visible on touch, where
+                there is no hover to reveal it and the actions would otherwise
+                be unreachable. */}
+            <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center opacity-100 transition-opacity md:right-2 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Options for ${thread.title}`}
+                      className="flex size-9 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-sidebar-hover hover:text-foreground md:size-7"
+                    >
+                      <MoreHorizontalIcon className="size-4 md:size-3.5" />
+                    </button>
+                  }
+                />
+                {/* Overrides the shared `w-(--anchor-width)` so the menu sizes to
+                    its content and can clear the larger touch trigger. */}
+                <DropdownMenuContent
+                  side="left"
+                  align="start"
+                  className="w-44 p-1.5 [--anchor-width:11rem]"
+                >
+                  <DropdownMenuItem
+                    onClick={() => void onTogglePin(thread)}
+                    className="gap-2.5 px-2.5 py-2.5 text-[15px] [&_svg]:size-4"
+                  >
+                    {thread.pinned ? <PinOffIcon /> : <PinIcon />}
+                    {thread.pinned ? 'Unpin' : 'Pin'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => onDelete(thread)}
+                    className="gap-2.5 px-2.5 py-2.5 text-[15px] text-destructive focus:text-destructive [&_svg]:size-4"
+                  >
+                    <Trash2Icon />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         ))}

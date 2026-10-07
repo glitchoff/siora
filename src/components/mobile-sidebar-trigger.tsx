@@ -7,7 +7,7 @@ import { SidebarTrigger } from '#/components/ui/sidebar'
  */
 export function MobileSidebarTrigger() {
   return (
-    <div className="fixed top-3 left-3 z-40 md:hidden">
+    <div className="fixed top-1 left-3 z-40 md:hidden">
       <SidebarTrigger className="size-9 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] shadow-md backdrop-blur-md" />
     </div>
   )

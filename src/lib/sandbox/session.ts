@@ -50,6 +50,10 @@ export class SandboxSession {
     return (await this.stub()).presentFiles({ path, userId: this.userId, threadId: this.threadId })
   }
 
+  async loadSkill(skillId: string): Promise<SandboxRpcResult> {
+    return (await this.stub()).loadSkill({ skillId })
+  }
+
   /** Nothing to close for DO-RPC — kept for API parity with the old client. */
   async close(): Promise<void> {
     return
@@ -63,4 +67,5 @@ export type SandboxRpcStub = {
   strReplace: (p: { path: string; target: string; replacement: string }) => Promise<SandboxRpcResult>
   view: (p: { path: string; startLine?: number; endLine?: number }) => Promise<SandboxRpcResult>
   presentFiles: (p: { path: string; userId: string; threadId: string }) => Promise<SandboxRpcResult>
+  loadSkill: (p: { skillId: string }) => Promise<SandboxRpcResult>
 }

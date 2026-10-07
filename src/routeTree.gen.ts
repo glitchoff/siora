@@ -44,6 +44,7 @@ import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
 import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/create'
 import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
+import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
@@ -232,6 +233,11 @@ const ApiUploadsIdRoute = ApiUploadsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiUploadsRoute,
 } as any)
+const ApiUserSettingsRoute = ApiUserSettingsRouteImport.update({
+  id: '/api/user/settings',
+  path: '/api/user/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const appCIdIndexRoute = appCIdIndexRouteImport.update({
   id: '/c/$id/',
   path: '/c/$id/',
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/settings': typeof ApiUserSettingsRoute
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/settings': typeof ApiUserSettingsRoute
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/settings': typeof ApiUserSettingsRoute
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/settings'
     | '/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
@@ -531,6 +541,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/settings'
     | '/c'
     | '/api/threads'
     | '/api/chat/$id/stop'
@@ -581,6 +592,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/settings'
     | '/(app)/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
@@ -621,6 +633,7 @@ export interface RootRouteChildren {
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
   ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
+  ApiUserSettingsRoute: typeof ApiUserSettingsRoute
   ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
   ApiMcpOauthCallbackRoute: typeof ApiMcpOauthCallbackRoute
   ApiMcpServersIdRoute: typeof ApiMcpServersIdRouteWithChildren
@@ -875,6 +888,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadsIdRouteImport
       parentRoute: typeof ApiUploadsRoute
     }
+    '/api/user/settings': {
+      id: '/api/user/settings'
+      path: '/api/user/settings'
+      fullPath: '/api/user/settings'
+      preLoaderRoute: typeof ApiUserSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(app)/c/$id/': {
       id: '/(app)/c/$id/'
       path: '/c/$id'
@@ -1101,6 +1121,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,
   ApiThreadsCreateRoute: ApiThreadsCreateRoute,
+  ApiUserSettingsRoute: ApiUserSettingsRoute,
   ApiThreadsIndexRoute: ApiThreadsIndexRoute,
   ApiMcpOauthCallbackRoute: ApiMcpOauthCallbackRoute,
   ApiMcpServersIdRoute: ApiMcpServersIdRouteWithChildren,
