@@ -39,7 +39,6 @@
       "class_name": "Sandbox",
       "name": "siora-ai-sandbox",
       "scheduling_policy": "durable_object",
-      "max_instances": 500,
       "images": {
         "sandbox": {
           "dockerfile": "./Dockerfile"
