@@ -25,6 +25,7 @@ import {
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
 import { cn } from "#/lib/utils.ts";
+import { useSettingsStore } from "#/lib/stores/settings.ts";
 import { Button } from "#/components/ui/button.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
 
@@ -111,7 +112,8 @@ function ToolFallbackDuration({
   ...props
 }: React.ComponentProps<"span">) {
   const elapsedMs = useToolCallElapsed();
-  if (elapsedMs === undefined) return null;
+  const hideReasoningTimer = useSettingsStore((s) => s.hideReasoningTimer);
+  if (elapsedMs === undefined || hideReasoningTimer) return null;
 
   return (
     <span

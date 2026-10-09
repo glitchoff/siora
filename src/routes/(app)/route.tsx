@@ -61,7 +61,7 @@ function AppGroupLayout() {
             <ChatTitleBar />
           </header>
         )}
-        <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'pt-14 md:pt-0')}>
+        <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'flex min-h-0 flex-1 flex-col pt-14 md:pt-0')}>
           <Outlet />
         </div>
       </SidebarInset>

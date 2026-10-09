@@ -5,8 +5,7 @@ import {
   MessagesSquareIcon,
   PencilIcon,
   PuzzleIcon,
-  SettingsIcon,
-  StoreIcon,
+  ScrollTextIcon,
 } from '@animateicons/react/lucide'
 import { useCallback } from 'react'
 import {
@@ -27,16 +26,19 @@ import {
 import { SioraMark } from '#/components/siora-mark'
 import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
-import { sidebarRowActiveClasses, sidebarRowClasses } from '#/components/sidebar/row-classes'
+import { sidebarRowClasses } from '#/components/sidebar/row-classes'
 import { ClickIcon } from '#/components/sidebar/click-icon'
 import { ThreadList } from '#/components/chat/thread-list'
+import { isFeatureEnabled } from '#/lib/feature-flags'
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
   { label: 'Files', to: '/files', icon: FilesIcon },
-  { label: 'Agents', to: '/agents', icon: BotIcon },
+  ...(isFeatureEnabled('agents')
+    ? [{ label: 'Agents', to: '/agents', icon: BotIcon }]
+    : []),
   { label: 'Apps', to: '/apps', icon: PuzzleIcon },
-  { label: 'Skills', to: '/skills', icon: StoreIcon },
+  { label: 'Skills', to: '/skills', icon: ScrollTextIcon },
 ] as const
 
 function isActivePath(pathname: string, to: string) {
@@ -60,7 +62,7 @@ export function AppSidebar() {
       to="/c/$id"
       params={{ id: "new" }}
       onClick={closeMobile}
-      className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-gradient-to-b from-card to-[color-mix(in_oklab,var(--lagoon)_7%,var(--card))] px-3 text-[15px] font-semibold text-foreground ring-1 ring-[var(--lagoon)]/25 shadow-xs transition-all duration-150 hover:shadow-md hover:ring-[var(--lagoon)]/40 hover:brightness-[1.03] active:scale-[0.98]"
+      className="flex h-10 w-full items-center gap-2.5 rounded-xl bg-[var(--lagoon)] px-3 text-[15px] font-semibold text-[var(--primary-foreground)] shadow-md transition-all duration-150 hover:brightness-[1.08] hover:shadow-lg active:scale-[0.98]"
     >
       <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
       <span>New chat</span>
@@ -101,17 +103,17 @@ export function AppSidebar() {
       <SidebarSeparator className="mt-1.5" />
 
       <SidebarContent>
-        <SidebarGroup className="py-1">
+        <SidebarGroup className="py-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
+              <SidebarMenuItem className="mt-1.5 group-data-[collapsible=icon]:hidden">
                 {newChatButton}
               </SidebarMenuItem>
               <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
                 <SidebarMenuButton
                   render={<Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} />}
                   tooltip="New chat"
-                  className="size-10 items-center justify-center gap-0 rounded-lg bg-card p-2 text-sidebar-foreground ring-1 ring-[var(--lagoon)]/25 shadow-xs hover:ring-[var(--lagoon)]/40 hover:text-foreground"
+                  className="size-10 items-center justify-center gap-0 rounded-xl bg-[var(--lagoon)] p-2 text-[var(--primary-foreground)] shadow-md hover:brightness-[1.08]"
                 >
                   <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
                   <span>New chat</span>
@@ -130,6 +132,7 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              <SidebarSeparator className="mt-2" />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -140,17 +143,6 @@ export function AppSidebar() {
       <SidebarSeparator />
       <SidebarFooter>
         <SidebarMenu className="gap-0.5">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={<Link to="/settings" onClick={closeMobile} />}
-              isActive={isActivePath(pathname, '/settings')}
-              tooltip="Settings"
-              className={`${sidebarRowClasses} ${isActivePath(pathname, '/settings') ? sidebarRowActiveClasses : ''}`}
-              >
-                <SettingsIcon size={17} />
-              <span>Settings</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarAccount />
           </SidebarMenuItem>

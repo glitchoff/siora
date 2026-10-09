@@ -1,295 +1,270 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import { Loader2Icon, LogOutIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
-import { toast } from 'sonner'
-import { authClient } from '#/lib/auth-client'
-import { fetchUser, useUser, useUserStore } from '#/lib/use-user'
-import { useAuthModal } from '#/lib/stores/auth-modal'
-import { THEMES, useTheme } from '#/components/theme-provider'
-import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
-import { Card, CardContent } from '#/components/ui/card'
+import { useMemo, useRef, useState, useEffect } from 'react'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
+  ChevronRightIcon,
+  LogOutIcon,
+  PaintbrushIcon,
+  PuzzleIcon,
+  SearchIcon,
+  SlidersIcon,
+  UserIcon,
+  XIcon,
+} from 'lucide-react'
+import { cn } from 'cn'
+import { Input } from '#/components/ui/input'
+import { useUser } from '#/lib/use-user'
+import { useAuthModal } from '#/lib/stores/auth-modal'
+import { GeneralTab } from '#/components/settings/tabs/general-tab'
+import { AppearanceTab } from '#/components/settings/tabs/appearance-tab'
+import { AccountTab } from '#/components/settings/tabs/account-tab'
+import { IntegrationsTab } from '#/components/settings/tabs/integrations-tab'
 
 export const Route = createFileRoute('/(app)/settings')({
   component: SettingsPage,
 })
 
-function SettingsPage() {
-  return (
-    <div className="mx-auto w-full max-w-3xl p-4 lg:p-8">
-      <h1 className="mb-1 text-2xl font-semibold tracking-tight">Settings</h1>
-      <p className="mb-6 text-sm text-muted-foreground">Manage your account and appearance.</p>
-      <Tabs defaultValue="account">
-        <TabsList>
-          <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="mcp-policies">MCP Policies</TabsTrigger>
-        </TabsList>
-        <TabsContent value="account">
-          <AccountTab />
-        </TabsContent>
-        <TabsContent value="appearance">
-          <AppearanceTab />
-        </TabsContent>
-        <TabsContent value="mcp-policies">
-          <McpPoliciesTab />
-        </TabsContent>
-      </Tabs>
-    </div>
-  )
+type SettingsTab = 'general' | 'appearance' | 'integrations' | 'account'
+
+const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
+  { id: 'general', label: 'General', icon: SlidersIcon },
+  { id: 'appearance', label: 'Appearance', icon: PaintbrushIcon },
+  { id: 'integrations', label: 'Integrations', icon: PuzzleIcon },
+  { id: 'account', label: 'Account', icon: UserIcon },
+]
+
+const TAB_LABELS: Record<SettingsTab, string> = TABS.reduce(
+  (acc, t) => ({ ...acc, [t.id]: t.label }),
+  {} as Record<SettingsTab, string>,
+)
+
+const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = [
+  { tab: 'general', label: 'Location & weather', keywords: 'location weather gps dashboard city enable' },
+  { tab: 'general', label: 'Reasoning timer', keywords: 'timer elapsed time reasoning thinking tool steps hide show' },
+  { tab: 'appearance', label: 'Theme', keywords: 'theme dark light mode color scheme' },
+  { tab: 'appearance', label: 'Font size', keywords: 'font size text typography bigger smaller' },
+  { tab: 'appearance', label: 'Chat outline', keywords: 'outline dot rail jump between user messages beta' },
+  { tab: 'integrations', label: 'Skills', keywords: 'skills pdf pptx docx word powerpoint sandbox enable disable search' },
+  { tab: 'integrations', label: 'MCP tool policies', keywords: 'mcp connector tools policy always deny approval block allow' },
+  { tab: 'account', label: 'Personal profile', keywords: 'name email account id copy verified login method member since' },
+]
+
+function searchSettings(query: string) {
+  const q = query.toLowerCase().trim()
+  if (!q) return []
+  const words = q.split(/\s+/)
+  return SETTINGS_INDEX.filter(item => {
+    const hay = `${item.label} ${item.keywords}`.toLowerCase()
+    return words.every(w => hay.includes(w))
+  }).slice(0, 8)
 }
 
-function AccountTab() {
-  const { user, loading } = useUser()
-  const [signingOut, setSigningOut] = useState(false)
+function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
 
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="flex items-center gap-3 py-6">
-          <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Loading account…</span>
-        </CardContent>
-      </Card>
-    )
+  const results = useMemo(() => searchSettings(query), [query])
+
+  const updateQuery = (v: string) => {
+    setQuery(v)
+    setActive(0)
   }
 
-  if (!user || user.anon) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
-          <p className="text-sm text-foreground/85">You're browsing as a guest.</p>
-          <Button onClick={() => useAuthModal.getState().open()}>Sign In</Button>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const name = user.name || user.email || 'Account'
-
-  async function handleSignOut() {
-    setSigningOut(true)
-    try {
-      await authClient.signOut({
-        fetchOptions: { onSuccess: () => useUserStore.getState().setUser(null) },
-      })
-      await fetchUser()
-      toast.success('Signed out')
-    } catch {
-      toast.error('Failed to sign out')
-    } finally {
-      setSigningOut(false)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
     }
+    document.addEventListener('pointerdown', onDoc)
+    return () => document.removeEventListener('pointerdown', onDoc)
+  }, [open])
+
+  const jumpTo = (tab: SettingsTab) => {
+    onJump(tab)
+    setQuery('')
+    setOpen(false)
   }
 
-  return (
-    <Card>
-      <CardContent className="py-6">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          {user.image ? (
-            <img src={user.image} alt="" className="size-16 rounded-full object-cover" />
-          ) : (
-            <span className="flex size-16 items-center justify-center rounded-full bg-[var(--lagoon)]/15 text-xl font-bold text-[var(--lagoon-deep)]">
-              {name.charAt(0).toUpperCase()}
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <p className="truncate font-semibold">{name}</p>
-              <Badge variant="secondary" className="uppercase">free</Badge>
-            </div>
-            <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-          </div>
-          <Button
-            variant="outline"
-            className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            disabled={signingOut}
-            onClick={() => void handleSignOut()}
-          >
-            {signingOut
-              ? <Loader2Icon className="size-4 animate-spin" />
-              : <LogOutIcon className="size-4" />}
-            Sign out
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function AppearanceTab() {
-  const { theme, setTheme } = useTheme()
+  const showResults = open && query.trim() !== ''
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {THEMES.map(t => {
-        const active = theme === t.name
-        return (
+    <div ref={wrapRef} className="relative">
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(e) => {
+            updateQuery(e.target.value)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && results[active]) {
+              jumpTo(results[active].tab)
+            } else if (e.key === 'Escape') {
+              setQuery('')
+              setOpen(false)
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              setActive(i => Math.min(i + 1, results.length - 1))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setActive(i => Math.max(i - 1, 0))
+            }
+          }}
+          placeholder="Search settings..."
+          className="h-9 w-full rounded-xl border-[var(--line)]/60 pl-9 pr-8 text-xs"
+          aria-label="Search settings"
+        />
+        {query && (
           <button
-            key={t.name}
-            type="button"
-            onClick={() => setTheme(t.name)}
-            className={`rounded-2xl border p-4 text-left transition-all ${
-              active
-                ? 'border-[var(--lagoon)] bg-[var(--lagoon)]/5 ring-2 ring-[var(--lagoon)]/30'
-                : 'border-[var(--line)] hover:border-[var(--lagoon)]/40'
-            }`}
+            onClick={() => {
+              updateQuery('')
+              setOpen(false)
+            }}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ThemePreview name={t.name} />
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-sm font-semibold">{t.label}</span>
-              {active && <span className="text-[11px] font-medium text-[var(--lagoon-deep)]">Active</span>}
-            </div>
+            <XIcon className="size-3.5" />
           </button>
-        )
-      })}
+        )}
+      </div>
+
+      {showResults && (
+        <div
+          role="listbox"
+          aria-label="Search results"
+          className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[var(--line)]/60 bg-popover py-1 shadow-xl"
+        >
+          {results.length === 0 ? (
+            <p className="px-3 py-3 text-center text-xs text-muted-foreground">
+              No settings match “{query.trim()}”
+            </p>
+          ) : (
+            results.map((r, i) => {
+              const TabIcon = TABS.find(t => t.id === r.tab)?.icon
+              return (
+                <button
+                  key={`${r.tab}-${r.label}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => jumpTo(r.tab)}
+                  className={cn(
+                    'flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors',
+                    i === active ? 'bg-muted/60' : 'hover:bg-muted/40',
+                  )}
+                >
+                  {TabIcon && <TabIcon className="size-3.5 shrink-0 text-muted-foreground" />}
+                  <span className="flex-1 truncate text-xs font-medium text-foreground">
+                    {r.label}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {TAB_LABELS[r.tab]}
+                  </span>
+                  <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground/50" />
+                </button>
+              )
+            })
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-function ThemePreview({ name }: { name: string }) {
-  const isDark = name.includes('dark')
-  const bg = isDark ? '#0c0c0e' : '#f8fafc'
-  const surface = isDark ? '#17171a' : '#ffffff'
-  const accent = isDark ? '#818cf8' : '#6366f1'
-  const text = isDark ? '#f4f4f5' : '#1e293b'
+function SettingsPage() {
+  const [activeTab, setActiveTab] = useState<SettingsTab>('general')
+
+  const handleTabChange = (tab: SettingsTab) => {
+    setActiveTab(tab)
+  }
+
+  const { user } = useUser()
+
   return (
-    <div
-      aria-hidden
-      className="h-24 w-full overflow-hidden rounded-xl border border-[var(--line)]"
-      style={{ background: bg }}
-    >
-      <div className="flex h-full flex-col gap-1.5 p-2.5">
-        <div className="h-2.5 w-2/3 rounded-full" style={{ background: text, opacity: 0.85 }} />
-        <div className="h-2 w-1/2 rounded-full" style={{ background: text, opacity: 0.35 }} />
-        <div className="mt-auto flex gap-1.5">
-          <div className="h-5 w-14 rounded-md" style={{ background: accent }} />
-          <div className="h-5 w-14 rounded-md" style={{ background: surface, border: `1px solid ${text}22` }} />
-        </div>
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-background p-4 sm:p-6 md:flex-row md:overflow-hidden md:gap-6">
+      {/* Desktop sidebar navigation */}
+      <div className="hidden w-64 shrink-0 flex-col gap-4 md:flex">
+        <SettingsSearch onJump={handleTabChange} />
+        <nav
+          aria-label="Settings sections"
+          className="flex flex-col gap-1 rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/45 p-2 shadow-lg"
+        >
+          {TABS.map(tab => {
+            const Icon = tab.icon
+            const active = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleTabChange(tab.id)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 outline-none',
+                  active
+                    ? 'bg-[var(--lagoon)]/10 text-[var(--lagoon-deep)] shadow-sm'
+                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                )}
+              >
+                <Icon className="size-4 shrink-0" />
+                <span>{tab.label}</span>
+                {active && <ChevronRightIcon className="ml-auto size-3.5 text-[var(--lagoon-deep)]" />}
+              </button>
+            )
+          })}
+        </nav>
+        <AccountMiniCard user={user} className="mt-auto" />
+      </div>
+
+      {/* Right content pane */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/30 p-4 shadow-lg sm:p-6">
+        {activeTab === 'general' && <GeneralTab />}
+        {activeTab === 'appearance' && <AppearanceTab />}
+        {activeTab === 'integrations' && <IntegrationsTab />}
+        {activeTab === 'account' && <AccountTab />}
       </div>
     </div>
   )
 }
 
-type McpPolicy = {
-  id: string
-  serverName: string
-  toolName: string
-  action: 'always' | 'deny'
-  updatedAt: string
-}
-
-function McpPoliciesTab() {
-  const { user } = useUser()
-  const [policies, setPolicies] = useState<McpPolicy[] | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  if (!user || user.anon) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
-          <ShieldCheckIcon className="size-8 text-muted-foreground" />
-          <p className="text-sm text-foreground/85">Sign in to manage your MCP approval policies.</p>
-          <Button onClick={() => useAuthModal.getState().open()}>Sign In</Button>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const load = () => {
-    setLoading(true)
-    void fetch('/api/mcp/policies')
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('Failed to load policies'))))
-      .then((data: unknown) => setPolicies((data as { policies: McpPolicy[] }).policies))
-      .catch(() => toast.error('Failed to load MCP policies'))
-      .finally(() => setLoading(false))
-  }
-
-  if (policies === null && !loading) load()
-
-  async function remove(id: string) {
-    try {
-      const res = await fetch('/api/mcp/policies', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      })
-      if (!res.ok) throw new Error('Failed to remove policy')
-      toast.success('Policy removed')
-      setPolicies(prev => (prev ? prev.filter(p => p.id !== id) : prev))
-    } catch {
-      toast.error('Failed to remove policy')
-    }
-  }
-
-  const rows = policies ?? []
-
+function AccountMiniCard({
+  user,
+  className,
+}: {
+  user: ReturnType<typeof useUser>['user']
+  className?: string
+}) {
+  const { loading } = useUser()
+  if (loading || !user) return null
+  const name = user.name || user.email || 'Account'
   return (
-    <Card>
-      <CardContent className="py-6">
-        <div className="mb-4">
-          <h2 className="text-sm font-semibold">MCP tool approvals</h2>
-          <p className="text-sm text-muted-foreground">
-            Tools marked "Always allowed" run without asking. "Denied" tools are blocked.
-            Everything else asks you each time in the chat.
-          </p>
-        </div>
-        {loading && policies === null ? (
-          <div className="flex items-center gap-3 py-6">
-            <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Loading policies…</span>
-          </div>
-        ) : rows.length === 0 ? (
-          <p className="py-6 text-sm text-muted-foreground">No approval policies yet.</p>
+    <div className={cn('flex flex-col gap-4 rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/45 p-4 shadow-lg', className)}>
+      <div className="flex items-center gap-3.5">
+        {user.image ? (
+          <img src={user.image} alt="" className="size-11 rounded-full object-cover" />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Connector</TableHead>
-                <TableHead>Tool</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(p => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.serverName}</TableCell>
-                  <TableCell>
-                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
-                      {p.toolName}
-                    </code>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={p.action === 'always' ? 'default' : 'destructive'}>
-                      {p.action === 'always' ? 'Always' : 'Denied'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => void remove(p.id)}
-                    >
-                      <Trash2Icon className="size-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <span className="flex size-11 items-center justify-center rounded-full bg-[var(--lagoon)]/15 text-lg font-bold text-[var(--lagoon-deep)] shadow-inner">
+            {name.charAt(0).toUpperCase()}
+          </span>
         )}
-      </CardContent>
-    </Card>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold leading-snug">{name}</span>
+          <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+        </div>
+        {user.anon ? (
+          <button
+            onClick={() => useAuthModal.getState().open()}
+            className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Sign In
+          </button>
+        ) : (
+          <LogOutIcon className="size-4 shrink-0 text-muted-foreground" />
+        )}
+      </div>
+    </div>
   )
 }
