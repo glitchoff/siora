@@ -1,0 +1,38 @@
+---
+title: "Cloudinary"
+slug: "cloudinary"
+description: "Upload, tag, transform, and archive media assets in your Cloudinary account — with a lean dynamic mode."
+---
+
+Cloudinary's MCP server handles the media library: uploading assets, finding them by tag or date, applying transformations, and generating archives. Siora can pull a set of tagged images as a ZIP, or drop a local file straight into your Cloudinary account without you opening a browser tab or finding the delivery URL by hand.
+
+There is a genuinely useful mode here that most connectors do not offer, and it is worth a minute of your attention.
+
+## What it actually exposes
+
+| Mode | What you get |
+|---|---|
+| Fixed | `get-tx-reference`, `transform-asset`, plus the Asset Management API tool set |
+| Dynamic | `list_tools`, `describe_tool_input`, `execute_tool`, `list_scopes` |
+
+In fixed mode, the Asset Management tools are Speakeasy-generated from Cloudinary's OpenAPI spec, and their individual identifiers are not published in the README — so do not expect to guess them.
+
+**Dynamic mode is the interesting one.** Rather than handing the model a wall of generated tool schemas, it collapses the API into four meta-tools: the model lists what exists, asks for the input shape of the one it wants, then executes it. If context cost is a concern for you — and for an asset API with dozens of generated operations it should be — this is the mode to connect in.
+
+## Things to try
+
+- "Upload file:///Users/me/photo.jpg to Cloudinary as 'hero-image'."
+- "Find all images with tag 'product' uploaded in the last 7 days."
+- "Generate a ZIP archive of all images with tag 'export-ready'."
+- "Show my Cloudinary account usage statistics."
+- "Every PNG in the `blog-2026` folder is too heavy — show me which ones exceed 400 KB before I convert them."
+
+## Connecting
+
+The endpoint is `asset-management.mcp.cloudinary.com/sse`. Cloudinary's own API keys carry broad permissions, so scope the credential you connect with to the assets and folders you actually need — an admin-scoped key connected by mistake can delete as well as read.
+
+Transforms and deletes are worth previewing before running. Ask Siora to show you the transformation string first and let it apply it after.
+
+## Why it pairs well with Siora
+
+Media work is fiddly and repetitive: the same find-tag-then-fetch loop, forty times, with slightly different filters. That is exactly what an agent in a persistent thread is good at, and because Siora keeps the earlier searches in view, the forty-fourth query can be a refinement of the third rather than a fresh start.

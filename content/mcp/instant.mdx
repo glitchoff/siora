@@ -1,0 +1,36 @@
+---
+title: "Instant"
+slug: "instant"
+description: "Reactive client-side database queries and app data for projects built on Instant."
+---
+
+Instant's MCP server exposes Instant itself — the reactive client-side database — so the thread can reach the app's actual data and reactive queries rather than a description of them. Siora can inspect the data shape, run reactive queries, and reason about what your app state actually looks like at runtime.
+
+One transparency note: tool identifiers for this server are not confirmed, so treat the coverage below as capability.
+
+## What it actually exposes
+
+| Area | What it covers |
+|---|---|
+| Data | Reading app data stored in Instant |
+| Queries | Reactive queries and their subscriptions |
+| Schema | The shape of the data the app is running on |
+
+Siora reads the live tool list at connect time rather than assuming identifiers.
+
+## Things to try
+
+- "What queries does the dashboard run on load, and what does each one return?"
+- "How many todos are open per assignee right now?"
+- "Which rooms in the workspace have messages that no client is subscribed to?"
+- "Compare the shape of the current data model against what the dashboard expects."
+
+## Connecting
+
+The endpoint is `mcp.instantdb.com/mcp`. Authorization is scoped to the Instant app you connect, and Instant enforces that scope itself — a connection to one app's data cannot reach another's.
+
+Note that the data here is live application data, in some cases user-generated. Check what you are comfortable exposing to an assistant connection before pointing it at production.
+
+## Why it pairs well with Siora
+
+Client-side reactive databases have a persistent failure mode: the app's state is assembled from a dozen subscriptions, and nobody can see all of them at once from the inside. Being able to ask the database directly — what is subscribed, what it returns, what disagrees — turns a UI mystery into a data question with a checkable answer.

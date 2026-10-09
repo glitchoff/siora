@@ -1,0 +1,44 @@
+---
+title: "monday.com"
+slug: "monday-com"
+description: "Boards, items, docs, dashboards, and forms — roughly 40 tools with raw GraphQL as an escape hatch."
+---
+
+monday.com's connector covers more ground than the board API alone would suggest: documents, dashboards, forms, folders, workspaces, and sprints all sit behind it. Siora can read a board, change item statuses, draft a doc, and build a dashboard view without you switching between five monday products.
+
+When the curated tools do not cover something, the server hands you the whole GraphQL API — plus the schema itself, so there is never a question about what a field is called.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Boards | `get_board_items_page`, `get_board_info`, `create_board`, `board_insights`, `get_board_activity` |
+| Items | `create_item`, `change_item_column_values`, `create_update`, `get_updates` |
+| Structure | `create_column`, `create_group`, `get_column_type_info`, `list_users_and_teams`, `get_user_context`, `create_notification` |
+| Workspace | `list_workspaces`, `workspace_info`, `create_workspace`, `update_workspace`, `create_folder`, `update_folder`, `move_object` |
+| Docs | `create_doc`, `read_docs`, `add_content_to_doc` |
+| Forms | `create_form`, `update_form`, `get_form`, `form_questions_editor` |
+| Dashboards | `create_dashboard`, `create_widget`, `all_widgets_schema` |
+| Search | `search` |
+| Sprints | `get_monday_dev_sprints_boards`, `get_sprints_metadata`, `get_sprint_summary` |
+| Escape hatches | `all_monday_api`, `get_graphql_schema`, `get_type_details` |
+
+Around 40 tools. There are also UI-oriented tools — `show-table`, `show-chart`, `show-battery`, `show-assign` — that render inline; they are useful in a client that supports them and inert elsewhere.
+
+## Things to try
+
+- "Summarize the Q3 Roadmap board: what's blocked, what's due this week, and which items have had no update in a month?"
+- "Move every item in the Content group marked 'Ready' to 'In Progress' and post an update explaining why."
+- "Create a doc summarizing this sprint from the board items, and share it with the Product team."
+- "Build a dashboard widget showing open items grouped by status, and add it to the Exec dashboard."
+- "Read the sprint metadata and tell me how much scope landed after it was committed."
+
+## Connecting
+
+OAuth against `mcp.monday.com/mcp`, scoped to the boards you approve. monday's board permissions apply, so a board the authorizing user cannot open is not reachable regardless of what is requested.
+
+Be thoughtful about `all_monday_api`. It is raw GraphQL, which means it is as powerful as the API — but it also bypasses the shape that makes the curated tools safe to hand to a model. Treat it as the thing you enable after the curated set has proved insufficient, not as the default.
+
+## Why it pairs well with Siora
+
+A board is a live picture of work in motion, and reading it is only the first half. Siora pulls the items, reasons across what is stalled and what is merely unmentioned, posts the status back as an update on the board, and files the narrative where the team already reads it — no status meeting required to find out where things stand.

@@ -1,0 +1,43 @@
+---
+title: "Airtable"
+slug: "airtable"
+description: "Search and update records, build bases and interfaces, and draft automations from conversation."
+---
+
+Airtable's MCP connector is the interesting one on this page because it reaches past the record layer. It can create bases, build interface pages, and draft automations — the parts of Airtable that usually mean clicking through the interface builder by hand.
+
+There is a caveat to be upfront about: Airtable has **not published a full tool reference**. Their own documentation names only five tools explicitly. What follows is what they document as capability, not a definitive roster.
+
+## What it actually exposes
+
+Airtable's documentation names these tools directly:
+
+| Tool | Purpose |
+|---|---|
+| `list_pages_for_base` | Enumerate pages in a base |
+| `list_records_for_page` | Read records from a page |
+| `get_record_for_page` | Fetch one record |
+| `create_base` | Create a new base |
+| `list_workspaces` | Enumerate workspaces |
+
+Beyond those, Airtable documents the server as able to **search and analyze data**, **create and update records**, **access interface data**, **create interfaces and interface pages**, and **create, update, and delete automation drafts**. Exact identifiers for those capabilities are not published.
+
+Be skeptical of any list you find claiming forty-plus official Airtable MCP tools. Those come from community servers, not from Airtable.
+
+## Things to try
+
+- "Show me every customer in the CRM base who hasn't been contacted in the last 30 days."
+- "Add these 5 rows to the Project Tracker base — task name, owner, due date."
+- "Build me an interface page in Q3 Campaign Tracker showing open tasks grouped by status."
+- "Which automations are configured in my Project Tracker base, and which are still drafts?"
+- "Update the Status field on the 12 records where Stage is 'Negotiation' to 'Contract Sent'."
+
+## Connecting
+
+OAuth, scoped to the bases and workspaces you approve. Three limits are worth carrying in your head. Record creation is capped at **10 records per request**, so anything larger is chunked. MCP traffic counts against your **standard API rate limits**, not a separate allowance. And automation can only be *drafted* — publishing an automation still requires a human in the Airtable UI.
+
+The last one catches teams out. You can build the whole thing and the final switch is still manual.
+
+## Why it pairs well with Siora
+
+Airtable is where a team keeps the answer to "what's the state of this" without answering it anywhere else. Siora can ask that question across a base, pull the rows that matter, update them, and leave you an interface page that shows the result to everyone else — closing the loop without exporting anything.

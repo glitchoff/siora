@@ -1,0 +1,42 @@
+---
+title: "HubSpot"
+slug: "hubspot"
+description: "Query CRM objects with SQL, read campaign attribution, and log notes and tasks against deals."
+---
+
+HubSpot's connector is one of the more capable CRM connectors around: it reads CRM objects, runs SQL-style queries with HubSpot extensions, and covers the campaign and attribution surface as well as the pipeline. Siora can find the deals nobody has touched, reconstruct the last three calls with a customer, and log the outcome back against the record.
+
+The tool count looks odd at first — there is no `get_deal` or `update_deal`. Everything object-shaped goes through `search_crm_objects`, `get_crm_objects`, `manage_crm_objects`, and `query_crm_data`, which is deliberate: one surface instead of fifty.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Identity | `get_user_details` |
+| CRM objects | `search_crm_objects`, `get_crm_objects`, `manage_crm_objects`, `query_crm_data` |
+| Schema | `search_properties`, `get_properties` |
+| Owners & org | `search_owners`, `get_organization_details` |
+| Campaigns | `read_campaign_data`, `manage_campaign_objects`, `get_campaign_contacts_by_type` |
+| Campaign analytics | `get_campaign_analytics`, `get_campaign_asset_types`, `get_campaign_asset_metrics`, `get_campaign_attribution_reports`, `get_content_analytics_report` |
+| Pages | `manage_landing_page`, `render_landing_page_ui` |
+| Feedback | `submit_feedback` |
+
+Write access is limited to **contacts, companies, deals, tickets, line items, products, and activities**. There is no merge, no dedupe, and no delete tool — which is probably the right default for a CRM. Object properties are read-only. Requests cap at 100 IDs and pages cap at 200 results.
+
+## Things to try
+
+- "Which deals over $50K in Manufacturing haven't had a call logged in the last 30 days?"
+- "Summarize the last three calls with Priya Raman at Northwind before my renewal call Thursday."
+- "Log a note on the Meridian deal saying procurement signed off on pricing, and create a follow-up task for me next Tuesday."
+- "Run a report: deals won this quarter grouped by owner, with total value and average deal size."
+- "What's the revenue attribution on the Q3 Nurture campaign, broken down by touchpoint?"
+
+## Connecting
+
+OAuth against `mcp.hubspot.com`, scoped to the portal you authorize. HubSpot enforces field-level permissions per object, so a token that can read a deal cannot necessarily read the property holding its margin.
+
+One thing to disambiguate early: HubSpot ships a **separate developer MCP server** with a completely different tool set — `create-project`, `upload-project`, `deploy-project`, `search-docs`, `fetch-doc`, `get-build-logs`. That one is for the CMS CLI, not your CRM. Make sure you know which you connected before concluding a tool is missing.
+
+## Why it pairs well with Siora
+
+Pipeline questions fail when the answer lives in three tables and the person asking has two of them memorised. Siora queries across objects at once, reads the result against whatever you already know about the account, and writes the note or task back to the record — so the CRM stays current without you becoming the integration layer.

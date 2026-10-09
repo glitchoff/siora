@@ -1,0 +1,41 @@
+---
+title: "Salesforce"
+slug: "salesforce"
+description: "SOQL and SOSL across every object, plus schema introspection and record writes under your sharing rules."
+---
+
+Salesforce's MCP server is built around the two query languages the platform already gives you. `soql_query` and SOSL `find` mean Siora can work across objects the way an analyst would, rather than being boxed into one sObject at a time — and `getObjectSchema` means it can check what fields exist before it asks for them.
+
+There is a design decision here worth respecting: Salesforce ships **split servers**. A read-only variant, a mutations variant, a deletes variant, and an all-in-one. Pick the narrowest one that does the job.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Schema | `getObjectSchema` |
+| Query | `soql_query`, `find` |
+| Write | `createSobjectRecord`, `updateSobjectRecord`, `deleteSobjectRecord` |
+| Relationships | Tools for traversing child records and for child→parent updates and deletes |
+| Context | Tools for the authenticated user's identity and recently-viewed records |
+
+The relationship tools and the identity/recent-views tools are documented as existing, but their exact identifiers are not published. Siora reads the live tool list at connect time, so it will use whatever the server actually advertises.
+
+## Things to try
+
+- "Show me all open opportunities in Manufacturing over $500K, grouped by owner."
+- "Find every contact associated with Acme Corp — names, titles, emails."
+- "Update the Stage on the Halcyon opportunity to Closed Won and set the Close Date to today."
+- "Create a follow-up task for every account where last activity was more than 90 days ago."
+- "Search all objects for 'Northwind' — I don't know if it's an account, a contact, or an opportunity."
+
+## Connecting
+
+OAuth, scoped to your Salesforce user. The important property: **field-level security and sharing rules are fully respected**. If a rep cannot see the margin field, neither can Siora through their connection. This is enforced by Salesforce itself, which means the connector cannot be talked into surfacing what you are not entitled to.
+
+Beyond the core CRM server, Salesforce publishes separate servers for Data360, Content read/write, Archive Connect, Backup and Recover, Headless 360 (beta), Tableau Next, and CRM Analytics (beta). Each is a distinct connection with a distinct scope.
+
+Pick `sobject-deletes` only if you actually want deletes available. Otherwise there is no reason to have that capability in scope at all.
+
+## Why it pairs well with Siora
+
+Salesforce is where the data is authoritative but the answer lives in someone's head. Siora runs the SOQL, holds the result next to the conversation that prompted the question, and writes the follow-up back into the record — which means the CRM stays the source of truth instead of a place reports go to die.

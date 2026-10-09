@@ -1,0 +1,38 @@
+---
+title: "Netlify"
+slug: "netlify"
+description: "Projects, deploys, env vars, and forms through domain-grouped tools rather than a flat verb list."
+---
+
+Netlify's MCP server arrives through npm as `@netlify/mcp` and takes a distinctive shape: there are no tools named `create_project` or `get_deploy`. Instead, each domain of the API gets a reader and an updater, and each of those takes an `operation` selector naming the action.
+
+That indirection turns out to be a feature. Netlify's API surface is broad enough that a flat verb list would be unwieldy, and grouping by domain means the tool names tell you where you are without reading the arguments.
+
+## What it actually exposes
+
+| Domain | Tools and operations |
+|---|---|
+| Account | `netlify-user-services-reader` — `get-user` |
+| Teams | `netlify-team-services-reader` — `get-teams`, `get-team`, `get-team-env-vars` |
+| Projects | `netlify-project-services-reader` — `get-projects`, `get-project`, `get-forms-for-project`; `netlify-project-services-updater` — `create-new-project`, `update-project-name`, `update-visitor-access-controls`, `update-forms`, `manage-form-submissions`, `manage-env-vars` |
+| Deploys | `netlify-deploy-services-reader` — `get-deploy`, `get-deploy-for-site`; `netlify-deploy-services-updater` — `deploy-site` |
+
+Two tools per domain — a reader and an updater — rather than a dozen verbs. Environment variables live on the team updater; forms live on the project.
+
+## Things to try
+
+- "Create a new Netlify project named `acme-marketing-site` in my team and deploy the current directory."
+- "Which build step failed on my last deploy of `acme-api`, and what was the error?"
+- "Add `STRIPE_SECRET_KEY` to the env vars for my staging site — don't overwrite the existing ones."
+- "Enable form handling on my contact page and show me submissions from the last 24 hours."
+- "Lock the `/admin` path to team members only using basic auth."
+
+## Connecting
+
+Run it locally with `npx @netlify/mcp` and authenticate with a Netlify personal access token. Because it runs as a local process, the token stays on your machine rather than being sent to a hosted endpoint — which matters if your deployment policy treats hosting platforms and hosting tokens as different risk categories.
+
+`manage-env-vars` and `update-visitor-access-controls` are the two to watch: the first handles secrets, the second changes who can reach your site at all.
+
+## Why it pairs well with Siora
+
+Deploy problems are a chain — an env var that never landed, a form handler that wasn't registered, a path rule from last year still blocking the marketing team — and the evidence is spread across deploy history, site config, and form records. Siora can walk all three in one thread and hand you back the specific line that changed, which is usually the only part of a failed deploy that anyone actually reads.

@@ -1,0 +1,40 @@
+---
+title: "Neon"
+slug: "neon"
+description: "Provision Postgres projects, run SQL, and rehearse migrations on a throwaway branch before production."
+---
+
+Neon's MCP server is one of the largest surfaces in the catalogue — a hundred-plus tools covering projects, branches, SQL, schema diffing, snapshots, endpoints, and query logs. The reason to care is not the size. It is that every schema change is rehearsed on a **temporary branch** before it is promoted, so a migration can be tested against real data and thrown away if it is wrong.
+
+Connectors like this usually fail in one direction: they can read the schema, or they can write it, but not both safely. Neon splits writes into a `prepare_` step, an arbitrary amount of testing, and a `complete_` step, and the same pattern governs query tuning. Add `?readonly=true` and the whole server goes read-only.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Projects & branches | `list_organizations`, `list_projects`, `describe_project`, `create_project`, `delete_project`, `list_branches`, `create_branch`, `describe_branch`, `delete_branch`, `reset_from_parent` |
+| SQL & schema | `get_connection_string`, `run_sql`, `run_sql_transaction`, `get_database_tables`, `describe_table_schema`, `compare_database_schema`, `inspect_database` |
+| Migrations | `prepare_database_migration`, `complete_database_migration` |
+| Query tuning | `list_slow_queries`, `explain_sql_statement`, `prepare_query_tuning`, `complete_query_tuning` |
+| Operations | `list_postgres_endpoints`, `suspend_postgres_endpoint`, `restart_postgres_endpoint`, `list_snapshots`, `create_snapshot`, `restore_snapshot`, `query_logs`, `list_log_fields` |
+| Reference | `search`, `fetch` |
+
+The full surface is far larger and is browsable by category — there are also groups for functions, storage, and the Data API.
+
+## Things to try
+
+- "Create a Postgres database called `acme-staging`, then a `users` table with id, name, email, and a hashed password column."
+- "Run a migration on `acme-api` that adds a `created_at` column to users, and test it on a branch first."
+- "Give me a summary of every Neon project I have and what tables live in each."
+- "What are my five slowest queries this week, and what do you think is causing them?"
+- "Diff my schema against last week's snapshot and tell me exactly what changed."
+
+## Connecting
+
+The server lives at `https://mcp.neon.tech/mcp` and takes either OAuth or a `NEON_API_KEY` bearer token. The API key path is the one to reach for in CI or a shared workspace; OAuth is friendlier for an individual.
+
+Scope to a single project and branch in the URL if you want to keep Siora away from production by default. `?readonly=true` is the blunt safety gate, and because destructive calls like `delete_project` and `restore_snapshot` are irreversible, it is worth using until you trust the pattern.
+
+## Why it pairs well with Siora
+
+The hard part of a schema migration is never writing the `ALTER TABLE`. It is working out what the migration will do to the rows that already exist and proving that before it touches production. Siora drives the branch, runs the change, inspects the result, and only promotes when the answer holds up — so the conversation ends with a change that has been tested rather than one that merely looks right.

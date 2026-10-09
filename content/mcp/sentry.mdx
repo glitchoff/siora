@@ -1,0 +1,42 @@
+---
+title: "Sentry"
+slug: "sentry"
+description: "Errors, traces, replays, and session replay analysis — with one counting rule you need to know."
+---
+
+Sentry's MCP server reaches into issues, events, replays, profiles, releases, and even session replay video. Around 22 tools are published, and the AI search tools can hand you a root-cause analysis of an issue rather than just a stack trace.
+
+The rule that will trip you up: **`search_events` is the only tool that returns counts.** `search_issues` returns grouped issue lists and never a number. Ask it "how many" and you will get a list, which is easy to mistake for a rounded-up estimate of scale.
+
+Tools are gated behind named skills — inspect, triage, seer, project-management — selected with a `?skills=` parameter, so you can hand Siora read-only triage without giving it permission to create projects.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Organisation | `whoami`, `find_organizations`, `find_teams`, `find_projects`, `find_releases`, `find_dsns` |
+| Issues & events | `search_issues`, `search_events`, `search_issue_events`, `get_issue_tag_values`, `update_issue` |
+| Replays & files | `get_replay_details`, `get_profile_details`, `get_event_attachment` |
+| Seer (AI analysis) | `analyze_issue_with_seer` |
+| Project setup | `create_team`, `create_project`, `update_project`, `create_dsn` |
+| Docs & reference | `search_docs`, `get_doc`, `get_sentry_resource` |
+
+## Things to try
+
+- "How many errors affected more than 100 users today?"
+- "Analyse this Sentry issue and tell me the root cause: [issue url]"
+- "Break down which URLs are hitting issue `PROJECT-123`, grouped by user."
+- "Assign issue `PROJECT-123` to @dana and mark it as in review."
+- "Find unresolved regressions in `acme-org` from the last 24 hours."
+
+## Connecting
+
+Host it at `https://mcp.sentry.dev/mcp` over OAuth, or run `npx @sentry/mcp-server` locally with a Sentry auth token. The AI search tools need an LLM provider key configured on your side; without one, everything else still works.
+
+One housekeeping note: the server's source moved from `getsentry/sentry-mcp` to `getsentry/toolkit`. If you have a self-hosted copy, that is the repo to track now.
+
+Choose skills deliberately at connect time. `inspect` alone gives a read-only window into your error data; adding `project-management` grants the ability to create teams, projects, and DSNs.
+
+## Why it pairs well with Siora
+
+An Sentry issue on its own is a stack trace with a timestamp. What actually resolves it is knowing what the user was doing, what shipped recently, and whether this is the third variant of a bug you thought you fixed. Siora can pull the replay, check the release history, hand the issue to Seer for an independent read, and assign it to whoever owns that code — all in the thread where you already described the symptoms.

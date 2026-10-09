@@ -1,0 +1,40 @@
+---
+title: "Vercel"
+slug: "vercel"
+description: "Inspect deployments, read build and runtime logs, query analytics, deploy, and buy domains — with a confirm-before-purchase gate."
+---
+
+Vercel's MCP server is read-heavy with a real deployment path: around thirty tools covering projects, deployments, build logs, runtime logs and errors, Web Analytics, and Agent Runs. It can also deploy code and buy domains or credits.
+
+The purchase tools use a **quote-then-confirm** model worth knowing about. `get_purchase_quote` is read-only and returns a signed `idempotencyKey` encoding the quoted terms. Any `buy_*` call requires `confirm: true` *and* that exact key. Quotes expire after five minutes, the server rejects a confirmation whose parameters do not match the quote, and submitting the same key twice will never double-charge you. `buy_domain` additionally requires echoing `expectedPrice`, so you cannot be charged more than you were quoted.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Docs | `search_vercel_documentation` |
+| Projects | `list_teams`, `list_projects`, `get_project` |
+| Deployments | `list_deployments`, `get_deployment`, `get_deployment_build_logs`, `get_runtime_logs`, `get_runtime_errors` |
+| Deploy | `deploy_to_vercel` |
+| Analytics | `get_web_analytics` |
+| Agent runs | `list_agent_runs`, `get_agent_run`, `get_agent_run_trace` |
+| Domains & purchase | `check_domain_availability_and_price`, `get_purchase_quote`, `buy_domain`, `buy_pro`, `buy_credits` |
+| Comments | `list_toolbar_threads`, `reply_to_toolbar_thread`, `change_toolbar_thread_resolve_status` |
+
+One inconsistency to be aware of: the design-import tool is `import-claude-design-from-url`, with hyphens, where everything else is snake_case.
+
+## Things to try
+
+- "Why is my production app throwing errors? Show me the grouped error clusters for the last 24 hours."
+- "Pull the failing lines from the build log for the most recent deployment of `next-js-blog`."
+- "Show me visitors and pageviews for `nuxt.com` broken down by country for last week."
+- "Deploy this generated Next.js app to a Vercel preview and give me the URL."
+- "Check whether `mydomain.com` is available and what 3 years would cost — **don't buy it yet**."
+
+## Connecting
+
+Vercel uses OAuth, and the token inherits whatever sites and teams you grant. A purchase-capable token can spend money, so if you only need deploys and logs, granting it without Pro and credits permissions is the tighter option.
+
+## Why it pairs well with Siora
+
+Debugging a deployment means correlating a runtime error with the commit that shipped it, the build log that produced it, and the code that caused it. Siora holds all of that in one thread, so "what broke after yesterday's deploy" becomes one question instead of three tabs and a guess. And because the purchase gate is quote-then-confirm, you can explore cost without ever arming a spending tool by accident.

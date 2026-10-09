@@ -1,0 +1,38 @@
+---
+title: "Plaid"
+slug: "plaid"
+description: "Plaid's developer dashboard: link funnel analytics, Item debugging, and usage metrics for a Plaid integration."
+---
+
+This is not the consumer banking connector. Plaid's MCP server points at Plaid's **developer dashboard**, and what it exposes is the tooling you need to run a Plaid integration: how your Link funnel is converting, why a specific Item is in a bad state, and how much of the API quota your product is burning.
+
+Every tool name carries the `plaid_` prefix, which is unusual for an official MCP server and worth knowing before you go looking for a `get_balance` that is not there.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `plaid_debug_item` | Inspect the state and error history of a single Item |
+| `plaid_get_link_analytics` | Link funnel conversion across your app |
+| `plaid_get_usages` | API usage against your plan limits |
+| `plaid_get_tools_introduction` | Per-tool onboarding and availability context |
+| `plaid_list_teams` | Teams and members in the dashboard |
+
+Exactly five tools. This is a deliberately narrow surface, and it is read-and-diagnose rather than write — there is no path here to move money or touch a customer's bank account.
+
+## Things to try
+
+- "Our Link completion rate fell from 68% to 41% after the March release — what does the funnel say broke?"
+- "Debug Item `item_9Kd2xLpQ` and tell me which stage of Link it is failing at."
+- "Which of our endpoints are closest to the monthly production request cap, and what are they called?"
+- "Show me usage by end customer so I can find the integration partner responsible for the spike."
+
+## Connecting
+
+This is the hard one. The endpoint is `api.dashboard.plaid.com/mcp`, and reaching it requires **both** Production approval from Plaid **and** an OAuth token carrying the `mcp:dashboard` scope — neither alone is sufficient.
+
+The token lifetime is **15 minutes**. In practice Siora re-authorizes transparently and this does not surface as an interruption, but it does mean this connector is tied to your Plaid team rather than to a long-lived personal token. If access requests come back empty, the usual cause is missing Production approval.
+
+## Why it pairs well with Siora
+
+"Users say Link is broken" is not an answerable question on its own; "users are dropping at the identity step after the March release" is. Siora can hold the funnel data, the failing Item, and your recent deploy history in one place and reason across them, which is the difference between a bug report and a diagnosis.

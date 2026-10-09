@@ -1,0 +1,37 @@
+---
+title: "Cloudflare Observability"
+slug: "cloudflare-observability"
+description: "Three tools for Worker telemetry — real numbers, but Cloudflare itself now recommends against this connector."
+---
+
+This connector reads Workers telemetry: three tools that return metric keys, metric values, and a natural-language summary of a Worker's health. The prompts it was published with are genuinely good, and the answers come from real data rather than sampled approximations.
+
+Then the caveat, which belongs at the top rather than in a footnote: **Cloudflare has deprecated this server.** Its own README now points at `https://mcp.cloudflare.com/mcp` instead. Siora lists it because the telemetry surface it exposes is still worth understanding — and because the migration is easier when you know what you were using.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `query_worker_observability` | Ask a question about a Worker's telemetry |
+| `observability_keys` | List available metric keys |
+| `observability_values` | Fetch values for a given metric key |
+
+Three tools, no more.
+
+## Things to try
+
+- "Can you tell me about any potential issues on the Worker `checkout-api`?"
+- "Show me CPU time usage for my `api-gateway` Worker over the last 24 hours."
+- "What were the top 5 countries by request count for `edge-router` yesterday?"
+- "How many requests hit `my-app`, broken down by HTTP status code?"
+- "Compare the error rates between my production and staging Workers."
+
+## Connecting
+
+No API key required today. If you have this connector enabled, it is worth migrating to the main Cloudflare server at `mcp.cloudflare.com/mcp`, which covers Worker metrics through the same `search` and `execute` tools as everything else and is the endpoint Cloudflare is actively investing in.
+
+Until you migrate, expect the tool list to stay at three regardless of what the catalogue implies.
+
+## Why it pairs well with Siora
+
+Telemetry without context is a wall of percentiles. The useful question is rarely "what is my CPU time" but "did that spike start when I shipped the new serialization path", and answering it needs the chart next to the commit history next to what you already suspect. Siora is where that stitching happens — and the honest framing of this connector's status is part of it: you should know whether the numbers came from a supported surface before you act on them.

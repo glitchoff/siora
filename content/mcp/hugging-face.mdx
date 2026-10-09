@@ -1,0 +1,36 @@
+---
+title: "Hugging Face"
+slug: "hugging-face"
+description: "Discover and inspect models, datasets, and Spaces on the Hub, including file listings and license checks."
+---
+
+Hugging Face's hosted server puts the Hub in reach: finding models and datasets, browsing what is trending, opening a repo's file list, and checking what license a dataset is under before you build on top of it. That last one has saved more projects than any other capability here.
+
+There is one thing to be upfront about. Hugging Face publishes **no table of tool names**. The hosted endpoint at `https://huggingface.co/mcp` exposes capabilities you enable client-side, and what you get depends on which Apps and Tools you switch on. Third-party gateways have published names in the shape of `search_models`, `search_datasets`, `search_spaces`, `get_model`, `get_dataset`, `get_space`, `list_model_files`, `list_dataset_files`, and `trending_models` — treat those as indicative only. Read the live tool list at connect time rather than trusting this table or any other.
+
+## What it actually exposes
+
+| Capability | What it covers |
+|---|---|
+| Discovery | Search models, datasets, and Spaces across the Hub |
+| Inspection | Open a model, dataset, or Space repo for metadata and cards |
+| File listings | List files in a model or dataset repo |
+| Trending | Browse currently popular models and Spaces |
+| Licensing | Read the license declared on a repo |
+
+Identifier names are unconfirmed and change per client configuration. Ask Siora what it can actually see at connect time.
+
+## Things to try
+
+- "Find compact multilingual embedding models under 2B parameters that were updated in the last three months."
+- "Which datasets are most cited for instruction tuning, and what's the license on each?"
+- "Show me trending Spaces for text-to-speech."
+- "List the files in `meta-llama/Llama-3.1-8B-Instruct` and confirm the safetensors config is present."
+
+## Connecting
+
+No key for the public Hub surface. You choose which Apps and Tools are enabled, and Siora reads that list at connect time — so enabling fewer capabilities is the way to keep the context cost down and to avoid exposing more of the Hub than you need.
+
+## Why it pairs well with Siora
+
+Model selection is a comparison with a cost attached to getting it wrong, and the comparison usually spans metadata: parameter count, last update, license, format. Doing that across six Hub pages in six tabs loses the comparison. Siora holds the criteria in one place, runs them across repos, and hands you a shortlist with the disqualifiers already flagged — which matters when one of those flags is a license that does not let you ship.

@@ -1,0 +1,41 @@
+---
+title: "Figma"
+slug: "figma"
+description: "Pull real components, tokens, and assets out of Figma — and write frames and variables back into it."
+---
+
+Figma's MCP server works in both directions. **Design to code**: `get_design_context` returns the actual component code, tokens, and assets behind a frame, rather than a screenshot you have to interpret. **Code to design**: `use_figma`, `generate_diagram`, and `create_new_file` write frames, variables, and diagrams back into a file.
+
+It also has genuine depth beyond the usual read-the-design story: Code Connect mapping, design-system and library search, motion keyframe data, plus shader and generative-plugin tooling.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Design → code | `get_design_context`, `get_metadata`, `get_screenshot`, `download_assets`, `get_variable_defs`, `get_motion_context` |
+| Code → design | `use_figma`, `generate_figma_design`, `create_new_file`, `upload_assets`, `generate_diagram`, `generate_image` |
+| Code Connect | `get_code_connect_map`, `get_code_connect_suggestions`, `get_context_for_code_connect`, `send_code_connect_mappings` |
+| Design systems | `get_libraries`, `search_design_system` |
+| Shaders / plugins | `list_shaders`, `get_shader`, `create_shader`, `list_generative_plugins`, `create_generative_plugin` |
+
+One correction worth making, because older tutorials get it wrong: **`get_code` and `get_image` are not current tool names.** They were superseded by `get_design_context` and `download_assets`. Similarly `list_shader_effects` and `list_shader_fills` are deprecated in favour of the unified `list_shaders` and `get_shader`.
+
+By default `get_design_context` emits React and Tailwind; it can be redirected to Vue, plain HTML/CSS, or iOS.
+
+## Things to try
+
+- "Build this checkout frame in React using components from `src/components/ui` instead of creating new ones."
+- "Which color and spacing variables does this selection actually use? Give me names and values."
+- "Generate variants for the Card component — default, hover, loading, and error."
+- "Create a Gantt chart for our Q1 launch timeline in a new FigJam board."
+- "Get the keyframe data for this animated onboarding flow so I can recreate the motion in CSS."
+
+## Connecting
+
+Figma uses OAuth and supports a hosted remote server plus a desktop server. The difference that matters: **selection-based prompting only works on the desktop server.** On the remote server you must pass a frame or layer URL. Siora connects to the remote endpoint, so give it a link to the frame rather than saying "the thing I have selected."
+
+`create_shader` and `update_shader` require the `figma-shaders` skill, and plugin tools require `figma-generative-plugins`.
+
+## Why it pairs well with Siora
+
+The gap Figma has never closed is the space between a design decision and the code that implements it. Ask Siora to build a frame and it reads the real component, checks it against what your design system already provides, writes the code into the same repository as the rest of your app, and can then turn the result back into Figma — so the file and the codebase stay describing the same thing.

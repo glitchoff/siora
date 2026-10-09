@@ -1,0 +1,34 @@
+---
+title: "Kiwi"
+slug: "kiwi"
+description: "Flight search and booking across the Kiwi.com network, including self-transfer itineraries."
+---
+
+Kiwi.com's MCP server does one thing: flights. It searches the whole Kiwi.com network rather than a single airline or alliance, which means it covers the long-tail carriers and the awkward routings that a direct airline search will simply not show you.
+
+It has exactly one tool.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `search-flight` | Search and book flights across the Kiwi.com network |
+
+One tool. The breadth worth knowing about is **self-transfer and virtual-interlining itineraries** — routes stitched across multiple carriers that no single carrier sells. These are often the cheapest way to reach somewhere, and they are invisible to a conventional search, which is most of the reason this connector exists.
+
+## Things to try
+
+- "Cheapest way to get from Boston to Lisbon in October, including self-transfer options."
+- "Find a one-way from Tokyo to Denver under $700 departing next month."
+- "Compare Kiwi itineraries with a direct connection on Aer Lingus for that route."
+- "What's the cheapest multi-city routing through Europe for two weeks in September?"
+
+## Connecting
+
+The endpoint is `mcp.kiwi.com` — note the `.com` with no path.
+
+Because this tool **books**, treat it the way you would any purchase: specify constraints precisely before you let it act, and confirm the itinerary yourself. Self-transfer itineraries are also worth reading carefully — they are legitimate and often cheap, but they carry different failure modes than a through-ticket on one airline, since a delay on leg one is your problem, not theirs.
+
+## Why it pairs well with Siora
+
+Flight search is a constraint problem, and constraints are exactly what gets lost when they live in a browser form. Siora can hold the whole brief — budget, dates, acceptable stops, whether a self-transfer is genuinely acceptable — and search against all of it at once, then explain the tradeoffs between what it found rather than making you compare tabs.

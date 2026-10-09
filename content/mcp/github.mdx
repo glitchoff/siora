@@ -1,0 +1,41 @@
+---
+title: "GitHub"
+slug: "github"
+description: "Repositories, issues, pull requests, code search, Actions runs, and releases — read and written from chat."
+---
+
+GitHub's official MCP server puts your repositories, issues, pull requests, and code search directly in the conversation. Siora can open a pull request, triage an issue queue, or hunt down every call site of a deprecated function without you leaving the thread.
+
+GitHub groups most operations behind a small number of tools driven by a `method` parameter, so a single `issue_read` call can list, get, or search depending on what you ask for. Toolsets let you narrow the surface — connect with only `issues` and `pull_requests` if you would rather Siora never see your Actions runs at all.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Repositories | `get_file_contents`, `get_repository_tree`, `create_gist`, `list_gists` |
+| Issues | `issue_read`, `issue_dependency_read`, `issue_dependency_write`, `add_issue_comment`, `update_issue_comment` |
+| Pull requests | `pull_request_read`, `create_pull_request_with_copilot` |
+| Actions | `actions_get`, `actions_list`, `actions_run_trigger`, `get_job_logs` |
+| Metadata | `list_issue_fields`, `list_issue_types`, `github_support_docs_search` |
+
+Around 20 tools are published directly; `create_pull_request_with_copilot` is exclusive to the hosted server, and the rest of the surface is reached through the toolset you connect with.
+
+## Things to try
+
+- "Which open issues in `acme/api` mention rate limiting, and what labels do they already have?"
+- "Open a PR on `acme/api` that adds a `GET /v2/health` endpoint returning dependency health, then request review from @dana."
+- "List every Actions workflow run on `acme/web` that failed in the last 24 hours and pull the failing job logs."
+- "Search all my repos for uses of the deprecated `oldFunction` API and tell me which ones are still shipping."
+- "Draft a release note summary from the merged PRs tagged `v2.4.0`."
+
+## Connecting
+
+GitHub uses OAuth. You authorize Siora in the browser and pick the repositories in scope; Siora stores the resulting token encrypted and never sees your password. Access respects your GitHub organization and repository permissions exactly as GitHub defines them, so a token scoped to two repos cannot read a third.
+
+Note that the connector runs against GitHub's *hosted* server, which means tool names are whatever GitHub currently publishes. Siora reads the live tool list at connect time rather than hard-coding it, so a GitHub-side rename does not break an existing connection.
+
+## Why it pairs well with Siora
+
+The interesting work is rarely "read a file." It is correlating a stack trace with the commit that introduced it, noticing that three tickets describe one bug, or writing the migration that the plan keeps referring to. That is the kind of work that needs the whole thread in view, and it is what Siora is for.
+
+Every connected app is individually toggleable. Turn GitHub off and the tools disappear from the model entirely — there is no second copy of your credentials anywhere.

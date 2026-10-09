@@ -1,0 +1,35 @@
+---
+title: "DeepWiki"
+slug: "deepwiki"
+description: "An AI-generated, indexed wiki of any public GitHub repo — read its structure or ask it questions directly."
+---
+
+DeepWiki indexes public repositories and generates a wiki from them, so you can ask a codebase a question before you clone it. That is the whole appeal: understanding whether a library is a fit, or where a feature lives in a repo you have never opened, without a twenty-minute read.
+
+Three tools. Read the map, read the contents, or ask a question and get an answer grounded in the indexed source.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `read_wiki_structure` | The repo's architecture map — services, modules, how they connect |
+| `read_wiki_contents` | Wiki content for a specific area |
+| `ask_question` | Ask a question answered from the indexed repo |
+
+That is the entire surface.
+
+## Things to try
+
+- "Walk me through how authentication is implemented in this repo's `lib/auth`."
+- "Give me the architecture overview — what are the main services and how do they communicate?"
+- "Where is rate limiting handled, and what backends does it support?"
+- "Compare how this repo handles retries versus what CONTRIBUTING.md claims."
+- "Which module owns the billing calculation logic?"
+
+## Connecting
+
+Hosted at `https://mcp.deepwiki.com/mcp`, no key. It reads **public** GitHub repos only — a private repository is not addressable here, and for that you want the GitHub or GitMCP connector instead.
+
+## Why it pairs well with Siora
+
+The question that pays for this connector is always comparative: does the docs match the code? Siora can read the wiki's claim, read the CONTRIBUTING.md claim, and put them next to each other — surfacing the cases where the repository does something different from what it claims. That is a review step, not a search step, and it is the kind of thing that is genuinely painful to do by hand across a codebase you do not own.

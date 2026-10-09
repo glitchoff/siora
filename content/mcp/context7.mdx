@@ -1,0 +1,33 @@
+---
+title: "Context7"
+slug: "context7"
+description: "Version-specific, current library documentation resolved from a library ID instead of model memory."
+---
+
+Context7 exists to solve one specific failure: the assistant confidently tells you how to use a library's API, and the API changed three months ago. It resolves a library name to an ID and then serves documentation for the current version, rather than whatever the model happens to have memorized.
+
+Two tools, and the pairing matters — you resolve the library first, then query it. The resolved ID looks like `/vercel/next.js`; you keep it for follow-up questions in the same thread.
+
+## What it actually exposes
+
+| Tool | Inputs |
+|---|---|
+| `resolve-library-id` | `libraryName`, `query` |
+| `query-docs` | `libraryId` (e.g. `/vercel/next.js`), `query` |
+
+Two tools. One naming note: an older identifier `get-library-docs` still turns up in the wild; the current name is `query-docs`, and a stale client config can surface the old one.
+
+## Things to try
+
+- "Create a Next.js middleware that checks for a valid JWT in cookies and redirects unauthenticated users to /login. use context7"
+- "Configure a Cloudflare Worker script to cache JSON API responses for five minutes. use context7"
+- "Show me the Supabase auth API for email/password sign-up."
+- "How do I set up Next.js 14 middleware? use context7"
+
+## Connecting
+
+`https://mcp.context7.com/mcp` with a Bearer API key. The published prompts above all end with `use context7`, which is how the docs tell you to explicitly opt this connector in for a coding question.
+
+## Why it pairs well with Siora
+
+This is the connector that keeps an otherwise capable assistant from being confidently outdated. Siora already knows a plausible answer for most library questions; what it needs is the permission to check that answer against current docs and correct itself mid-thread rather than after you paste a stack trace. Combined with the GitHub connector, the loop closes properly — docs say one thing, the repo says another, and you find out in the conversation instead of in production.

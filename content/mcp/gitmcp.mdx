@@ -1,0 +1,32 @@
+---
+title: "GitMCP"
+slug: "gitmcp"
+description: "Documentation from any public GitHub repo or GitHub Pages site, with llms.txt and AI-optimized docs preferred."
+---
+
+GitMCP serves the documentation of any public repository over HTTP, which makes it the fastest way to get a project you have never used to explain itself. It applies a priority order when fetching: `llms.txt` first, then AI-optimized docs, then `README.md` — so it tends to land on the documentation the project actually prepared for machines rather than the one written for humans skimming.
+
+Two important corrections to common assumptions. GitMCP is **not** a local-git execution server — it never runs commands against your working tree, and it only reaches public GitHub repos and GitHub Pages sites.
+
+## What it actually exposes
+
+| Endpoint | Tools |
+|---|---|
+| Repo-pinned (`https://gitmcp.io/{owner}/{repo}`) | `fetch_documentation`, `search_documentation`, `fetch_url_content`, `search_code` |
+| Dynamic (`https://gitmcp.io/docs`) | `fetch_generic_documentation`, `search_generic_documentation`, `search_generic_code` |
+
+Pin a repo when you know which one — the pinned surface is richer. Use the dynamic endpoint when the project is still being chosen.
+
+## Things to try
+
+- "How do I use the Playwright MCP?" (with `gitmcp.io/microsoft/playwright-mcp`)
+- "Add memory to my LangGraph agent." (with `langchain-ai.gitmcp.io/langgraph`)
+- "I want to learn about the OpenAI Whisper speech recognition model — explain how it works."
+
+## Connecting
+
+No authentication for public repos. The endpoint URL is the configuration: the owner and repo *are* the connection, which is why pinning one repo at a time keeps the context cost low.
+
+## Why it pairs well with Siora
+
+Evaluating a library is a documentation question with a research budget attached, and it tends to span more than one repo. Siora can pull the docs you pointed it at, ask the questions you would have asked anyway, and hold several projects side by side in one thread — so the comparison happens on substance rather than on README fluency. It is also the natural companion to the GitHub connector: read the public explanation here, then verify against the actual source in your own account.

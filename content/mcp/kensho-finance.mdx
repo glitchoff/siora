@@ -1,0 +1,41 @@
+---
+title: "Kensho Finance"
+slug: "kensho-finance"
+description: "Deterministic retrieval from S&P Global Capital IQ — prices, financials, transcripts, and deal data."
+---
+
+Kensho's kFinance MCP server is a retrieval path into S&P Global Market Intelligence, best known as Capital IQ. Siora can pull prices, financial statements, earnings call transcripts, and M&A records with the citation attached, rather than inferring them from model memory.
+
+The word doing the work in that sentence is *deterministic*. For anything you would put in front of an investment committee, a number that came back from a query is worth a great deal more than one that came back from a language model.
+
+## What it actually exposes
+
+kFinance publishes no tool-name list. Third-party directories cite a count of 37 tools and names like `search_entities` and `get_entity`; we have not verified those against kFinance and are deliberately not printing them. What is confirmed is the capability surface:
+
+| Area | What it reaches |
+|---|---|
+| Pricing | Historical and current price data |
+| Financials | Statements and company fundamentals |
+| Transcripts | Earnings call and conference transcripts |
+| Deals | M&A, corporate actions, deal records |
+| Entities | Company and security identification |
+
+Siora reads the live tool list at connect time, so the real identifiers never need to be guessed.
+
+## Things to try
+
+- "Pull three years of quarterly revenue and margin for NVDA and plot the trend."
+- "Summarize what management said on the last two earnings calls about gross margin trajectory."
+- "List all acquisitions announced in the semiconductor sector in the last 90 days with deal values."
+- "Compare debt-to-EBITDA across our ten largest holdings as of the most recent reported quarter."
+- "Give me the sourced basis for the adjusted EBITDA figure in the ACME deal announcement."
+
+## Connecting
+
+The remote endpoint is `kfinance.kensho.com/integrations/mcp`. It also runs locally as `python -m kfinance.mcp` over stdio, SSE, or streamable HTTP, which is the path most teams take for development.
+
+Authentication has three shapes — a refresh token, a key pair, or browser sign-in — and which one you are offered depends on your S&P Global agreement.
+
+## Why it pairs well with Siora
+
+The hard part of financial analysis is not retrieving a number, it is remembering that the number came from a query and not a guess. Siora keeps the transcript, the statement, and the conclusion in one thread, so the conclusion carries its provenance and you can always walk back down to the source that produced it.

@@ -1,0 +1,41 @@
+---
+title: "lastminute"
+slug: "lastminute"
+description: "Flight search with server-side filtering, plus smart ranking and hotel packages — in 12 languages."
+---
+
+lastminute.com's MCP server covers flight search with a choice of three search modes, and the mode you pick changes what comes back. It also handles flight-plus-hotel packages and speaks twelve languages, which is a real advantage if you are coordinating travel across regions.
+
+The filter mode is the useful one for most trips, because it pushes the constraints server-side instead of filtering a list you already paid to retrieve.
+
+## What it actually exposes
+
+Tool identifiers are not confirmed, but three modes are documented:
+
+| Mode | What it does |
+|---|---|
+| Default | Price-sorted results |
+| Filter | Server-side filtering before results return |
+| Ranking | Smart recommendations rather than a raw list |
+
+Filters cover time windows, price, airports, stops, airline inclusion and exclusion, flight duration, hotel stars, accommodation type, and facility IDs. Twelve languages are supported.
+
+The filters being server-side is the point. Airline include/exclude and duration limits applied after retrieval give you a worse list with a higher cost; applied during retrieval, they give you the list you wanted.
+
+## Things to try
+
+- "Show me direct morning flights from Rome to Paris under 150 EUR."
+- "Search for business class flights from Dubai to Singapore with max 1 stop."
+- "Find me flight and hotel packages from Rome to Madrid for 3 nights, checking in on May 20."
+- "Find flights from Milan Malpensa to London Heathrow, direct only, under 100 EUR."
+- "Rank options for the Berlin trip rather than sorting by price — I care more about total travel time."
+
+## Connecting
+
+The endpoint is `mcp.lastminute.com/mcp`. Booking is available through the search flow, so apply the same discipline as any purchase: confirm the itinerary, dates, and passenger details before it completes.
+
+Ranking mode tends to suit people who know what matters to them and least suit people optimising purely for price — worth saying explicitly to Siora which of those you are.
+
+## Why it pairs well with Siora
+
+The gap between the four prompts above and what a booking form can express is entirely in the conversation. Siora can hold a real brief — who is travelling, what the constraints are, what a long layover actually costs in practice — and encode all of it into one well-formed search, rather than making you discover the filters one dropdown at a time.

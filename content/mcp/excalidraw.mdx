@@ -1,0 +1,38 @@
+---
+title: "Excalidraw"
+slug: "excalidraw"
+description: "Scenes, diagrams, slides, and collections in Excalidraw, edited directly from the conversation."
+---
+
+Excalidraw's MCP server turns the canvas into something you can drive by describing it. Around forty tools cover scenes, diagram and presentation formats, auto-laid-out graphs, slides, image embedding, collections, workspace members, and audit logs — so Siora can draft an architecture diagram, drop it into a scene, and hand you an editable file rather than a flat export.
+
+Two habits in their documentation will save you an hour if you adopt them up front.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Scenes | `list_scenes`, `create_scene`, `get_scene`, `update_scene`, `delete_scene`, `search_scene_content`, `get_scene_content`, `edit_scene_content` |
+| Formats | `read_diagram_format`, `read_presentation_format`, `read_freeform_format` |
+| Creation | `create_diagram`, `create_slide`, `update_slide`, `list_slides` |
+| Media | `add_image`, `take_screenshot` |
+| Collections | `list_collections`, `create_collection`, `get_collection`, `update_collection`, `delete_collection`, `list_collection_scenes`, `create_collection_scene` |
+| Workspace | `get_workspace`, `update_workspace`, `list_workspace_users`, `get_workspace_user`, `update_workspace_user`, `remove_workspace_user`, `list_invites`, `create_email_invite`, `create_invite_link`, `get_invite`, `update_invite`, `delete_invite`, `list_logs` |
+
+## Things to try
+
+- "Diagram the auth flow for our mobile app: token refresh, biometric fallback, and the session store."
+- "Turn this architecture doc into a slide deck and save it as a new scene."
+- "Find the scene where we sketched the billing migration and pull its contents."
+- "Collect the five diagrams in the Q1 architecture review into a named collection."
+- "Screenshot the service topology scene — I want to check nothing is overlapping before I share it."
+
+## Connecting
+
+Excalidraw's docs carry a practical note worth taking literally: **call `read_diagram_format` before the first scene write**, and use `take_screenshot` after substantial writes to catch clipping and overlap. The file format is not self-evident, and an unchecked diagram is usually one that needs a second round.
+
+Invites and workspace membership are admin operations with real consequences for other people. Have Siora draft any invite before it sends one.
+
+## Why it pairs well with Siora
+
+Diagramming is a thinking tool before it is a drawing tool, and this is exactly the case where the conversation should not have to end for the artifact to get made. Siora can reason through the architecture with you, sketch it, screenshot it, revise it, and hand you something editable — with the reasoning still one scroll away when someone asks why it looks like that.

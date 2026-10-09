@@ -1,0 +1,43 @@
+---
+title: "Zapier"
+slug: "zapier"
+description: "Run real actions across 9,000+ connected apps — Slack, Sheets, Stripe, HubSpot — from a single conversation."
+---
+
+Zapier MCP is the one connector here that is not really a connector at all. It connects Siora to your *Zapier account*, and from there to roughly 9,000 app integrations and 40,000 individual actions — post to Slack, append a row to a Google Sheet, tag a Stripe customer, open a HubSpot deal. It exists for the request that spans three apps: "when this payment fails, log it to the sheet and post to #billing."
+
+Its distinguishing design choice is that Zapier does **not** publish a fixed tool list. Apps are selected by what is connected to your Zapier account, and the actions exposed are generated per app, per connection, at the moment the server is created.
+
+## What it actually exposes
+
+| Area | What it gives you |
+|---|---|
+| Per-app actions | One tool per Zapier action — a published Slack action, a published Stripe action — generated for each app connected to your account. Identifiers are not a fixed catalogue; they are derived from the app and the action name. |
+| Discovery | `discover_zapier_actions` searches for apps and actions available to add; `inspect_zapier_actions` lists what is currently enabled |
+| Activation | `enable_zapier_action`, `disable_zapier_action`, `auto_provision_mcp` |
+| Execution | `execute_zapier_read_action` for reads and searches, `execute_zapier_write_action` for writes |
+| Connections | `list_zapier_connections`, `manage_zapier_connections` |
+| Skills | `list_zapier_skills`, `get_zapier_skill`, `create_zapier_skill`, `update_zapier_skill`, `delete_zapier_skill` |
+| Configuration | `get_configuration_url` |
+| Workflows (early access) | `create_workflow`, `import_zap_to_workflow`, `update_workflow`, `run_workflow`, `check_workflow_run`, `get_run_output`, `list_workflows`, `publish_workflow_draft` and the rest of the Next Gen Zaps draft tools |
+| Feedback | `send_feedback` |
+
+Those sixteen named entries are **meta-tools** — the scaffolding. By default a new Zapier server runs in *agentic mode*, where the server starts with only the meta-tools available and Siora discovers, enables, and runs app actions mid-conversation as your request needs them. In *managed mode* you pick the actions up front at mcp.zapier.com and each one is exposed as a fixed tool instead; that is the mode to choose if you want a predictable toolset and no ability for the agent to enable anything new.
+
+## Things to try
+
+- "When a Stripe payment fails, log the customer and amount to the Billing Failures sheet and post it to #billing."
+- "Find every new subscriber in Mailchimp from the last 7 days, add them to the Active Leads tab in HubSpot, and email each one a welcome note."
+- "Create a GitHub issue for this bug report, then post the link in #eng-internal."
+- "Pull tomorrow's agenda from Google Calendar and DM each attendee a reminder with the meeting link."
+- "Update the Linear project status to In QA and notify #product that the build is ready."
+
+## Connecting
+
+Every MCP client hits the same endpoint, `https://mcp.zapier.com/api/v1/connect`, over **Streamable HTTP** — SSE is not supported, so a client that only speaks SSE cannot connect at all. Two authentication paths: OAuth for clients on Zapier's supported list, or a long-lived connection token you create yourself at mcp.zapier.com for anything else (including your own Python or TypeScript code). Zapier holds every third-party credential; Siora never sees an API key for Slack, Stripe, or Sheets.
+
+Three practical notes. You get **one server per MCP client** — one for Siora, one for your editor. Zapier auto-provisions from the app connections *you* own, so a connection shared with you by a teammate contributes no actions. And each successful tool call consumes **two tasks** from your Zapier plan allowance, which is worth knowing before asking for a two-hundred-row sync.
+
+## Why it pairs well with Siora
+
+Zapier's value is the two-minute fix: the thing you'd otherwise build a Zap for, or paste between three tabs. Siora already holds the context — the email, the failure, the meeting you just agreed to — so it can fill in the fields and run the action without you restating any of it. Paired with a first-party connector like Stripe or Notion, it also covers the long tail of apps neither of those will ever ship a tool for.

@@ -5,6 +5,9 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
 // Prerendering leaves a Miniflare/workerd handle open, so once it has written
 // every page the build never returns and CI sits there forever without ever
 // reaching `wrangler deploy`.
@@ -29,6 +32,37 @@ const exitWhenCrawlFinishes = (quietMs = 2000) => {
 }
 
 const isPublicPath = (_path: string) => true
+
+/**
+ * Per-connector landing pages, listed explicitly.
+ *
+ * They cannot be discovered by crawling. The `/apps` catalogue renders its grid
+ * from the zustand store after mount, so the prerendered `/apps` HTML is an
+ * 8 kB shell containing zero `/apps/<slug>` anchors -- and `crawlLinks` follows
+ * anchors only. Without this list the connector pages build fine, serve fine at
+ * runtime, and silently never reach `dist/client`: a real HTML file per page,
+ * which is the entire point of them.
+ *
+ * Sourced from the guide filenames on disk, so adding a guide needs no edit
+ * here.
+ *
+ * `readdirSync` is safe here and ONLY here: this runs in Node at config-load
+ * time, not in workerd at request time. The app itself reads the same
+ * directory through `import.meta.glob` in `src/lib/mcp-docs.ts`, because
+ * `node:fs` does not exist in the Worker.
+ */
+const connectorPages = () => {
+  const dir = join(process.cwd(), 'content', 'mcp')
+  let slugs: string[] = []
+  try {
+    slugs = readdirSync(dir)
+      .filter(f => f.endsWith('.mdx'))
+      .map(f => f.replace(/\.mdx$/, ''))
+  } catch {
+    slugs = []
+  }
+  return slugs.filter(Boolean).map(slug => ({ path: `/apps/${slug}` }))
+}
 
 // Miniflare refuses to boot a Hyperdrive binding unless it has a local Postgres
 // connection string, and it checks only for a non-empty value. None of the
@@ -91,6 +125,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       cloudflare({ viteEnvironment: { name: 'ssr' } }),
       tanstackStart({
+        pages: connectorPages(),
         prerender: {
           enabled: prerender,
           autoSubfolderIndex: true,

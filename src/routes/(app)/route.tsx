@@ -20,12 +20,18 @@ function AppGroupLayout() {
   // The new-chat screen has no thread yet, so there is no title to show and no
   // rename/export/delete to offer. Its own header (sources pill) takes that space.
   const isNewChat = location.pathname === '/c/new'
+  // Connector guides are public marketing/SEO pages and read nothing from the
+  // session. They live in this group so they keep the app chrome, but they must
+  // NOT be blanked by the loading gate below -- during prerender there is no
+  // session and `loading` never resolves, which would emit a correct <head>
+  // wrapped around an empty <body> for all 76 of them.
+  const isSessionFree = location.pathname.startsWith('/apps/')
 
   // Real threads wait for the session before rendering: ChatTitleBar branches on
   // `user` (plain pill vs. rename/export/delete menu), so painting early would
   // flash the wrong header. /c/new needs no session — it has no thread, no title
   // and no per-user data, so it renders immediately instead of blanking.
-  if (loading && !isNewChat) {
+  if (loading && !isNewChat && !isSessionFree) {
     return <div className="min-h-dvh bg-background" />
   }
 

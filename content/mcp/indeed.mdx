@@ -1,0 +1,42 @@
+---
+title: "Indeed"
+slug: "indeed"
+description: "Search Indeed's job listings and research employers — listings and company data, not an ATS."
+---
+
+Indeed's connector is new, in beta, and narrower than the catalogue description suggests. First, a correction: this is **not** a recruiting tool that matches candidates to roles. It surfaces job listings from Indeed's marketplace and employer data about those companies. If you are looking for an applicant tracking system, this is not one.
+
+What it does give you is a way to ask what roles are actually posted at a company and what working there is like — without leaving the conversation.
+
+## What it actually exposes
+
+Four capabilities are documented, **descriptively only — the tool identifiers are not published**:
+
+| Capability | What it covers |
+|---|---|
+| Job Search | Listings by title, keywords, location, and employment type |
+| Job Detail | A single listing, by job ID |
+| Get Resume | The account holder's own profile |
+| Get Company Data | Employer satisfaction, compensation, culture, and reviews |
+
+Siora reads the live tool list at connect time rather than guessing at names, so the connection works even though the labels are undocumented.
+
+Note the shape of that third capability: **Get Resume returns the account holder's profile**. Your resume, not anyone else's. It is not a candidate database and it does not expose other people's data.
+
+## Things to try
+
+- "What remote engineering roles are Indeed currently listing in the EU, at the senior level?"
+- "Pull the full posting for that job ID — I want the actual requirements, not the summary."
+- "What does Indeed's employee data say about work at this company — satisfaction, pay, and culture?"
+- "Compare compensation and culture ratings across these three companies I'd be interviewing at."
+- "Find contract roles in Dublin posted in the last week."
+
+## Connecting
+
+This is a **beta, Claude Connector-only** integration at `mcp.indeed.com/claude/mcp`, which is the single biggest constraint. It requires a Claude plan and Claude as the host client; it is not generally available for other MCP clients.
+
+Because it is beta and narrowly scoped, keep the expectations right. It is a read-only window onto public Indeed data plus your own profile — useful for market research on roles and employers, not a system you build a recruiting workflow on.
+
+## Why it pairs well with Siora
+
+Hiring research is a lot of reading and very little thinking: a dozen postings, three employer profiles, a lot of tab-switching. Siora does the reading, compares the listings against what you already know about your priorities, and leaves you a short list with the reasoning — so you spend the conversation deciding rather than collecting.

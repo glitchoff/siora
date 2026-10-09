@@ -1,0 +1,40 @@
+---
+title: "Jam"
+slug: "jam"
+description: "Browser bug reports with console logs, network traces, and video — plus recording links for session replay."
+---
+
+Jam records browser bugs properly: console logs, network requests, user events, screenshots, and a video with chapters and a transcript. Siora can open a Jam, read what actually happened, and cross-reference it against your codebase before anyone has watched the recording.
+
+It is the connector for turning "it broke, have a look" into a diagnosis with evidence attached.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Read | `getDetails`, `getConsoleLogs`, `getNetworkRequests`, `getUserEvents`, `getMetadata`, `getScreenshots` |
+| Video | `getVideoTranscript`, `getVideoChapters`, `analyzeVideo`, `getFrames` |
+| Search | `searchJams`, `listMembers`, `listFolders` |
+| Comments | `createComment`, `editComment`, `deleteComment`, `addReaction`, `removeReaction` |
+| Jams | `updateJam`, `deleteJam`, `createFolder`, `updateFolder`, `deleteFolder` |
+| Recording links | `listRecordingLinks`, `getRecordingLink`, `listRecordingLinkJams`, `createRecordingLink`, `updateRecordingLink`, `deleteRecordingLink`, `listRecordingUrls`, `getRecordingUrlVerifyLink` |
+
+Names are camelCase. Recording Links let a bug report point back at a specific session on a real user account, which is how you find the occurrence that matches a complaint from three weeks ago.
+
+## Things to try
+
+- "Review this Jam [link], analyze the problem, cross-reference it with the existing codebase, and prepare a detailed implementation plan."
+- "Analyze these Jams, perform root-cause analysis, organize them into work packages to minimize context switching, and create Linear tickets."
+- "Create an implementation plan for the changes requested in this Jam: [link]"
+- "What's the actual failing request in the console logs — endpoint, status code, and response body?"
+- "Find every Jam this week mentioning checkout errors and tell me whether they share a cause."
+
+## Connecting
+
+Connect over OAuth at `mcp.jam.dev/mcp`. Access follows your Jam workspace permissions, and Recording Links carry their own per-link access controls.
+
+One thing to check before you lean on the video tools: `analyzeVideo` and the transcript tools add real latency and cost on a long recording. Point Siora at `getConsoleLogs` and `getNetworkRequests` first — those answer most bugs faster than the video does, and the video is the fallback for the ones that are genuinely visual.
+
+## Why it pairs well with Siora
+
+The reason a bug report gets closed as "can't reproduce" is usually that the evidence and the codebase live in different places and nobody had both in front of them. Siora holds the log, the network trace, and the source together, so the diagnosis comes with the reasoning attached — and the fix lands before the context goes cold.

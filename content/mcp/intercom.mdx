@@ -1,0 +1,41 @@
+---
+title: "Intercom"
+slug: "intercom"
+description: "Search conversations and contacts, read threads, and draft Help Center articles and internal notes."
+---
+
+Intercom's connector covers both halves of the product: the inbox conversations and contacts on one side, the Help Center on the other. Siora can find every open conversation mentioning a keyword and tell you what the pattern is, or draft an article from the twenty answers your team has been giving manually.
+
+It ships a `search` / `fetch` pair that works generically across Intercom resources, plus direct API tools for the specific objects.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Universal | `search`, `fetch` |
+| Conversations | `search_conversations`, `get_conversation` |
+| Contacts & companies | `search_contacts`, `get_contact`, `list_companies`, `get_company` |
+| Help Center | `list_articles`, `search_articles`, `get_article`, `create_article`, `update_article` |
+| Notes | `add_internal_note` |
+
+Intercom's documentation says **14 tools**. The list above is what is published; the generic `search` and `fetch` cover much of the remainder.
+
+**Read this before you rely on it:** `add_internal_note` **cannot send a customer-visible reply**. It is internal-only. If you need an actual reply drafted, Siora will produce the text and you paste it — the server has no path that puts a message in the customer's inbox. That is a feature, but it will surprise you if you expected otherwise.
+
+## Things to try
+
+- "Find every open email conversation containing 'refund' and tell me what the pattern is."
+- "Pull the full thread history for the conversation with jane@acme.com about the billing error."
+- "Add an internal note to that conversation: engineering confirmed a root cause, fix ships Friday."
+- "Which Help Center articles mention SSO setup, and which are still drafts?"
+- "Show me all companies tagged 'Enterprise' and their open conversation count."
+
+## Connecting
+
+OAuth against `mcp.intercom.com/mcp`, scoped to the workspace you authorize. Access respects Intercom's own team and inbox permissions, so an agent restricted to one team's inbox will not surface another's conversations through the server.
+
+The write surface is deliberately narrow. Article creation and updates land in your Help Center, and note creation stays internal. There is no tool here that closes a conversation or sends a message on your behalf.
+
+## Why it pairs well with Siora
+
+Support work is pattern recognition across volume nobody can read manually. Siora can sweep a thousand conversations for a signal, characterise what it finds, hold that against what you already know about the product, and leave the conclusion as an internal note or a drafted article — turning an unread inbox into a decision.

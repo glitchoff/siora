@@ -1,0 +1,37 @@
+---
+title: "Webflow"
+slug: "webflow"
+description: "Site content, publishing, and collection management for a Webflow project."
+---
+
+Webflow's MCP server puts site content and publishing in the conversation, so Siora can read the current copy, revise it, and manage collections without you reconciling a CMS export against what is actually live.
+
+One transparency note up front: we could not locate a first-party tool reference for this server, so the identifiers are not confirmed and the coverage below is described as capability.
+
+## What it actually exposes
+
+| Area | What it covers |
+|---|---|
+| Content | Reading and updating page and collection item content |
+| Publishing | Pushing site changes live |
+| Collections | Managing collection structure and items |
+
+Tool identifiers are not published. Siora reads the live tool list when you connect, so the surface it uses is whatever Webflow currently serves.
+
+## Things to try
+
+- "Read the homepage copy and propose three shorter headline options that keep the current tone."
+- "Update the pricing page with our new Pro tiers — show me the diff before publishing."
+- "Which blog posts are in the Resources collection but have no featured image?"
+- "Publish the staging changes and list everything that went out."
+- "Reorder the case study collection so the Acme and Northwind writes lead."
+
+## Connecting
+
+The endpoint is `mcp.webflow.com/sse`, over OAuth, and authorization is bound to the sites you grant. A token scoped to one site cannot read another regardless of what the model requests.
+
+Publishing is the irreversible part. Content edits are reversible; a publish is not. Have Siora show the diff, then confirm the push.
+
+## Why it pairs well with Siora
+
+Site copy work is a loop between what you want to say and what fits on the page, and it usually happens in a browser with a preview tab and no version you can point at. Siora can iterate on that loop in text, hold the full site context while it does, and only publish the version you actually approved.

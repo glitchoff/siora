@@ -1,0 +1,43 @@
+---
+title: "Close CRM"
+slug: "close-crm"
+description: "Around 140 tools with natural-language search, plus AI voice agents and meeting transcripts."
+---
+
+Close's connector is the largest on this page — roughly **140 tools** — and it is the only one that ships AI voice agents you can configure from a chat window. Siora can search your pipeline in plain English, read back a call transcript, or write and test an agent script without you opening the app.
+
+Where the size comes from is scope design: the tool list you get is determined by the OAuth scopes you grant, and Close separates them into read, safe write, and destructive write.
+
+## What it actually exposes
+
+A representative slice — the full set is considerably longer:
+
+| Area | Tools |
+|---|---|
+| Natural-language search | `search`, `lead_search`, `activity_search`, `aggregation`, `paginate_search` |
+| Reads | `fetch_lead`, `fetch_contact`, `fetch_email_thread`, `fetch_meeting_transcript`, `find_opportunities` |
+| Schema | `get_fields`, `close_product_knowledge_search` |
+| Email | `render_email_template`, `create_draft_email` |
+| Write | `create_lead`, `create_contact`, `create_opportunity`, `create_note`, `create_task`, `create_call_task`, `enrich_field` |
+| Voice agents | `get_voice_agents`, `get_voice_agent_performance_report`, `schedule_voice_agent_call`, `propose_voice_agent_update` |
+| Destructive | `delete_lead`, `update_lead`, `delete_contact`, `apply_voice_agent_update` |
+
+`search` accepts phrases rather than filter syntax. Close's own examples include *"leads not contacted in the past week"*, *"leads assigned to me with uncompleted tasks"*, *"leads with an active opportunity over $500"*, and *"contacts with CTO title"*.
+
+## Things to try
+
+- "Which leads assigned to me have uncompleted tasks, and what was the last thing that happened with each?"
+- "Find leads with an active opportunity over $500 that nobody has contacted in the past week."
+- "Summarize the meeting transcript from the Northwind call and log it as a note on the lead."
+- "Schedule a call from the outbound voice agent for the three demo requests that came in yesterday."
+- "Draft — don't send — an email to Priya using the renewal template."
+
+## Connecting
+
+OAuth against `mcp.close.com/mcp`. Grant `mcp.read` and stop there unless you need more. `mcp.write_safe` adds creation and drafts; `mcp.write_destructive` adds the delete and update tools. Nothing requires the top scope for a search-first workflow.
+
+One genuine advantage here: Close does ship deletes, but they sit in an explicitly destructive bucket rather than being mixed in with the read tools. You can grant writes and refuse destruction in the same breath.
+
+## Why it pairs well with Siora
+
+Pipeline review is the same loop every week — read the list, notice the gap, chase the person, write it down — and doing it by hand it is exactly as tedious as it sounds. Siora compresses the read into a question, drafts the outreach without sending it, and writes the outcome back to the lead so the record reflects what actually happened.

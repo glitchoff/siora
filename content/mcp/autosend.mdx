@@ -1,0 +1,42 @@
+---
+title: "Autosend"
+slug: "autosend"
+description: "Email campaigns, templates, contact lists, automations, and analytics — with confirmation gates on sends."
+---
+
+Autosend's MCP server covers the whole lifecycle of a sending program: lists and segments, contact properties, templates, suppression groups, campaigns, automations, and per-campaign analytics. Thirty-four tools across ten categories, and the one that changes how you use it is the confirmation gate on anything that sends.
+
+## What it actually exposes
+
+| Category | Tools |
+|---|---|
+| Projects | `get_current_project`, `list_projects`, `switch_project` |
+| Lists & segments | `get_lists_and_segments`, `create_contact_list` |
+| Properties | `list_contact_properties`, `list_custom_fields` *(deprecated alias)* |
+| Templates | `list_templates`, `search_templates`, `get_template`, `create_template`, `update_template`, `delete_template` |
+| Senders | `list_senders`, `get_sender`, `create_sender` |
+| Suppression | `list_suppression_groups`, `get_suppression_group`, `create_suppression_group` |
+| Campaigns | `list_campaigns`, `get_campaign`, `create_campaign`, `update_campaign`, `delete_campaign`, `duplicate_campaign`, `send_campaign`, `send_test_email` |
+| Events | `list_event_definitions`, `get_event_definition` |
+| Automations | `list_automations`, `get_automation`, `create_automation`, `activate_automation` |
+| Analytics | `get_campaign_analytics`, `get_email_activity_analytics` |
+
+`get_current_project` and `list_projects` are worth calling early — if the wrong project is current, every subsequent write lands in the wrong place.
+
+## Things to try
+
+- "Duplicate the Black Friday campaign and update it for our spring sale."
+- "Build a 3-email onboarding automation for new Pro plan signups."
+- "What were the open and click rates on last week's newsletter?"
+- "Which contacts bounced in the last 30 days, and are they all on a suppression group?"
+- "Segment recent trial signups by plan and draft a three-email sequence for the ones who never activated."
+
+## Connecting
+
+**This is the safety gate to know about.** `send_campaign`, `send_test_email`, and `activate_automation` require `confirmed: true`. Call any of them with `confirmed: false` first and you get a preview — recipients, subject lines, rendered content — without anything going out. The correct workflow is preview, read it, then confirm.
+
+The second thing to know is `switch_project`. With multiple projects in the account, verify which one is current before any write.
+
+## Why it pairs well with Siora
+
+Email programs are iterative, and the iteration loop is normally split across a dashboard, a copy deck, and a spreadsheet of results. Siora can hold all three, duplicate the prior campaign as the starting point, and answer "what did we change and how did it perform" against real open and click rates rather than opinion.

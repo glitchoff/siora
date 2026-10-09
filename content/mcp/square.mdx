@@ -1,0 +1,41 @@
+---
+title: "Square"
+slug: "square"
+description: "Payments, orders, customers, catalog, and inventory for a Square seller account."
+---
+
+Square's MCP server covers the operational surface of a Square business: taking and reading payments, working orders, managing customers, the item catalog, and inventory counts. For a retail or POS operation that means Siora can answer "what sold this week and what's left on the shelf" from the same thread that drafted the campaign driving it.
+
+An important caveat before you plan around it: Square **does not publish a tool reference**. Its documentation describes the capability scope but stops there, so the identifiers below are not confirmed.
+
+## What it actually exposes
+
+Square documents coverage in these areas, and tool identifiers are not published:
+
+| Area | What it covers |
+|---|---|
+| Payments | Charges, refunds, transactions |
+| Orders | Order creation, retrieval, fulfillment |
+| Customers | Customer records, segments, directory |
+| Catalog | Items, categories, pricing, modifiers |
+| Inventory | Counts, adjustments, alerts |
+
+Treat this table as capability, not contract. Third-party directories claim a small set of generic dispatch tools that reach somewhere around 283 Square API methods, but we have not verified that against Square directly, so Siora will discover the real tool list at connect time instead of guessing at names.
+
+## Things to try
+
+- "What were the top ten items by revenue this week, and which ones are at or below their reorder point?"
+- "Find customers who bought the same item three or more times and have not returned in 90 days."
+- "Create an order for the pending pickup at the Mission store — two oat lattes and a croissant, paid with card."
+- "Compare sales per location for last month against the same month last year."
+- "Refund the duplicate charge on the order from Tuesday evening."
+
+## Connecting
+
+The endpoint is `mcp.squareup.com/mcp` and authorization runs through Square OAuth, scoped to the locations you select. Location scoping is enforced by Square itself, so a token bound to one store cannot see another's numbers no matter what the thread asks for.
+
+One setting worth turning on early: `DISALLOW_WRITES=true` restricts the server to reads. If you mostly want Siora to see the business rather than change it, start there and lift it when you actually need the writes.
+
+## Why it pairs well with Siora
+
+Square's own dashboard will always answer "what happened"; it is much worse at "what should we do about it." Siora can pull the sales, the inventory, and the customer patterns into one thread and come back with a recommendation and the reasoning behind it — and with writes disabled, exploring that costs you nothing.

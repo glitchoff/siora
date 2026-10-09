@@ -1,0 +1,40 @@
+---
+title: "Meta Ads"
+slug: "meta-ads"
+description: "Campaign spend, reach, and performance stats for Facebook and Instagram ads — via a third-party wrapper."
+---
+
+This connector gets Meta Ads campaign reporting into the thread: spend, reach, impressions, and performance by campaign or ad set. The useful version of this is not "what did we spend" but "why did spend go up while conversions went down," which needs the numbers and the account context in the same place.
+
+Before anything else, two things you should know about where it comes from.
+
+## What it actually exposes
+
+There are no first-party Meta documents for this server, and the tool identifiers are not confirmed. The capability scope, as described, is:
+
+| Area | What it covers |
+|---|---|
+| Spend | Campaign and ad set spend over time |
+| Delivery | Reach, impressions, frequency |
+| Performance | Clicks, conversions, cost per result |
+| Structure | Campaign and ad set listing |
+
+The name of the host is the giveaway about provenance: the endpoint is `mcp.pipeboard.co/meta-ads-mcp`, which means **Pipeboard maintains this, not Meta.** It is an aggregator wrapper around the Meta Ads API, and its tool names are as likely to track Pipeboard's release cycle as anything Meta does.
+
+## Things to try
+
+- "Break down spend by campaign for the last 30 days and flag anything that spent more than 2x its usual weekly rate."
+- "Which ad sets have frequency above 4 this week, and what's their click-through rate?"
+- "Compare cost per result across the three prospecting campaigns since we changed the creative."
+- "Our ROAS dropped from 3.2 to 1.9 — tell me which ad sets drove the change."
+- "Pull last week's delivery stats for every campaign still spending."
+
+## Connecting
+
+Because this is a third-party server, authentication and scopes are set by Pipeboard and by Meta's token model underneath it — which means granting it means granting a Meta Ads token to a party that is not Meta. If that trade is not acceptable in your environment, use Meta's own reporting export or the Graph API directly instead.
+
+There is also no first-party documentation to check a tool name against, so verify the surface when you first connect rather than assuming it matches what you were told.
+
+## Why it pairs well with Siora
+
+Ads data is voluminous and thin on its own. The value is in putting it next to what you know about the product, the launch calendar, and the creative work, and asking why the numbers moved — which is a reasoning problem, not a reporting problem, and the kind Siora is built for.

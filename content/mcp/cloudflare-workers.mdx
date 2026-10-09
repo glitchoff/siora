@@ -1,0 +1,39 @@
+---
+title: "Cloudflare Workers"
+slug: "cloudflare-workers"
+description: "Twenty-two tools for KV, Workers, R2, D1, and Hyperdrive — the storage and compute primitives."
+---
+
+Where the main Cloudflare connector is a two-tool code interpreter, this one is the opposite: 22 explicitly named tools for the primitives a Worker actually touches at runtime. KV namespaces, Worker deployments and their source, R2 buckets, D1 databases, and Hyperdrive connection configs each get proper verbs.
+
+It is the right connector when you want Siora to inspect or change state directly — read a Worker's code, query a D1 database, add a cache setting — rather than have it discover an endpoint through search first.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Workers | `workers_list`, `workers_get_worker`, `workers_get_worker_code` |
+| KV | `kv_namespaces_list`, `kv_namespace_create`, `kv_namespace_get`, `kv_namespace_update`, `kv_namespace_delete` |
+| R2 | `r2_buckets_list`, `r2_bucket_create`, `r2_bucket_get`, `r2_bucket_delete` |
+| D1 | `d1_databases_list`, `d1_database_create`, `d1_database_get`, `d1_database_query`, `d1_database_delete` |
+| Hyperdrive | `hyperdrive_configs_list`, `hyperdrive_config_create`, `hyperdrive_config_get`, `hyperdrive_config_edit`, `hyperdrive_config_delete` |
+
+Tool names are prefixed by resource — `kv_`, `workers_`, `r2_`, `d1_`, `hyperdrive_` — which makes them easy to reason about and easy to grant selectively.
+
+## Things to try
+
+- "List my Cloudflare accounts."
+- "Create a new KV namespace called `session-cache`."
+- "Get the code for the `checkout-api` Worker and tell me which bindings it expects."
+- "Run `SELECT * FROM customers LIMIT 10;` on the D1 database at the top of my list."
+- "Update the cache settings on my Hyperdrive config and show me the current values first."
+
+## Connecting
+
+Hosted at `bindings.mcp.cloudflare.com/mcp`, authenticated with a Cloudflare API token. Because the tools are flat verbs with no scoping layer, restrict the token itself — a read-only token still works for the inspection-heavy prompts above and will refuse to create or delete anything.
+
+Destructive tools (`kv_namespace_delete`, `r2_bucket_delete`, `d1_database_delete`) are named the way you would expect, and Siora confirms before calling them.
+
+## Why it pairs well with Siora
+
+Most Worker bugs are a binding pointing at the wrong thing — a stale namespace ID, a Hyperdrive config with the wrong cache settings, a D1 query that quietly dropped a filter. These tools let Siora cross-check the configuration against the source and the data in the same breath, rather than asking you to paste IDs you would have to go and find. It is the difference between debugging a Worker and debugging a description of one.

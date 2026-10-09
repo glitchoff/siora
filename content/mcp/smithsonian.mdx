@@ -1,0 +1,39 @@
+---
+title: "Smithsonian"
+slug: "smithsonian"
+description: "Search 14.5M objects across 20+ museums and pull CC0 images with full catalog records."
+---
+
+The Smithsonian connector spans 14.5 million objects across more than twenty museums — the National Air and Space Museum, the Freer, Cooper Hewitt, the Portrait Gallery — and 5.2 million of them carry CC0 media. Those are public domain and usable without attribution, which makes this one of the few connectors where "find me an image I can actually ship" is a real answer.
+
+The caveat is worth more attention than it first appears. The `topic` and `name` fields are **hard indexed constraints**, not free-text search: filtering on `topic: "Quilts"` returns 1,134 hits where the bare word returns 2,677, because the bare word also matches descriptions. Vocabulary is usually plural — `Paintings`, not `Painting`.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Search | `smithsonian_search_objects` |
+| Vocabulary | `smithsonian_list_terms` |
+| Records | `smithsonian_get_object`, `smithsonian_get_media` |
+| Browsing | `smithsonian_browse_category` |
+| Discovery | `smithsonian_find_related` |
+
+Exactly six tools over a very large collection.
+
+Two operational details. `smithsonian_get_media` returns **CC0 images only**, and it distinguishes three failure reasons when you get nothing: `no_media`, `no_images`, and `not_cc0` — so "nothing came back" is always diagnosable rather than mysterious. Object IDs must come from search results; they cannot be constructed by hand.
+
+## Things to try
+
+- "Find CC0 images of the Apollo 11 command module in the National Air and Space Museum."
+- "Browse Smithsonian objects with topic Quilts from the 1940s and show me the museum breakdown."
+- "Give me the full catalog record — dimensions, materials, credit line — for this object ID."
+- "Find objects related to this Aztec codex across the whole Smithsonian, not just one museum."
+- "Resolve the exact culture term for 'greek' before I filter on it."
+
+## Connecting
+
+Host it at `https://smithsonian.caseyjhand.com/mcp`, or run locally with a free [api.data.gov](https://api.data.gov) key.
+
+## Why it pairs well with Siora
+
+The hard part of this collection is not finding one object; it is that the catalog's own vocabulary decides whether you find any. Siora can resolve the term first, retry with the indexed form, and tell you which of the three media failures you actually hit — so a failed search becomes a corrected one instead of a shrug. And because the thread holds the whole investigation, a research question about an object stays attached to the record, the museum, and the image you ended up using.

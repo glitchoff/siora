@@ -1,0 +1,37 @@
+---
+title: "Notion"
+slug: "notion"
+description: "Search your workspace, query databases, and create or update pages — with your existing page permissions intact."
+---
+
+Notion's MCP server exposes more than thirty tools covering workspace search, page and database reads, and writes that land directly in the pages you already use. Siora can pull a decision out of last quarter's notes and file the follow-up in the right database without you copying anything across.
+
+One detail worth knowing: Notion's tool names are **hyphenated** (`notion-fetch`, `notion-search`, `notion-create-pages`), which is unusual for MCP. Some clients strip the `notion-` prefix for display; Siora keeps the real identifier.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Search | `notion-search`, `notion-ai-search`, `notion-get-users`, `notion-get-teams` |
+| Read | `notion-fetch`, `notion-query-data-sources`, `notion-get-comments`, `notion-download-attachment` |
+| Write | `notion-create-pages`, `notion-update-page`, `notion-create-database`, `notion-update-data-source`, `notion-create-view` |
+| Structure | `notion-create-folder`, `notion-move-pages`, `notion-duplicate-page`, `notion-create-comment` |
+| Agents | `notion-spawn-session`, `notion-send-message-to-session`, `notion-wait-session` |
+
+## Things to try
+
+- "What decisions have we made about the mobile launch? Pull from Notion and our connected Slack."
+- "Find all risks logged in the Engineering and Product risk databases this month, grouped by owner."
+- "Create a project kickoff page under our Projects folder from this planning doc, and add a target icon."
+- "Which of my meeting notes from this week still have action items I haven't checked off?"
+- "Add a Risks section to the Q3 platform plan — flag it if any existing heading doesn't match exactly."
+
+## Connecting
+
+Notion uses OAuth, and you choose precisely which pages and databases the integration can reach. That choice is enforced by Notion, not by Siora: if a page was never shared with the integration, no tool call can reach it, regardless of what the model asks for.
+
+Tokens persist so the connection survives a restart. You can revoke access from Notion's own settings at any time.
+
+## Why it pairs well with Siora
+
+A workspace is a record of decisions, and the useful question is rarely "what does this one page say." It is "what did we decide, when, and what has changed since." Siora holds the conversation, so it can search, read across several pages, reconcile them, and write the summary back to the place your team already looks.

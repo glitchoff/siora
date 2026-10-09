@@ -1,0 +1,41 @@
+---
+title: "Ramp"
+slug: "ramp"
+description: "Corporate cards, expenses, reimbursements, approvals, trips, and policy answers for a Ramp account."
+---
+
+Ramp's MCP server is the finance team's counterpart to a bank: it reads corporate card spend, files and tracks reimbursements, surfaces approvals waiting on someone, and answers policy questions in plain language. Siora can reconcile a month of receipts against card transactions, or tell you which team is sitting on unsubmitted expenses before the quarterly close.
+
+There is one structural difference from most finance connectors here, and it is worth reading twice.
+
+## What it actually exposes
+
+Ramp documents its server **by user intent rather than by tool name**, and says plainly that the underlying surface evolves continuously. Its own guidance is that you disconnect and reconnect to pick up new tools. Treat the capability groups below as the shape of the offering, not a fixed list of identifiers:
+
+| Intent | What it covers |
+|---|---|
+| Cards | Which cards you hold, card details, limits |
+| Transactions | Recent and historical card spend |
+| Expenses | Submission, review, receipt matching |
+| Reimbursements | Creating and tracking employee reimbursements |
+| Approvals | Queues, pending requests, approvals you can action |
+| Trips | Travel bookings and itineraries |
+| Policy | Natural-language answers to expense policy questions |
+
+Ramp publishes no stable tool identifiers, and it does not expect them to be stable. Siora reads the live surface at connect time, so a Ramp-side change does not break an existing connection.
+
+## Things to try
+
+- "What Ramp cards do I have?"
+- "Show me my recent transactions."
+- "Which expenses from the Austin trip are still missing a receipt, and who submitted them?"
+- "What's left in my approval queue, and which ones are past the requester's deadline?"
+- "Explain our policy on client dinners over $200 — what needs a second approval?"
+
+## Connecting
+
+**The URL in most directories is out of date.** Older listings point at `ramp-mcp-remote.ramp.com`; the current production endpoint is `mcp.ramp.com/mcp`. A stale URL fails at connect time rather than degrading quietly, so if you have Ramp configured elsewhere and it stopped working, check that first.
+
+## Why it pairs well with Siora
+
+Expense questions are mostly questions of attribution, and attribution needs more than one system. Siora can line up what Ramp says was spent against what the team says was ordered and flag the gaps, then write up the reconciliation as something you can send rather than something you have to re-derive.

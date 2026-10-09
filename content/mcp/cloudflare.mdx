@@ -1,0 +1,38 @@
+---
+title: "Cloudflare"
+slug: "cloudflare"
+description: "Search and call the entire Cloudflare API through two tools — about 1,000 tokens of context."
+---
+
+Cloudflare's connector does something no other entry in this catalogue does: it publishes **exactly two tools**. `search()` looks through a typed representation of Cloudflare's OpenAPI spec to find the endpoint you want, and `execute()` runs generated JavaScript against the API client inside a sandboxed Dynamic Worker.
+
+That is not a limitation dressed up as a feature — it is the design. Two tools cost roughly 1,000 tokens of context. Cloudflare's native tool set is 2,594 tools and about 1.17 million tokens, which is more than most models can even hold. This is the "Code Mode" pattern, and it is why Cloudflare can cover its entire API surface without the connector becoming unusable.
+
+The tradeoff is honest: there is no per-product `get_dns_record` tool. DNS, Workers, R2, Zero Trust, WAF, and Access all route through `search` and `execute`.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `search` | Query the typed Cloudflare OpenAPI representation to find endpoints |
+| `execute` | Run generated JavaScript against the API client in a sandboxed Dynamic Worker |
+
+That is the complete list. Product-specific servers exist separately for Workers Bindings, Builds, Radar, Container, Browser Run, Logpush, AI Gateway, Audit Logs, GraphQL, and Docs.
+
+## Things to try
+
+- "List every DNS record for `api.acme.com` and flag any CNAME pointing at a decommissioned load balancer."
+- "Show me the WAF firewall rules on my zone that are in Log mode instead of Block."
+- "Which of my Workers has the highest p95 CPU time over the last 24 hours?"
+- "Create an R2 bucket named `backups-prod` with a lifecycle rule expiring objects after 90 days."
+- "What changed in my Cloudflare configuration in the last 7 days?"
+
+## Connecting
+
+Connect to `mcp.cloudflare.com/mcp` over OAuth, or present a Cloudflare API token as a bearer credential. Siora scopes the connection to the account and token you approve, so it inherits exactly the permissions Cloudflare grants that token.
+
+Worth knowing: because the model writes and runs code, `execute` runs in an isolated Dynamic Worker rather than in your account directly. Ask for the code before it runs if you want to read the diff first.
+
+## Why it pairs well with Siora
+
+Cloudflare's surface is too large for anyone to hold in their head, and the questions people actually ask — "is anything in Log mode that should be blocking", "what changed this week" — cross product boundaries constantly. Siora searches the API for the right endpoint, runs it, and reads the answer next to whatever you already know about the deployment. One connector, whole platform, no context tax.

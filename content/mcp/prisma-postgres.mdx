@@ -1,0 +1,36 @@
+---
+title: "Prisma Postgres"
+slug: "prisma-postgres"
+description: "Managed Postgres from Prisma, with a naming trap: the remote and local servers share no tool names."
+---
+
+Prisma ships **two** MCP servers and they use completely different naming conventions. The remote one at `https://mcp.prisma.io/mcp` uses PascalCase with a `Tool` suffix; the local one run via `npx prisma mcp` uses kebab-case. Nothing else about them lines up, so a connection that appears broken is usually a connection pointed at the wrong one.
+
+Which server you want depends on the task. The remote server manages your Prisma Postgres account — databases, backups, connection strings — and can introspect and query schema. The local server is developer workflow: migrate, reset, seed, and open Studio against a project on disk.
+
+## What it actually exposes
+
+| Server | Tools |
+|---|---|
+| Remote (`https://mcp.prisma.io/mcp`) | `CreateBackupTool`, `CreateConnectionStringTool`, `CreateRecoveryTool`, `DeleteConnectionStringTool`, `DeleteDatabaseTool`, `ListBackupsTool`, `ListConnectionStringsTool`, `ListDatabasesTool`, `ExecuteSqlQueryTool`, `IntrospectSchemaTool` |
+| Local (`npx prisma mcp`) | `migrate-status`, `migrate-dev`, `migrate-reset`, `create-prisma-postgres-database`, `prisma-postgres-account-status`, `prisma-login`, `prisma-studio` |
+
+Ten tools remote, seven local, zero overlap in naming style.
+
+## Things to try
+
+- "Show me every database in my Prisma Postgres account."
+- "Create a new database for me in the US region."
+- "Seed my database with realistic-looking data — and take a backup before you do."
+- "Show me all customers and run an analysis across their orders."
+- "List every available backup of my `production` database."
+
+## Connecting
+
+The remote server authenticates through OAuth at `mcp.prisma.io/mcp`. The local server runs in your project directory and reads your Prisma configuration — `prisma-login` is what authenticates it against your Prisma Postgres account the first time.
+
+`migrate-reset` drops and recreates the database. Run it locally only, and never point the local server at a production connection string.
+
+## Why it pairs well with Siora
+
+Database work breaks into two tempos: the slow one where you reason about schema and shape queries, and the fast one where you run a migration and immediately want to see whether it worked. Siora can hold both — introspect the live schema, propose the change, migrate, seed, query the result, and report what actually happened rather than what should have. Because the remote and local servers are separate connections, you can leave one enabled and the other off.

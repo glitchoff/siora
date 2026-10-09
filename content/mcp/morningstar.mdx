@@ -1,0 +1,38 @@
+---
+title: "Morningstar"
+slug: "morningstar"
+description: "Cited Morningstar datapoints and editorial research across more than 200,000 securities."
+---
+
+Morningstar's MCP server brings the research layer into the thread: fair value estimates, economic moat ratings, star ratings, NAV figures, and the editorial write-ups behind them, each with the citation attached. Siora can hold a portfolio and the analysis on each holding in the same conversation, so a screen turns into a reason rather than staying a list of tickers.
+
+Two things are true at once here, and both matter.
+
+## What it actually exposes
+
+Morningstar's documentation describes its server around two conceptual tools — a **Morningstar Datapoint Tool** for structured data and a **Morningstar Articles Tool** for editorial research — but publishes no identifiers for either:
+
+| Capability | What you get |
+|---|---|
+| Datapoints | Fair value, star ratings, economic moat, NAV, and other structured metrics |
+| Articles | Editorial and news research written about the securities above |
+
+Do not expect a tool name you can type. Siora discovers the real surface at connect time.
+
+The more consequential detail: the official `morningstar-mcp-server` GitHub repository was **archived in September 2025**, with the note that development is being done outside the repository. The hosted endpoint at `mcp.morningstar.com/mcp` is the supported path; anyone pointing you at the archived repo as a reference for tool names is working from a frozen snapshot.
+
+## Things to try
+
+- "Pull the fair value estimate and moat rating for our top ten holdings, with the source citations."
+- "Which of our holdings has seen a Morningstar rating change in the last 90 days?"
+- "Summarize the recent Morningstar coverage on NVDA and tell me whether it contradicts our thesis."
+- "What's the NAV and premium-to-NAV for the funds in the retirement account?"
+- "Read the current analyst view on our two highest-conviction small-cap positions."
+
+## Connecting
+
+Connect over OAuth at `mcp.morningstar.com/mcp`. Scope depends on your Morningstar subscription — the datapoint set you can reach is tied to the entitlements on your account, not to what the server could theoretically expose.
+
+## Why it pairs well with Siora
+
+Investment research fails on citation discipline far more often than on analysis. Siora's advantage here is that the datapoint and its source travel together into the thread, so when it tells you a moat rating changed, you can see the number and where it came from without a second lookup — which is exactly what you need before you act on it.

@@ -1,0 +1,40 @@
+---
+title: "Box"
+slug: "box"
+description: "Search, read, extract, and move files across your Box content — including Box AI extraction over document sets."
+---
+
+Box's official MCP server reaches across the full content surface of an enterprise Box account: file and folder reads, metadata-template search, uploads and moves, collaborations and comments, Box AI extraction, Hubs, and Doc Gen. Siora can total up a contract folder, pull a vendor field out of every PDF in a directory, or generate an NDA from your template and file it in the right place — without a single click in the web UI.
+
+It publishes around sixty tools across eight groups, which makes it one of the broader surfaces in this catalogue. The other thing worth knowing before you connect: roughly twenty of those tools ship **disabled** and have to be switched on by a Box admin, so a connection that looks complete on day one is often read-only until someone in IT says otherwise.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Auth | `who_am_i` |
+| Read | `get_download_url`, `get_file_content`, `get_file_details`, `get_file_preview`, `get_folder_details`, `list_folder_content_by_folder_id` |
+| Write | `copy_file`, `copy_folder`, `create_folder`, `create_metadata_template`, `get_upload_url`, `move_file`, `move_folder`, `set_file_metadata`, `set_folder_metadata`, `update_file_properties`, `update_folder_properties`, `update_metadata_template`, `upload_file`, `upload_file_version` |
+| Search | `search_files_keyword`, `search_files_metadata`, `search_folders_by_name`, `list_metadata_templates`, `get_metadata_template_schema` |
+| Collaboration | `create_collaboration`, `update_collaboration`, `list_item_collaborations`, `create_file_comment`, `list_file_comments`, `list_tasks`, `add_file_shared_link`, `add_folder_shared_link` |
+| Box AI | `ai_extract_freeform`, `ai_extract_structured`, `ai_extract_structured_from_fields`, `ai_qa_hub`, `ai_qa_multi_file`, `ai_qa_single_file` |
+| Hubs | `list_hubs`, `get_hub_details`, `get_hub_items`, `create_hub`, `update_hub`, `add_items_to_hub` |
+| Doc Gen | `list_docgen_templates`, `get_docgen_template_by_id`, `create_docgen_template`, `create_docgen_batch` |
+
+## Things to try
+
+- "What's the total contract value across every PDF tagged with the `FY26-Contracts` metadata template?"
+- "Use Box AI to extract vendor name, renewal date, and auto-renew flag from every file in `/Legal/Vendor Contracts`."
+- "Find all files in the Box hub for the Q3 rebrand and summarize what each one is."
+- "Generate the standard NDA from our Doc Gen template for a new contractor named Priya Raman and save it to `/Legal/NDAs`."
+- "Add a comment on the FY26 Budget file tagging @finance that line items 4 and 7 need revision."
+
+## Connecting
+
+Box uses OAuth, and you authorize in the browser with your existing Box credentials — Siora never sees your password. Scope follows your own Box permissions exactly, so a token that cannot open a folder cannot be coerced into opening one.
+
+The surprise is the admin gate. Around twenty tools — including `move_file`, `update_file_properties`, `get_download_url`, `get_upload_url`, `add_file_shared_link`, `create_collaboration`, and `create_docgen_batch` — are off by default and cannot be turned on by you. If a request fails with a permissions error that looks wrong, check whether a Box admin has to enable the tool before trying a workaround. Box AI extraction also requires the Box AI feature to be licensed on the account.
+
+## Why it pairs well with Siora
+
+Box is where documents go to become unsearchable. The questions worth asking about a document set are analytical — what is the total exposure, which contracts auto-renew, what does this hub actually contain — and none of them are answerable by looking at one file at a time. Siora holds the thread across the folder listing, the metadata, the extracted fields, and the summary, so you get an answer rather than a download.

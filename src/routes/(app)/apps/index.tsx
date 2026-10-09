@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+﻿import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { site } from '#/lib/seo'
 import { Badge } from '#/components/ui/badge'
@@ -20,7 +20,7 @@ import { useMcpStore, type McpServerInfo } from '#/lib/mcp/store'
 import { ConnectDialog } from '#/components/ai-elements/mcp/connect-dialog.tsx'
 import { CustomServerDialog } from '#/components/ai-elements/mcp/custom-server-dialog.tsx'
 
-export const Route = createFileRoute('/(app)/apps')({
+export const Route = createFileRoute('/(app)/apps/')({
   head: () => ({
     meta: [
       { title: `Apps - ${site.name}` },
@@ -255,15 +255,26 @@ function CatalogueCard({
     >
       <div className="flex items-start gap-3">
         <AppIcon item={item} size={large ? 48 : 40} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h3 className="truncate font-medium">{item.name}</h3>
-            {FEATURED_IDS.includes(item.id) && (
-              <span className="text-amber-500" title="Featured">
-                ★
-              </span>
-            )}
-          </div>
+<div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              {/* The card title links to the connector's guide page. This is also
+                  what puts those pages into the prerender crawl — `crawlLinks`
+                  follows anchors, so an unlinked route is never prerendered. */}
+              <h3 className="truncate font-medium">
+                <Link
+                  to="/apps/$slug"
+                  params={{ slug: item.id }}
+                  className="hover:underline"
+                >
+                  {item.name}
+                </Link>
+              </h3>
+              {FEATURED_IDS.includes(item.id) && (
+                <span className="text-amber-500" title="Featured">
+                  ★
+                </span>
+              )}
+            </div>
           <p className="text-muted-foreground line-clamp-2 text-xs">
             {item.description}
           </p>

@@ -1,0 +1,37 @@
+---
+title: "trivago"
+slug: "trivago"
+description: "Metasearch across hundreds of booking sites, plus a hotel price forecasting tool by month."
+---
+
+trivago's MCP server metasearches hotels across hundreds of booking sites at once, so you see what is actually available rather than what one site happens to stock. It has exactly three tools, and the third one is more interesting than it first appears.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `trivago-accommodation-search` | Metasearch across booking sites |
+| `trivago-accommodation-radius-search` | Hotels near a specific point |
+| `trivago-destination-price-trends` | Forecast: average, minimum, and maximum nightly rate by month and star rating |
+
+The radius search is the one people underuse. Searching "hotels near Camp Nou" instead of searching Lisbon and hoping is the difference between finding the right neighbourhood and reading 400 irrelevant results.
+
+`trivago-destination-price-trends` is **not** a live availability lookup — it is a forecasting tool. It answers average, minimum, and maximum nightly rate by month and star rating, which is what makes the question "when is the cheapest month to visit Lisbon?" answerable. Prices by month, not rooms for tonight.
+
+## Things to try
+
+- "Find me a 4-star hotel in Lisbon for next weekend for 2 adults and 2 kids."
+- "Find hotels within walking distance of Camp Nou."
+- "What are the cheapest months to visit Porto, and how much does that change 4-star rates?"
+- "Compare average nightly rates in Athens in May versus September."
+- "Show me 5-star options in Kyoto for the cherry blossom fortnight, and what the peak-month premium looks like."
+
+## Connecting
+
+The endpoint is `mcp.trivago.com/mcp`.
+
+Use the two search tools for availability and the trends tool for timing, and they answer entirely different questions — pairing them is the effective move, since booking a peak month because you only checked availability is the most common way this goes wrong.
+
+## Why it pairs well with Siora
+
+Booking sites optimize for a transaction, not for your situation, and the answers they surface are shaped accordingly. Siora can work out your actual constraints first, use the forecast tool to pick a date intelligently rather than a convenient one, then metasearch with that fixed — which is a genuinely different sequence from the one a booking funnel encourages.

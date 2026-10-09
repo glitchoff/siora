@@ -1,0 +1,36 @@
+---
+title: "Exa Search"
+slug: "exa-search"
+description: "Neural and semantic web search that returns cleaned page content, plus category-scoped company, news, and paper research."
+---
+
+Exa searches by meaning rather than by keyword and returns cleaned page content instead of a list of blue links. The practical difference shows up on questions where you do not yet know the vocabulary — search a concept and you get the pages that discuss that concept, not the pages that happen to contain a phrase you guessed at.
+
+It also scopes research by type and category — `company`, `news`, `people`, `research_paper` — so asking for company profiles or for 2024–2026 papers produces structured results rather than a general sweep of the web.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `web_search_exa` | Semantic web search |
+| `web_search_advanced_exa` | Advanced search with category and type scoping |
+| `crawling_exa` | Crawl a URL or site for full content |
+| `web_fetch_exa` | Fetch a specific page's content |
+
+Four tools, one package: `exa-mcp-server`.
+
+## Things to try
+
+- "Search for recent write-ups on Postgres logical replication lag and give me the three most credible."
+- "Find company profiles for the top 10 vector database vendors, with founding year and funding."
+- "Research papers from 2024–2026 on speculative decoding for LLM inference — summarize the throughput gains."
+- "Search Hacker News discussions about Bun vs Node 22 cold start performance."
+- "Crawl https://blog.rust-lang.org/2026/ and list every post title with its date."
+
+## Connecting
+
+Install as `exa-mcp-server`. Search and crawl are metered by query, and the advanced variant costs more than the plain one — worth knowing before you ask ten questions in a row.
+
+## Why it pairs well with Siora
+
+Search connectors are only useful if you can judge what came back, and semantic search returns enough text per result to judge it. Siora reads the actual pages, filters out the SEO sludge, and tells you which three of the ten were worth your time — a ranking you could not produce from result titles alone. Pair it with the arXiv or PubMed connector and you can go from a general web claim to the primary paper underneath it without leaving the thread.

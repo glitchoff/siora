@@ -1,0 +1,36 @@
+---
+title: "Stack Overflow"
+slug: "stack-overflow"
+description: "Search Stack Overflow's full corpus and pull whole threads with comments, grounded in community answers."
+---
+
+Most "search the web for this error" tools hand you forum sludge and blogspam with a confident tone. Stack Overflow's connector does the opposite: it queries the corpus that developers actually trust, and every piece of retrieved content carries Stack Overflow attribution.
+
+It is exactly two tools, which is the whole appeal. `so_search` finds the thread; `get_content` pulls it back in full, comments included. That means the accepted answer arrives with the discussion underneath it — including the comment where someone explains why the accepted answer is subtly wrong.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `so_search` | Search the Stack Overflow corpus |
+| `get_content` | Retrieve a thread in full, with comments |
+
+That is the entire surface. There are no other tools.
+
+## Things to try
+
+- "I'm getting ECONNRESET on request retries in Node 22 — find the Stack Overflow thread that explains this."
+- "Search for the accepted answer on why `useEffect` runs twice in React 18 StrictMode."
+- "Pull the full thread with comments for the top result about Postgres connection pool exhaustion under serverless."
+- "Find Stack Overflow answers comparing S3 presigned URL expiry limits across frameworks."
+- "Is this a known Django 5 `makemigrations` async warning? Search Stack Overflow before I guess."
+
+## Connecting
+
+Hosted at `https://mcp.stackoverflow.com`. No API key, but it is a **beta** with a hard limit of 100 calls per day per Stack Exchange user — a real ceiling if you are iterating in a long thread.
+
+Attribution to Stack Overflow is always included in retrieved content and cannot be disabled.
+
+## Why it pairs well with Siora
+
+The moment this is for is the moment you are stuck and two hours from the answer. Siora has the stack trace and the error already in the thread, which means it can search by the *actual* failing symptom rather than a paraphrase — and pull back the full discussion, where the caveats live. Paired with a docs connector, it gives you the documented behaviour and the real-world behaviour in the same window, which is usually the fastest route out of a bug that the docs alone will not fix.

@@ -1,0 +1,52 @@
+---
+title: "Resend"
+slug: "resend"
+description: "Email delivery, broadcasts, templates, contacts, domains, and request logs for a Resend account."
+---
+
+Resend's MCP server exposes the full platform: sending, received mail, inboxes, templates, contacts, broadcasts, automations, events, domains, segments, topics, contact properties, API keys, webhooks, logs, and a visual editor. Siora can import a contact list, segment it, build the broadcast around it, and then read the delivery logs when something does not arrive.
+
+One caution about identifiers, and one about a similarly-named server you should not confuse it with.
+
+## What it actually exposes
+
+Resend's documentation organizes the server into **17 capability groups** but publishes no per-operation tool names:
+
+| Group | Covers |
+|---|---|
+| Email | Sending |
+| Received emails | Inbound mail |
+| Inboxes | Inbox management |
+| Templates | Reusable email templates |
+| Contacts | Contact records |
+| Broadcasts | Broadcast campaigns |
+| Automations | Lifecycle automations |
+| Events | Delivery and engagement events |
+| Domains | Sending domains and verification |
+| Segments | Contact grouping |
+| Topics | Subscription topics |
+| Contact properties | Custom contact fields |
+| API keys | Key management |
+| Webhooks | Event subscriptions |
+| Logs | Request and error logs |
+| Editor | Visual email editor |
+
+**Do not conflate this with the Mintlify documentation MCP.** That is a separate server exposing `search_resend`, `query_docs_filesystem_resend`, and `submit_feedback`, and it reads Resend's docs rather than your account. If you are trying to send an email and the tools all describe searching documentation, you are on the wrong one.
+
+## Things to try
+
+- "Turn a Paper design into a ready-to-send Template or Broadcast."
+- "Bulk import contacts from a CSV, upserting or skipping duplicates, and organize them into Segments."
+- "Debug failed API requests by inspecting the request logs."
+- "Which of our sending domains failed verification this week?"
+- "Bounce rate on the welcome sequence jumped — pull the event data and find the cause."
+
+## Connecting
+
+Connect at `mcp.resend.com/mcp`. Scope the API key to what you need — the surface includes key management and domain verification, and a production-scoped key connected casually is more access than most tasks require.
+
+The request logs are the single most useful tool here in practice. Most email problems are answered definitively by the log line, and having it in the same thread as the template that caused it closes the loop fast.
+
+## Why it pairs well with Siora
+
+Email work fails on the gap between what you intended to send and what the recipient got, and that gap is only visible when the template, the send, and the delivery result are read together. Siora can hold all three and diagnose from the evidence rather than from the complaint, which turns a support thread into a one-line answer.

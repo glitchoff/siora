@@ -1,0 +1,38 @@
+---
+title: "Wikipedia"
+slug: "wikipedia"
+description: "Search, summary, section, and language variants — plus geotagged article lookup around any coordinate."
+---
+
+Wikipedia is a strange thing to wire into an assistant and an unusually useful one: it is the place you go to establish what something is *called* before you start reasoning about it. The connector covers the ordinary surface — search, summary, full article, section list — and then adds geotagged proximity search, which finds articles within 10 to 10,000 metres of a WGS84 coordinate.
+
+The section tools matter more than they look. Asking for one section returns exactly that section, so "the History section of the Chernobyl disaster article" costs a fraction of the whole page.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Lookup | `wikipedia_search_articles`, `wikipedia_get_summary`, `wikipedia_get_article` |
+| Structure | `wikipedia_get_sections` |
+| Proximity | `wikipedia_search_nearby` |
+| Editions | `wikipedia_get_languages` |
+
+Exactly six tools.
+
+Two behaviours will surprise you. `wikipedia_search_nearby` is distance-bounded from 10m to 10,000m — ask for more and it will refuse. And a full-article read silently degrades to a **section outline** above `WIKIPEDIA_ARTICLE_OVERFLOW_BYTES`, which defaults to 80,000 bytes; the United States article is ~94KB, WWII ~86KB. If you get an outline when you expected prose, that is the cap, not a bug.
+
+## Things to try
+
+- "Which geotagged Wikipedia articles are within 2km of 48.8584, 2.2945? Sort them by distance."
+- "Give me the 'History' section of the Chernobyl disaster article, not the whole thing."
+- "What languages does Ada Lovelace have a Wikipedia article in, and give me the German URL?"
+- "Search Wikipedia for Rosalind Franklin — I typed 'Rosalind Frankin' and want the corrected article."
+- "Is 'Mercury (planet)' a disambiguation page? If so, find me the right article."
+
+## Connecting
+
+No API key. Hosted at `https://wikipedia.caseyjhand.com/mcp`, or run the local server. One parameter is easy to get wrong: where the two can differ, pass `edition_code` rather than `language_code`.
+
+## Why it pairs well with Siora
+
+This is the connector you reach for before an argument, not during one. Ask what a term means, what its actual controlled label is, or whether the name you are about to search on is even the right one — and get the answer in the same thread as the rest of your work. Paired with the research connectors, Siora can settle definitions and terminology first, then move to papers that use those terms precisely, which is the order that keeps a literature review from chasing the wrong vocabulary.

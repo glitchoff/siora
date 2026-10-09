@@ -1,0 +1,46 @@
+---
+title: "PagerDuty"
+slug: "pagerduty"
+description: "Incidents, on-call schedules, alert groupings, change events, and postmortem material from a read-only server."
+---
+
+PagerDuty's connector covers the on-call side of an incident: who was paged, which escalation policy caught it, how the alert grouped, and which change event landed an hour before everything started quiet. That last category is the one people forget to check and the one that most often explains the outage.
+
+Two things to know up front. The `PagerDuty/pagerduty-mcp-server` GitHub repository is **deprecated** and read-only — development moved to PagerDuty's hosted Remote MCP Server. And PagerDuty publishes its tools by documentation domain rather than as a single confirmed list of identifiers, so the table below names capabilities rather than verified tool strings. We would rather tell you that than publish a plausible-looking name that does not resolve.
+
+## What it actually exposes
+
+| Area | Confirmed domain |
+|---|---|
+| Incidents | Incident tools — list, get, resolve, acknowledge |
+| On-call | On-call schedules and who is currently paged |
+| Alerts | Alert grouping and alert records |
+| Escalation policies | Policy structure and escalation targets |
+| Schedules | Schedule layers, overrides, and handoffs |
+| Services & teams | Service and team structure |
+| Business services | Dependency and impact mapping |
+| Change events | Change and maintenance records attached to services |
+| Analytics | Incident volume, noise, and response-time reporting |
+| Log entries | Incident timeline entries |
+| Status pages | Public and private status |
+| Users | Directory and contact information |
+
+Exact tool identifiers are not published in a form we can confirm — PagerDuty documents these as capability domains. Treat this table as the scope of the connector, not its API.
+
+## Things to try
+
+- "Which incidents are currently triggered on my on-call schedule, and who is the escalation target?"
+- "Summarise the alert grouping rules that fired on `payments-api` in the last 4 hours."
+- "Walk me through the change events for the service with the most incidents this week."
+- "Who is on call for the Payments escalation policy right now, and when does it hand off?"
+- "Show me the top 5 noisiest alert sources by incident count this month."
+
+## Connecting
+
+Use PagerDuty's hosted Remote MCP Server. The old self-hosted package is read-only and no longer maintained, so connecting to it gives you a smaller and staler view than the one you actually want.
+
+Mutations are off by default. The write tools require explicitly passing `--enable-write-tools` — sensible, because acknowledging or resolving an incident is a signal to other humans, not just a database write. Keep it off unless you want Siora able to page anyone.
+
+## Why it pairs well with Siora
+
+Postmortems are assembled after the fact from fragments nobody connected at the time: the alert grouping rule, the change event, the schedule that paged the wrong person, the twentieth duplicate alert. Siora can pull all of those in one pass and hand you the timeline with the noise already stripped out — which is the part that actually takes a day and a half to do by hand.

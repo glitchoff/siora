@@ -1,0 +1,33 @@
+---
+title: "Parallel Task"
+slug: "parallel-task"
+description: "Multi-step parallel research and execution tasks — pairs with Parallel Search, which finds."
+---
+
+Parallel publishes two servers. Search is the well-documented one; Task is the other, and it does something different: rather than answering a question, it orchestrates a multi-step job that fans out across many parallel workers and returns when the whole thing is done.
+
+The framing is worth holding onto — **search finds, task executes.** If you have a question, use Search; if you have a job with several dependent steps and a lot of breadth, use Task.
+
+## What it actually exposes
+
+Tool identifiers are not published. Parallel documented the Search MCP thoroughly and did not do the same for Task, so we are not going to invent names for it.
+
+The capability as described: orchestrating multi-step, parallel research or execution tasks — where the work is decomposed, executed concurrently, and reassembled.
+
+Think of it as the difference between asking a question and commissioning a piece of work. "What's the state of WebGPU support?" is a question. "Research adoption across twelve frameworks, pull the docs for each, and produce a comparison table" is a task.
+
+## Things to try
+
+- "Research WebGPU support across the twelve most-used rendering frameworks and produce a comparison table with sources."
+- "Gather the current pricing and API limits for every managed Postgres provider and summarize where they differ."
+- "Audit our ten largest dependencies for known advisories and write up what needs immediate action."
+
+## Connecting
+
+The endpoint is `https://task-mcp.parallel.ai/mcp`, separate from the Search endpoint.
+
+Connect this alongside Parallel Search if you want both. The combination is the natural pairing: search narrows the field, task does the wide, slow, multi-source work that you would otherwise be doing tab by tab. Given identifiers are unconfirmed here, check the surface at connect time before planning a workflow around specific tool names.
+
+## Why it pairs well with Siora
+
+Commissioning a wide research job and being handed a result you can actually use is the entire appeal, and Siora's contribution is the scoping — deciding what "adoption" means, which twelve frameworks, and what shape the answer should take before any of it runs. The parallelism does the work; the framing is what makes it worth doing.

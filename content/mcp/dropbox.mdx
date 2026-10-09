@@ -1,0 +1,40 @@
+---
+title: "Dropbox"
+slug: "dropbox"
+description: "Read, search, transcribe, and restore files — including voice memos and deleted-file recovery."
+---
+
+Dropbox's connector is less about file management and more about the content sitting in your Dropbox: the contracts, the call recordings, the vendor decks nobody has opened since the kickoff. Siora can search across it, read a transcript, and summarize what actually matters.
+
+It also includes Dropbox Paper tools and, unusually for an MCP server, a real recovery surface — you can find a deleted file in your restore history and bring it back.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Navigate | `ListFolder`, `GetFileMetadata`, `GetFileContent`, `Search`, `GetUsageAndQuota`, `WhoAmI` |
+| Write | `CreateFolder`, `CreateFile`, `Copy`, `Move`, `Delete`, `CreateSharedLink` |
+| Links | `ListSharedLinks`, `GetSharedLinkMetadata`, `DownloadLink` |
+| Requests | `CreateFileRequest`, `GetFileRequest`, `ListFileRequests` |
+| History & recovery | `ListFileRevisions`, `RestoreFileRevision`, `ListRestoreEvents`, `RestoreFolder`, `CheckJobStatus` |
+| Paper & transcripts | `GetTranscript`, `GetMarkdown` |
+
+**Tool names are PascalCase here** — `ListFolder`, not `list_folder`. That is unlike nearly every other MCP server and it will look wrong until you stop expecting it. Siora reads the live list at connect time, so it matches whatever Dropbox publishes rather than a hard-coded guess.
+
+## Things to try
+
+- "Find every contract PDF in /Legal signed in the last 90 days and summarize the liability clauses."
+- "Transcribe the customer interview recording in /Research/Calls and pull out every complaint about onboarding."
+- "I accidentally deleted Q3 Forecast.xlsx — find it in my restore events and bring it back."
+- "Convert the 40-page vendor onboarding doc in /Contracts to Markdown and drop it in /Shared/Readable."
+- "Create a file request called 'Q4 Brand Assets' pointing at /Intake/Brand and send me the upload link."
+
+## Connecting
+
+Dropbox uses OAuth against `mcp.dropbox.com/mcp`, and scope follows the team space and app folder you authorize. Business accounts with team controls can restrict which paths an integration may touch at the admin level, independent of what Siora asks for.
+
+Two things surprise people. `Delete` is available and it goes to Dropbox's trash — recoverable, but only via `ListRestoreEvents` and `RestoreFolder`, so decide before you say yes. And `GetTranscript` only works on recordings Dropbox has already transcribed; anything else returns nothing rather than erroring usefully.
+
+## Why it pairs well with Siora
+
+The reason files sit unexamined is that nobody has time to open all of them. Siora can take a folder of contracts and answer a specific question across every document in it, then write the answer back to a shared location — the analysis and the filing happen in the same thread instead of two separate errands.

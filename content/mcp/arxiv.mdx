@@ -1,0 +1,45 @@
+---
+title: "arXiv"
+slug: "arxiv"
+description: "Search, read, and section-read arXiv papers — including LaTeX source, citation graphs, and topic watches."
+---
+
+arXiv is where most machine learning work appears first, and the connector gives Siora the whole paper rather than the abstract. It will search by field-tag syntax, pull down a PDF, read a single methodology section, walk the citation graph backwards, and set a standing watch so a topic alerts you when something new lands.
+
+Two things distinguish it: reads are **bounded** — paper text comes back capped at 12,000 characters unless you explicitly pass `return_full_text: true` — and two tools plus two of the seven prompts sit behind a Pro tier.
+
+Note that this is a PyPI package run with `uvx arxiv-mcp-server`, not an npm package. An unrelated npm package shares the name; check you are pointing at the right one.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Search | `search_papers`, `semantic_search` (pro) |
+| Read | `get_abstract`, `read_paper`, `download_paper`, `list_papers` |
+| Sections | `get_paper_outline`, `read_paper_section`, `search_paper_text` |
+| LaTeX | `get_paper_latex`, `list_paper_latex_sections`, `get_paper_latex_section` |
+| Citations | `citation_graph`, `export_citations` |
+| Watches | `watch_topic`, `list_watches`, `check_alerts`, `unwatch_topic` |
+| Maintenance | `reindex` (pro) |
+
+Nineteen tools, plus seven prompts: `research-discovery`, `deep-paper-analysis`, `summarize_paper`, `compare_papers`, `literature_review`, `literature-synthesis`, `research-question`.
+
+Search accepts real arXiv query syntax, so `ti:"reinforcement learning"`, `au:"Hinton" AND "deep learning"`, and `"multi-agent" ANDNOT "survey"` all behave the way they do on arxiv.org.
+
+## Things to try
+
+- "Find 2026 papers on speculative decoding for LLM inference and summarize the throughput gains each one reports."
+- "Compare the methodology sections of these three attention papers — what assumptions does each one make?"
+- "Set up a watch for new papers on Kolmogorov-Arnold Networks and alert me weekly."
+- "Build me a literature review on retrieval-augmented generation eval methodology, 2024 onward."
+- "Get the LaTeX source for section 3.2 of arXiv 1706.03762 — I want the actual equations."
+
+## Connecting
+
+No API key. Install from PyPI and run it locally with `uvx arxiv-mcp-server`. arXiv itself asks for polite use, and the server publishes no rate limit of its own — the cap you feel is arXiv's.
+
+The default 12,000-character read limit is deliberate, and worth knowing about before you conclude a paper "doesn't mention" something. Ask for the full text explicitly, or read the relevant section by name.
+
+## Why it pairs well with Siora
+
+Literature work is mostly comparison, and comparison needs more than one paper in context at once. Siora can pull three papers, read only their methodology sections, and line up the assumptions side by side — the comparison you would otherwise do by opening six PDFs and losing track of which claim came from where. Because the thread persists, a watch set today can be reviewed against last week's notes without starting over.

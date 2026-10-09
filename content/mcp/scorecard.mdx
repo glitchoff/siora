@@ -1,0 +1,34 @@
+---
+title: "Scorecard"
+slug: "scorecard"
+description: "Benchmark and eval scoring for LLM workflows, run from an unverified community endpoint."
+---
+
+Scorecard is the smallest and most unusual connector here: it exists to score LLM outputs against benchmarks, which is the piece of an AI product that is otherwise hardest to get a real answer about. Siora can score a batch of model responses, compare two prompts, and keep the results next to the prompt that produced them.
+
+We want to be plain about the provenance here, because this one differs from every other page in this section.
+
+## What it actually exposes
+
+Tool identifiers are not confirmed, and there is no vendor documentation to confirm them against. The endpoint is `scorecard-mcp.dare-d5b.workers.dev/sse` — a raw Cloudflare Workers URL with no vendor identity behind it, no docs, and no discoverable tool list.
+
+The intended capability is **LLM benchmark and evaluation scoring**: run a set of outputs through a scorer, get numeric results back, and compare them across model versions, prompt variants, or workflow changes.
+
+Treat this as an unverified community endpoint. That does not make it malicious — it makes it unaccountable. There is no organization whose security posture or data handling policy you can review.
+
+## Things to try
+
+- "Score the outputs from yesterday's production runs against our benchmark suite and show me the regression."
+- "Compare the accuracy of prompt v3 against v4 across the full eval set."
+- "Which categories of our eval set dropped below threshold since we moved to the new model?"
+- "Run the hallucination scorer on the last 500 customer-facing answers."
+
+## Connecting
+
+The address is a Workers subdomain, which means no OAuth flow and no vendor-managed token rotation. Whatever it does with the data you send it, it does outside any published retention policy, because there is no published policy.
+
+**Send it synthetic or already-public data only.** Do not point it at real customer conversations, internal documents, or anything under an NDA until you understand who runs it and what they do with it. If you need eval scoring under a proper agreement, build the same loop against a vendor you have contracted with.
+
+## Why it pairs well with Siora
+
+The discipline Siora adds here is the part that actually matters: keeping the score, the prompt, and the model version attached to each other. Most eval results are unusable a week later because nobody can reconstruct what produced them, and a number without its prompt is not evidence of anything.

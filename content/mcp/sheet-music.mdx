@@ -1,0 +1,37 @@
+---
+title: "Sheet Music"
+slug: "sheet-music"
+description: "Search and read public-domain classical scores, editions, and copyright status — no API key required."
+---
+
+This connector puts IMSLP, the Petrucci Music Library, inside the conversation: search works, read a work's opus number, key, instrumentation and copyright terms, page through the editions a work holds, and browse by genre or instrumentation. Siora can tell you what IMSLP holds of Chopin's nocturnes, or whether the Henle edition of a piece is actually free to use in the United States — which is a more consequential question than it sounds.
+
+A caveat worth stating plainly: this is a **community-maintained server**, not a vendor connector. The underlying library is volunteer-run and credible; the server wrapping it is a small open-source project, so treat its tool surface as something that can change.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Search | `search_works`, `search_people` |
+| Read | `get_work`, `get_person`, `list_person_works`, `list_work_files` |
+| Browse | `browse_category` |
+
+Seven tools, published in the server's README. Note what is *not* here: there is no download tool and no file-reading tool. The server reads the library's catalogue and hands back links to the pages, which is a deliberate choice — IMSLP's robots.txt disallows its file paths, and the server builds no URL under any of them.
+
+## Things to try
+
+- "What does IMSLP hold of Chopin's nocturnes?"
+- "List the editions of Debussy's *Clair de lune*, with who published each one."
+- "Is the Henle edition of that piece free to use in the United States?"
+- "Show me works for solo cello in the library."
+- "Read me the page of Erik Satie and tell me when he lived."
+
+## Connecting
+
+No account, no API key, no OAuth — it runs locally over stdio via `npx -y mcp-imslp` (Node 24+), or as a Docker container, and the whole install is a client config entry. It contacts `imslp.org` and nothing else, holds answers in memory while it runs, and writes nothing to disk.
+
+The one surprise is pace. IMSLP publishes `Crawl-delay: 2` in its robots.txt, so requests go out one at a time with a two-second floor between them, and the server refuses to go faster regardless of configuration. A question spanning twenty works takes a noticeable moment, and rate-limit errors are expected rather than exceptional. There's also a language wrinkle worth knowing: IMSLP titles works in the composer's own language, so `Die Zauberflöte` finds the opera where `The Magic Flute` only finds pages *about* it.
+
+## Why it pairs well with Siora
+
+Copyright status is the reason this connector is more than a curiosity. IMSLP reviews each score separately for Canada, the United States, and the European Union, so "public domain" is genuinely jurisdiction-dependent — `Public Domain - Non-PD US` is free in Canada and the EU and protected in the US. Siora can hold that distinction in the thread while you decide what to actually use, rather than leaving you to infer it from a footer.

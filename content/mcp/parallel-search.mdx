@@ -1,0 +1,39 @@
+---
+title: "Parallel Search"
+slug: "parallel-search"
+description: "Web search and page fetching in two tools — fast, free without an API key, and built for agents."
+---
+
+Parallel's search MCP does two things: it searches the web, and it fetches pages. That is the whole surface, and it is a reasonable choice — a focused tool pair costs almost nothing in context, which leaves room for the actual results.
+
+It is also **free without an API key** for anonymous use, in fast mode, at sub-second latency. There is no billing conversation to have before you try it.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `web_search` | Search the web |
+| `web_fetch` | Fetch and extract page content |
+
+Exactly two tools. Two details in how you call them:
+
+`web_search` **requires** an `objective` plus `search_queries`. Each query should be three to six words, and two or three queries beat a long list — this is not a keyword box, it wants the goal and the phrasing separately.
+
+`web_fetch` accepts up to 20 URLs. Prefer excerpt mode over `full_content: true`; fetching full pages you only need a paragraph from is the fastest way to spend a context window for nothing.
+
+## Things to try
+
+- "Fact-check whether the CDC changed its indoor mask guidance this year, with sources."
+- "Who are our three closest competitors by positioning, and what do they claim that we don't?"
+- "Read these five articles and summarize where they disagree."
+- "What's new in Postgres 18 release notes — fetch the actual changelog."
+
+## Connecting
+
+The endpoint is `https://search-mcp.parallel.ai/mcp`. **Share one `session_id` across related calls.** On the free tier, rate-limit accounting can split across sessions, which looks like the tool randomly failing; keeping one session ID for a chain of related searches avoids it.
+
+Everything else is behavioural: give the search an objective, keep queries short, and prefer excerpts.
+
+## Why it pairs well with Siora
+
+Search is only useful when the query is well-formed, and query formation depends on everything already known in the thread. Siora can take a conversation, work out what actually needs verifying, run several differently-phrased searches against it, fetch the promising results, and come back with an answer and its sources — rather than handing you a list of links to read yourself.

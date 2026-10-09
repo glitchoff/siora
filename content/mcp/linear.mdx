@@ -1,0 +1,37 @@
+---
+title: "Linear"
+slug: "linear"
+description: "File, triage, and update issues and projects, with comments that carry the reasoning."
+---
+
+Linear's MCP server covers issues, projects, cycles, teams, statuses, labels, comments, and documents. It also exposes a read-only variant at `/mcp/readonly`, which is the tighter choice if you want Siora to file and comment but never create or restructure projects.
+
+Writes are limited to **issues, projects, and comments**. Documents, cycles, teams, statuses, and labels are read-only.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Issues | `get_issue`, `list_issues`, `create_issue`, `update_issue`, `list_my_issues` |
+| Metadata | `list_issue_statuses`, `get_issue_status`, `list_issue_labels`, `list_teams` |
+| Projects | `list_projects`, `get_project`, `create_project`, `update_project` |
+| Comments | `list_comments`, `create_comment` |
+| Cycles & docs | `list_cycles`, `get_document`, `list_documents` |
+
+Around 21 tools. Note that Linear publishes tools at runtime through `tools/list` and says they can change without notice, so Siora reads the live list on connect rather than assuming these names are permanent.
+
+## Things to try
+
+- "Turn this planning doc into a Linear project with milestones and sub-issues — show me the structure before you create anything."
+- "Match yesterday's standup notes to existing issues and post a status comment on each. Flag anything you can't confidently match."
+- "Investigate LIN-423, find the likely root cause from its description and linked context, and post your findings as a comment."
+- "Summarize what the Platform team actually completed in its most recent cycle."
+- "Break LIN-88 into actionable sub-issues and assign them to the people named in the ticket."
+
+## Connecting
+
+Linear uses OAuth with scopes for read and write. Because tokens can be granted either way, connect with write disabled if you only want Siora to read your board — the read-only endpoint is the simplest way to get that guarantee.
+
+## Why it pairs well with Siora
+
+The expensive part of a good ticket is the investigation, and that never happens inside the tracker. Siora does the reading — the logs, the code, the discussion — and then writes a ticket that carries its own evidence and a proposed fix, instead of a link back to a conversation someone will have to reconstruct later.

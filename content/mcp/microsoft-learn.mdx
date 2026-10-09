@@ -1,0 +1,34 @@
+---
+title: "Microsoft Learn"
+slug: "microsoft-learn"
+description: "Search, fetch, and pull code samples from first-party Microsoft and Azure docs — no key required."
+---
+
+Microsoft's connector is small, free, and has no authentication at all — three tools, no key, no signup, and the content is first-party Microsoft, Azure, and .NET documentation with no third-party blog contamination. For anyone working in that ecosystem, the alternative is search results padded with someone's Medium post from 2019.
+
+There is a deliberate design decision in that. Microsoft explicitly instructs clients to discover tools dynamically via `tools/list` rather than hard-coding names, because the surface changes with the docs corpus. Siora follows that.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `microsoft_docs_search` | Search Microsoft Learn |
+| `microsoft_docs_fetch` | Retrieve a full documentation page |
+| `microsoft_code_sample_search` | Search for code samples specifically |
+
+Three tools. The server also ships `@microsoft/learn-cli` and three agent skills.
+
+## Things to try
+
+- "Give me the Azure CLI commands to create an Azure Container App with a managed identity."
+- "Is gpt-5.4 available in Azure EU regions?"
+- "Are you sure this is the right way to implement `IHttpClientFactory` in a .NET 8 minimal API?"
+- "Show me runnable Python code to do harms eval using the Azure AI Foundry evaluation SDK."
+
+## Connecting
+
+`https://learn.microsoft.com/api/mcp`. No auth, no API key, free. Microsoft recommends discovering the tool list at connect time instead of hard-coding it, and Siora reads it live.
+
+## Why it pairs well with Siora
+
+The failure mode this fixes is confident wrongness — a config that almost works, or a flag that was renamed two years ago. Siora can check the assertion, quote the doc that contradicts it, and hand you the actual CLI commands rather than a paraphrase that has drifted. And because the second example above is a real question people ask, the connector is also useful as a sounding board: it will tell you when you are about to build something the platform does not support.

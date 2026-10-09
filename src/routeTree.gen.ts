@@ -19,7 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as appAgentsRouteImport } from './routes/(app)/agents'
-import { Route as appAppsRouteImport } from './routes/(app)/apps'
+import { Route as appAppsRouteRouteImport } from './routes/(app)/apps/route'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
 import { Route as appPricingRouteImport } from './routes/(app)/pricing'
@@ -32,6 +32,8 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as OgSplatRouteImport } from './routes/og.$'
+import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
+import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
@@ -108,7 +110,7 @@ const appAgentsRoute = appAgentsRouteImport.update({
   path: '/agents',
   getParentRoute: () => appRouteRoute,
 } as any)
-const appAppsRoute = appAppsRouteImport.update({
+const appAppsRouteRoute = appAppsRouteRouteImport.update({
   id: '/apps',
   path: '/apps',
   getParentRoute: () => appRouteRoute,
@@ -172,6 +174,16 @@ const OgSplatRoute = OgSplatRouteImport.update({
   id: '/og/$',
   path: '/og/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const appAppsIndexRoute = appAppsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appAppsRouteRoute,
+} as any)
+const appAppsSlugRoute = appAppsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => appAppsRouteRoute,
 } as any)
 const appCIndexRoute = appCIndexRouteImport.update({
   id: '/c/',
@@ -315,8 +327,8 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/apps': typeof appAppsRouteRouteWithChildren
   '/agents': typeof appAgentsRoute
-  '/apps': typeof appAppsRoute
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
@@ -329,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
   '/blog/': typeof BlogIndexRoute
+  '/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
@@ -340,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -365,7 +379,6 @@ export interface FileRoutesByTo {
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
   '/agents': typeof appAgentsRoute
-  '/apps': typeof appAppsRoute
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
@@ -378,6 +391,7 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
   '/blog': typeof BlogIndexRoute
+  '/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
@@ -389,6 +403,7 @@ export interface FileRoutesByTo {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -416,8 +431,8 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/(app)/apps': typeof appAppsRouteRouteWithChildren
   '/(app)/agents': typeof appAgentsRoute
-  '/(app)/apps': typeof appAppsRoute
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
   '/(app)/pricing': typeof appPricingRoute
@@ -430,6 +445,7 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
   '/blog/': typeof BlogIndexRoute
+  '/(app)/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
@@ -441,6 +457,7 @@ export interface FileRoutesById {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
@@ -468,8 +485,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/agents'
     | '/apps'
+    | '/agents'
     | '/chats'
     | '/files'
     | '/pricing'
@@ -482,6 +499,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/og/$'
     | '/blog/'
+    | '/apps/$slug'
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
@@ -493,6 +511,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/apps/'
     | '/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
@@ -518,7 +537,6 @@ export interface FileRouteTypes {
     | '/refund'
     | '/terms'
     | '/agents'
-    | '/apps'
     | '/chats'
     | '/files'
     | '/pricing'
@@ -531,6 +549,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/og/$'
     | '/blog'
+    | '/apps/$slug'
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
@@ -542,6 +561,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/apps'
     | '/c'
     | '/api/threads'
     | '/api/chat/$id/stop'
@@ -568,8 +588,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/(app)/agents'
     | '/(app)/apps'
+    | '/(app)/agents'
     | '/(app)/chats'
     | '/(app)/files'
     | '/(app)/pricing'
@@ -582,6 +602,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/og/$'
     | '/blog/'
+    | '/(app)/apps/$slug'
     | '/api/auth/$'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
@@ -593,6 +614,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/(app)/apps/'
     | '/(app)/c/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
@@ -717,7 +739,7 @@ declare module '@tanstack/react-router' {
       id: '/(app)/apps'
       path: '/apps'
       fullPath: '/apps'
-      preLoaderRoute: typeof appAppsRouteImport
+      preLoaderRoute: typeof appAppsRouteRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/chats': {
@@ -803,6 +825,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/og/$'
       preLoaderRoute: typeof OgSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/(app)/apps/': {
+      id: '/(app)/apps/'
+      path: '/'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof appAppsIndexRouteImport
+      parentRoute: typeof appAppsRouteRoute
+    }
+    '/(app)/apps/$slug': {
+      id: '/(app)/apps/$slug'
+      path: '/$slug'
+      fullPath: '/apps/$slug'
+      preLoaderRoute: typeof appAppsSlugRouteImport
+      parentRoute: typeof appAppsRouteRoute
     }
     '/(app)/c/': {
       id: '/(app)/c/'
@@ -989,9 +1025,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface appAppsRouteRouteChildren {
+  appAppsSlugRoute: typeof appAppsSlugRoute
+  appAppsIndexRoute: typeof appAppsIndexRoute
+}
+
+const appAppsRouteRouteChildren: appAppsRouteRouteChildren = {
+  appAppsSlugRoute: appAppsSlugRoute,
+  appAppsIndexRoute: appAppsIndexRoute,
+}
+
+const appAppsRouteRouteWithChildren = appAppsRouteRoute._addFileChildren(
+  appAppsRouteRouteChildren,
+)
+
 interface appRouteRouteChildren {
+  appAppsRouteRoute: typeof appAppsRouteRouteWithChildren
   appAgentsRoute: typeof appAgentsRoute
-  appAppsRoute: typeof appAppsRoute
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
   appPricingRoute: typeof appPricingRoute
@@ -1002,8 +1052,8 @@ interface appRouteRouteChildren {
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
+  appAppsRouteRoute: appAppsRouteRouteWithChildren,
   appAgentsRoute: appAgentsRoute,
-  appAppsRoute: appAppsRoute,
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
   appPricingRoute: appPricingRoute,

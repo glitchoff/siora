@@ -1,0 +1,40 @@
+---
+title: "USGS Water Data"
+slug: "usgs-water-data"
+description: "Find stream gauges and groundwater wells, read their time series, and query them with read-only SQL."
+---
+
+The USGS connector turns "how much water is in the American River this week" into a real answer with a real measurement behind it. It finds monitoring sites by geography and parameter, returns the staged time series, and lets you query the result set with plain SQL.
+
+Eight tools, no keys, and — unusually — a DataFrame layer, so a query over the readings does not have to be reassembled by hand. Large result sets spill into that DataCanvas instead of flooding the conversation.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Parameters | `water_list_parameters` |
+| Sites | `water_find_sites` |
+| Readings | `water_get_readings`, `water_get_series`, `water_get_conditions` |
+| DataFrames | `water_dataframe_describe`, `water_dataframe_query`, `water_dataframe_drop` |
+
+Three parameter codes are curated for most work: `00060` Discharge (ft³/s), `00065` Gage height (ft), and `72019` Depth to water level (ft). Parameter groups cover streamflow, groundwater, temperature, meteorological, water-quality, and all.
+
+The full catalog runs to roughly 19,600 codes and is cached for 24 hours, so you can filter precisely by an obscure parameter — but you pay for that only the first time in a day.
+
+## Things to try
+
+- "List USGS stream gauges in Boulder County, Colorado that report discharge."
+- "What was the daily mean discharge at USGS site 11477000 during January 2025?"
+- "Is the Sacramento River at Verona above or below its median flow for this time of year?"
+- "Query the staged time series for the maximum flow and the date it occurred."
+- "List the available groundwater depth-to-water parameter codes and their units."
+
+## Connecting
+
+No API key. Run `cyanheads/usgs-water-mcp-server` locally.
+
+`water_dataframe_query` is a read-only SQL `SELECT` — enforced server-side, not by convention. That constraint is what makes it safe to let an assistant query a year of gauge readings without watching it like a hawk.
+
+## Why it pairs well with Siora
+
+Hydrology questions are almost always comparative: this month against last month, this gauge against that one, this year against the median for the season. Those need several series in view at once and a judgement about whether the difference is meaningful. Siora pulls the data, runs the comparison through the DataFrame layer, and shows you the working — so "above or below median" comes with the number behind it rather than a vibe.

@@ -1,0 +1,47 @@
+---
+title: "Google Workspace"
+slug: "google-workspace"
+description: "Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat, and Contacts — Google's own per-product servers."
+---
+
+Google Workspace support is eight separate MCP servers, one per product — not a single unified connector. That is the single fact that shapes everything about using it, and it means you connect to Gmail, then Drive, then Calendar, and each one is authorized and revocable on its own.
+
+Within that structure, Google documents a small set of read tools explicitly and a broader capability of taking action — creating draft emails, uploading files, scheduling meetings — under your organization's security and data governance policies.
+
+## What it actually exposes
+
+Ten tools are named directly in Google's documentation:
+
+| Product | Tools |
+|---|---|
+| Gmail | `gmail.search_threads`, `gmail.get_thread`, `gmail.create_draft` |
+| Drive | `drive.search_files`, `drive.read_file_content` |
+| Docs | `docs.read_doc` |
+| Sheets | `sheets.get_values` |
+| Slides | `slides.read_presentation` |
+| Calendar | `calendar.list_events` |
+| People | `people.get_user_profile` |
+
+Beyond those, Google documents the servers as able to read your data and **take action** — create draft emails, upload files, schedule meetings — while respecting security and data governance settings. The identifiers for those write actions are not enumerated in the docs.
+
+The eight endpoints: `gmailmcp`, `drivemcp`, `docsmcp`, `sheetsmcp`, `slidesmcp`, `calendarmcp`, and `chatmcp` under `googleapis.com/mcp/v1`, plus `people.googleapis.com/mcp/v1`.
+
+## Things to try
+
+- "What did Ariel say in her last email about our marketing plan?"
+- "Draft — don't send — a reply to ariel@example.com approving the marketing plan."
+- "Summarize the file Marketing Plan and pull out anything that looks like a commitment with a date."
+- "Pull Sheet1 from the Quarterly Sales spreadsheet and chart revenue by region."
+- "When is my next meeting with Ariel, and what's on the agenda?"
+
+## Connecting
+
+Access requires membership in the **Google Workspace Developer Preview Program** — it is not open to arbitrary Workspace users yet. After that, each product server is a separate OAuth authorization.
+
+Two things worth being careful about. First, per-product connections mean partial coverage is normal: having Drive connected says nothing about whether Calendar is, and a prompt that needs both will tell you which one is missing. Second, Gmail's documented write tool is `gmail.create_draft` — it creates a draft. That is the intended shape, and it is a better one than a send tool.
+
+You may see a community server with a hundred-plus Google Workspace tools attributed to Google. It is a separate project with a separate author. Google's own servers are the eight above.
+
+## Why it pairs well with Siora
+
+Most of what a day produces lives in a Workspace tab and none of it talks to anything else: a commitment made in an email, a number in a sheet, a meeting that was booked to discuss it. Siora is the layer that reads across all of them at once and surfaces the thread underneath — the promise that was made, the figure it was based on, and the meeting where it was discussed.

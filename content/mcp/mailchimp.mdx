@@ -1,0 +1,38 @@
+---
+title: "Mailchimp"
+slug: "mailchimp"
+description: "Transactional email sending, tracking, and template inspection — through Mandrill, not the Mailchimp product."
+---
+
+The connector listed here under Mailchimp is **Mandrill**, Mailchimp's transactional email product. That distinction matters: Mandrill handles one-to-one messages like receipts and password resets, and is a completely separate product and account from the Mailchimp marketing platform that manages newsletters and subscriber lists.
+
+If you are connecting this expecting Mailchimp campaigns and lists, stop — it will not do them.
+
+## What it actually exposes
+
+No first-party tool list is published, so tool identifiers are not confirmed. The documented capability scope is:
+
+| Area | What it covers |
+|---|---|
+| Sending | Transactional message delivery |
+| Templates | Template management and reuse |
+| Tracking | Delivery, open, and click tracking |
+
+Siora discovers the real tool list at connect time.
+
+## Things to try
+
+- "Why did the password reset emails stop landing — check the last few hundred sends."
+- "Which templates are still using the old brand header, and show me the current version?"
+- "What is the bounce rate on our transactional mail this week compared to last?"
+- "Draft a receipt email that uses the order template and includes the retry logic wording."
+
+## Connecting
+
+The endpoint is `mcp.mandrillapp.com/mcp` — Mandrill's domain, not Mailchimp's, which is a good confirmation of what you are actually connecting to. You authenticate with Mandrill API credentials.
+
+Delivery is the part to watch. An email that was accepted for sending is not an email that arrived, and transactional mail that quietly degrades into spam is a problem you will not notice from inside the connector. Check delivery and bounce stats rather than assuming a successful send means a successful delivery.
+
+## Why it pairs well with Siora
+
+Transactional email is the layer users only see when something has gone wrong, so when they write in about it you are already debugging. Siora can pull the send history and the template at the same time, which usually turns "customers say the reset email never arrived" into a specific template and a specific delivery reason.

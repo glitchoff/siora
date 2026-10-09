@@ -1,0 +1,41 @@
+---
+title: "Render"
+slug: "render"
+description: "Services, deploys, events, logs, metrics, and read-only Postgres SQL across 24 tools."
+---
+
+Render's MCP server is hosted by Render itself and open-sourced as `render-oss/render-mcp-server`. Twenty-four tools cover the whole service lifecycle, but the one that earns its place is `query_render_postgres` — read-only SQL against a managed Render Postgres instance, with no connection string to hand around and no local psql.
+
+The other standout is events. `list_events` covers roughly 50 event types including `server_failed`, `autoscaling_started`, and `service_disk_usage_high`, and failure events carry the *reason* a service went down. That reason does not appear in the logs — which is exactly the moment you need it.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Workspaces | `list_workspaces`, `select_workspace`, `get_selected_workspace` |
+| Services | `list_services`, `get_service`, `create_web_service`, `create_static_site`, `create_cron_job`, `update_web_service`, `update_static_site`, `update_cron_job`, `update_environment_variables` |
+| Deploys | `list_deploys`, `get_deploy`, `trigger_deploy` |
+| Events & logs | `list_events`, `list_logs`, `list_log_label_values` |
+| Metrics | `get_metrics` — cpu_usage, memory_usage, instance_count, http_request_count, http_latency, bandwidth_usage, active_connections |
+| Postgres | `query_render_postgres`, `list_postgres_instances`, `get_postgres`, `create_postgres` |
+| Key-value | `list_key_value`, `get_key_value`, `create_key_value` |
+
+One limitation stated plainly: Render does **not** support scaling configuration changes, and most service mutations are out of scope. What you get is deploy control and deep observability, not full infrastructure management.
+
+## Things to try
+
+- "Create a new Postgres database named `user-db` with 5 GB of storage."
+- "Redeploy the `api-gateway` service and clear the build cache."
+- "Using my Render database, tell me which products were most frequently bought together last month."
+- "Query my read replica for daily signup counts over the last 30 days."
+- "Why isn't `example.onrender.com` working right now?"
+
+## Connecting
+
+Host it at Render's endpoint over OAuth, or run the open-source server yourself with a Render API key. Whichever you pick, select the workspace explicitly — `select_workspace` scopes every other call, and Render accounts routinely contain production, staging, and side projects side by side.
+
+`query_render_postgres` is read-only by design. Write access would need the database credentials directly, which is the point: the connector gives analytical reach without handing over the keys to your data.
+
+## Why it pairs well with Siora
+
+"When Render went down at 3am" is a question with a surprisingly short answer and a long investigation. Siora pulls the event, reads the reason Render attached to it, correlates the timestamps against your deploys and metrics, and gives you a cause instead of a log excerpt. When the cause turns out to be something SQL can answer — which orders were mid-checkout, which accounts churned that hour — the read-only Postgres tool is right there in the same conversation.

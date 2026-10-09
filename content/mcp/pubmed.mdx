@@ -1,0 +1,41 @@
+---
+title: "PubMed"
+slug: "pubmed"
+description: "Real E-utilities search, MeSH lookup, citation formatting, and full text via PMC, Europe PMC, or Unpaywall."
+---
+
+PubMed's connector is the real thing rather than a wrapper: it accepts the actual NCBI E-utilities boolean and field-tag syntax, understands MeSH controlled vocabulary, and walks a full-text fallback chain to actually get the paper when it is open access. That last part is the one most tools skip.
+
+Citations come back formatted on request in APA 7th, MLA 9th, BibTeX, RIS, or Vancouver, and `pubmed_find_related` gives you the related-article graph rather than a guess. There is even a spell-checker, which sounds trivial until you have typed `diabetis` into a search box and trusted the silence.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Search | `pubmed_search_articles`, `pubmed_europepmc_search` |
+| Fetch | `pubmed_fetch_articles`, `pubmed_fetch_fulltext`, `pubmed_europepmc_fetch` |
+| Discovery | `pubmed_find_related`, `pubmed_convert_ids` |
+| Vocabulary | `pubmed_lookup_mesh`, `pubmed_spell_check` |
+| Output | `pubmed_format_citations`, `pubmed_lookup_citation` |
+
+Eleven tools, one resource (`pubmed://database/info`), and a `research_plan` prompt.
+
+Filters cover author, journal, MeSH, language, species, publication type, has-abstract, and free-full-text — so "only RCTs, only since 2020, only open access" is a filter rather than a paragraph you write into the query.
+
+## Things to try
+
+- "Search PubMed for RCTs from 2020–2026 on GLP-1 agonists for weight loss and fetch the 20 most-cited abstracts."
+- "Spell-check my query 'diabetis melitus typus 2', then run the corrected version."
+- "Look up the MeSH heading tree for 'Sleep Apnea, Obstructive' so I can build a controlled query."
+- "Format these PMIDs as Vancouver citations and again as BibTeX — I need both for a manuscript."
+- "Find papers citing DOI 10.1056/NEJMoa2032183 that were published after 2022."
+
+## Connecting
+
+Run it with `npx -y @cyanheads/pubmed-mcp-server`. No key is required for the standard E-utilities endpoints.
+
+Two batch limits are worth knowing: `pubmed_fetch_articles` takes up to 200 PMIDs per call, and `pubmed_fetch_fulltext` takes exactly one of `pmcids`, `pmids`, or `dois` and a maximum of 10. Full text resolves through NCBI PMC EFetch first, then Europe PMC's `fullTextXML`, then Unpaywall.
+
+## Why it pairs well with Siora
+
+Clinical questions are unusually unforgiving of a citation that turns out to be a blog post from 2011. Because this goes through PubMed and returns identifiable PMIDs and DOIs, Siora can show you exactly which study backs which claim and stop when the evidence runs out. It is also the rare case where a wrong query is worse than no query — so the spell-check and MeSH tools turn a confident, subtly wrong search into an obviously correct one.

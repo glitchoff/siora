@@ -1,0 +1,46 @@
+---
+title: "Wix"
+slug: "wix"
+description: "Wix documentation search and site API execution, including a docs-first PascalCase tool set."
+---
+
+Wix's MCP server is unusual in that documentation tools come first. The correct opening move is `WixREADME`, which tells you what the rest of the surface looks like before you touch it — a design that saves a lot of wasted calls on a platform this large.
+
+The tool names are PascalCase, which is rare in MCP and worth knowing before you assume a lowercase name failed to load.
+
+## What it actually exposes
+
+| Group | Tools |
+|---|---|
+| Entry point | `WixREADME` |
+| Documentation | `SearchWixWDSDocumentation`, `SearchWixRESTDocumentation`, `SearchWixSDKDocumentation`, `SearchWixHeadlessDocumentation`, `BrowseWixRESTDocsMenu`, `ReadFullDocsArticle`, `ReadFullDocsMethodSchema`, `SearchWixAPISpec` |
+| Sites | `ListWixSites`, `GetSiteContext` |
+| Business data | `CallWixSiteAPI`, `ExecuteWixAPI`, `ManageWixSite` |
+| Media | `UploadImageToWixSite` |
+| Support | `SupportAndFeedback` |
+
+The distinction between the three business-data tools is the one that catches people:
+
+| Tool | Use it for |
+|---|---|
+| `ExecuteWixAPI` | The default — chaining, looping, and pagination across many calls |
+| `CallWixSiteAPI` | A single, one-off call |
+| `ManageWixSite` | **Account-level only** — it cannot reach per-site business data |
+
+## Things to try
+
+- "Which Wix sites do I have access to, and which one is the storefront for the new brand?"
+- "List every product in the catalog with no stock, then draft the reorder quantities."
+- "Add these six images to the homepage gallery — crop them to 16:9 and keep the focal point centred."
+- "Walk me through the correct SDK approach for a Velo page that reads the current cart."
+- "Pull last month's orders and group them by acquisition channel."
+
+## Connecting
+
+Connect at `mcp.wix.com/mcp` over OAuth, with access granted per site.
+
+Also worth knowing: **every Wix site carries its own embedded MCP server.** For single-site work, the embedded server is usually the tighter option — narrower scope, less to reason about.
+
+## Why it pairs well with Siora
+
+Wix's surface is large enough that the bottleneck is knowing which tool to reach for, and `WixREADME` plus the documentation search exist precisely to solve that. Siora can read the reference, look up the schema, and make the call without the round trips that a smaller model tends to waste on a platform this size — and `ExecuteWixAPI` means a paginated backfill is one instruction rather than thirty.

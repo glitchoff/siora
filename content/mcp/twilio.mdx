@@ -1,0 +1,38 @@
+---
+title: "Twilio"
+slug: "twilio"
+description: "Search and retrieve schemas for 1,800+ Twilio and SendGrid API operations — two tools, no credentials."
+---
+
+Twilio's MCP server is the most restrained connector in this catalogue: **exactly two tools**, both read-only, and neither requires your account or an API key. It is a documentation index over 1,800 endpoints spanning 30+ products, and that is all it is intended to be.
+
+That sounds thin until you have tried to get Twilio's Programmable Messaging v1 parameters right from memory.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `twilio__search` | Ranked search across the API index, returning operations and IDs |
+| `twilio__retrieve` | Full parameter and response schema for one operation |
+
+Two tools. The pattern is search, then retrieve — and it exists to keep context small: the search returns candidates and IDs, and you only pay for the full schema of the one operation you actually need.
+
+The index deliberately covers products that LLM training data misses, including Conversation Memory, Conversation Orchestrator, Agent Connect, and Conversational Intelligence — newer surfaces where a confidently wrong answer is the default outcome.
+
+## Things to try
+
+- "How do I send an SMS with Twilio?"
+- "What are the parameters for creating a SendGrid dynamic template, and what does the response look like?"
+- "Show me the difference between Programmable Messaging `v2010` and `v1` before I pick one."
+- "How do I retrieve a message by SID and check its delivery status?"
+- "What does Conversation Orchestrator expect in a webhook payload?"
+
+## Connecting
+
+The endpoint is `mcp.twilio.com/docs`. **No authentication, no account, no API key — connect it freely.**
+
+You can filter by version with `filter.version`, which matters because the legacy Programmable Messaging `v2010` API and the current `v1` API coexist and have meaningfully different parameters. Being explicit about which one you mean is the difference between working code and a subtle bug.
+
+## Why it pairs well with Siora
+
+Every other connector here acts; this one tells you exactly what the correct action is, which is what you want before you touch a live account. Siora can search, pull the real schema, and write the code against the parameters Twilio actually documents — so the snippet you get is not a plausible-looking reconstruction of the API from memory.

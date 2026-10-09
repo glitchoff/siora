@@ -1,0 +1,42 @@
+---
+title: "Port"
+slug: "port-io"
+description: "Run internal developer portal actions, trigger self-service workflows, and query audit logs and DORA metrics."
+---
+
+Port is an internal developer portal, and its connector reflects that: it can run actions, trigger self-service workflows, and pull the audit trail that tells you who ran what. Siora can scaffold a service, kick off a deployment approval, or answer whether your deploy frequency actually moved this quarter.
+
+Two header-based safety controls are unusual enough to be worth reading about before you connect.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Actions & workflows | `list_actions`, `get_action_permissions`, `list_workflows`, `list_self_service_triggers`, `get_workflow_run`, `run_action`, `trigger_run`, `track_action_run` |
+| Audit | `search_audit_logs` |
+| Data model | `list_blueprints`, `list_entities`, `simulate_blueprint_permissions` |
+| Integrations | `list_integrations`, `get_integration_event_logs`, `get_integration_sync_metrics`, `test_integration_mapping` |
+| Scorecards | `list_scorecards` |
+| Context & docs | `describe_user_details`, `load_skill`, `search_port_knowledge_sources` |
+
+Permissions are **role-scoped** — a Developer and a Builder see different tools. The data model group in particular is Developer-only.
+
+## Things to try
+
+- "Scaffold a new service in the platform workspace with the standard template and register the blueprint."
+- "Approve the pending production deployment for payments-api and tell me who requested it."
+- "Auto-assign the open bugs in the Payments owner to whoever is on call this week."
+- "What are our DORA metrics for the last four weeks — deployment frequency, lead time, change failure rate, and MTTR?"
+- "Show me the production-readiness scorecard for checkout-service and what's still failing."
+
+## Connecting
+
+Access is via Port's own authentication at `mcp.port.io/v1`, and what the connector can do is bounded by your Port role.
+
+Two headers are worth understanding. **`x-read-only-mode: 1` hides every write tool entirely** — they do not appear in the tool list at all, which is a stronger guarantee than a runtime refusal. And **`x-allowed-actions-to-run` takes an allowlist** of specific action identifiers, so you can grant exactly one runnable action and nothing else.
+
+If you are evaluating Port for a regulated environment, those two headers are the answer to most of the security questionnaire.
+
+## Why it pairs well with Siora
+
+An internal developer portal is a map of every system your company runs, and the questions that matter — can we ship this, who owns that, did the metric improve — are all questions that need several of those systems read at once. Siora is the place to ask them, with the audit trail showing exactly what it did on the way to an answer.

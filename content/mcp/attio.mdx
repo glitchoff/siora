@@ -1,0 +1,40 @@
+---
+title: "Attio"
+slug: "attio"
+description: "Thirty-seven tools over records, lists, notes, and pipelines — including record merge and semantic note search."
+---
+
+Attio's MCP server is unusually complete for a CRM of its size: **37 tools** covering records, lists, comments, notes, tasks, meetings, and email. The standout is `merge-records`, which most connectors refuse to expose.
+
+The naming convention is **kebab-case** — `search-records`, `create-record`, `list-objects`. Expect it to look unusual next to the rest of your connections.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Records | `list-objects`, `search-records`, `list-records`, `get-records-by-ids`, `create-record`, `upsert-record`, `update-record`, `merge-records` |
+| Schema | `list-attribute-definitions` |
+| Lists | `list-lists`, `create-list`, `list-list-attribute-definitions`, `list-records-in-list`, `add-record-to-list`, `update-list`, `update-list-entry-by-id`, `update-list-entry-by-record-id` |
+| Comments | `create-comment`, `list-comments`, `list-comment-replies`, `delete-comment` |
+| Notes | `create-note`, `search-notes-by-metadata`, `semantic-search-notes` |
+| Others | Task, meeting, email, and workspace tools |
+
+`semantic-search-notes` is the tool most teams underuse. It finds notes by meaning rather than keyword, which is how you locate the call where someone mentioned pricing without remembering their exact words.
+
+## Things to try
+
+- "Find all contacts at Stripe."
+- "What's the email for Namit Chadha?"
+- "Update the company record for stripe.com with their new funding info."
+- "Merge these two duplicate Acme company records."
+- "Move this sales pipeline entry to Closed Won."
+
+## Connecting
+
+OAuth against `mcp.attio.com/mcp`, scoped to your workspace. Access follows Attio's own record-level permissions, so a member without access to a list cannot reach its contents through the connector.
+
+Two capabilities deserve a second look before you enable anything at scale. `merge-records` combines records rather than deleting the loser — understand what it does with conflicting field values before pointing it at a real list. And `delete-comment` is a genuine delete, not an archive.
+
+## Why it pairs well with Siora
+
+Attio keeps the relationship data; the conversation is where you actually decide what to do about it. Siora reads the record and the notes together, so a merge, a pipeline move, or a follow-up task is made with the history in view instead of a name and an email address.

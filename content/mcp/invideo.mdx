@@ -1,0 +1,41 @@
+---
+title: "InVideo"
+slug: "invideo"
+description: "Open a project, import media, edit the timeline, and export to Premiere, FCP, or DaVinci."
+---
+
+InVideo's MCP server turns video editing into something you can describe rather than scrub through. Siora can open an existing project, pull in media, make edits on the timeline, and hand you an export for Premiere, Final Cut, or DaVinci Resolve.
+
+The architectural decision underneath it is what makes this different from every other video tool on the market.
+
+## What it actually exposes
+
+InVideo documents the workflow rather than publishing a tool table, so identifiers are not confirmed. The sequence it describes is:
+
+| Stage | What happens |
+|---|---|
+| Open | Start from an existing project |
+| Import | Bring media into the project |
+| Edit | Modify the timeline |
+| Export | Produce a file for Premiere, FCP, or DaVinci |
+
+**The key detail: edits land on a shared timeline under a named agent cursor.** That means you and the agent can be editing the same project at the same time, and each has a visible position rather than two people overwriting each other's work.
+
+The second consequence follows from the first: what comes back is an **editable project, not a one-shot render**. You are not trading a description for a finished video — you are getting a project both of you can keep working on.
+
+## Things to try
+
+- "Open the Q4 launch project, cut the first eight seconds, and add the product shot at 0:12."
+- "Pull these six clips into the timeline and suggest a cut order that fits the 90-second spot."
+- "Export the current timeline for Premiere Pro and note what media is offline."
+- "Trim every clip to under four seconds and re-time the music bed underneath."
+
+## Connecting
+
+The endpoint is `mcp.invideo.io/mcp`. Because the agent edits a live shared project, the practical safety practice is to work on a copy: tell Siora to duplicate before it starts so the original stays intact while you try a restructure.
+
+Note that export is the slow step. Ask for a rough cut in the project and only export once the structure is right.
+
+## Why it pairs well with Siora
+
+Editing decisions are verbal long before they are visual, and the bottleneck is getting from "it should open tighter" to something you can watch. Siora can make the structural edits, describe what it changed and why, and leave you an open project to judge — which is a far shorter loop than describing a change and waiting on a render.

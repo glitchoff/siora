@@ -1,0 +1,44 @@
+---
+title: "Datadog"
+slug: "datadog"
+description: "Metrics, traces, logs, RUM, APM sampling, error tracking, and security signals across 190 tools."
+---
+
+Datadog's connector is the widest in this catalogue: roughly 190 tools across a dozen-plus toolsets, spanning metrics, logs, traces, spans, monitors, incidents, dashboards, hosts, SLOs, RUM, notebooks, APM sampling rules, error tracking, feature flags, LLM Observability, Watchdog, and Bits AI investigations.
+
+Width is the feature here. The question Datadog answers well — "did the 5xx spike start because we shipped?" — genuinely requires metrics, events, deploy markers, and trace data from different systems, and a connector that only covered one of them would stop a third of the way through answering it.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Core search | `search_datadog_metrics`, `get_datadog_metric`, `search_datadog_events`, `search_datadog_logs`, `search_datadog_spans`, `search_datadog_traces`, `get_datadog_trace` |
+| Monitors & incidents | `search_datadog_monitors`, `get_datadog_incident`, `search_datadog_incidents`, `search_datadog_dashboards`, `get_datadog_dashboard` |
+| Infrastructure | `search_datadog_hosts`, `search_datadog_entities`, `search_datadog_slos` |
+| Cases & notebooks | `create_datadog_case`, `update_datadog_case`, `search_datadog_notebooks`, `get_datadog_notebook` |
+| APM sampling | `search_apm_sampling_rules`, `create_apm_sampling_rule`, `update_apm_sampling_rule`, `delete_apm_sampling_rule`, `get_monitor_coverage` |
+| Quality & DORA | `get_datadog_flaky_tests`, `search_dora_deployments` |
+| Error tracking | `search_datadog_error_tracking_issues`, `get_datadog_error_tracking_issue`, `update_datadog_error_tracking_issue` |
+| RUM & replays | `search_rum_applications`, `get_rum_summary`, `get_rum_view_waterfall`, `search_replays`, `get_replay_summary` |
+| Security | `search_datadog_security_signals`, `search_datadog_security_findings` |
+| RUM events | `search_datadog_rum_events` |
+
+Also present: feature flags, LLM Observability, Watchdog, Bits AI investigations, and workflow tools.
+
+## Things to try
+
+- "Show me p95 latency for `checkout-service` by region over the last 24 hours."
+- "Correlate the 5xx spike at 14:20 UTC with our deploys — did we ship right before it started?"
+- "Open a case for the DB connection pool exhaustion and assign it to the backend team."
+- "What are our flakiest tests this week?"
+- "Which monitors are currently firing, and what is the alert threshold on each?"
+
+## Connecting
+
+Datadog hosts the remote server, so there is nothing to install. Authenticate with a Datadog API key scoped to the site and the data you want visible — treat that scoping decision seriously, because the read tools will happily return anything the key can see.
+
+The write tools (`create_datadog_case`, `update_datadog_error_tracking_issue`, the APM sampling rule mutators) are separate from search. A read-only key is a reasonable way to start.
+
+## Why it pairs well with Siora
+
+Most monitoring tools answer the question you thought to ask. Siora is where you can ask the follow-up instead — not "what is the p95" but "this looks like a deploy problem, go and prove it" — and it will go and prove it across metrics, traces, events, and deploy markers, then open the case. The 190 tools are an advantage here precisely because the interesting hypothesis usually spans systems.

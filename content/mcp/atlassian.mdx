@@ -1,0 +1,40 @@
+---
+title: "Atlassian"
+slug: "atlassian"
+description: "Jira and Confluence, plus Bitbucket, Loom, and Goals — the broadest connector in the catalogue."
+---
+
+Atlassian's Remote MCP is the widest surface in this catalogue: Jira, Confluence, Jira Service Management, Bitbucket, Loom, Goals, Projects, Teams, Assets, and Focus, all behind one server and more than 150 tools.
+
+It uses **deferred tool loading**. Only a handful of primary tools are advertised when you connect — `atlassianUserInfo`, `getAccessibleAtlassianResources`, `discover`, `executeRead`, `executeWrite`, `executeDestructive`. Everything else is discovered on demand. That keeps the initial connection cheap and means you are not approving 150 tools up front.
+
+## What it actually exposes
+
+| Area | Representative tools |
+|---|---|
+| Setup | `atlassianUserInfo`, `getAccessibleAtlassianResources` (call this first — everything needs a `cloudId`) |
+| Dispatch | `discover`, `executeRead`, `executeWrite`, `executeDestructive` |
+| Jira read | `getJiraIssue`, `listJiraProjects`, `searchJiraIssuesUsingJql`, `listJiraIssueComments`, `listJiraIssueChangelogs`, `listJiraBoardSprints` |
+| Jira write | `createJiraIssue`, `editJiraIssue`, `transitionJiraIssue`, `addOrEditJiraIssueComment`, `convertJiraIssueHierarchy` |
+| Confluence | `searchConfluence`, `getConfluenceContent`, `createConfluenceContent`, `updateConfluenceContent`, `createConfluenceComment` |
+| Bitbucket | `createBitbucketRepoPullRequest`, `mergeBitbucketRepoPullRequest`, `runBitbucketRepoPipeline` |
+| Loom | `getLoomVideo`, `getLoomMeetingActionItems`, `listLoomVideos` |
+| Code | `search`, `searchCode`, `getCodeFile`, `getCodeSymbol`, `diffCodeSymbols` |
+
+Tools are grouped by permission — `read_jira`, `write_jira`, `search_jira`, and so on. Notably **`delete_jira` and `manage_jira` are disabled by default** and an admin has to turn them on. So out of the box, Siora can read, create, edit, transition, and comment, but it cannot quietly delete a project.
+
+## Things to try
+
+- "Search Jira for all P1 bugs in the Payments project opened since August, and pull the linked Confluence runbook for each."
+- "File a bug in Payments with the reproduction steps from this thread, link it to PAY-4412, and assign it to whoever owns that area."
+- "Summarize this Loom recording and post the action items as a comment on the linked Jira ticket."
+- "Every time we deploy PAY-1200, what else typically breaks? Pull the linked Bitbucket PRs and their pipeline results."
+- "Draft a Confluence page documenting the new release process, and link the relevant Jira epic from it."
+
+## Connecting
+
+Atlassian uses OAuth and scopes access per site. Because the server spans many products, the permission groups are the meaningful control — ask for read-only Jira if that is all you need, and `getAccessibleAtlassianResources` will tell Siora which clouds it can actually reach before any other call runs.
+
+## Why it pairs well with Siora
+
+Tickets are where work gets described, but the description is rarely the whole story. Siora can hold a Slack thread, a Loom walkthrough, a failing test, and the ticket together, then file a ticket that actually contains the reproduction steps — instead of a summary that sends someone back to the original conversation to remember what happened.

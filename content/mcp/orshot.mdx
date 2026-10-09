@@ -1,0 +1,40 @@
+---
+title: "Orshot"
+slug: "orshot"
+description: "Template-based rendering for Open Graph cards, badges, and social assets — not a screenshot service."
+---
+
+A correction first, because the catalogue gets this one wrong: Orshot is **not** a screenshot-capture service. It is a template rendering API. You design a template once — an Open Graph card, a badge, a social asset — and then Orshot renders it with your data substituted in, at scale and identically every time.
+
+That is a genuinely different problem from capturing pages, and a more useful one if you are generating a lot of social assets from one layout.
+
+## What it actually exposes
+
+Orshot publishes no tool list we could verify — its own `/docs/mcp` page currently 404s. Third-party directories claim eight tools, and a tool named `generate_image` circulates on aggregators, but we have not confirmed it against Orshot and are not printing it as fact.
+
+The capability, as described:
+
+| Area | What it covers |
+|---|---|
+| Templates | Render a designed template with supplied data |
+| Assets | Output Open Graph cards, badges, and social images |
+| Output | Generated image files at the required dimensions |
+
+Siora reads the live tool list at connect time rather than relying on any of the unverified names.
+
+## Things to try
+
+- "Render the launch announcement card for our new pricing page from the OG template."
+- "Produce badge variants for all four open-source repos in the org."
+- "Which templates exist, and what data does each one expect?"
+- "Generate social assets for the three blog posts published this week."
+
+## Connecting
+
+The endpoint is `mcp.orshot.com/mcp`. Given the absent vendor documentation and the unverified identifier situation, verify the surface yourself when you first connect rather than trusting a name from an aggregator.
+
+The real workflow constraint is upstream of the connector: rendering is only as good as the template. Time spent on the layout pays off across every future render, which is the entire argument for a rendering API over a screenshot one.
+
+## Why it pairs well with Siora
+
+Social assets are a repetitive task with a fixed structure — same template, new data, dozens of times — and that is the shape an agent handles without getting bored or subtly inconsistent. Siora can also check the rendered set for consistency across them, which is the failure mode screenshots and manual generation both suffer from.

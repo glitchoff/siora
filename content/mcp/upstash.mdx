@@ -1,0 +1,38 @@
+---
+title: "Upstash"
+slug: "upstash"
+description: "Redis, QStash, Workflows, and Box — plus a free 72-hour database you can start without signing up."
+---
+
+Upstash's server runs locally via `npx @upstash/mcp-server`. The headline feature is `redis_database_start_free`, which provisions a temporary Redis database valid for 72 hours with no account required. You can be running real queries against real Redis about thirty seconds after installing it, with nothing to clean up afterwards.
+
+Two corrections worth putting on the page. First, the catalogue description for this connector mentions Kafka — Upstash's current documentation covers Redis, QStash, Workflow, and Box only. Second, Upstash now recommends its Skill and `@upstash/cli` over MCP for most workflows, so treat this as a capable entry point rather than the preferred path.
+
+Upstash does not publish a per-tool table, so the listing below is what is confirmed rather than exhaustive.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Redis | `redis_database_start_free` (verified) — plus Redis management tools not individually published |
+| Box | `box_read`, `box_write`, `box_edit`, `box_exec`, `box_git`, `box_preview`, `box_upload` |
+
+QStash and Workflow tools exist but are not named individually in the README, so they are omitted here rather than guessed at.
+
+## Things to try
+
+- "Start a free temporary Redis I can experiment with."
+- "List my databases sorted by memory usage."
+- "Check the QStash logs and work out why my Stripe webhook keeps failing."
+- "Retry the failed Workflow run that started about 2 hours ago."
+- "Summarise what's sitting in the DLQ right now, grouped by error type."
+
+## Connecting
+
+Runs as a local npm process with your Upstash REST API credentials. There is a detail that catches people out: **a read-only API key silently disables every state-mutating tool.** Nothing errors — the tools simply are not there, which reads like a broken connector rather than a permissions decision.
+
+No Kafka tools exist in the current server despite what the catalogue says.
+
+## Why it pairs well with Siora
+
+Redis problems are timing problems — a key that expired early, a queue drained by a worker that then failed, a rate limiter counting the wrong window — and reproducing them needs a scratch instance you can break freely. Start a free database in the thread, reproduce the behaviour, find the actual mechanism, and apply the fix to the real one knowing what you are fixing. Siora keeps that whole loop in one place instead of three terminals.

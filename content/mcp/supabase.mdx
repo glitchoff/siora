@@ -1,0 +1,39 @@
+---
+title: "Supabase"
+slug: "supabase"
+description: "Schema introspection, SQL, migrations, Edge Functions, and security advisors for a Supabase project."
+---
+
+Supabase's MCP server gives an assistant real access to your project rather than to a schema file you exported months ago. It covers the database, migrations, edge functions, logs, type generation, and the security advisors.
+
+The surface is grouped, and you can narrow what it advertises with a `features` parameter. Two groups are worth knowing about: **branching** is experimental and paid, and **storage** tools are disabled by default. `read_only=true` restricts the server to reads.
+
+## What it actually exposes
+
+| Group | Tools |
+|---|---|
+| Database | `list_tables`, `list_extensions`, `list_migrations`, `apply_migration`, `execute_sql` |
+| Debugging | `query_logs`, `get_advisors` |
+| Development | `get_project_url`, `get_publishable_keys`, `generate_typescript_types` |
+| Edge Functions | `list_edge_functions`, `get_edge_function`, `deploy_edge_function` |
+| Account | `list_projects`, `create_project`, `pause_project`, `get_cost`, `confirm_cost` |
+| Docs | `search_docs` |
+| Branching | `create_branch`, `list_branches`, `delete_branch`, `merge_branch`, `reset_branch` |
+
+Around 30 tools in total.
+
+## Things to try
+
+- "What tables are in the database, and which ones have no rows?"
+- "Add a `last_seen_at timestamptz` column to `public.users`, backfill it from `created_at`, and wrap it in a migration."
+- "Why is my RLS policy on `orders` denying legitimate reads? Show me the security advisors."
+- "Generate TypeScript types from the current schema so I can update `database.types.ts`."
+- "Deploy the `stripe-webhook` Edge Function with the `STRIPE_SECRET` secret set."
+
+## Connecting
+
+Connect over OAuth at `https://mcp.supabase.com/mcp` — no personal access token needed. There is also a local CLI server at `http://localhost:54321/mcp` for development against a local stack, but it exposes only a limited subset and has no OAuth.
+
+## Why it pairs well with Siora
+
+Database work stalls on not knowing the current shape of the data. Siora queries the live schema, so it is reasoning about your actual tables and your actual row counts rather than a migration file from three months ago. When it writes a migration, it wraps it properly — and because `apply_migration` goes through Supabase's own tooling, the change lands the same way a manual migration would.

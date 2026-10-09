@@ -1,0 +1,43 @@
+---
+title: "PayPal"
+slug: "paypal"
+description: "Orders, invoices, subscriptions, refunds, disputes, and shipment tracking on your live PayPal account."
+---
+
+PayPal's MCP server covers the parts of the account you actually have to operate rather than just read: creating and paying orders, issuing and chasing invoices, refunding, managing subscription plans, answering disputes, and tracking shipments. Siora can reconcile a refund against the original transaction, send an invoice reminder to the customer who has not paid, or pull merchant insights without you exporting anything from a browser tab.
+
+The surface is large and the names are plain `snake_case` — no prefixes, no namespaces. That makes it easy to guess at, and correspondingly easy to hallucinate; Siora reads the live tool list at connect time rather than assuming a name exists.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Catalog | `create_product`, `list_product`, `show_product_details`, `search_product` *(opt-in)* |
+| Orders | `create_order`, `pay_order`, `get_order`, `list_transaction` |
+| Refunds | `create_refund`, `get_refund` |
+| Invoices | `create_invoice`, `list_invoices`, `get_invoice`, `send_invoice`, `send_invoice_reminder`, `cancel_sent_invoice`, `generate_invoice_qr_code` |
+| Disputes | `list_disputes`, `get_dispute`, `accept_dispute_claim` |
+| Subscriptions | `create_subscription`, `create_subscription_plan`, `list_subscription_plans`, `show_subscription_details`, `show_subscription_plan_details`, `update_subscription`, `cancel_subscription` |
+| Shipping | `create_shipment_tracking`, `get_shipment_tracking`, `update_shipment_tracking` |
+| Reporting | `get_merchant_insights` |
+| Gift cards | `create_cart`, `checkout_cart` *(opt-in)* |
+
+Roughly thirty tools ship by default. `search_product`, `create_cart`, and `checkout_cart` are opt-in, and the cart pair currently covers gift cards only — not general catalog checkouts.
+
+## Things to try
+
+- "Which invoices went out more than 30 days ago and are still unpaid? Send a reminder on the oldest five."
+- "Match every open dispute against its order and tell me the total revenue at risk, grouped by reason code."
+- "We overcharged everyone who bought the Pro annual plan on March 3rd — identify them and draft the refund, don't issue it."
+- "Compare subscription churn by plan for the last two quarters and pull the merchant insights alongside it."
+- "Update the tracking on shipment for order INV-4471 to the DHL number the courier just sent me."
+
+## Connecting
+
+Connect at `mcp.paypal.com/sse`. PayPal's OAuth scopes are what actually bound this — a token that can read orders cannot create a refund, so it is worth granting the narrowest set that covers what you intend to do and widening later if needed.
+
+The two operations you will think about twice are `create_refund` and `accept_dispute_claim`: the second one is irreversible and directly costs you the disputed funds. Have Siora draft both and confirm before sending.
+
+## Why it pairs well with Siora
+
+PayPal work is almost never one call. A disputed invoice means pulling the order, reading the timeline, checking whether a refund already exists, and then writing something a human will read and be judged by. Siora holds all of that in one thread, so the reasoning that produced the action stays visible next to the action itself — which is exactly what you want when the amount is real money.

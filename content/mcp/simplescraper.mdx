@@ -1,0 +1,44 @@
+---
+title: "Simplescraper"
+slug: "simplescraper"
+description: "Structured extraction, markdown conversion, and saved recipes for scraping pages you point it at."
+---
+
+Simplescraper's MCP server turns a URL into structured data. Thirteen tools cover one-off extraction, saved recipes you can re-run, batch URL handling, screenshots, and run history — which is what separates this from a fetcher: the extraction can be defined once and repeated against a thousand pages.
+
+Use it when the shape of the data matters more than the prose. If you want the price and the rating, this is the right tool; if you want to read an article, a fetch is.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Extraction | `smart_extract`, `extract_urls`, `extract_markdown`, `run_recipe` |
+| Results | `get_latest_results`, `get_results`, `get_results_history` |
+| Recipes | `list_recipes`, `get_recipe`, `create_recipe`, `update_recipe` |
+| Batch & media | `update_batch_urls`, `screenshot` |
+
+Exactly thirteen tools, and the split that matters is between `smart_extract` for a one-off and `create_recipe` for anything you intend to run again.
+
+## Things to try
+
+- "Pull product names, prices, and ratings from this page."
+- "Find every page on stripe.com."
+- "Read this page and summarize it."
+- "Create a recipe for nytimes.com that grabs headlines."
+- "What changed since the last run?"
+
+Note that the site-discovery example costs nothing and uses no credits — running it to see how a site is structured before committing to a recipe is the cheap way to find out whether the fields you want are even there.
+
+- "Run the competitor pricing recipe against all three competitor URLs and show me where we sit."
+- "Screenshot the top result page for our hero keyword and add it to the audit doc."
+- "Update the batch for this week's URLs and tell me which ones returned nothing."
+
+## Connecting
+
+Connect at `mcp.simplescraper.io/mcp`. Credits are consumed per run, and recipes are the lever that makes this predictable — a saved recipe costs the same whether it runs against one page or a thousand.
+
+Respect `robots.txt` and the terms of the sites you point this at. Simplescraper makes the technical act of scraping easy, which puts the responsibility squarely on the use.
+
+## Why it pairs well with Siora
+
+The reason to use this rather than a fetch is that the extraction is *repeatable*. Siora can define the recipe in one thread, run it across a batch in the next, and then hold the historical runs side by side so you can see what moved instead of looking at a single snapshot and guessing.

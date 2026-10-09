@@ -1,0 +1,41 @@
+---
+title: "Asana"
+slug: "asana"
+description: "Projects, tasks, portfolios, and status updates — read and written from chat, no API gymnastics."
+---
+
+Asana's official MCP server is a genuinely full connector: nearly thirty tools spanning tasks, projects, portfolios, attachments, users, teams, and status updates. Siora can report on a portfolio, sweep your task list for anything overdue, or turn a loose list of twelve items into a real sprint backlog in one pass.
+
+Worth knowing before you connect: the current server version dropped the `asana_` prefix every tool used to carry, so `asana_create_task` is now just `create_task`. If you have seen older screenshots, the names will not match.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Tasks | `create_tasks`, `update_tasks`, `delete_task`, `get_task`, `get_tasks`, `get_my_tasks`, `search_objects` |
+| Projects | `create_project`, `get_project`, `get_projects`, `get_attachments` |
+| Portfolios | `get_portfolio`, `get_portfolios`, `get_items_for_portfolio`, `get_status_overview`, `create_project_status_update` |
+| People | `get_user`, `get_me`, `get_users`, `get_teams` |
+| Agents | `get_agent`, `get_workspace_agents` |
+| Comments | `add_comment` |
+| Interactive | `create_task_preview`, `create_project_preview`, `search_tasks_preview` |
+
+`search_tasks` requires an Asana Premium plan — on a free or Starter workspace it will not be available. The three `*_preview` tools are interactive and only render in Claude and ChatGPT, so expect Siora to work without them.
+
+## Things to try
+
+- "Give me a status overview of the Rebrand initiative — flag anything at risk."
+- "Pull every incomplete task assigned to me in the Marketing project, sorted by due date."
+- "Take this list of 12 items and create them as tasks in Sprint 12, assigned to Dana, due end of next week."
+- "Post a red status update on the Product Launch portfolio saying engineering is blocked on the payments API."
+- "What's overdue on my plate, and what files are attached to each?"
+
+## Connecting
+
+Connect over OAuth at `mcp.asana.com/sse`. Scopes follow the workspaces you select during authorization, so you can grant one workspace and keep the rest invisible. Access respects Asana's own sharing rules — a private project you cannot open is a private project the server cannot read.
+
+The one thing to keep in mind is write volume. `create_tasks` accepts a batch, which is what makes bulk imports pleasant, and it is also what makes a mistyped project name expensive. Have Siora echo the target project back before a large create.
+
+## Why it pairs well with Siora
+
+Status reporting is a cross-source problem: the status lives in a project update, the risk lives in a task due date, the context lives in a comment thread. Siora holds all three at once and can write the summary back into the place the team already reads, so the update is generated from the source of truth rather than from memory.

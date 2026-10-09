@@ -1,0 +1,44 @@
+---
+title: "Knock"
+slug: "knock"
+description: "Notification infrastructure as MCP — build and trigger multi-channel workflows, with no delete tools by design."
+---
+
+Knock powers notifications for a lot of product teams, and its connector lets you build and fire notification workflows without writing the integration code. Siora can create a welcome email workflow, trigger one for a specific user, or set up the tenant and user records the workflow depends on.
+
+Knock's documentation deliberately does not publish tool identifiers — it points you at their Agent Toolkit reference instead. What follows is the capability set, not a fabricated tool list.
+
+## What it actually exposes
+
+Six capability toggles govern what the server advertises:
+
+| Capability | Default |
+|---|---|
+| Read resources | On |
+| Manage resources | On |
+| Knock agent | On |
+| Debug | **Off** |
+| Manage data | **Off** |
+| Documentation | **Off** |
+
+The last three are off by default and you enable them explicitly. That is the single most important thing on this page.
+
+**The server ships zero delete tools.** Not restricted deletes — none. Knock made that choice on purpose, and it means a misfired request through this connector cannot remove a workflow or a user. There is also opt-in support for exposing your workflows directly as tools, so a model can call "send welcome email" as a first-class action rather than a bespoke trigger.
+
+## Things to try
+
+- "Create a welcome email workflow for my B2B SaaS app."
+- "Trigger the comment-created workflow for Dennis Nedry."
+- "Create a user called Dennis Nedry and a tenant called acme-corp."
+- "Create a credit card expiring email with a link back to the dashboard."
+- "Show me the workflows that currently exist in this workspace and what triggers each one."
+
+## Connecting
+
+OAuth against `mcp.knock.app/mcp`, scoped to the Knock environment you authorize. Environment selection matters more than usual here — staging and production hold different user records and different workflows, so connect to the one you actually intend to change.
+
+Turn on Debug and Manage data only when you are actively diagnosing something, and turn them back off afterwards. There is no benefit to carrying write and diagnostic surface permanently for a system whose main appeal is that it is hard to break.
+
+## Why it pairs well with Siora
+
+Notification logic is fiddly and mostly untested until it goes wrong in front of a customer. Being able to describe the workflow in plain language, generate it, and check the shape of what was built turns a task that normally means reading someone else's YAML into a conversation — and the absence of delete tools means the worst case is a spurious email, not a broken system.

@@ -1,0 +1,37 @@
+---
+title: "Slack"
+slug: "slack"
+description: "Search workspace history, read threads, post messages, and work with canvases, files, and Slack Lists."
+---
+
+Slack's MCP server covers search across messages, files, and users; reading and posting to channels and threads; canvases; files; and structured Slack Lists.
+
+A note on tool names: Slack's developer documentation describes its tools by **capability label** rather than publishing literal identifiers. The two exact names that appear in the official docs are `slack_get_file_upload_url` and `slack_complete_file_upload`, which together implement the two-step file upload. The rest of the surface is documented as capabilities, so this page describes what the server does rather than listing names we could not confirm — Siora reads the live `tools/list` when you connect.
+
+## What it actually exposes
+
+| Area | Capabilities |
+|---|---|
+| Search | Messages and files, users, channels, list a user's channels, emoji |
+| Messages | Send, schedule, draft, read channel history, read threads, create channels, react, get reactions |
+| Canvases | Create and update a canvas, read one back as Markdown |
+| Files | Two-step upload via `slack_get_file_upload_url` → POST → `slack_complete_file_upload` |
+| Lists | Create and read Lists with typed columns, update lists and records |
+
+## Things to try
+
+- "Search #eng-platform for the decision about moving off the shared queue, and link me the original thread."
+- "Read the last two days of #incident-2024-09 and draft a timeline — **don't post it**, just show me."
+- "Post this summary to #eng-announcements at 9am Monday, and react to my original message in #design-review."
+- "Export the 'Q4 Planning' canvas as Markdown and summarize the open questions."
+- "Create a Slack List for the conference talk submissions, with columns for speaker, track, and review status."
+
+## Connecting
+
+Slack's server requires a registered Slack app — either published to the Marketplace or installed internally — and it does not support SSE or dynamic client registration. It speaks JSON-RPC 2.0 over Streamable HTTP only. Admins approve MCP clients through Slack's standard app-approval flow, and all activity lands in Slack's audit logs.
+
+That last point is worth emphasising: what Siora does in Slack is visible to whoever administers your workspace, which is a good property for a tool that acts on your behalf.
+
+## Why it pairs well with Siora
+
+Slack is where decisions get made and then buried. Siora can search across the history, pull the thread that actually settled a question, and carry that context forward into whatever comes next — a ticket, a doc, a code change — rather than leaving it to scroll away. And because posting is an explicit act rather than a side effect, you can always ask for the draft first.

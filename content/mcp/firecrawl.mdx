@@ -1,0 +1,41 @@
+---
+title: "Firecrawl"
+slug: "firecrawl"
+description: "Scrape, crawl, map, and search the web — with scheduled page monitors, change diffs, and long-running agent mode."
+---
+
+Firecrawl is the widest connector in this catalog, and it is the only one that can watch a page and tell you what changed. Scrape a single URL, map a whole site, crawl it at depth, run a scheduled monitor that emails you a diff, or hand off to a long-running agent that navigates and operates.
+
+It also ships a research surface that overlaps deliberately with the paper connectors: `firecrawl_research_search_papers`, `firecrawl_research_inspect_paper`, `firecrawl_research_related_papers`, and `firecrawl_research_read_paper` — for finding a paper behind a claim and quoting the passages that support it.
+
+## What it actually exposes
+
+| Area | Tools |
+|---|---|
+| Fetch | `firecrawl_scrape`, `firecrawl_map`, `firecrawl_crawl`, `firecrawl_search`, `firecrawl_extract` |
+| Crawl control | `firecrawl_check_crawl_status`, `firecrawl_search_feedback` |
+| Interaction | `firecrawl_interact`, `firecrawl_interact_stop` |
+| Agent mode | `firecrawl_agent`, `firecrawl_agent_status`, `firecrawl_find_tools` |
+| Monitoring | `firecrawl_monitor_list`, `firecrawl_monitor_update`, `firecrawl_monitor_run`, `firecrawl_monitor_delete` |
+| Research | `firecrawl_research_search_papers`, `firecrawl_research_inspect_paper`, `firecrawl_research_related_papers`, `firecrawl_research_read_paper` |
+| Account | `firecrawl_credit_usage` |
+
+Eighteen tools, priced in credits.
+
+Agent mode behaves differently from everything else: it is long-running and polled via `threadId` for multi-turn, so it will not return instantly. Monitors are scheduled runs that produce diffs and change alerts.
+
+## Things to try
+
+- "Scrape https://docs.example.com/pricing and extract every plan name, monthly price, and seat limit as JSON."
+- "Crawl our competitor's changelog blog for the last 200 posts and summarize what they shipped this quarter."
+- "Set up a daily monitor on https://status.vendor.com and tell me when the incident text changes."
+- "Find the arXiv and PMC papers behind this claim and quote the supporting passages with citations."
+- "How many credits have I used this billing period, broken down by API key?"
+
+## Connecting
+
+`npx -y firecrawl-mcp` with a `FIRECRAWL_API_KEY`. Everything is metered, so `firecrawl_credit_usage` is worth checking before an agent run rather than after.
+
+## Why it pairs well with Siora
+
+The interesting capability is not scraping; it is the monitoring. Siora can set up a recurring watch on a competitor's changelog, a vendor's status page, or a pricing page, and then bring you a diff when something actually changed — which is the difference between knowing and refreshing a tab. Because the thread persists, today's scrape becomes tomorrow's baseline, and the agent mode means a genuinely multi-step investigation happens inside the conversation instead of in a separate tool you have to go check.

@@ -1,0 +1,46 @@
+---
+title: "Supermemory"
+slug: "supermemory"
+description: "Durable memory that survives the session — searchable across clients and scoped by team space."
+---
+
+Supermemory gives an assistant something most connectors cannot: a place to put a fact on Monday and still have it on Friday, in a different client, without re-explaining it. Siora can save a decision, a convention, or a preference, then recall it later — scoped to a team space so a design note does not leak into a finance conversation.
+
+It is deliberately small. **Eight tools, exactly**, with no hidden surface and no ambiguity about what the connector can reach.
+
+## What it actually exposes
+
+| Tool | Purpose |
+|---|---|
+| `search_memory` | Semantic search across stored memories, scoped by `containerTag` |
+| `add_memory` | Store a memory — `action: save`, or `action: forget` to delete one |
+| `get_profile` | Everything Supermemory holds about you: preferences, patterns, recent work |
+| `list_documents` | Documents in scope |
+| `get_document` | One document by id |
+| `list_memories` | Stored memories, filterable |
+| `list_spaces` | The team spaces available to scope to |
+| `who_am_i` | The authenticated account |
+
+Note that `add_memory` can delete. "Forget that we moved off Redis" is the same tool with `action: forget`, which is a nice bit of economy and worth being deliberate about.
+
+On clients that support MCP Apps, Supermemory also ships interactive widgets — `select-space`, `guided-save`, `upload-file`, and `memory-graph` — and exposes two resources, `supermemory://profile` and `supermemory://spaces`, plus a `context` prompt that seeds a new conversation with what it already knows about you.
+
+One naming trap: older documentation and examples refer to `search_memories`. The current tool is **`search_memory`**, singular. If you see a client calling the plural, it is running a stale tool list.
+
+## Things to try
+
+- "Save that we decided to standardize on Postgres row-level security for multi-tenant PII."
+- "What did we decide about the caching layer last month?"
+- "Forget the old Redis cluster topology note — we migrated."
+- "Open the memory graph for the payments launch space."
+- "What are my preferences, and what have I been working on recently?"
+
+## Connecting
+
+Supermemory is a hosted server at `mcp.supermemory.ai/mcp`, authenticated with an API key from the dashboard. It is scoped to one account: the key determines whose memories Siora sees, and `list_spaces` determines what `containerTag` values are legal on a search. Point a search at the wrong space and you get a confident, empty, wrong answer — so it is worth naming the space explicitly rather than relying on a default.
+
+Because memories persist by design, treat the store as long-lived data: anything saved is readable in every future session in that space, including sessions you have forgotten about.
+
+## Why it pairs well with Siora
+
+Every other connector here is a window onto a system of record. Supermemory is the one that makes Siora's *own* output durable — a conclusion reached in a thread three weeks ago can become an input to a thread today, without anyone re-deriving it. That turns a long conversation from something you have to reconstruct into something you can pick up mid-thought, which is the whole argument for working in one thread at all.
