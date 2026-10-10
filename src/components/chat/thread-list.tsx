@@ -15,6 +15,7 @@ import {
   PinOffIcon,
   SearchIcon,
   Trash2Icon,
+  XIcon,
 } from 'lucide-react'
 import {
   SidebarGroup,
@@ -151,6 +152,69 @@ export function ThreadList() {
     if (isMobile) setOpenMobile(false)
   }, [isMobile, setOpenMobile])
 
+  const pinned = visibleThreads.filter(t => t.pinned)
+  const recent = visibleThreads.filter(t => !t.pinned)
+  const searching = query.trim() !== ''
+
+  // Shared row markup for pinned and recent chats so both sections stay in
+  // sync (geometry, hover, active, and the overflow menu).
+  const renderThread = (thread: ThreadListItem) => (
+    <SidebarMenuItem key={thread.id} className="group/thread relative">
+      <SidebarMenuButton
+        onClick={() => openThread(thread)}
+        isActive={currentId === thread.id}
+        className="h-9 gap-2 rounded-lg text-[14px] data-active:bg-[var(--lagoon)]/12 data-active:text-foreground"
+      >
+        {renamingId === thread.id ? (
+          <input
+            autoFocus
+            value={renameDraft}
+            onChange={e => setRenameDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') void commitRename(thread.id)
+              if (e.key === 'Escape') setRenamingId(null)
+            }}
+            onBlur={() => void commitRename(thread.id)}
+            onClick={e => e.stopPropagation()}
+            className="h-full min-w-0 flex-1 rounded-md bg-background px-1.5 text-[14px] outline-none ring-1 ring-border"
+          />
+        ) : (
+          <span className="min-w-0 flex-1 truncate">{cleanTitle(thread.title)}</span>
+        )}
+      </SidebarMenuButton>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <button
+              type="button"
+              aria-label={`Options for ${thread.title}`}
+              className={`absolute top-1/2 right-1 z-10 -translate-y-1/2 opacity-0 transition-opacity group-hover/thread:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-[popup-open]:opacity-100 ${sidebarRowActionClasses}`}
+            >
+              <MoreHorizontalIcon size={15} />
+            </button>
+          }
+        />
+        <DropdownMenuContent side="right" align="start">
+          <DropdownMenuItem onClick={() => void togglePin(thread)}>
+            {thread.pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />}
+            {thread.pinned ? 'Unpin' : 'Pin'}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => startRename(thread)}>
+            <PencilIcon size={14} />
+            Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => setDeletingThread(thread)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2Icon size={14} />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SidebarMenuItem>
+  )
+
   if (loading && threads.length === 0) {
     return (
       <SidebarGroup className="group-data-[collapsible=icon]:hidden">
@@ -183,6 +247,18 @@ export function ThreadList() {
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupContent>
+        {!searching && pinned.length > 0 && (
+          <div className="px-2 pb-1 pt-1">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <PinIcon size={15} />
+              <span className="truncate">Pinned</span>
+            </div>
+          </div>
+        )}
+        {!searching && pinned.length > 0 && (
+          <SidebarMenu className="mb-1">{pinned.map(renderThread)}</SidebarMenu>
+        )}
+
         <div className="px-2 pb-1 pt-1">
           <div className="flex items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -230,6 +306,19 @@ export function ThreadList() {
                   }
                 }}
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    searchInputRef.current?.focus()
+                  }}
+                  aria-label="Clear search"
+                  className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <XIcon size={13} />
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -247,83 +336,36 @@ export function ThreadList() {
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
-          ) : groupThreads(visibleThreads).length === 0 && query.trim() ? (
-            <SidebarMenuItem>
-              <div className="px-2 py-6 text-center text-[13px] text-muted-foreground">
-                No matching chats
-              </div>
-            </SidebarMenuItem>
-          ) : (
-            groupThreads(visibleThreads).map(group => (
-            <Fragment key={group.label}>
-              <SidebarMenuItem className="pointer-events-none">
-                <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  {group.label}
+          ) : searching ? (
+            groupThreads(visibleThreads).length === 0 ? (
+              <SidebarMenuItem>
+                <div className="px-2 py-6 text-center text-[13px] text-muted-foreground">
+                  No matching chats
                 </div>
               </SidebarMenuItem>
-              {group.items.map(thread => (
-                <SidebarMenuItem key={thread.id} className="group/thread relative">
-                  <SidebarMenuButton
-                    onClick={() => openThread(thread)}
-                    isActive={currentId === thread.id}
-                    className="h-9 gap-2 rounded-lg text-[14px] data-active:bg-[var(--lagoon)]/12 data-active:text-foreground"
-                  >
-                    {renamingId === thread.id ? (
-                      <input
-                        autoFocus
-                        value={renameDraft}
-                        onChange={e => setRenameDraft(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') void commitRename(thread.id)
-                          if (e.key === 'Escape') setRenamingId(null)
-                        }}
-                        onBlur={() => void commitRename(thread.id)}
-                        onClick={e => e.stopPropagation()}
-                        className="h-full min-w-0 flex-1 rounded-md bg-background px-1.5 text-[14px] outline-none ring-1 ring-border"
-                      />
-                    ) : (
-                      <>
-                        {thread.pinned && (
-                          <span className="mr-1.5 inline-block size-1.5 shrink-0 rounded-full bg-primary" />
-                        )}
-                        <span className="min-w-0 flex-1 truncate">{cleanTitle(thread.title)}</span>
-                      </>
-                    )}
-                  </SidebarMenuButton>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <button
-                      type="button"
-                      aria-label={`Options for ${thread.title}`}
-                      className={`absolute top-1/2 right-1 z-10 -translate-y-1/2 opacity-0 transition-opacity group-hover/thread:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-[popup-open]:opacity-100 ${sidebarRowActionClasses}`}
-                    >
-                      <MoreHorizontalIcon size={15} />
-                    </button>
-                  }
-                />
-                <DropdownMenuContent side="right" align="start">
-                  <DropdownMenuItem onClick={() => void togglePin(thread)}>
-                    {thread.pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />}
-                    {thread.pinned ? 'Unpin' : 'Pin'}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => startRename(thread)}>
-                    <PencilIcon size={14} />
-                    Rename
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setDeletingThread(thread)}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Trash2Icon size={14} />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              </SidebarMenuItem>
-              ))}
-            </Fragment>
-          ))
+            ) : (
+              groupThreads(visibleThreads).map(group => (
+                <Fragment key={group.label}>
+                  <SidebarMenuItem className="pointer-events-none">
+                    <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                      {group.label}
+                    </div>
+                  </SidebarMenuItem>
+                  {group.items.map(renderThread)}
+                </Fragment>
+              ))
+            )
+          ) : (
+            groupThreads(recent).map(group => (
+              <Fragment key={group.label}>
+                <SidebarMenuItem className="pointer-events-none">
+                  <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                    {group.label}
+                  </div>
+                </SidebarMenuItem>
+                {group.items.map(renderThread)}
+              </Fragment>
+            ))
           )}
           {hasMore && !isAnon ? (
             <SidebarMenuItem>

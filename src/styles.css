@@ -372,6 +372,20 @@ a {
   transform: scaleX(1);
 }
 
+/* New-chat CTA in the sidebar. The base SidebarMenuButton ships
+   `hover:bg-sidebar-hover` / `data-active:bg-[var(--lagoon)]/12`, which
+   clobber the solid lagoon fill (utility-layer wins, clsx won't merge).
+   Unlayered rules beat the Tailwind utilities layer, so lock the fill in
+   across rest, hover and the active (current `/c/new`) state. Hover feedback
+   comes from the elevation (translate + shadow), never from color. */
+.sidebar-new-chat,
+.sidebar-new-chat:hover,
+.sidebar-new-chat[data-active],
+.sidebar-new-chat[data-active]:hover {
+  background-color: var(--lagoon);
+  color: var(--primary-foreground);
+}
+
 .rise-in {
   animation: rise-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

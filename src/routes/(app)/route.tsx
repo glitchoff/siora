@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
-import { motion } from 'motion/react'
 import { cn } from '#/lib/utils'
 import { AppSidebar } from '#/components/app-sidebar'
 import { MobileSidebarTrigger } from '#/components/mobile-sidebar-trigger'
@@ -62,15 +61,9 @@ function AppGroupLayout() {
             <ChatTitleBar />
           </header>
         )}
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'flex min-h-0 flex-1 flex-col pt-14 md:pt-0')}
-        >
+        <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'flex min-h-0 flex-1 flex-col pt-14 md:pt-0')}>
           <Outlet />
-        </motion.div>
+        </div>
       </SidebarInset>
       <KeyboardShortcuts />
       <CommandBar />
