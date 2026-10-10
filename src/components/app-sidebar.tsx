@@ -55,6 +55,12 @@ export function AppSidebar() {
 
   const collapsed = state === 'collapsed' && !isMobile
 
+  /* Theme-consistent hover for the solid lagoon CTA: a bg tint (not a
+     brightness filter, which washes out the white text), shadow stays put,
+     and only bg + transform transition so the shadow doesn't animate. */
+  const newChatHover =
+    "shadow-md transition-[background-color,transform] duration-150 hover:bg-[var(--lagoon)]/85 active:scale-[0.98]"
+
   /* "/c/new" is a value of the $id segment, not a declared route, so it is
      addressed through the param rather than cast. */
   const newChatButton = (
@@ -62,7 +68,7 @@ export function AppSidebar() {
       to="/c/$id"
       params={{ id: "new" }}
       onClick={closeMobile}
-      className="flex h-10 w-full items-center gap-2.5 rounded-xl bg-[var(--lagoon)] px-3 text-[15px] font-semibold text-[var(--primary-foreground)] shadow-md transition-all duration-150 hover:brightness-[1.08] hover:shadow-lg active:scale-[0.98]"
+      className={`flex h-10 w-full items-center gap-2.5 rounded-xl bg-[var(--lagoon)] px-3 text-[15px] font-semibold text-[var(--primary-foreground)] ${newChatHover}`}
     >
       <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
       <span>New chat</span>
@@ -113,7 +119,7 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   render={<Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} />}
                   tooltip="New chat"
-                  className="size-10 items-center justify-center gap-0 rounded-xl bg-[var(--lagoon)] p-2 text-[var(--primary-foreground)] shadow-md hover:brightness-[1.08]"
+                  className={`size-10 items-center justify-center gap-0 rounded-xl bg-[var(--lagoon)] p-2 text-[var(--primary-foreground)] ${newChatHover}`}
                 >
                   <ClickIcon icon={PencilIcon} size={18} duration={0.6} />
                   <span>New chat</span>
