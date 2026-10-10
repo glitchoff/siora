@@ -85,10 +85,11 @@ export function useChatController() {
   );
 
   // ── Stream lifecycle ─────────────────────────────────────────────────────
-  // ONE persistent socket per mounted thread ("listener"). It serves every
-  // role: first-send delivery, reconnect-after-reload (the DO replays its
-  // buffered chunks from frame 0), and live updates across tabs/devices —
-  // every connected listener receives every frame.
+  // A socket exists only while a generation is active. The sender opens one
+  // on send; a client whose last message is still a user message (a reload
+  // mid-generation) reconnects to replay from frame 0. Every socket is killed
+  // on chat:done — no lingering listeners. A settled thread stays socket-free;
+  // the next send opens a fresh one.
   const closeStream = useCallback(() => {
     streamRef.current?.close();
     streamRef.current = null;
@@ -118,16 +119,17 @@ export function useChatController() {
         },
         onDone: () => {
           console.debug("[stream] done", { threadId });
+          closeStream();
           if (useChatStore.getState().currentId === threadId) {
             setStatus("ready");
             setPendingElicitations([]);
             setElicitationTotal(0);
             setElicitationDone(0);
           }
-          streamRef.current = null;
         },
         onError: (err) => {
           console.error("[stream] failed", { threadId, err });
+          closeStream();
           if (useChatStore.getState().currentId === threadId) {
             setStatus("error");
             setError(err);
@@ -135,7 +137,6 @@ export function useChatController() {
             setElicitationTotal(0);
             setElicitationDone(0);
           }
-          streamRef.current = null;
         },
         onElicitation: (id, request) => {
           if (useChatStore.getState().currentId !== threadId) return;
@@ -178,10 +179,10 @@ export function useChatController() {
     [closeStream, upsertAssistant],
   );
 
-  // Attach the listener once a thread is hydrated. Replay only when this
-  // client actually missed the reply (its last message is a user message —
-  // a reload mid-generation); a settled thread attaches silently. The
-  // reconnect loop is self-healing: done → status ready → fresh listener.
+  // Open a socket only to resume an in-flight generation this client missed
+  // (a reload mid-generation, where the last message is a user message). A
+  // settled thread and a completed generation leave the socket closed — the
+  // WS is opened again only on the next send/regenerate.
   useEffect(() => {
     if (!currentId || !user?.id || user.anon) return;
     if (isThreadLoading) return;
@@ -192,8 +193,9 @@ export function useChatController() {
       isManuallyStoppingRef.current = false;
       return;
     }
-    const last = msgs[msgs.length - 1];
-    ensureStream(currentId, { replay: last?.role === "user" });
+    if (msgs[msgs.length - 1]?.role === "user") {
+      ensureStream(currentId, { replay: true });
+    }
   }, [currentId, user?.id, user?.anon, isThreadLoading, status, ensureStream]);
 
   // Close the stream when the thread changes or the component unmounts.
