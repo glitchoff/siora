@@ -1,6 +1,13 @@
-// biome-ignore-all lint/suspicious/noArrayIndexKey: CSV rows carry no stable id, so a positional key is the correct one.
 "use client";
 
+import DataEditor, {
+	type GridCell,
+	GridCellKind,
+	type GridColumn,
+	getDefaultTheme,
+	type Item,
+} from "@glideapps/glide-data-grid";
+import "@glideapps/glide-data-grid/dist/index.css";
 import { cn } from "cn";
 import {
 	Check,
@@ -12,7 +19,7 @@ import {
 	X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Virtualizer } from "virtua";
+import { useTheme } from "#/components/theme-provider";
 
 const MAX_PREVIEW_ROWS = 5000;
 
@@ -61,6 +68,27 @@ function parseDelimited(text: string, delimiter: "," | "\t"): string[][] {
 	return rows;
 }
 
+const ACCENT = "#4f46e5";
+
+function gridTheme(mode: "light" | "dark") {
+	const dark = mode === "dark";
+	return {
+		...getDefaultTheme(),
+		accentColor: ACCENT,
+		accentFg: "#ffffff",
+		bgCell: dark ? "#0b1220" : "#ffffff",
+		bgHeader: dark ? "#0f172a" : "#f1f5f9",
+		bgHeaderHasFocus: dark ? "#111c33" : "#e9eef5",
+		bgRow: dark ? "#0b1220" : "#ffffff",
+		textDark: dark ? "#e2e8f0" : "#1e293b",
+		textHeader: dark ? "#94a3b8" : "#475569",
+		borderColor: dark ? "#1e293b" : "#e2e8f0",
+		horizontalBorderColor: dark ? "#1e293b" : "#e2e8f0",
+		cellHorizontalPadding: 10,
+		cellVerticalPadding: 6,
+	};
+}
+
 export function CsvViewer({
 	url,
 	filename,
@@ -68,6 +96,7 @@ export function CsvViewer({
 	url: string;
 	filename?: string;
 }) {
+	const { mode } = useTheme();
 	const [rows, setRows] = useState<string[][] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -110,21 +139,59 @@ export function CsvViewer({
 		return filtered.length > 0 ? filtered : rows;
 	}, [rows, search]);
 
-	// Building 100k+ row elements per render (every keystroke of the search box)
-	// janks the thread — cap what's shown and say so.
+	// Cap what's shown so the data editor doesn't try to render the whole file
+	// (virtualized, but the array still has to exist) — say so in the toolbar.
 	const shownRows = useMemo(
 		() => filteredRows?.slice(0, MAX_PREVIEW_ROWS),
 		[filteredRows],
 	);
 	const hiddenRowCount = (filteredRows?.length ?? 0) - (shownRows?.length ?? 0);
 
-	const asText = () =>
-		(filteredRows ?? []).map((r) => r.join(delimiter)).join("\n");
+	const header = shownRows?.[0] ?? [];
+	const body = shownRows?.slice(1) ?? [];
+	const totalRows = (filteredRows?.length ?? 0) - 1;
+	const isFiltered = search.trim().length > 0;
+
+	// Give each column a width derived from its longest header cell so values
+	// aren't hidden behind a tiny default; hard-cap to keep the header readable.
+	const columns = useMemo<GridColumn[]>(
+		() =>
+			header.map((label, i) => ({
+				id: `col-${i}`,
+				title: label || "—",
+				width: Math.min(340, Math.max(90, Math.min(label.length, 40) * 8 + 24)),
+			})),
+		[header],
+	);
+
+	const getCellContent = useMemo(
+		() =>
+			(cell: Item): GridCell => {
+				const [col, row] = cell;
+				if (row >= body.length)
+					return {
+						kind: GridCellKind.Text,
+						data: "",
+						displayData: "",
+						allowOverlay: false,
+					};
+				const value = body[row][col] ?? "";
+				return {
+					kind: GridCellKind.Text,
+					data: value,
+					displayData: value,
+					readonly: true,
+					allowOverlay: false,
+				};
+			},
+		[body],
+	);
 
 	const handleCopy = async () => {
 		if (!filteredRows) return;
 		try {
-			await navigator.clipboard.writeText(asText());
+			const text = filteredRows.map((r) => r.join(delimiter)).join("\n");
+			await navigator.clipboard.writeText(text);
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
 		} catch {
@@ -135,7 +202,8 @@ export function CsvViewer({
 
 	const handleDownload = () => {
 		if (!filteredRows) return;
-		const blob = new Blob([asText()], { type: "text/csv" });
+		const text = filteredRows.map((r) => r.join(delimiter)).join("\n");
+		const blob = new Blob([text], { type: "text/csv" });
 		const href = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = href;
@@ -168,14 +236,6 @@ export function CsvViewer({
 			</div>
 		);
 	}
-
-	const header = shownRows[0];
-	const body = shownRows.slice(1);
-	const totalRows = (filteredRows?.length ?? 0) - 1;
-	const isFiltered = search.trim().length > 0;
-	// Columns have no stable id (headers repeat and are often blank), so the
-	// column index is the only honest key.
-	const columns = header.map((label, i) => ({ key: `col-${i}`, label }));
 
 	return (
 		<div className="flex h-full flex-col">
@@ -237,72 +297,20 @@ export function CsvViewer({
 				</div>
 			</div>
 
-			<div className="thin-scrollbar min-h-0 flex-1 overflow-auto">
-				<table
-					className="w-max min-w-full border-collapse text-left"
-					aria-label={filename ?? "CSV preview"}
-					aria-rowcount={totalRows + 1}
-				>
-					<caption className="sr-only">
-						{filename ?? "CSV preview"} — {totalRows} rows, {columns.length}{" "}
-						columns
-					</caption>
-					<thead className="sticky top-0 z-10 bg-muted">
-						<tr>
-							<th
-								scope="col"
-								className="w-10 border-r border-b border-border px-3 py-2 text-left text-[10px] font-medium text-muted-foreground"
-							>
-								#
-							</th>
-							{columns.map((col) => (
-								<th
-									key={col.key}
-									scope="col"
-									className="border-r border-b border-border px-3 py-2 text-left font-medium whitespace-nowrap text-foreground"
-								>
-									{col.label || (
-										<span className="text-muted-foreground/40">—</span>
-									)}
-								</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						<Virtualizer>
-							{/*
-							 * Rows carry no stable id from a CSV, so the positional key is
-							 * correct here — reordering would be a full re-parse anyway.
-							 */}
-							{body.map((row, ri) => (
-								<tr
-									key={ri}
-									className={cn(
-										"transition-colors hover:bg-muted/50",
-										ri % 2 === 1 && "bg-muted/20",
-									)}
-								>
-									<th
-										scope="row"
-										className="border-r border-b border-border/50 px-3 py-1.5 text-left text-[11px] font-normal tabular-nums text-muted-foreground/50"
-									>
-										{ri + 1}
-									</th>
-									{columns.map((col, ci) => (
-										<td
-											key={col.key}
-											className="border-r border-b border-border/50 px-3 py-1.5 whitespace-nowrap text-foreground/80"
-										>
-											{row[ci] || (
-												<span className="text-muted-foreground/30">—</span>
-											)}
-										</td>
-									))}
-								</tr>
-							))}
-						</Virtualizer>
-					</tbody>
-				</table>
+			<div className="min-h-0 flex-1">
+				<DataEditor
+					columns={columns}
+					rows={body.length}
+					getCellContent={getCellContent}
+					getCellsForSelection={true}
+					rowMarkers="number"
+					rowSelect="multi"
+					columnSelect="multi"
+					headerHeight={32}
+					rowHeight={30}
+					theme={gridTheme(mode)}
+					className={cn("h-full w-full", mode === "dark" && "glide-dark")}
+				/>
 			</div>
 		</div>
 	);
