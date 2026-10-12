@@ -28,7 +28,13 @@ export const Route = createFileRoute('/api/billing/portal')({
           const portal = await dodo.customers.customerPortal.create(customerId, {
             return_url: `${origin}/pricing`,
           })
-          return Response.json({ url: portal.link })
+          // Redirect the browser straight to the Dodo customer portal. The
+          // frontend does `window.location.href = '/api/billing/portal'`, so a
+          // 302 keeps it as a navigation rather than surfacing JSON.
+          return new Response(null, {
+            status: 302,
+            headers: { location: portal.link },
+          })
         } catch (err) {
           console.error('[billing/portal] Dodo error:', err)
           return Response.json({ error: 'Failed to create portal' }, { status: 500 })

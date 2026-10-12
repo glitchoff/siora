@@ -53,10 +53,13 @@ export function AppSidebar() {
   const { user } = useUser()
   const billing = useBilling()
 
-  // Show "Upgrade plan" only for signed-in users who aren't already on an
-  // active Pro plan. Guests get the Sign-in CTA from SidebarAccount instead.
+  // Always show a billing link in the footer for signed-in users (guests get
+  // the Sign-in CTA from SidebarAccount instead). Non-Pro users get "Upgrade
+  // plan"; Pro users get "Manage subscription" — both go to /pricing, where
+  // Pro users can open the billing portal.
   const onProPlan = !!billing?.plan && billing.plan.status === 'active'
-  const showUpgrade = !!user && !user.anon && !onProPlan
+  const showUpgrade = !!user && !user.anon
+  const billingLabel = onProPlan ? 'Manage subscription' : 'Upgrade plan'
 
   const closeMobile = useCallback(() => {
     if (isMobile) setOpenMobile(false)
@@ -190,7 +193,7 @@ export function AppSidebar() {
                 className="h-9 gap-2.5 rounded-xl border border-[var(--lagoon)]/25 bg-[var(--lagoon)]/10 px-2.5 text-[13px] font-semibold text-[var(--lagoon-deep)] transition-all hover:bg-[var(--lagoon)]/15"
               >
                 <ZapIcon className="size-4" />
-                <span>Upgrade plan</span>
+                <span>{billingLabel}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

@@ -22,6 +22,8 @@ export async function fulfillCreditPurchase(args: {
   credits: number
   amount: number
   currency: string
+  /** Dodo customer id (from the payment webhook) — persisted for portal access. */
+  customerId?: string | null
   metadata?: Record<string, unknown>
 }): Promise<number> {
   const db = await getDb()
@@ -48,6 +50,8 @@ export async function fulfillCreditPurchase(args: {
       type: 'purchase',
       productId: args.productId,
       credits: args.credits,
+      // Keep the Dodo customer id so the portal can be opened later.
+      ...(args.customerId ? { customerId: args.customerId } : {}),
       ...(args.metadata ?? {}),
     },
   })

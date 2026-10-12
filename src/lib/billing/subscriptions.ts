@@ -95,6 +95,9 @@ async function upsertSubscription(sub: Record<string, unknown>): Promise<string 
     provider: 'dodo',
     providerSubscriptionId: subscriptionId,
     providerPlanId: productId,
+    // Persist the Dodo customer id so the portal can be opened even if the
+    // dodosubscription mirror row is missing.
+    providerCustomerId: customerId || null,
     currentPeriodEnd: sub.next_billing_date ? new Date(sub.next_billing_date as string) : null,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_next_billing_date),
     updatedAt: now,
@@ -135,16 +138,54 @@ async function grantPlanCredits(
   })
 }
 
-/** The most recent Dodo customer id for a user, if any (for portal access). */
+/**
+ * The most recent Dodo customer id for a user, if any (for portal access).
+ *
+ * Resolves from every place a customer id may have been persisted:
+ *   1. the `dodosubscription` mirror row (set by subscription webhooks),
+ *   2. the `subscriptions.providerCustomerId` column,
+ *   3. the most recent `orders` metadata (set by PAYG payment webhooks).
+ * Returns the first hit so a user who only bought credits (no subscription
+ * webhook ever fired) can still open the portal.
+ */
 export async function getActiveCustomerId(userId: string): Promise<string | null> {
   const db = await getDb()
-  const [row] = await db
+  const { orders } = await import('#/db/schema.ts')
+
+  // (1) + (2) — subscription-derived customer ids.
+  const subs = await db
+    .select({
+      fromMirror: dodosubscription.customerId,
+      fromNormalized: subscriptions.providerCustomerId,
+    })
+    .from(subscriptions)
+    .leftJoin(dodosubscription, eq(dodosubscription.userId, subscriptions.userId))
+    .where(eq(subscriptions.userId, userId))
+    .orderBy(desc(subscriptions.createdAt))
+    .limit(5)
+  for (const s of subs) {
+    if (s.fromMirror) return s.fromMirror
+    if (s.fromNormalized) return s.fromNormalized
+  }
+
+  // (1) fallback — a dodosubscription row may exist without a subscriptions row.
+  const [mirror] = await db
     .select({ customerId: dodosubscription.customerId })
     .from(dodosubscription)
     .where(eq(dodosubscription.userId, userId))
     .orderBy(desc(dodosubscription.createdAt))
     .limit(1)
-  return row?.customerId ?? null
+  if (mirror?.customerId) return mirror.customerId
+
+  // (3) — most recent PAYG order's customer id (metadata.customerId).
+  const [order] = await db
+    .select({ metadata: orders.metadata })
+    .from(orders)
+    .where(eq(orders.userId, userId))
+    .orderBy(desc(orders.createdAt))
+    .limit(1)
+  const meta = (order?.metadata ?? {}) as Record<string, unknown>
+  return typeof meta.customerId === 'string' && meta.customerId ? meta.customerId : null
 }
 
 /** The Dodo subscription id of the user's active subscription, if any. */

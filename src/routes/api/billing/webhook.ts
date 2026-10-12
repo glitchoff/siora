@@ -99,6 +99,9 @@ async function handlePaymentSucceeded(payment: Record<string, unknown>): Promise
     credits,
     amount: Number(payment.total_amount) || 0,
     currency: typeof payment.currency === 'string' ? payment.currency : 'USD',
+    // Persist the Dodo customer id (present on payment webhook payloads) so the
+    // billing portal can be opened even for PAYG-only users.
+    customerId: typeof payment.customer_id === 'string' ? payment.customer_id : null,
     metadata,
   })
 }
