@@ -11,7 +11,10 @@
     "VITE_PUBLIC_POSTHOG_KEY": "phc_rmNHpz5baYGq65a8vsWmHTqhwbPHSZPvpVwvQjxpNQAf",
     "VITE_PUBLIC_POSTHOG_HOST": "https://ok.sioralabs.com",
     "R2_BUCKET_NAME": "siora-chat-bucket",
-    "R2_PUBLIC_URL": "https://api.sioralabs.com"
+    "R2_PUBLIC_URL": "https://api.sioralabs.com",
+    "DODO_ENVIRONMENT": "live_mode",
+    "DODO_PRODUCT_PRO_MONTHLY": "***REMOVED***",
+    "DODO_PRODUCT_CREDITS_CUSTOM": "***REMOVED***"
   },
   "ai": {
     "binding": "AI"
