@@ -50,11 +50,18 @@ export const Route = createFileRoute('/api/me')({
             const { getEnabledSkillIds } = await import('#/lib/db/user-settings.ts')
             const enabledSkills = await getEnabledSkillIds(id).catch(() => [])
 
+            // Credit balance + active subscription (best-effort).
+            const { getBalance } = await import('#/lib/billing/credits.ts')
+            const { getActivePlan } = await import('#/lib/billing/subscriptions.ts')
+            const credits = await getBalance(id).catch(() => 0)
+            const plan = await getActivePlan(id).catch(() => null)
+
             return Response.json({
               user: { id, name, email, emailVerified, image, createdAt, updatedAt },
               featureUsage,
               mcp: { servers },
               settings: { skills: enabledSkills },
+              billing: { credits, plan },
             })
           }
         } catch {

@@ -30,6 +30,8 @@ import { sidebarRowClasses } from '#/components/sidebar/row-classes'
 import { ClickIcon } from '#/components/sidebar/click-icon'
 import { ThreadList } from '#/components/chat/thread-list'
 import { isFeatureEnabled } from '#/lib/feature-flags'
+import { useBilling, useUser } from '#/lib/use-user'
+import { ZapIcon } from 'lucide-react'
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
@@ -48,6 +50,13 @@ function isActivePath(pathname: string, to: string) {
 export function AppSidebar() {
   const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { user } = useUser()
+  const billing = useBilling()
+
+  // Show "Upgrade plan" only for signed-in users who aren't already on an
+  // active Pro plan. Guests get the Sign-in CTA from SidebarAccount instead.
+  const onProPlan = !!billing?.plan && billing.plan.status === 'active'
+  const showUpgrade = !!user && !user.anon && !onProPlan
 
   const closeMobile = useCallback(() => {
     if (isMobile) setOpenMobile(false)
@@ -174,6 +183,17 @@ export function AppSidebar() {
       <SidebarSeparator />
       <SidebarFooter>
         <SidebarMenu className="gap-0.5">
+          {showUpgrade && (
+            <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
+              <SidebarMenuButton
+                render={<Link to="/pricing" onClick={closeMobile} />}
+                className="h-9 gap-2.5 rounded-xl border border-[var(--lagoon)]/25 bg-[var(--lagoon)]/10 px-2.5 text-[13px] font-semibold text-[var(--lagoon-deep)] transition-all hover:bg-[var(--lagoon)]/15"
+              >
+                <ZapIcon className="size-4" />
+                <span>Upgrade plan</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarAccount />
           </SidebarMenuItem>

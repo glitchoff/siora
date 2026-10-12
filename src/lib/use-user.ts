@@ -12,22 +12,36 @@ export interface User {
   updatedAt: string | Date
 }
 
+export interface UserBillingPlan {
+  plan: string
+  status: string
+  cancelAtPeriodEnd: boolean
+  currentPeriodEnd: string | null
+}
+
+export interface UserBilling {
+  credits: number
+  plan: UserBillingPlan | null
+}
+
 interface UserState {
   user: User | null
   /** Today's per-feature usage counts (feature → count). */
   featureUsage: Record<string, number>
+  billing: UserBilling | null
   loading: boolean
   error: string | null
-  setUser: (user: User | null, featureUsage?: Record<string, number>) => void
+  setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
 }
 
 export const useUserStore = create<UserState>((set) => ({
   user: null,
   featureUsage: {},
+  billing: null,
   loading: true,
   error: null,
-  setUser: (user, featureUsage = {}) =>
-    set({ user, featureUsage, loading: false, error: null }),
+  setUser: (user, featureUsage = {}, billing = null) =>
+    set({ user, featureUsage, billing, loading: false, error: null }),
 }))
 
 let started = false
@@ -63,9 +77,9 @@ export async function fetchUser(attempt = 1) {
       user: User
       featureUsage?: Record<string, number>
       mcp?: { servers: McpServerInfo[] }
+      billing?: UserBilling | null
     }
-    useUserStore.setState({ user: data.user, loading: false, error: null })
-    if (data.featureUsage) useUserStore.getState().setUser(data.user, data.featureUsage)
+    useUserStore.getState().setUser(data.user, data.featureUsage ?? {}, data.billing ?? null)
 
     // Seed the MCP store from the same request, so connected apps are already
     // populated without the MCP store making its own /api/mcp/servers call.
@@ -96,6 +110,11 @@ export function useUser() {
   const loading = useUserStore((s) => s.loading)
   const error = useUserStore((s) => s.error)
   return { user, loading, error }
+}
+
+/** The user's billing info (credit balance + active plan), or null. */
+export function useBilling() {
+  return useUserStore((s) => s.billing)
 }
 
 export interface FeatureLimitEntry {

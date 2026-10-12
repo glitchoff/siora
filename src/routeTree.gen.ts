@@ -36,6 +36,11 @@ import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBillingCancelRouteImport } from './routes/api/billing/cancel'
+import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
+import { Route as ApiBillingPortalRouteImport } from './routes/api/billing/portal'
+import { Route as ApiBillingSubscribeRouteImport } from './routes/api/billing/subscribe'
+import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
 import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-resource'
 import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
@@ -195,6 +200,31 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingCancelRoute = ApiBillingCancelRouteImport.update({
+  id: '/api/billing/cancel',
+  path: '/api/billing/cancel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing/checkout',
+  path: '/api/billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingPortalRoute = ApiBillingPortalRouteImport.update({
+  id: '/api/billing/portal',
+  path: '/api/billing/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingSubscribeRoute = ApiBillingSubscribeRouteImport.update({
+  id: '/api/billing/subscribe',
+  path: '/api/billing/subscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
+  id: '/api/billing/webhook',
+  path: '/api/billing/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMcpAppCallRoute = ApiMcpAppCallRouteImport.update({
   id: '/api/mcp/app-call',
   path: '/api/mcp/app-call',
@@ -343,6 +373,11 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/cancel': typeof ApiBillingCancelRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/portal': typeof ApiBillingPortalRoute
+  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -393,6 +428,11 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/cancel': typeof ApiBillingCancelRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/portal': typeof ApiBillingPortalRoute
+  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -447,6 +487,11 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/cancel': typeof ApiBillingCancelRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/portal': typeof ApiBillingPortalRoute
+  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -501,6 +546,11 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/apps/$slug'
     | '/api/auth/$'
+    | '/api/billing/cancel'
+    | '/api/billing/checkout'
+    | '/api/billing/portal'
+    | '/api/billing/subscribe'
+    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -551,6 +601,11 @@ export interface FileRouteTypes {
     | '/blog'
     | '/apps/$slug'
     | '/api/auth/$'
+    | '/api/billing/cancel'
+    | '/api/billing/checkout'
+    | '/api/billing/portal'
+    | '/api/billing/subscribe'
+    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -604,6 +659,11 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/(app)/apps/$slug'
     | '/api/auth/$'
+    | '/api/billing/cancel'
+    | '/api/billing/checkout'
+    | '/api/billing/portal'
+    | '/api/billing/subscribe'
+    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -648,6 +708,11 @@ export interface RootRouteChildren {
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   OgSplatRoute: typeof OgSplatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBillingCancelRoute: typeof ApiBillingCancelRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
+  ApiBillingPortalRoute: typeof ApiBillingPortalRoute
+  ApiBillingSubscribeRoute: typeof ApiBillingSubscribeRoute
+  ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiMcpAppCallRoute: typeof ApiMcpAppCallRoute
   ApiMcpAppResourceRoute: typeof ApiMcpAppResourceRoute
   ApiMcpPoliciesRoute: typeof ApiMcpPoliciesRoute
@@ -852,6 +917,41 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/cancel': {
+      id: '/api/billing/cancel'
+      path: '/api/billing/cancel'
+      fullPath: '/api/billing/cancel'
+      preLoaderRoute: typeof ApiBillingCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/checkout': {
+      id: '/api/billing/checkout'
+      path: '/api/billing/checkout'
+      fullPath: '/api/billing/checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/portal': {
+      id: '/api/billing/portal'
+      path: '/api/billing/portal'
+      fullPath: '/api/billing/portal'
+      preLoaderRoute: typeof ApiBillingPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/subscribe': {
+      id: '/api/billing/subscribe'
+      path: '/api/billing/subscribe'
+      fullPath: '/api/billing/subscribe'
+      preLoaderRoute: typeof ApiBillingSubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/webhook': {
+      id: '/api/billing/webhook'
+      path: '/api/billing/webhook'
+      fullPath: '/api/billing/webhook'
+      preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp/app-call': {
@@ -1164,6 +1264,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   OgSplatRoute: OgSplatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBillingCancelRoute: ApiBillingCancelRoute,
+  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
+  ApiBillingPortalRoute: ApiBillingPortalRoute,
+  ApiBillingSubscribeRoute: ApiBillingSubscribeRoute,
+  ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiMcpAppCallRoute: ApiMcpAppCallRoute,
   ApiMcpAppResourceRoute: ApiMcpAppResourceRoute,
   ApiMcpPoliciesRoute: ApiMcpPoliciesRoute,

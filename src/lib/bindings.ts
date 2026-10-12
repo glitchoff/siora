@@ -31,6 +31,9 @@ export interface AppBindings {
   DODO_API_KEY?: string
   DODO_WEBHOOK_SECRET?: string
   DODO_CREDIT_ENTITLEMENT_ID?: string
+  DODO_ENVIRONMENT?: string
+  DODO_PRODUCT_CREDITS_CUSTOM?: string
+  DODO_PRODUCT_PRO_MONTHLY?: string
   TMDB_API_KEY?: string
   EMAIL_FROM?: string
   TINYFISH_API_KEY?: string

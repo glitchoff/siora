@@ -21,6 +21,7 @@ import { prepareChatRequest } from "#/lib/chat/prepare-request.ts"
 import { prepareConversation } from "#/lib/chat/persist-conversation.ts"
 import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
 import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hooks.ts"
+import { RequestBilling, BillingInsufficientError } from "#/lib/billing/orchestrator.ts"
 import { buildSystemPrompt } from "#/lib/ai/system"
 import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
@@ -428,6 +429,16 @@ export class ChatGeneration {
       closeMcpClients = prepared.closeMcpClients
       closeSandbox = prepared.closeSandbox
 
+      // Billing gate: decide ONCE per request whether it runs on the free
+      // daily allowance or is billed per-step. Guests resolve to null (never
+      // billed — governed by the IP rate-limiter).
+      const billing = await RequestBilling.forRequest({
+        userId,
+        threadId,
+        model,
+      })
+      log.info("billing gate", { threadId, userId, free: billing?.isFree ?? 'guest' })
+
       const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [], undefined, mcpConnectors)
 
       const {
@@ -518,6 +529,40 @@ export class ChatGeneration {
           this.abortController?.signal.aborted ? true : isStepCount(20)(options),
         abortSignal: this.abortController.signal,
         ...(Object.keys(tools).length > 0 ? { tools, toolsContext: toolsContext as any } : {}),
+        onStepStart: async (event: any) => {
+          if (!billing) return // guest
+          try {
+            await billing.reserveStep(event?.messages ?? [])
+          } catch (err) {
+            if (err instanceof BillingInsufficientError) {
+              // Can't afford the step — stop the generation and surface a
+              // top-up error to the client.
+              this.abortController?.abort()
+              this.broadcast({
+                type: "chat:error",
+                error: `Insufficient credits: need ${err.required.toFixed(0)}, have ${err.balance.toFixed(0)}`,
+              })
+            } else {
+              console.error("[do:chat] reserveStep error:", err)
+            }
+          }
+        },
+        onStepFinish: async (event: any) => {
+          if (!billing) return // guest
+          try {
+            const usage = event?.usage ?? {}
+            await billing.settleStep({
+              inputTokens: usage.inputTokens ?? 0,
+              cacheReadTokens:
+                usage.inputTokenDetails?.cacheReadTokens ??
+                usage.cacheReadTokens ??
+                0,
+              outputTokens: usage.outputTokens ?? 0,
+            })
+          } catch (err) {
+            console.error("[do:chat] settleStep error:", err)
+          }
+        },
         ...callbacks,
       })
 
