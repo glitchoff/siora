@@ -4,13 +4,15 @@ import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { useUser } from "#/lib/use-user";
 import { getPosthog } from "#/lib/posthog";
+import { getAnonId } from "#/lib/services/anon-id";
 
 /**
  * PostHog wiring, ported from siora-chat's `app/posthog-provider.tsx`.
  *
- * Two adaptations: routing is TanStack (`useLocation().searchStr` for the
- * query string) rather than `next/navigation`, and `identify` carries no
- * `plan` — siora-ai's `User` has no plan field because billing is not ported.
+ * Three adaptations: routing is TanStack (`useLocation().searchStr` for the
+ * query string) rather than `next/next`, `identify` carries no `plan` — siora-ai's
+ * `User` has no plan field because billing is not ported — and guests are given a
+ * STABLE id instead of a fresh one per session (see the identity effect below).
  */
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
@@ -40,17 +42,43 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
   }, [pathname, searchStr]);
 
   useEffect(() => {
-    if (user && !user.anon && user.id) {
-      void getPosthog().then((posthog) =>
-        posthog.identify(user.id, {
+    void getPosthog().then((posthog) => {
+      if (user && !user.anon && user.id) {
+        // A real account. `tier` makes members vs guests a one-click segment,
+        // and the signed-in id is stable across devices.
+        void posthog.identify(user.id, {
           email: user.email,
           name: user.name,
-        }),
-      );
-    } else if (user?.anon) {
-      // A demo session must not inherit the previous identity's events.
-      void getPosthog().then((posthog) => posthog.reset());
-    }
+          tier: "member",
+        });
+        return;
+      }
+
+      if (user?.anon) {
+        // A guest. Previously this called `posthog.reset()` and stopped, which
+        // discarded the distinct_id every time — so the same returning visitor
+        // was counted as a brand new person on each visit, making "anonymous
+        // users" a number nobody could act on.
+        //
+        // Instead: reset once to drop any previously identified identity (a demo
+        // session must NOT inherit a signed-in user's events), then re-identify
+        // with the stable guest id from `getAnonId()`.
+        //
+        // `$process_person_profile: false` sets the distinct_id WITHOUT creating
+        // a person profile, which keeps `person_profiles: "identified_only"`
+        // intact — guests stay countable by distinct_id without turning into
+        // full person records.
+        const anonId = getAnonId();
+        if (!anonId) return; // no storage available; leave the id alone
+
+        posthog.reset();
+        void posthog.identify(
+          anonId,
+          { tier: "anonymous" },
+          { $process_person_profile: false },
+        );
+      }
+    });
   }, [user]);
 
   return <>{children}</>;

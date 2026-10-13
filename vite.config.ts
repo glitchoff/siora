@@ -31,7 +31,20 @@ const exitWhenCrawlFinishes = (quietMs = 2000) => {
   }
 }
 
-const isPublicPath = (_path: string) => true
+/**
+ * Pages safe to prerender to a static HTML file at build time.
+ *
+ * Everything except `/admin`. The admin area reads the user table, so
+ * prerendering it would write signed-in admin data into a file under `dist/client`
+ * that is then served to whoever requests that URL — no session, no auth check,
+ * because it never reaches the Worker. Build-time rendering has no session
+ * cookie, so today it would only produce an empty shell; that is luck, not a
+ * guarantee, so the exclusion is explicit.
+ *
+ * This is the only route group whose data depends on the requester, which is
+ * exactly why it is named here rather than left to the crawl.
+ */
+const isPublicPath = (path: string) => !path.startsWith('/admin')
 
 /**
  * Per-connector landing pages, listed explicitly.

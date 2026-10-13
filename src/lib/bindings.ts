@@ -11,6 +11,13 @@ export interface AppBindings {
   GITHUB_CLIENT_ID?: string
   GITHUB_CLIENT_SECRET?: string
   ADMIN_EMAIL?: string
+  /** PostHog PERSONAL API key (`phx_...`) with `query:read` — server only.
+   *  Distinct from `VITE_PUBLIC_POSTHOG_KEY`, which is write-only. */
+  POSTHOG_API_KEY?: string
+  /** Numeric PostHog project id, e.g. "12345". */
+  POSTHOG_PROJECT_ID?: string
+  /** PostHog app host. Defaults to US Cloud when unset. */
+  POSTHOG_HOST?: string
   OPENAI_API_KEY?: string
   ANTHROPIC_API_KEY?: string
   GOOGLE_GENERATIVE_AI_API_KEY?: string

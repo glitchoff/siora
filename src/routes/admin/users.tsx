@@ -1,0 +1,148 @@
+/**
+ * /admin/users — every user, with plan, credits and activity.
+ *
+ * Rows stream from `/api/admin/users` into the zustand store in chunks, so the
+ * table fills in progressively instead of waiting on all 500 rows.
+ *
+ * Search is debounced and sent to the API (`?search=`), which narrows with an
+ * indexed ILIKE. Doing it server-side matters here: the full table isn't in
+ * memory until it finishes streaming, so client-side-only filtering would show
+ * partial results. The `runId` guard in the store discards chunks from a search
+ * that has since been replaced.
+ */
+import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
+import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
+import {
+  Loading,
+  PageHeader,
+  PageShell,
+  Panel,
+  PlanBadge,
+  SearchInput,
+  formatDate,
+} from './-_components'
+
+export const Route = createFileRoute('/admin/users')({
+  component: AdminUsers,
+})
+
+/** Wait this long after the last keystroke before hitting the API. */
+const SEARCH_DEBOUNCE_MS = 250
+
+function AdminUsers() {
+  const users = useAdminStore((s) => s.users)
+  const search = useAdminStore((s) => s.search)
+  const setSearch = useAdminStore((s) => s.setSearch)
+
+  useEffect(() => {
+    const ac = new AbortController()
+    // Debounced: without it every keystroke would cancel and restart the stream.
+    const t = setTimeout(() => {
+      const q = encodeURIComponent(search)
+      void consumeNdjson<import('#/lib/admin-queries').AdminUser>(
+        `/api/admin/users?search=${q}`,
+        'users',
+        ac.signal,
+      )
+    }, SEARCH_DEBOUNCE_MS)
+    return () => {
+      clearTimeout(t)
+      ac.abort()
+    }
+  }, [search])
+
+  // Narrow again client-side on fields the API can't sort cheaply. Harmless
+  // duplicate work: the server already filtered, so this only ever removes rows.
+  const filtered = users.rows.filter((u) =>
+    matchesSearch(search, u.name, u.email),
+  )
+
+  return (
+    <PageShell>
+      <PageHeader
+        title="Users"
+        subtitle="Everyone with an account, their plan and their credit balance."
+      />
+
+      <Panel
+        title="All users"
+        count={filtered.length}
+        action={
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name or email…"
+          />
+        }
+      >
+        {users.error && (
+          <p className="px-4 pt-3 text-sm text-destructive">{users.error}</p>
+        )}
+
+        {filtered.length === 0 && users.loading ? (
+          <Loading label="Loading users…" />
+        ) : (
+          <>
+            {users.loading && (
+              <p className="px-4 pt-3 text-xs text-muted-foreground">
+                Streaming… {filtered.length} so far
+              </p>
+            )}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead>Plan</TableHead>
+                  <TableHead className="text-right">Credits</TableHead>
+                  <TableHead className="text-right">Threads</TableHead>
+                  <TableHead className="text-right">Messages</TableHead>
+                  <TableHead className="text-right">Joined</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((u) => (
+                  <TableRow key={u.id}>
+                    <TableCell>
+                      <p className="font-medium">{u.name || '—'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {u.email}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <PlanBadge plan={u.plan} status={u.status} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {Math.round(u.credits).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {u.thread_count}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {u.message_count}
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {formatDate(u.created_at)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {filtered.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6}>
+                      <p className="py-8 text-center text-sm text-muted-foreground">
+                        {users.rows.length === 0
+                          ? 'No users yet.'
+                          : 'No matches.'}
+                      </p>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </>
+        )}
+      </Panel>
+    </PageShell>
+  )
+}
