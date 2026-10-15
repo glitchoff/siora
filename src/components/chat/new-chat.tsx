@@ -83,31 +83,24 @@ export function NewChat() {
   const user = useUserStore((s) => s.user);
   const isCreatingThread = useChatStore((s) => s.isCreatingThread);
 
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => {
+    // Deep-linked ?q= wins; otherwise restore the saved draft synchronously so
+    // the persist effect (below) never wipes it before it's read back.
+    try {
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const q = params?.get("q")?.trim();
+      if (q) {
+        // Clear the deep-link param + saved draft; the query wins this visit.
+        if (typeof window !== "undefined") window.history.replaceState({}, "", window.location.pathname);
+        localStorage.removeItem("siora-newchat-draft");
+        return q;
+      }
+      return localStorage.getItem("siora-newchat-draft") ?? "";
+    } catch {
+      return "";
+    }
+  });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Draft persistence — typed text survives hydration swaps, remounts, and
-  // reloads. A deep-linked ?q= wins over the saved draft.
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const q = new URLSearchParams(window.location.search).get("q")?.trim();
-        if (q) {
-          setInput(q);
-          localStorage.removeItem("siora-newchat-draft");
-          window.history.replaceState({}, "", window.location.pathname);
-          return;
-        }
-        const saved = localStorage.getItem("siora-newchat-draft");
-        if (saved) setInput(saved);
-      } catch { /* storage unavailable */ }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   useEffect(() => {
     try {
       if (input) localStorage.setItem("siora-newchat-draft", input);

@@ -14,7 +14,7 @@ import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
 import { useUploadStore } from "#/lib/stores/upload";
 import { useIsMobile } from "#/hooks/use-mobile";
-import { evictOldestIfNeeded, inputCache } from "#/lib/message-cache";
+import { useDraftStore } from "#/lib/stores/draft";
 import { MessageItem } from "./message-item";
 import { ChatSkeleton } from "./chat-skeleton";
 import {
@@ -81,11 +81,19 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
   useOutlineTracking({ scrollRef: scrollContainerRef, userMessageIds });
   useOutlineKeyboardNav({ userMessageIds });
 
-  const [input, setInput] = useState(() => inputCache.get(chatId ?? "new") ?? "");
+  const drafts = useDraftStore((s) => s.drafts);
+  const setDraft = useDraftStore((s) => s.setDraft);
+  const [input, setInput] = useState(() => drafts[chatId ?? "new"] ?? "");
+  // Tracks the chatId the current `input` value was loaded for. Guards the
+  // persist effect: on a thread switch the read effect (below) fires first,
+  // and this ref is still the OLD chatId, so we don't clobber the new
+  // thread's saved draft with the previous thread's text.
+  const inputChatIdRef = useRef(chatId ?? "new");
 
   useEffect(() => {
-    setInput(inputCache.get(chatId ?? "new") ?? "");
-  }, [chatId]);
+    inputChatIdRef.current = chatId ?? "new";
+    setInput(drafts[chatId ?? "new"] ?? "");
+  }, [chatId, drafts]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -101,9 +109,9 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
   }, [chatId, isMobile]);
 
   useEffect(() => {
-    inputCache.set(chatId ?? "new", input);
-    evictOldestIfNeeded();
-  }, [input, chatId]);
+    if (inputChatIdRef.current !== (chatId ?? "new")) return;
+    setDraft(chatId ?? "new", input);
+  }, [input, chatId, setDraft]);
 
   const growTextarea = useCallback(() => {
     const ta = textareaRef.current;
