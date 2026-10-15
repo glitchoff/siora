@@ -4,6 +4,8 @@ const STORAGE_KEY = 'siora-settings'
 
 export type FontSize = 'Small' | 'Medium' | 'Large' | 'Extra Large'
 
+export type ToolGroupStyle = 'pills' | 'rail' | 'inline' | 'card'
+
 interface SettingsState {
   chatOutlineEnabled: boolean
   setChatOutlineEnabled: (enabled: boolean) => void
@@ -12,6 +14,8 @@ interface SettingsState {
   setHideReasoningTimer: (hide: boolean) => void
   fontSize: FontSize
   setFontSize: (size: FontSize) => void
+  toolGroupStyle: ToolGroupStyle
+  setToolGroupStyle: (style: ToolGroupStyle) => void
 }
 
 const FONT_SIZES: Record<FontSize, string> = {
@@ -60,5 +64,10 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     set({ fontSize: size })
     persist({ fontSize: size })
     applyFontSize(size)
+  },
+  toolGroupStyle: load<ToolGroupStyle>('toolGroupStyle', 'pills'),
+  setToolGroupStyle: (style) => {
+    set({ toolGroupStyle: style })
+    persist({ toolGroupStyle: style })
   },
 }))

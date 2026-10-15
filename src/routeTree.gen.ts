@@ -37,6 +37,7 @@ import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as DesignToolGroupRouteImport } from './routes/design/tool-group'
 import { Route as OgSplatRouteImport } from './routes/og.$'
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
@@ -216,6 +217,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => BlogRoute,
+} as any)
+const DesignToolGroupRoute = DesignToolGroupRouteImport.update({
+  id: '/design/tool-group',
+  path: '/design/tool-group',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const OgSplatRoute = OgSplatRouteImport.update({
   id: '/og/$',
@@ -446,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -512,6 +519,7 @@ export interface FileRoutesByTo {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
@@ -583,6 +591,7 @@ export interface FileRoutesById {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -654,6 +663,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/design/tool-group'
     | '/og/$'
     | '/admin/'
     | '/blog/'
@@ -720,6 +730,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/design/tool-group'
     | '/og/$'
     | '/admin'
     | '/blog'
@@ -790,6 +801,7 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
+    | '/design/tool-group'
     | '/og/$'
     | '/admin/'
     | '/blog/'
@@ -849,6 +861,7 @@ export interface RootRouteChildren {
   ApiMeRoute: typeof ApiMeRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
+  DesignToolGroupRoute: typeof DesignToolGroupRoute
   OgSplatRoute: typeof OgSplatRoute
   ApiAdminBlogRoute: typeof ApiAdminBlogRoute
   ApiAdminConversationsRoute: typeof ApiAdminConversationsRoute
@@ -1074,6 +1087,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/design/tool-group': {
+      id: '/design/tool-group'
+      path: '/design/tool-group'
+      fullPath: '/design/tool-group'
+      preLoaderRoute: typeof DesignToolGroupRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/og/$': {
       id: '/og/$'
@@ -1516,6 +1536,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeRoute: ApiMeRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
+  DesignToolGroupRoute: DesignToolGroupRoute,
   OgSplatRoute: OgSplatRoute,
   ApiAdminBlogRoute: ApiAdminBlogRoute,
   ApiAdminConversationsRoute: ApiAdminConversationsRoute,
