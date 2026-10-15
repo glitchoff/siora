@@ -62,7 +62,7 @@ import {
 
 // ── Per-kind icons ────────────────────────────────────────────────────────────
 
-const KIND_ICON: Record<TimelineKind, LucideIcon> = {
+export const KIND_ICON: Record<TimelineKind, LucideIcon> = {
   search: Search,
   retrieve: Link2,
   academic: GraduationCap,
@@ -80,7 +80,7 @@ const KIND_ICON: Record<TimelineKind, LucideIcon> = {
 };
 
 /** Most frequent kind, so the header icon reflects what the group actually did. */
-function pickDominantKind(groups: TimelineGroup[]): TimelineKind {
+export function pickDominantKind(groups: TimelineGroup[]): TimelineKind {
   if (groups.length === 0) return "other";
   const tally = new Map<TimelineKind, number>();
   for (const g of groups) tally.set(g.kind, (tally.get(g.kind) ?? 0) + 1);
@@ -105,7 +105,7 @@ const SANDBOX_ICON: Record<string, LucideIcon> = {
 
 // ── Live loader ───────────────────────────────────────────────────────────────
 
-const ACTION_BY_KIND: Record<TimelineKind, string> = {
+export const ACTION_BY_KIND: Record<TimelineKind, string> = {
   search: "Searching the web",
   retrieve: "Reading sources",
   academic: "Searching papers",
@@ -122,7 +122,7 @@ const ACTION_BY_KIND: Record<TimelineKind, string> = {
   other: "Working",
 };
 
-function Live() {
+export function Live() {
   return (
     <span className="shrink-0 grid grid-cols-3 gap-[3px] w-4 h-4">
       {Array.from({ length: 9 }).map((_, i) => (
@@ -138,7 +138,7 @@ function Live() {
 
 // ── Compacted AI step tail ──────────────────────────────────────────────────
 
-function WorkingStep() {
+export function WorkingStep() {
   return (
     <ChainOfThoughtStep
       last
@@ -1153,7 +1153,6 @@ export function ToolTimeline({
 
   const open = userOpen;
 
-  const lastIdx = groups.length - 1;
   const doneCount = groups.filter((g) => g.parts.every(isPartDone)).length;
   const currentGroup = [...groups].reverse().find((g) => g.parts.some((p) => !isPartDone(p)));
   const dominantKind = pickDominantKind(groups);
@@ -1188,33 +1187,51 @@ export function ToolTimeline({
       </ChainOfThoughtHeader>
 
       <ChainOfThoughtContent className="mt-3 space-y-3">
-        {groups.map((g, i) => {
-          // Dedicated cards for these tools instead of generic rows.
-          const firstTool = extractToolPartData(g.parts[0])?.toolName;
-          const Node =
-            g.kind === "crypto" && firstTool === "fear_greed_index"
-              ? FearGreedStep
-              : g.kind === "crypto" && firstTool === "crypto_price"
-                ? CryptoPriceStep
-                : g.kind === "sports" && firstTool?.startsWith("get_cricket")
-                  ? CricketStep
-                  : NODE_BY_KIND[g.kind];
-          const rendered = Node ? (
-            <Node group={g} last={i === lastIdx} active={working} />
-          ) : null;
-          return (
-            <div
-              key={g.key}
-              className="fade-in slide-in-from-bottom-1 animate-in py-1 duration-200 motion-reduce:animate-none"
-              style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}
-            >
-              {rendered}
-              <FailureNote group={g} last={i === lastIdx} />
-            </div>
-          );
-        })}
-        {working && <WorkingStep />}
+        <ToolTimelineSteps groups={groups} working={working} />
       </ChainOfThoughtContent>
     </ChainOfThought>
+  );
+}
+
+/** The step list itself, shared by every group shell/variant. */
+export function ToolTimelineSteps({
+  groups,
+  working,
+  className,
+}: {
+  groups: TimelineGroup[];
+  working: boolean;
+  className?: string;
+}) {
+  const lastIdx = groups.length - 1;
+  return (
+    <div className={cn("space-y-3", className)}>
+      {groups.map((g, i) => {
+        // Dedicated cards for these tools instead of generic rows.
+        const firstTool = extractToolPartData(g.parts[0])?.toolName;
+        const Node =
+          g.kind === "crypto" && firstTool === "fear_greed_index"
+            ? FearGreedStep
+            : g.kind === "crypto" && firstTool === "crypto_price"
+              ? CryptoPriceStep
+              : g.kind === "sports" && firstTool?.startsWith("get_cricket")
+                ? CricketStep
+                : NODE_BY_KIND[g.kind];
+        const rendered = Node ? (
+          <Node group={g} last={i === lastIdx} active={working} />
+        ) : null;
+        return (
+          <div
+            key={g.key}
+            className="fade-in slide-in-from-bottom-1 animate-in py-1 duration-200 motion-reduce:animate-none"
+            style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}
+          >
+            {rendered}
+            <FailureNote group={g} last={i === lastIdx} />
+          </div>
+        );
+      })}
+      {working && <WorkingStep />}
+    </div>
   );
 }
