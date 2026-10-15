@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "#/lib/utils";
 import {
-  CircleCheck,
   Cloud,
   CloudDrizzle,
   CloudFog,
@@ -20,6 +19,7 @@ import {
   Puzzle,
   Search,
   Link2,
+  ListChecks,
   GraduationCap,
   Code2,
   Clapperboard,
@@ -78,6 +78,22 @@ const KIND_ICON: Record<TimelineKind, LucideIcon> = {
   reasoning: Lightbulb,
   other: Circle,
 };
+
+/** Most frequent kind, so the header icon reflects what the group actually did. */
+function pickDominantKind(groups: TimelineGroup[]): TimelineKind {
+  if (groups.length === 0) return "other";
+  const tally = new Map<TimelineKind, number>();
+  for (const g of groups) tally.set(g.kind, (tally.get(g.kind) ?? 0) + 1);
+  let best: TimelineKind = groups[0].kind;
+  let bestCount = 0;
+  for (const [kind, count] of tally) {
+    if (count > bestCount) {
+      best = kind;
+      bestCount = count;
+    }
+  }
+  return best;
+}
 
 const SANDBOX_ICON: Record<string, LucideIcon> = {
   sandbox_bash: Terminal,
@@ -1140,10 +1156,12 @@ export function ToolTimeline({
   const lastIdx = groups.length - 1;
   const doneCount = groups.filter((g) => g.parts.every(isPartDone)).length;
   const currentGroup = [...groups].reverse().find((g) => g.parts.some((p) => !isPartDone(p)));
+  const dominantKind = pickDominantKind(groups);
+  const HeaderIcon = KIND_ICON[dominantKind] ?? ListChecks;
   const headerIcon = working ? (
     <Live />
   ) : (
-    <CircleCheck className="size-4 shrink-0 text-primary" strokeWidth={2.25} />
+    <HeaderIcon className="size-4 shrink-0 text-muted-foreground" />
   );
   const summary = working
     ? `${doneCount}/${groups.length} steps`
