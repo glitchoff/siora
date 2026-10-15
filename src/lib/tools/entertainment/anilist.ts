@@ -25,7 +25,7 @@ query ($id: Int) {
     coverImage { large }
     bannerImage
     siteUrl
-    trailer { site url }
+    trailer { id site }
     studios { nodes { name } }
     startDate { year }
     season seasonYear duration
@@ -232,7 +232,11 @@ export async function getAnimeDetailsAnilist(id: number) {
       studios: a.studios?.nodes?.map((s: any) => s.name) || [],
       themes: a.tags?.map((t: any) => t.name) || [],
       url: a.siteUrl,
-      trailer: a.trailer?.url,
+      trailer: a.trailer
+        ? a.trailer.site === "youtube"
+          ? `https://www.youtube.com/watch?v=${a.trailer.id}`
+          : `https://www.bilibili.com/video/${a.trailer.id}`
+        : undefined,
     };
   } catch (err: any) {
     return { error: err?.message || "Failed to fetch anime details from AniList" };
