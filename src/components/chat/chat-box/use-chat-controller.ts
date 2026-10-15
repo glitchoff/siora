@@ -85,11 +85,15 @@ export function useChatController() {
   );
 
   // ── Stream lifecycle ─────────────────────────────────────────────────────
-  // A socket exists only while a generation is active. The sender opens one
-  // on send; a client whose last message is still a user message (a reload
-  // mid-generation) reconnects to replay from frame 0. Every socket is killed
-  // on chat:done — no lingering listeners. A settled thread stays socket-free;
-  // the next send opens a fresh one.
+  // ONE persistent listener socket per mounted thread ("listener"). It serves
+  // every role: first-send delivery, reconnect-after-reload (the DO replays
+  // its buffered chunks from frame 0), and sequential sends from the same
+  // client. The DO closes every socket when a generation settles, so this
+  // listener does NOT pin the DO awake — the DO hibernates between
+  // generations; the resume effect reattaches a fresh listener when the
+  // thread is settled again. This is what makes the "second message gets
+  // nothing" bug impossible: a fresh send reuses the live listener instead of
+  // racing a new socket against a stale half-open one.
   const closeStream = useCallback(() => {
     streamRef.current?.close();
     streamRef.current = null;
@@ -97,6 +101,9 @@ export function useChatController() {
 
   const ensureStream = useCallback(
     (threadId: string, opts?: { replay?: boolean }) => {
+      // Reuse the live listener if it's still usable (open or connecting). A
+      // fresh send MUST attach to this socket, not replace it — replacing it
+      // mid-generation is what made the second message receive nothing.
       if (streamRef.current?.isOpen()) return;
       streamRef.current?.close();
       console.debug("[stream] connecting", { threadId, replay: opts?.replay ?? false });
@@ -119,7 +126,10 @@ export function useChatController() {
         },
         onDone: () => {
           console.debug("[stream] done", { threadId });
-          closeStream();
+          // The DO closed this socket on settle ("Generation finished"). Don't
+          // null the ref here — a fresh send may still hold it. The resume
+          // effect reattaches a listener now that the thread is settled.
+          streamRef.current = null;
           if (useChatStore.getState().currentId === threadId) {
             setStatus("ready");
             setPendingElicitations([]);
@@ -129,7 +139,7 @@ export function useChatController() {
         },
         onError: (err) => {
           console.error("[stream] failed", { threadId, err });
-          closeStream();
+          streamRef.current = null;
           if (useChatStore.getState().currentId === threadId) {
             setStatus("error");
             setError(err);
@@ -179,24 +189,31 @@ export function useChatController() {
     [closeStream, upsertAssistant],
   );
 
-  // Open a socket only to resume an in-flight generation this client missed
-  // (a reload mid-generation, where the last message is a user message). A
-  // settled thread and a completed generation leave the socket closed — the
-  // WS is opened again only on the next send/regenerate.
-  useEffect(() => {
-    if (!currentId || !user?.id || user.anon) return;
-    if (isThreadLoading) return;
-    if (status !== "ready") return;
-    const msgs = useChatStore.getState().currentMessages;
-    if (msgs.length === 0) return;
-    if (isManuallyStoppingRef.current) {
-      isManuallyStoppingRef.current = false;
-      return;
-    }
-    if (msgs[msgs.length - 1]?.role === "user") {
-      ensureStream(currentId, { replay: true });
-    }
-  }, [currentId, user?.id, user?.anon, isThreadLoading, status, ensureStream]);
+  // Persistent listener: keep a socket attached to the mounted thread whenever
+// it is settled (not streaming). The DO closes every socket once a generation
+// settles, so after each generation completes this reattaches a fresh listener
+// ready for the next send — a fresh send then reuses it instead of opening a
+// new socket (the "second message gets nothing" fix). If the last message is
+// still a user message (a reload mid-generation), it connects with replay so
+// the DO replays the buffered reply from frame 0.
+//
+// This must NOT fight a normal fresh send. On a send, `sendMessage` already
+// opened/reused the listener via `ensureStream` before status flips to
+// "submitted"; this effect bails on `status !== "ready"`, so it never opens a
+// second socket against a live generation.
+useEffect(() => {
+  if (!currentId || !user?.id || user.anon) return;
+  if (isThreadLoading) return;
+  if (status !== "ready") return;
+  const msgs = useChatStore.getState().currentMessages;
+  if (msgs.length === 0) return;
+  if (isManuallyStoppingRef.current) {
+    isManuallyStoppingRef.current = false;
+    return;
+  }
+  const lastRole = msgs[msgs.length - 1]?.role;
+  ensureStream(currentId, { replay: lastRole === "user" });
+}, [currentId, user?.id, user?.anon, isThreadLoading, status, ensureStream]);
 
   // Close the stream when the thread changes or the component unmounts.
   useEffect(() => closeStream, [closeStream]);
@@ -236,6 +253,11 @@ export function useChatController() {
         });
       }
 
+      // Attach the socket BEFORE the POST: the listener is guaranteed to be
+      // in the DO's getWebSockets() when the generation's first chunk
+      // broadcasts. Connecting after the POST races the generation and can
+      // miss every chunk (the "second message gets nothing" bug).
+      ensureStream(threadId);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -254,7 +276,6 @@ export function useChatController() {
           const errBody = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(errBody.error ?? "Failed to start generation");
         }
-        ensureStream(threadId);
       } catch (err) {
         console.error("[chat] send failed", err);
         setStatus("error");
@@ -285,6 +306,8 @@ export function useChatController() {
       const sources = useSourceStore.getState().sources;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+      // Attach the socket BEFORE the POST — same race as sendMessage.
+      ensureStream(threadId);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -302,7 +325,6 @@ export function useChatController() {
           const errBody = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(errBody.error ?? "Failed to start generation");
         }
-        ensureStream(threadId);
       } catch (err) {
         console.error("[chat] regenerate failed", err);
         setStatus("error");
@@ -320,6 +342,14 @@ export function useChatController() {
     const msg = presented.description
       ? `${presented.title} ${parsed?.error ?? ""}`.trim()
       : presented.title;
+
+    // Low-balance: the DO aborts a step it can't afford and broadcasts
+    // "Insufficient credits: …". Present it as a top-up prompt with a clear
+    // action, instead of the generic "Something went wrong".
+    const isLowBalance =
+      parsed?.error?.toLowerCase().includes("credits") ??
+      (error as string)?.toLowerCase().includes("insufficient");
+
     trackGeneration({
       $ai_model: useChatStore.getState().selectedModelSlug || "unknown",
       $ai_input_tokens: 0,
@@ -327,6 +357,22 @@ export function useChatController() {
       $ai_latency: 0,
       $ai_http_status: msg.includes("402") || msg.includes("credits") ? 402 : 500,
     });
+
+    if (isLowBalance) {
+      toast.error("Not enough credits", {
+        description: "Top up to keep chatting — 150 credits = $1.",
+        action: {
+          label: "Top up",
+          onClick: () => {
+            window.location.href = "/pricing";
+          },
+        },
+      });
+      setError(null);
+      setStatus("ready");
+      return;
+    }
+
     const action = presented.action;
     toast.error(presented.title, {
       description: presented.description ?? parsed?.error,

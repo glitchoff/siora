@@ -13,6 +13,7 @@ import { ChatOutline } from "#/components/chat/chat-outline";
 import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
 import { useUploadStore } from "#/lib/stores/upload";
+import { useIsMobile } from "#/hooks/use-mobile";
 import { evictOldestIfNeeded, inputCache } from "#/lib/message-cache";
 import { MessageItem } from "./message-item";
 import { ChatSkeleton } from "./chat-skeleton";
@@ -31,6 +32,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
     controller;
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
+  const isMobile = useIsMobile();
 
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom({ initial: true });
 
@@ -86,6 +88,17 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
   }, [chatId]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-focus the composer on every thread switch (and initial load) —
+  // desktop only, so the mobile keyboard never pops. Keyed on chatId so a
+  // switch to any thread (including /c/<uuid> loads) focuses the input.
+  useEffect(() => {
+    if (isMobile) return;
+    const frame = requestAnimationFrame(() => {
+      textareaRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [chatId, isMobile]);
 
   useEffect(() => {
     inputCache.set(chatId ?? "new", input);

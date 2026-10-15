@@ -213,15 +213,17 @@ export class ChatGeneration {
   }
 
   private async pace(): Promise<void> {
+    let stalled = 0
     try {
       while (true) {
         const now = Date.now()
         let pending = 0
+        let drained = false
         for (const [ws, entry] of this.socketQueues) {
           if (entry.queue.length > 0 && now >= entry.readyAt) {
             const batch = entry.queue.splice(0, 20)
             for (const m of batch) {
-              try { ws.send(m) } catch { this.socketQueues.delete(ws); break }
+              try { ws.send(m); drained = true } catch { this.socketQueues.delete(ws); break }
             }
           }
           pending += entry.queue.length
@@ -234,6 +236,17 @@ export class ChatGeneration {
             if (entry.queue.length > 0 && Date.now() < entry.readyAt) waiting = true
           }
           if (!waiting) break
+        }
+        // Defensive cap: if frames are queued but nothing is actually being
+        // delivered (e.g. a half-open socket whose send doesn't throw), don't
+        // poll forever — that would pin the DO awake and block hibernation.
+        // Give up after a burst with no successful send.
+        stalled = drained ? 0 : stalled + 1
+        if (stalled >= 250) {
+          for (const [ws, entry] of this.socketQueues) {
+            if (entry.queue.length > 0) this.socketQueues.delete(ws)
+          }
+          break
         }
         await new Promise((r) => setTimeout(r, 10))
       }
@@ -293,6 +306,13 @@ export class ChatGeneration {
     if (status === "running") {
       return new Response(JSON.stringify({ error: "Generation already running" }), { status: 409 })
     }
+
+    // A new generation invalidates the previous one's teardown: the old
+    // generation's `closeAfterDrain` flag may still be pending in the pacer
+    // (queues draining), and if it fires after this generation's sockets
+    // attach, it would close them mid-stream. Starting a generation means
+    // sockets live — cancel the pending teardown.
+    this.closeAfterDrain = false
 
     const threadId = (body.threadId as string) ?? null
     if (!threadId) {

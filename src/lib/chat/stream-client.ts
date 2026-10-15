@@ -422,11 +422,13 @@ export function connectChatStream(
           if (payload.title) handlers.onTitle(payload.title)
           break
         case "chat:error":
-          console.error("[stream] error frame", payload.error)
-          // If this connection applied no chunks (pure listener that attached
-          // too late, or an empty generation), keep listening instead of dying.
-          doneFrame = received > 0
-          break
+          console.error("[stream] error frame", payload.error);
+          // A server-side error (insufficient credits, stream failure) must
+          // surface to the user, not silently end the stream. Finish with the
+          // error so the controller shows it; `done` guards against the
+          // `chat:done` frame that may follow.
+          finish("error", payload.error);
+          break;
         case "chat:elicitation":
           handlers.onElicitation?.(payload.data.id, payload.data.request)
           break
@@ -494,7 +496,7 @@ export function connectChatStream(
       try { ws?.close(1000, "Client closed") } catch {}
     },
     isOpen() {
-      return !closed && ws !== null && ws.readyState <= WebSocket.OPEN
+      return !closed && ws !== null && ws.readyState <= WebSocket.OPEN;
     },
     sendElicitation(id, action, content) {
       if (closed || !ws || ws.readyState !== WebSocket.OPEN) return

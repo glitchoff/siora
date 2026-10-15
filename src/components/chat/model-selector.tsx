@@ -44,7 +44,7 @@ import {
   MODEL_SORT_ORDER,
   type SioraModel,
 } from '#/lib/ai/model'
-import { useFeatureLimits, useUser } from '#/lib/use-user'
+import { useBilling, useFeatureLimits, useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useIsMobile } from '#/hooks/use-mobile'
 import { goTo } from '#/lib/router'
@@ -141,9 +141,15 @@ export function ModelSelector({
   const isAnon = !!user?.anon
   const isMobile = useIsMobile()
   const featureLimits = useFeatureLimits()
+  const billing = useBilling()
 
-  // No plan field on the User type in this port — everyone is free tier.
-  const userPlan: 'free' | 'pro' | 'max' = 'free'
+  // Gate model access on the active subscription plan. Billing reports a plan
+  // ("pro") plus a status; only an active subscription unlocks Pro-tier models.
+  // There is no "max" plan or tier shipped yet, so free/pro covers the catalog.
+  const userPlan: 'free' | 'pro' | 'max' =
+    billing?.plan && billing.plan.status === 'active' && billing.plan.plan === 'pro'
+      ? 'pro'
+      : 'free'
 
   const isModelLocked = (model: SioraModel) =>
     isAnon
