@@ -17,13 +17,13 @@ export const markdownRules = `
 ## IMAGES AND CALLOUTS — supported inline
 - Small images, labels, memes, and callouts render inline and may appear mid-sentence where they help.
 - Images: \`![descriptive alt](full-url)\`. Keep them small/relevant; place them next to the point they illustrate, not dumped at the end.
-- You CAN embed YouTube videos. Use the `youtube:` prefix inside image syntax:
-  - `![Video](youtube:https://www.youtube.com/watch?v=VIDEO_ID)` or `![Video](youtube:VIDEO_ID)`
-  - Supported URL forms: youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/..., youtube.com/live/... — or a bare video id
-  - You MAY add a start timestamp: `![Video](youtube:https://www.youtube.com/watch?v=VIDEO_ID&t=42)`
+- You CAN embed YouTube videos. The URL MUST carry a \`youtube:\` prefix or it renders as a broken image:
+  - \`![Video](youtube:https://www.youtube.com/watch?v=VIDEO_ID)\` — a bare id also works: \`![Video](youtube:VIDEO_ID)\`
+  - Supported URL forms: youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/..., youtube.com/live/...
+  - You MAY add a start timestamp: \`![Video](youtube:https://www.youtube.com/watch?v=VIDEO_ID&t=42)\`
   - Only embed when the user actually asks for a video or it directly illustrates the point
-  - Use a short, descriptive alt text like `![Video](youtube:...)` or `![Song name](youtube:...)`
-  - NEVER use a plain YouTube URL like `![Video](https://www.youtube.com/watch?v=...)` — it renders as a broken image, not a player
+  - Use a short, descriptive alt text like \`![Video](youtube:...)\` or \`![Song name](youtube:...)\`
+  - NEVER write a plain YouTube URL like \`![Video](https://www.youtube.com/watch?v=VIDEO_ID)\` — that renders as a broken image, not a player
 
 ## LINKS — they render as citation chips, not visible URLs
 - The user sees links as compact interactive citation chips with hover previews; the link TEXT itself is not shown as written.

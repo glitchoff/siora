@@ -6,7 +6,13 @@ import {
   type ToolTimelineVariantName,
 } from "#/components/ai-elements/tool-timeline-variants";
 
-export const Route = createFileRoute("/design/tool-group")({
+/**
+ * /admin/design/tool-group — admin-only design gallery for the tool-part
+ * timeline variants. Lives under `/admin` so it's gated by AdminGate + the
+ * admin layout (not publicly reachable). See the sidebar entry + the
+ * design-tools shell in `admin/-_components.tsx`.
+ */
+export const Route = createFileRoute("/admin/design/tool-group")({
   component: ToolGroupDesign,
 });
 
@@ -73,8 +79,7 @@ function ToolGroupDesign() {
     <div className="mx-auto w-full max-w-3xl px-6 py-10">
       <h1 className="mb-1 font-semibold text-xl">Tool group — design variants</h1>
       <p className="mb-8 text-muted-foreground text-sm">
-        Four complete shells over the same step list. Exploratory, not wired into
-        the app.
+        Four complete shells over the same step list. Exploratory; admin-only.
       </p>
 
       {SCENARIOS.map((scenario) => (

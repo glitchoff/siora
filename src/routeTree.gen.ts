@@ -37,11 +37,12 @@ import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
-import { Route as DesignToolGroupRouteImport } from './routes/design/tool-group'
 import { Route as OgSplatRouteImport } from './routes/og.$'
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
+import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/index'
+import { Route as AdminDesignToolGroupRouteImport } from './routes/admin/design/tool-group'
 import { Route as ApiAdminBlogRouteImport } from './routes/api/admin/blog'
 import { Route as ApiAdminConversationsRouteImport } from './routes/api/admin/conversations'
 import { Route as ApiAdminStatsRouteImport } from './routes/api/admin/stats'
@@ -218,11 +219,6 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRoute,
 } as any)
-const DesignToolGroupRoute = DesignToolGroupRouteImport.update({
-  id: '/design/tool-group',
-  path: '/design/tool-group',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OgSplatRoute = OgSplatRouteImport.update({
   id: '/og/$',
   path: '/og/$',
@@ -242,6 +238,16 @@ const appCIndexRoute = appCIndexRouteImport.update({
   id: '/c/',
   path: '/c/',
   getParentRoute: () => appRouteRoute,
+} as any)
+const AdminDesignIndexRoute = AdminDesignIndexRouteImport.update({
+  id: '/design/',
+  path: '/design/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminDesignToolGroupRoute = AdminDesignToolGroupRouteImport.update({
+  id: '/design/tool-group',
+  path: '/design/tool-group',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApiAdminBlogRoute = ApiAdminBlogRouteImport.update({
   id: '/api/admin/blog',
@@ -452,11 +458,11 @@ export interface FileRoutesByFullPath {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
-  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/stats': typeof ApiAdminStatsRoute
@@ -481,6 +487,7 @@ export interface FileRoutesByFullPath {
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
+  '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
@@ -519,11 +526,11 @@ export interface FileRoutesByTo {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
-  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/stats': typeof ApiAdminStatsRoute
@@ -548,6 +555,7 @@ export interface FileRoutesByTo {
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
+  '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
@@ -591,11 +599,11 @@ export interface FileRoutesById {
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
-  '/design/tool-group': typeof DesignToolGroupRoute
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
+  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/stats': typeof ApiAdminStatsRoute
@@ -620,6 +628,7 @@ export interface FileRoutesById {
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
+  '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
@@ -663,11 +672,11 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
-    | '/design/tool-group'
     | '/og/$'
     | '/admin/'
     | '/blog/'
     | '/apps/$slug'
+    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/stats'
@@ -692,6 +701,7 @@ export interface FileRouteTypes {
     | '/api/user/settings'
     | '/apps/'
     | '/c/'
+    | '/admin/design/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
@@ -730,11 +740,11 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
-    | '/design/tool-group'
     | '/og/$'
     | '/admin'
     | '/blog'
     | '/apps/$slug'
+    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/stats'
@@ -759,6 +769,7 @@ export interface FileRouteTypes {
     | '/api/user/settings'
     | '/apps'
     | '/c'
+    | '/admin/design'
     | '/api/threads'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
@@ -801,11 +812,11 @@ export interface FileRouteTypes {
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
-    | '/design/tool-group'
     | '/og/$'
     | '/admin/'
     | '/blog/'
     | '/(app)/apps/$slug'
+    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/stats'
@@ -830,6 +841,7 @@ export interface FileRouteTypes {
     | '/api/user/settings'
     | '/(app)/apps/'
     | '/(app)/c/'
+    | '/admin/design/'
     | '/api/threads/'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
@@ -861,7 +873,6 @@ export interface RootRouteChildren {
   ApiMeRoute: typeof ApiMeRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
-  DesignToolGroupRoute: typeof DesignToolGroupRoute
   OgSplatRoute: typeof OgSplatRoute
   ApiAdminBlogRoute: typeof ApiAdminBlogRoute
   ApiAdminConversationsRoute: typeof ApiAdminConversationsRoute
@@ -1088,13 +1099,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
     }
-    '/design/tool-group': {
-      id: '/design/tool-group'
-      path: '/design/tool-group'
-      fullPath: '/design/tool-group'
-      preLoaderRoute: typeof DesignToolGroupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/og/$': {
       id: '/og/$'
       path: '/og/$'
@@ -1122,6 +1126,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/c/'
       preLoaderRoute: typeof appCIndexRouteImport
       parentRoute: typeof appRouteRoute
+    }
+    '/admin/design/': {
+      id: '/admin/design/'
+      path: '/design'
+      fullPath: '/admin/design/'
+      preLoaderRoute: typeof AdminDesignIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/design/tool-group': {
+      id: '/admin/design/tool-group'
+      path: '/design/tool-group'
+      fullPath: '/admin/design/tool-group'
+      preLoaderRoute: typeof AdminDesignToolGroupRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/api/admin/blog': {
       id: '/api/admin/blog'
@@ -1426,6 +1444,8 @@ interface AdminRouteRouteChildren {
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminDesignToolGroupRoute: typeof AdminDesignToolGroupRoute
+  AdminDesignIndexRoute: typeof AdminDesignIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
@@ -1434,6 +1454,8 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminDesignToolGroupRoute: AdminDesignToolGroupRoute,
+  AdminDesignIndexRoute: AdminDesignIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -1536,7 +1558,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeRoute: ApiMeRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
-  DesignToolGroupRoute: DesignToolGroupRoute,
   OgSplatRoute: OgSplatRoute,
   ApiAdminBlogRoute: ApiAdminBlogRoute,
   ApiAdminConversationsRoute: ApiAdminConversationsRoute,

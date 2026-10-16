@@ -17,6 +17,7 @@ import {
   MessagesSquareIcon,
   MessageSquareIcon,
   NewspaperIcon,
+  PaletteIcon,
   UsersIcon,
 } from 'lucide-react'
 import {
@@ -48,6 +49,7 @@ const NAV_ITEMS = [
   { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCardIcon },
   { label: 'Conversations', to: '/admin/conversations', icon: MessagesSquareIcon },
   { label: 'Blog', to: '/admin/blog', icon: NewspaperIcon },
+  { label: 'Design', to: '/admin/design', icon: PaletteIcon },
 ] as const
 
 function isActivePath(pathname: string, to: string) {
