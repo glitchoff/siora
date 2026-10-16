@@ -42,6 +42,7 @@ import {
   getModelCategory,
   ANON_ALLOWED_MODELS,
   MODEL_SORT_ORDER,
+  DEFAULT_MODEL_SLUG,
   type SioraModel,
 } from '#/lib/ai/model'
 import { useBilling, useFeatureLimits, useUser } from '#/lib/use-user'
@@ -156,7 +157,10 @@ export function ModelSelector({
     return !!entry && entry.limit !== -1 && !entry.allowed
   }
 
-  const selected = getPublicModelBySlug(value) ?? publicModels[0]!
+  const selected =
+    getPublicModelBySlug(value) ??
+    getPublicModelBySlug(DEFAULT_MODEL_SLUG) ??
+    publicModels[0]!
 
   useEffect(() => {
     const saved = localStorage.getItem('siora-starred-models')

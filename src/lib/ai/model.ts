@@ -282,6 +282,30 @@ export const models: SioraModel[] = [
     },
   },
   {
+    // Internal: never offered in the picker. Sole consumer is
+    // `lib/ai/title.ts`, which needs a cheap fast model for the one AI call
+    // that runs on every new chat. Kept out of `publicModels` on purpose so it
+    // can't be selected (or billed) as a chat model.
+    value: "siora-cf-llama-3.2-1b-instruct",
+    label: "Llama 3.2 1B",
+    description: "Tiny instruct model — title generation only",
+    provider: "Meta",
+    providerId: "llama",
+    internal: true,
+    capabilities: {
+      vision: false,
+      reasoning: false,
+      toolCalling: false,
+      filePart: false,
+      pdf: false,
+    },
+    defaults: { temperature: 0.7, maxTokens: 4096, contextWindow: 128000 },
+    pricing: {
+      input: 0.02,
+      output: 0.04,
+    },
+  },
+  {
     value: "siora-cf-llama-3.3-70b-instruct",
     label: "Llama 3.3 70B",
     description: "Meta's flagship high-performance instruction-following model",
@@ -407,8 +431,14 @@ export const publicModels: SioraModel[] = models.filter(
   m => !m.internal && !m.disabled,
 )
 
-/** The model used when a request names none, or names one we don't have. */
-export const DEFAULT_MODEL_SLUG = publicModels[0].value
+/** Models available on the free tier (any user, no subscription). */
+export const freeModels: SioraModel[] = publicModels.filter(m => (m.tier ?? 'free') === 'free')
+
+/**
+ * The default model when none is named — always a FREE model, so a free/anon
+ * user never lands on a locked Pro model by default.
+ */
+export const DEFAULT_MODEL_SLUG = freeModels[0]?.value ?? publicModels[0].value
 
 export function getModelBySlug(slug: string | null | undefined): SioraModel | undefined {
   if (!slug) return undefined
@@ -420,9 +450,9 @@ export function getPublicModelBySlug(slug: string | null | undefined): SioraMode
   return publicModels.find(m => m.value === slug)
 }
 
-/** Same as `getModelBySlug`, falling back to the default model. */
+/** Same as `getModelBySlug`, falling back to the default (free) model. */
 export function getModelOrDefault(slug: string | null | undefined): SioraModel {
-  return getModelBySlug(slug) ?? publicModels[0]
+  return getModelBySlug(slug) ?? freeModels[0] ?? publicModels[0]
 }
 
 /**

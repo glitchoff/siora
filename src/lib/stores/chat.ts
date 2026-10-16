@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { models, publicModels, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
+import { models, publicModels, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
 import type { UIMessage } from 'ai'
 import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
 import {
@@ -116,7 +116,7 @@ export function prefetchThread(id: string) {
 }
 
 function getDefaultModelSlug(): string {
-  return publicModels[0]?.value ?? models[0]?.value ?? ''
+  return DEFAULT_MODEL_SLUG || models[0]?.value || ''
 }
 
 export function hydrateStoredPreferences() {
@@ -130,7 +130,7 @@ export function hydrateStoredPreferences() {
         if (getPublicModelBySlug(slug)) {
           useChatStore.setState({ selectedModelSlug: slug })
         } else {
-          const fallback = publicModels[0]
+          const fallback = getPublicModelBySlug(DEFAULT_MODEL_SLUG)
           if (fallback) {
             useChatStore.setState({ selectedModelSlug: fallback.value })
             persistToStorage({ selectedModelSlug: fallback.value })

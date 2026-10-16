@@ -24,6 +24,7 @@ const WORKERS_AI_MODELS: Record<string, string> = {
   'siora-cf-google-gemma-4-26b-a4b-it': '@cf/google/gemma-4-26b-a4b-it',
   'siora-cf-nemotron-3-120b-a12b': '@cf/nvidia/nemotron-3-120b-a12b',
   'siora-cf-llama-4-scout-17b-16e-instruct': '@cf/meta/llama-4-scout-17b-16e-instruct',
+  'siora-cf-llama-3.2-1b-instruct': '@cf/meta/llama-3.2-1b-instruct',
   'siora-cf-llama-3.3-70b-instruct': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
 }
 

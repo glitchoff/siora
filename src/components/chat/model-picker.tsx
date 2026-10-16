@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { getModelBySlug, publicModels } from '#/lib/ai/model.ts'
+import { getModelBySlug, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
 import { useChatStore } from '#/lib/stores/chat'
 
 function formatPrice(value: number): string {
@@ -27,7 +27,7 @@ function formatPrice(value: number): string {
 export function ModelPicker() {
   const selectedSlug = useChatStore(s => s.selectedModelSlug)
   const setSelectedModel = useChatStore(s => s.setSelectedModel)
-  const selected = getModelBySlug(selectedSlug) ?? publicModels[0]
+  const selected = getModelBySlug(selectedSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
 
   if (!selected) return null
 

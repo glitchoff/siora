@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSourceStore } from '#/lib/stores/source'
 import { useChatStore } from '#/lib/stores/chat'
-import { getModelBySlug, getModelVariants, publicModels } from '#/lib/ai/model'
+import { getModelBySlug, getModelVariants, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model'
 import { useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import type { Source } from '#/lib/tools/group-config'
@@ -304,7 +304,8 @@ export function ChatToolsPopover({
   const selectedReasoning = useChatStore((s) => s.selectedReasoning)
   const setSelectedReasoning = useChatStore((s) => s.setSelectedReasoning)
 
-  const model = getModelBySlug(selectedModelSlug) ?? publicModels[0]
+  const model =
+    getModelBySlug(selectedModelSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
   const reasoningVariants = model ? getModelVariants(model) : []
   const currentVariant = reasoningVariants.find((v) => v.id === selectedReasoning) ?? reasoningVariants[0]
 

@@ -1,14 +1,23 @@
 /**
  * Chat title generation.
  *
- * Ported from siora-chat `lib/services/title.ts`. The dedicated cheap model
- * is not in this catalog yet, so titles use the default (flash) model with a
- * 30-token cap — decision from the migration plan.
+ * Ported from siora-chat `lib/services/title.ts`. siora-chat titles on a
+ * dedicated cheap instruct model (`siora-cf-ministral-3-8b-instruct`); we have
+ * no Ministral in the catalog, so we title on `siora-cf-gpt-oss-20b`
+ * ($0.20/$0.30 per M), added to `model.ts` as an `internal` entry.
+ *
+ * Do NOT fall back to `resolveLanguageModel(null)` here: that resolves to the
+ * *default chat* model (a frontier reasoning model), which makes every new
+ * chat pay for a full K2.6-scale call to emit four words. Titles are generated
+ * for every new thread, so this is the one AI call that must stay cheap.
  */
 import { Output, streamText } from 'ai'
 import { resolveLanguageModel } from '#/lib/ai/provider.ts'
 
 const MAX_TITLE_LENGTH = 50
+
+/** Cheap, fast model — the only AI call that must stay tiny. */
+const TITLE_MODEL_SLUG = 'siora-cf-llama-3.2-1b-instruct'
 
 function normalizeTitle(value: string) {
   let title = value
@@ -43,6 +52,7 @@ function fallbackTitle(userMessage: string) {
 
 export async function generateChatTitle(userMessage: string): Promise<string> {
   const fallback = fallbackTitle(userMessage)
+  console.log('[title] generating', { input: userMessage.slice(0, 80) })
 
   try {
     const prompt = `Generate a very short title for this chat.
@@ -65,16 +75,22 @@ Good examples:
 User message: "${userMessage.trim().slice(0, 150)}"
 Title:`
 
-    const { languageModel } = await resolveLanguageModel(null)
+    const { model, languageModel } = await resolveLanguageModel(TITLE_MODEL_SLUG)
+    console.log('[title] model resolved', { slug: model.value })
     const result = streamText({
       model: languageModel,
       prompt,
       maxOutputTokens: 30,
       temperature: 0.8,
+      // No reasoning model here on purpose. gpt-oss (harmony) put its entire
+      // answer in the `analysis` channel and left `Output.text()` empty, so the
+      // title fell back to the raw user words. A plain instruct model has one
+      // text channel and just works.
       output: Output.text(),
     })
 
     const generated = normalizeTitle(await result.text)
+    console.log('[title] generated', { generated })
     if (!generated) {
       console.warn('[title] model returned empty title; using fallback', fallback)
       return fallback
