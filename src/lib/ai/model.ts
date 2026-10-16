@@ -99,7 +99,7 @@ export const models: SioraModel[] = [
     description: "Moonshot's frontier MoE agentic reasoning model",
     provider: "MoonShot",
     providerId: "moonshotai",
-    tier: "free",
+    tier: "pro",
     capabilities: {
       vision: true,
       reasoning: true,
@@ -122,7 +122,7 @@ export const models: SioraModel[] = [
     description: "Zhipu AI's fast reasoning model",
     provider: "Zhipu AI",
     providerId: "zai",
-    tier: "free",
+    tier: "pro",
     capabilities: {
       vision: false,
       reasoning: true,
@@ -148,7 +148,7 @@ export const models: SioraModel[] = [
     provider: "Cloudflare",
     providerId: "deepseek",
     isNew: true,
-    tier: "pro",
+    tier: "free",
     reasoningParseTag: "think",
     capabilities: {
       vision: false,
@@ -358,7 +358,7 @@ export const models: SioraModel[] = [
     provider: "Zhipu AI",
     providerId: "zai",
     isNew: true,
-    tier: "pro",
+    tier: "free",
     reasoningParseTag: "think",
     capabilities: {
       vision: true,

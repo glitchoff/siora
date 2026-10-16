@@ -18,6 +18,23 @@ import { ensureThread, touchThread } from '#/lib/db/threads.ts'
 import { saveMessagesQuietly } from '#/lib/db/messages.ts'
 import type { ChatPart } from './format-messages.ts'
 
+/** Human-readable summary of uploaded file parts (for title generation). */
+function describeFileParts(parts: ChatPart[]): string {
+  return parts
+    .filter((p) => p.type === 'image' || p.type === 'file')
+    .map((p: any) => {
+      const name = p.filename ? ` "${p.filename}"` : ''
+      const mime = p.mediaType || ''
+      if (mime.startsWith('image/')) return `[Uploaded image${name}]`
+      if (mime.includes('pdf')) return `[Uploaded PDF${name}]`
+      if (mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('sheet'))
+        return `[Uploaded spreadsheet${name}]`
+      if (mime.includes('document') || mime.includes('word')) return `[Uploaded document${name}]`
+      return `[Uploaded file${name}]`
+    })
+    .join(', ')
+}
+
 export type PersistedUserMessage = {
   fullMessages: Omit<UIMessage, 'id'>[]
   saveDbPromise: Promise<void> | null
@@ -101,13 +118,15 @@ export function prepareConversation(opts: {
 
   const isFirstPersistedMessage = Boolean(threadId && previousDbMessages.length === 0)
 
-  // Text of THIS turn's user message — feeds title generation.
+  // Text of THIS turn's user message — feeds title generation. Attachments are
+  // described too, so an upload-only first message still yields a title.
   let firstUserText = ''
   if (threadId) {
-    firstUserText = userParts
+    const textParts = userParts
       .filter((p) => p.type === 'text')
-      .map((p) => p.text ?? '')
+      .map((p: any) => p.text ?? '')
       .join('\n')
+    firstUserText = [textParts, describeFileParts(userParts)].filter(Boolean).join('\n')
   }
 
   // Title runs in parallel with the main stream so it's resolved by the time

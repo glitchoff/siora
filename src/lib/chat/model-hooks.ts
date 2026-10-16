@@ -40,6 +40,13 @@ export type ModelHooksDeps = {
   isFirstPersistedMessage: boolean
   getSaveDbPromise: () => Promise<void> | null
   titlePromise: Promise<string | null>
+  /**
+   * Schedules work that must outlive the stream but NOT hold it open. A DO is
+   * evicted as soon as `waitUntil(runGeneration)` settles, so this is not
+   * fire-and-forget: the returned promise is collected by the caller and
+   * awaited in its `finally`, keeping the DO alive until it finishes.
+   */
+  deferBackground: (fn: () => Promise<unknown>) => void
   /** Live tool definitions, so persisted tool parts keep their metadata. */
   tools: Record<string, any>
 }
@@ -56,6 +63,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
     isFirstPersistedMessage,
     getSaveDbPromise,
     titlePromise,
+    deferBackground,
     tools,
   } = deps
 
@@ -165,14 +173,21 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
         }
 
         // Title already generated in parallel — persist the rename here. The
-        // client-facing data-title part is written from execute while the
-        // writer is still open.
+        // client-facing title was broadcast from execute while the writer was
+        // still open. Deliberately NOT awaited: a slow title model must not
+        // delay the stream finishing. `deferBackground` keeps it alive past
+        // onEnd (the caller awaits it inside `waitUntil`).
         if (isFirstPersistedMessage) {
-          const generatedTitle = await titlePromise
-          // `persistable()` above already established both are non-null.
-          if (generatedTitle && userId && threadId) {
-            await renameThread(userId, threadId, generatedTitle)
-          }
+          deferBackground(async () => {
+            const generatedTitle = await titlePromise
+            if (!generatedTitle) {
+              console.warn(`[chat] title generation returned empty threadId=${threadId}`)
+              return
+            }
+            // `persistable()` above already established both are non-null.
+            await renameThread(userId!, threadId!, generatedTitle)
+            console.info(`[chat] thread renamed`, { threadId, title: generatedTitle })
+          })
         }
       } catch (err) {
         console.error('[chat] onEnd persistence error:', err)

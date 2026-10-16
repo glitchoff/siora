@@ -412,6 +412,10 @@ export class ChatGeneration {
   private async runGeneration(syntheticRequest: Request, threadId: string) {
     let closeMcpClients: (() => Promise<void>) | null = null
     let closeSandbox: (() => Promise<void>) | null = null
+    let billing: RequestBilling | null = null
+    // Work the stream must not wait for, but the DO must stay alive for
+    // (the title rename). Awaited in this method's `finally`.
+    const background: Promise<unknown>[] = []
     this.activeThreadId = threadId
     // Bridge MCP elicitation/approval requests to the browser over the WS.
     registerElicitationChannel(
@@ -523,6 +527,8 @@ export class ChatGeneration {
       // they diverge, the replayed message and the persisted one duplicate.
       const assistantMsgId = crypto.randomUUID()
 
+      // Work the stream must not wait for, but the DO must stay alive for
+      // (the title rename). Awaited in this method's `finally`.
       const callbacks = buildModelCallbacks({
         state: genState,
         modelValue: model.value,
@@ -533,6 +539,11 @@ export class ChatGeneration {
         isFirstPersistedMessage,
         getSaveDbPromise: () => saveDbPromise,
         titlePromise,
+        deferBackground: (fn) => {
+          background.push(
+            fn().catch((err: unknown) => console.error('[do:chat] background task error:', err)),
+          )
+        },
         tools: tools as Record<string, any>,
       })
 
@@ -672,6 +683,17 @@ export class ChatGeneration {
       this.closeSse()
       this.closeAfterDrain = true
     } finally {
+      // Deferred work (the title rename): must land before `runGeneration`
+      // resolves, or the DO can be evicted mid-write.
+      if (background.length > 0) await Promise.allSettled(background)
+      // Billing: refund any reservations that never settled (a step aborted or
+      // errored mid-flight, insufficient credits on a later step, stop/abort).
+      // Runs on every exit path so stranded reserves can't leak on the balance.
+      if (billing !== null) {
+        await (billing as RequestBilling).settleAll().catch((err: unknown) => {
+          console.error('[do:chat] settleAll error:', err)
+        })
+      }
       // Storage reset: a settled thread lives in the DB (Neon) — the DO is
       // scratch space for the in-flight generation only. Zeroing its storage
       // here keeps DO storage flat across any number of threads. Mid-

@@ -45,18 +45,12 @@ import {
   type SioraModel,
 } from '#/lib/ai/model'
 import { useBilling, useFeatureLimits, useUser } from '#/lib/use-user'
+import { canAccess } from '#/lib/ai/pricing'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useIsMobile } from '#/hooks/use-mobile'
 import { goTo } from '#/lib/router'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
-
-function canAccess(modelTier: string, plan: string) {
-  if (modelTier === 'free') return true
-  if (modelTier === 'pro') return plan === 'pro' || plan === 'max'
-  if (modelTier === 'max') return plan === 'max'
-  return false
-}
 
 const PROVIDER_NAMES: Record<string, string> = {
   all: 'All providers',
@@ -146,7 +140,7 @@ export function ModelSelector({
   // Gate model access on the active subscription plan. Billing reports a plan
   // ("pro") plus a status; only an active subscription unlocks Pro-tier models.
   // There is no "max" plan or tier shipped yet, so free/pro covers the catalog.
-  const userPlan: 'free' | 'pro' | 'max' =
+  const userPlan: 'free' | 'pro' =
     billing?.plan && billing.plan.status === 'active' && billing.plan.plan === 'pro'
       ? 'pro'
       : 'free'

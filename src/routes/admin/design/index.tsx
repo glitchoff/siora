@@ -7,7 +7,7 @@
  */
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { PaletteIcon } from 'lucide-react'
-import { PageHeader, PageShell } from './-_components'
+import { PageHeader, PageShell } from '../-_components'
 
 export const Route = createFileRoute('/admin/design/')({
   component: AdminDesignIndex,

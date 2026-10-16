@@ -18,7 +18,6 @@ import type { SioraModel } from '#/lib/ai/model.ts'
 import {
   reserveForStep,
   creditsForStep,
-  refundForStep,
   type StepUsage,
 } from './cost.ts'
 import {
@@ -26,7 +25,9 @@ import {
   refundCredits,
   recordActualDebit,
   getBalance,
+  addCredits,
 } from './credits.ts'
+import { LEDGER_TYPES } from './config.ts'
 import {
   hasFreeRequestsToday,
   consumeFreeRequest,
@@ -68,8 +69,8 @@ export class RequestBilling {
    */
   static async forRequest(ctx: BillingContext): Promise<RequestBilling | null> {
     if (!ctx.userId) return null // guest — billing not applied
-    const isFree = await hasFreeRequestsToday(ctx.userId)
-    if (isFree) await consumeFreeRequest(ctx.userId)
+    const isFree = await hasFreeRequestsToday(ctx.userId, ctx.model.value)
+    if (isFree) await consumeFreeRequest(ctx.userId, ctx.model.value)
     return new RequestBilling(ctx, isFree)
   }
 
@@ -108,6 +109,7 @@ export class RequestBilling {
     const { model, userId, threadId } = this.ctx
     const actual = creditsForStep(model.pricing, usage)
 
+    // Informational audit row recording the TRUE provider cost of this step.
     await recordActualDebit(userId!, actual, {
       threadId,
       modelId: model.value,
@@ -116,15 +118,50 @@ export class RequestBilling {
     this.totalActual += actual
 
     const reserved = this.reserves.shift() ?? 0
-    if (reserved > actual) {
-      const overage = refundForStep(reserved, actual)
-      await refundCredits(userId!, overage, {
+    // Single settlement delta (ancient siora settleCredits semantics): apply
+    // `reserved - actual` to the balance. Positive → refund overage; negative
+    // → debit the excess (actual exceeded reserve, e.g. a model out-runs the
+    // reserve output cap). Either way net balance lands on -actual.
+    const diff = reserved - actual
+    if (diff > 0) {
+      await refundCredits(userId!, diff, {
         threadId,
         modelId: model.value,
-        metadata: { overage, reserved, actual },
+        metadata: { overage: diff, reserved, actual },
       })
-      this.totalRefunds += overage
+      this.totalRefunds += diff
+    } else if (diff < 0) {
+      await addCredits(userId!, diff, {
+        type: LEDGER_TYPES.SETTLE_CORRECTION,
+        description: `Debited ${(-diff).toFixed(4)} credits (actual exceeded reserve)`,
+        threadId,
+        modelId: model.value,
+        metadata: { excess: -diff, reserved, actual },
+      })
     }
+  }
+
+  /**
+   * Returns every outstanding (started-but-never-finished) reservation. Called
+   * on any exit path where `onStepFinish` may not have fired for an in-flight
+   * step — abort, provider error, stream error, insufficient credits on a
+   * later step. Without this, a step that reserved but never produced usage
+   * strands its credits on the user's balance.
+   */
+  async settleAll(): Promise<void> {
+    if (this.free) return
+    const { model, userId, threadId } = this.ctx
+    let stranded = 0
+    while (this.reserves.length > 0) {
+      stranded += this.reserves.shift() ?? 0
+    }
+    if (stranded <= 0) return
+    await refundCredits(userId!, stranded, {
+      threadId,
+      modelId: model.value,
+      metadata: { stranded, reason: 'aborted-step', reserved: stranded, actual: 0 },
+    })
+    this.totalRefunds += stranded
   }
 }
 

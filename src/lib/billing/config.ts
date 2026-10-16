@@ -25,13 +25,14 @@ export const SAFETY_BUFFER = 1.1
  */
 export const MAX_RESERVE_OUTPUT_TOKENS = 32768
 /** Free requests per day for signed-in users (each = one user request/turn). */
-export const FREE_DAILY_REQUESTS = 10
+export const FREE_DAILY_REQUESTS = 30
 
 /** Ledger entry types written by the credit engine. */
 export const LEDGER_TYPES = {
   PRE_DEDUCT: 'pre_deduct',
   ACTUAL_DEBIT: 'actual_debit',
   REFUND: 'refund',
+  SETTLE_CORRECTION: 'settle_correction',
   PURCHASE: 'purchase',
   RENEWAL: 'renewal',
 } as const
