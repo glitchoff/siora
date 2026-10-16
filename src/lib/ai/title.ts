@@ -2,9 +2,14 @@
  * Chat title generation.
  *
  * Ported from siora-chat `lib/services/title.ts`. siora-chat titles on a
- * dedicated cheap instruct model (`siora-cf-ministral-3-8b-instruct`); we have
- * no Ministral in the catalog, so we title on `siora-cf-gpt-oss-20b`
- * ($0.20/$0.30 per M), added to `model.ts` as an `internal` entry.
+ * dedicated cheap instruct model (`siora-cf-ministral-3-8b-instruct`); Cloudflare
+ * has no Ministral 3 (the model page 404s), so we title on
+ * `@cf/meta/llama-3.2-1b-instruct` — 1B params, $0.02/$0.04 per M — added to
+ * `model.ts` as an `internal` entry so it can never be selected as a chat model.
+ *
+ * Deliberately NOT a reasoning model: harmony-format models (gpt-oss) emit into
+ * an `analysis` channel and leave `Output.text()` empty, which silently degraded
+ * every title to the user-text fallback.
  *
  * Do NOT fall back to `resolveLanguageModel(null)` here: that resolves to the
  * *default chat* model (a frontier reasoning model), which makes every new
