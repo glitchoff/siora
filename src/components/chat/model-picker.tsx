@@ -61,7 +61,7 @@ export function ModelPicker() {
           return (
             <DropdownMenuItem
               key={model.value}
-              onSelect={() => setSelectedModel(model.value)}
+              onClick={() => setSelectedModel(model.value)}
               className="flex-col items-start gap-1 py-2"
             >
               <div className="flex w-full items-center gap-2">

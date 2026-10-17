@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { getActiveModes, getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/registry'
+import { getActiveModes, getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/catalog'
 import { useChatStore } from '#/lib/stores/chat'
 import { goTo } from '#/lib/router'
 
@@ -54,7 +54,7 @@ export function ModePicker() {
             return (
               <DropdownMenuItem
                 key={mode.id}
-                onSelect={() => setSelectedMode(mode.id)}
+                onClick={() => setSelectedMode(mode.id)}
                 className="flex-col items-start gap-1 py-2"
               >
                 <div className="flex w-full items-center gap-2">

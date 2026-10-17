@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Sparkles } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { getPublicModes } from '#/lib/modes/registry'
+import { getPublicModes } from '#/lib/modes/catalog'
 import { useChatStore } from '#/lib/stores/chat'
 import { goTo } from '#/lib/router'
 

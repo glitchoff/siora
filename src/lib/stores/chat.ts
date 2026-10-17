@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { models, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
 import type { UIMessage } from 'ai'
 import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
-import { DEFAULT_MODE_ID, getModeConfig } from '#/lib/modes/registry'
+import { DEFAULT_MODE_ID, getModeConfig } from '#/lib/modes/catalog'
 import {
   fetchThreadPayload,
   fetchThreads,
