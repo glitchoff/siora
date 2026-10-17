@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { models, publicModels, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
+import { models, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
 import type { UIMessage } from 'ai'
 import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
 import {

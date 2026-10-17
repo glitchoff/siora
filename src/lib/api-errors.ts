@@ -17,6 +17,8 @@ export const API_ERROR_CODES = {
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   /** Feature or plan gate. */
   FORBIDDEN: 'FORBIDDEN',
+  /** The requested chat model needs a higher plan tier than the caller has. */
+  MODEL_TIER: 'MODEL_TIER',
   /** Provider rejected the request (credits, quota, model unavailable). */
   PROVIDER_ERROR: 'PROVIDER_ERROR',
   /** Anything unclassified. */
@@ -75,6 +77,11 @@ const MESSAGES: Partial<Record<ApiErrorCode, PresentedError>> = {
     action: { label: 'Sign in', href: '/login' },
   },
   FORBIDDEN: { title: 'Not available on your plan' },
+  MODEL_TIER: {
+    title: 'This model is Pro-only',
+    description: 'Upgrade to Pro to use it, or pick a free model.',
+    action: { label: 'Upgrade', href: '/pricing' },
+  },
 }
 
 /** Message for a code, falling back to a generic one. */

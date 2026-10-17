@@ -78,6 +78,12 @@ export const UPLOAD_ALLOWED_EXTENSIONS =
   'image/jpeg,image/png,image/gif,image/webp,image/avif,.pdf,.docx,.pptx,.csv,.tsv,.xls,.xlsx,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a,.flac,.aac,.js,.ts,.tsx,.jsx,.py,.ipynb,.json,.txt,.md,.css,.html,.xml,.yaml,.yml,.log,.zip,.tar,.gz,.c,.h,.cpp,.cc,.cxx,.hpp,.hh,.java,.go,.rs,.rb,.php,.sh,.bash,.swift,.kt,.dart,.sql,.toml,.vue,.svelte,.scss,.less,.pl,.lua,.r,.mjs,.cjs,.cmake,.gradle,.properties,.hbs,.ini,.conf'
 export const UPLOAD_PRESIGN_EXPIRES_IN = 15 * 60
 export const UPLOAD_FEATURE = 'file_upload'
+/**
+ * Per-day upload cap for FREE-plan users (5/day — picked as a sane product
+ * default; Pro/PAYG-credit holders bypass the cap). Callers treat -1 as
+ * unlimited in API responses so JSON stays finite.
+ */
+export const FREE_UPLOAD_DAILY_LIMIT = 5
 
 export function validateUploadFile(
   fileType: string,

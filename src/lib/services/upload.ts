@@ -1,7 +1,8 @@
 /**
  * Upload service — presigned R2 upload + confirm. Ported from siora-chat
  * `lib/services/upload.ts`, adapted to run inside the CF Worker using `s3mini`
- * (native SigV4 S3 client). Billing/feature-limits are stubbed.
+ * (native SigV4 S3 client). Free users are capped at FREE_UPLOAD_DAILY_LIMIT
+ * uploads/day; Pro and PAYG-credit holders are unlimited (see TICKET-037).
  */
 import { getR2Client } from '#/lib/r2'
 import { getDb } from '#/db'
@@ -11,9 +12,13 @@ import { getBindings } from '#/lib/bindings'
 import {
   UPLOAD_PRESIGN_EXPIRES_IN,
   UPLOAD_FEATURE,
+  UPLOAD_MAX_BYTES,
+  FREE_UPLOAD_DAILY_LIMIT,
   validateUploadFile,
   normalizeMimeType,
 } from '#/lib/upload-config'
+import { getUserTier } from '#/lib/billing/subscriptions.ts'
+import { getSingleFeatureUsageToday } from '#/lib/services/feature-usage'
 
 export type UploadRequestResult =
   | { ok: true; uploadUrl: string; key: string; fileId: string }
@@ -23,8 +28,13 @@ export type UploadConfirmResult =
   | { ok: true; fileUrl: string; used: number; limit: number; allowed: boolean }
   | { ok: false; error: string; status: number }
 
-/** This port has no billing — every user gets the free-tier config. */
-const uploadConfig = { maxSize: 15 * 1024 * 1024, dailyLimit: Infinity }
+/** Free users are capped; Pro and PAYG-credit holders upload unlimited. */
+const DAILY_LIMIT_UNLIMITED = -1
+
+async function resolveDailyLimit(userId: string): Promise<number> {
+  const tier = await getUserTier(userId)
+  return tier === 'pro' ? DAILY_LIMIT_UNLIMITED : FREE_UPLOAD_DAILY_LIMIT
+}
 
 export async function requestUpload(
   userId: string,
@@ -33,12 +43,25 @@ export async function requestUpload(
   fileSize: number,
   threadId?: string,
 ): Promise<UploadRequestResult> {
-  const validationError = validateUploadFile(fileType, fileSize, uploadConfig.maxSize)
+  const validationError = validateUploadFile(fileType, fileSize, UPLOAD_MAX_BYTES)
   if (validationError) {
     return {
       ok: false,
       error: validationError,
-      status: fileSize > uploadConfig.maxSize ? 413 : 415,
+      status: fileSize > UPLOAD_MAX_BYTES ? 413 : 415,
+    }
+  }
+
+  // Gate before presign, so a capped user never gets a signed URL.
+  const dailyLimit = await resolveDailyLimit(userId)
+  if (dailyLimit !== DAILY_LIMIT_UNLIMITED) {
+    const used = await getSingleFeatureUsageToday(userId, UPLOAD_FEATURE)
+    if (used >= dailyLimit) {
+      return {
+        ok: false,
+        error: `Daily upload limit reached (${dailyLimit}/day). Upgrade to Pro for unlimited uploads.`,
+        status: 429,
+      }
     }
   }
 
@@ -107,7 +130,16 @@ export async function confirmUpload(
     recordFeatureUse(userId, UPLOAD_FEATURE),
   )
 
-  return { ok: true, fileUrl, used: 1, limit: uploadConfig.dailyLimit, allowed: true }
+  // Report today's real count against the user's real limit (-1 = unlimited).
+  const limit = await resolveDailyLimit(userId)
+  const used = await getSingleFeatureUsageToday(userId, UPLOAD_FEATURE)
+  return {
+    ok: true,
+    fileUrl,
+    used,
+    limit,
+    allowed: limit === DAILY_LIMIT_UNLIMITED || used < limit,
+  }
 }
 
 export { UPLOAD_FEATURE }

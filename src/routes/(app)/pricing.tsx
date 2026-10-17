@@ -13,6 +13,10 @@ import { Input } from '#/components/ui/input'
 import { Badge } from '#/components/ui/badge'
 import { useBilling, useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
+import { freeModels } from '#/lib/ai/model'
+
+/** Human list of the free-tier models, e.g. "DeepSeek V4 Flash + GLM 5.3 Flash". */
+const FREE_MODEL_NAMES = freeModels.map((m) => m.label).join(' + ')
 
 export const Route = createFileRoute('/(app)/pricing')({
   component: PricingPage,
@@ -189,7 +193,7 @@ function PricingPage() {
             }
             bullets={[
               <>10 free requests every day</>,
-              <>All models available to try</>,
+              <>{FREE_MODEL_NAMES} available on the free tier</>,
               <>No card required</>,
             ]}
           />
@@ -363,7 +367,12 @@ function PricingPage() {
                   pro="1,000 credits / mo"
                   payg="Unlimited*"
                 />
-                <ComparisonRow label="Models" free="All" pro="All" payg="All" />
+                <ComparisonRow
+                  label="Models"
+                  free={FREE_MODEL_NAMES}
+                  pro="All models"
+                  payg="All models"
+                />
                 <ComparisonRow
                   label="Billing"
                   free="—"

@@ -11,8 +11,10 @@
 import { getDb } from '#/db'
 import { dodosubscription, subscriptions } from '#/db/schema.ts'
 import { eq, and, desc } from 'drizzle-orm'
-import { addCredits } from './credits.ts'
+import { addCredits, getBalance } from './credits.ts'
 import { LEDGER_TYPES, PRO_PLAN } from './config.ts'
+import type { PlanTier } from '#/lib/ai/pricing.ts'
+import { resolvePlan, effectiveTier } from '#/lib/ai/pricing.ts'
 
 /** True when a product id is the Pro plan product. */
 function isPlanProduct(productId: string): boolean {
@@ -223,6 +225,19 @@ export async function getActivePlan(
     cancelAtPeriodEnd: row.cancelAtPeriodEnd ?? false,
     currentPeriodEnd: row.currentPeriodEnd ? row.currentPeriodEnd.toISOString() : null,
   }
+}
+
+/**
+ * The user's effective plan tier for gating: 'pro' when they hold an active
+ * Pro subscription OR any credit balance (PAYG credits buy the same model
+ * access). Everyone else is free. Guests must be short-circuited by the
+ * caller — this helper always hits the DB.
+ */
+export async function getUserTier(userId: string): Promise<PlanTier> {
+  const plan = await getActivePlan(userId)
+  if (effectiveTier(resolvePlan(plan)) === 'pro') return 'pro'
+  const balance = await getBalance(userId).catch(() => 0)
+  return balance > 0 ? 'pro' : 'free'
 }
 
 /**

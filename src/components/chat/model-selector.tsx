@@ -38,6 +38,7 @@ import {
 } from '#/components/ui/tooltip'
 import {
   publicModels,
+  freeModels,
   getPublicModelBySlug,
   getModelCategory,
   ANON_ALLOWED_MODELS,
@@ -447,7 +448,7 @@ export function ModelSelector({
                     {isAnon ? 'Sign in to unlock all models' : 'Unlock more models'}
                   </div>
                   <div className="text-[10px] text-muted-foreground font-medium">
-                    {isAnon ? 'Free plan includes Kimi K2.6' : 'Every model, one plan'}
+                    {isAnon ? `Free plan includes ${freeModels.map((m) => m.label).join(' + ')}` : 'Every model, one plan'}
                   </div>
                 </div>
               </div>

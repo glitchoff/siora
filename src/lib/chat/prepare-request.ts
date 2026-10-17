@@ -24,6 +24,8 @@ import { getEnabledSkillIds } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
 import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
+import { canAccess } from '#/lib/ai/pricing.ts'
+import { getUserTier } from '#/lib/billing/subscriptions.ts'
 
 /** How many historical messages to include as context. */
 export const RECENT_MESSAGES_LIMIT = 30
@@ -123,6 +125,26 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   }
 
   const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
+
+  // Model-tier gate: the client's selector is UX only; the server is truth.
+  // A guest is free-tier by definition, so no DB billing lookup for them.
+  const planTier = userId ? await getUserTier(userId) : 'free'
+  if (!canAccess(model.tier, planTier)) {
+    console.log('[api/chat] rejected: model tier', {
+      userId,
+      modelSlug: model.value,
+      tier: model.tier,
+      planTier,
+    })
+    return {
+      error: jsonError(
+        `${model.label} is Pro-only. Upgrade or pick a free model.`,
+        403,
+        API_ERROR_CODES.MODEL_TIER,
+      ),
+    }
+  }
+
   const reasoning = resolveReasoningEffort(model, reasoningBody)
 
   // History is a DB read owned by a user. A guest's transcript arrives in
