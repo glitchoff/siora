@@ -25,6 +25,9 @@ export interface AppBindings {
   GROQ_API_KEY?: string
   NIM_API_KEY?: string
   NIM_API_KEYS?: string
+  /** AWS Bedrock Mantle bearer token (`bedrock-mantle.<region>.api.aws`).
+   *  Set with `wrangler secret put AWS_BEARER_TOKEN_BEDROCK`. */
+  AWS_BEARER_TOKEN_BEDROCK?: string
   CLOUDFLARE_ACCOUNT_ID?: string
   CLOUDFLARE_WORKERS_AI_API_KEY?: string
   CLOUDFLARE_BROWSER_API_KEY?: string

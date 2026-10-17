@@ -78,8 +78,9 @@ export function AppSidebar() {
   const isNewChatActive = isActivePath(pathname, '/c/new')
   const pageIndex = NAV_ITEMS.findIndex((item) => isActivePath(pathname, item.to))
   const activeIndex = isNewChatActive ? 0 : pageIndex >= 0 ? pageIndex + 1 : -1
-  // Collapsed rows collapse to size-8 (32px) via the base `size-8!`, so the
-  // pitch (row + 4px gap) and the pill geometry differ between the two modes.
+  // Collapsed rows are 32px: the base `size-8!` is `!important` and beats the
+  // row-classes' `size-9` (tailwind-merge keeps both; importance decides). So
+  // the collapsed pitch is 36 (32 + 4 gap) while expanded is 40 (36 + 4).
   const rowPitch = collapsed ? 36 : 40
 
   return (
@@ -134,7 +135,7 @@ export function AppSidebar() {
                       }}
                     />
                   )}
-                  <SidebarMenu className="gap-1">
+                  <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
                     {/* "New chat" — a nav row like the pages, not a solid CTA. */}
                     <SidebarMenuItem>
                       <SidebarMenuButton
@@ -171,7 +172,7 @@ export function AppSidebar() {
 
       <SidebarSeparator />
       <SidebarFooter>
-        <SidebarMenu className="gap-0.5">
+        <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
           {showUpgrade && (
             <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
               <SidebarMenuButton

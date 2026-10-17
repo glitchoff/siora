@@ -6,7 +6,10 @@
  * provider later never touches the chat route.
  */
 import { createWorkersAI } from 'workers-ai-provider'
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
+import { createRetryable } from 'ai-retry'
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai'
+import type { LanguageModel } from 'ai'
 import { getBindings } from '#/lib/bindings'
 import { getModelOrDefault, type SioraModel } from './model.ts'
 
@@ -31,6 +34,89 @@ const WORKERS_AI_MODELS: Record<string, string> = {
 /** A Workers AI model handle, as returned by the provider factory. */
 export type WorkersAIModel = ReturnType<ReturnType<typeof createWorkersAI>>
 
+/**
+ * AWS Bedrock Mantle — an OpenAI-compatible endpoint with the same wire shape as
+ * Workers AI, authed with one bearer token. Ported from siora-chat's
+ * `bedrockMantle`.
+ *
+ * Every id below was probed against the live endpoint (2026-10-17) and answered
+ * a chat completion. Model ids that fail there are deliberately absent:
+ * `anthropic.*` (Mantle serves Claude over the Anthropic Messages API, so it
+ * rejects `/v1/chat/completions`), `openai.gpt-5.4` (not enabled on this
+ * account), `nvidia.nemotron3-super-120b-a12b` and `qwen.qwen3-vl-235b-a22b`
+ * (no such id — 404).
+ */
+const BEDROCK_BASE_URLS = {
+  'us-east-1': 'https://bedrock-mantle.us-east-1.api.aws/v1',
+  'ap-southeast-2': 'https://bedrock-mantle.ap-southeast-2.api.aws/v1',
+} as const
+
+type BedrockRegion = keyof typeof BEDROCK_BASE_URLS
+
+/** Slug → Bedrock model id. */
+const BEDROCK_MODELS: Record<string, { id: string; region: BedrockRegion }> = {
+  'siora-cf-ministral-3-8b-instruct': {
+    id: 'mistral.ministral-3-8b-instruct',
+    region: 'us-east-1',
+  },
+  'siora-cf-mistral-large-3-675b-instruct': {
+    id: 'mistral.mistral-large-3-675b-instruct',
+    region: 'us-east-1',
+  },
+  'siora-devstral-2': { id: 'mistral.devstral-2-123b', region: 'us-east-1' },
+  'siora-bed-magistral-small-2509': {
+    id: 'mistral.magistral-small-2509',
+    region: 'us-east-1',
+  },
+  'siora-glm-5': { id: 'zai.glm-5', region: 'us-east-1' },
+  'siora-bed-glm-4.7': { id: 'zai.glm-4.7', region: 'us-east-1' },
+  'siora-cf-glm-4.7-flash': { id: 'zai.glm-4.7-flash', region: 'us-east-1' },
+  'siora-qwen-coder-next': { id: 'qwen.qwen3-coder-next', region: 'us-east-1' },
+  'siora-qwen-3-next': {
+    id: 'qwen.qwen3-next-80b-a3b-instruct',
+    region: 'us-east-1',
+  },
+  'siora-bed-qwen3-32b': { id: 'qwen.qwen3-32b', region: 'us-east-1' },
+  'siora-bed-qwen3-coder-480b': {
+    id: 'qwen.qwen3-coder-480b-a35b-instruct',
+    region: 'us-east-1',
+  },
+  'siora-bed-minimax-m2.5': { id: 'minimax.minimax-m2.5', region: 'us-east-1' },
+  'siora-bed-minimax-m2.1': { id: 'minimax.minimax-m2.1', region: 'us-east-1' },
+  'siora-bed-minimax-m2': { id: 'minimax.minimax-m2', region: 'us-east-1' },
+  'siora-deepseek-v3.2': { id: 'deepseek.v3.2', region: 'us-east-1' },
+  'siora-deepseek-v3.1': { id: 'deepseek.v3.1', region: 'us-east-1' },
+  'siora-bed-kimi-k2.5': { id: 'moonshotai.kimi-k2.5', region: 'us-east-1' },
+  'siora-bed-kimi-k2-thinking': {
+    id: 'moonshotai.kimi-k2-thinking',
+    region: 'us-east-1',
+  },
+  'siora-bed-gpt-oss-120b': { id: 'openai.gpt-oss-120b', region: 'us-east-1' },
+  'siora-bed-gpt-oss-20b': { id: 'openai.gpt-oss-20b', region: 'us-east-1' },
+  'siora-bed-gemma-3-27b-it': { id: 'google.gemma-3-27b-it', region: 'us-east-1' },
+  'siora-bed-gemma-3-12b-it': { id: 'google.gemma-3-12b-it', region: 'us-east-1' },
+  'siora-bed-nemotron-nano-3-30b': {
+    id: 'nvidia.nemotron-nano-3-30b',
+    region: 'us-east-1',
+  },
+  'siora-bed-palmyra-vision-7b': {
+    id: 'writer.palmyra-vision-7b',
+    region: 'us-east-1',
+  },
+}
+
+/**
+ * Slugs whose model also exists on Workers AI: Mantle stays primary and Workers
+ * AI backs it up through `ai-retry`, so one provider having a bad day — or a
+ * token expiring — can't take the model down. Same pattern as siora-chat's
+ * `createRetryable`.
+ */
+const BEDROCK_WORKERS_AI_FALLBACK: Record<string, string> = {
+  // The title model must stay alive: it runs on every new thread.
+  'siora-cf-ministral-3-8b-instruct': '@cf/meta/llama-3.2-1b-instruct',
+  'siora-cf-glm-4.7-flash': '@cf/zai-org/glm-4.7-flash',
+}
+
 let cachedWorkersAI: ReturnType<typeof createWorkersAI> | null = null
 
 async function getWorkersAI() {
@@ -54,31 +140,78 @@ async function getWorkersAI() {
  * they reach the client. Needed by every model that declares
  * `reasoningParseTag`.
  */
-async function withReasoningMiddleware(model: WorkersAIModel) {
+async function withReasoningMiddleware(
+  model: Parameters<typeof wrapLanguageModel>[0]['model'],
+  tagName: string,
+) {
   return wrapLanguageModel({
     model,
-    middleware: extractReasoningMiddleware({ tagName: 'think' }),
+    middleware: extractReasoningMiddleware({ tagName, startWithReasoning: true }),
   })
+}
+
+const cachedBedrock: Partial<Record<BedrockRegion, ReturnType<typeof createOpenAICompatible>>> = {}
+
+/** Bedrock Mantle client for a region, cached. Shares the Workers AI wire shape. */
+async function getBedrockMantle(region: BedrockRegion) {
+  const cached = cachedBedrock[region]
+  if (cached) return cached
+  const bindings = await getBindings()
+  const provider = createOpenAICompatible({
+    name: `bedrock-mantle-${region}`,
+    apiKey: bindings.AWS_BEARER_TOKEN_BEDROCK ?? '',
+    baseURL: BEDROCK_BASE_URLS[region],
+    headers: { 'OpenAI-Project': 'default' },
+  })
+  cachedBedrock[region] = provider
+  return provider
 }
 
 export interface ResolvedModel {
   /** The catalog entry — capabilities, defaults, pricing. */
   model: SioraModel
   /** Ready-to-use language model with reasoning tags parsed. */
-  languageModel: WorkersAIModel | Awaited<ReturnType<typeof withReasoningMiddleware>>
+  languageModel: LanguageModel
 }
 
 /**
  * Resolves a slug to a language model. Unknown or missing slugs fall back to
  * the default model rather than erroring, so a stale client can't break chat.
+ *
+ * Bedrock Mantle slugs resolve through `BEDROCK_MODELS` (optionally wrapped in
+ * an `ai-retry` fallback to their Workers AI twin); everything else runs on
+ * Workers AI.
  */
 export async function resolveLanguageModel(slug: string | null | undefined): Promise<ResolvedModel> {
   const model = getModelOrDefault(slug)
-  const cfId = WORKERS_AI_MODELS[model.value]
-  const workersAI = await getWorkersAI()
-  const providerModel = workersAI(cfId)
+
+  let base: LanguageModel
+  const bedrock = BEDROCK_MODELS[model.value]
+  if (bedrock) {
+    const mantle = await getBedrockMantle(bedrock.region)
+    const primary = mantle(bedrock.id) as unknown as LanguageModel
+    const fallbackCfId = BEDROCK_WORKERS_AI_FALLBACK[model.value]
+    if (fallbackCfId) {
+      const workersAI = await getWorkersAI()
+      // `ai-retry`'s generics key off a single concrete model family; primary
+      // and fallback here are two different SDK provider impls, so the pair is
+      // passed through an untyped door.
+      const retryable = createRetryable as unknown as (o: {
+        model: unknown
+        retries: unknown[]
+      }) => LanguageModel
+      base = retryable({ model: primary, retries: [workersAI(fallbackCfId)] })
+    } else {
+      base = primary
+    }
+  } else {
+    const cfId = WORKERS_AI_MODELS[model.value]
+    const workersAI = await getWorkersAI()
+    base = workersAI(cfId) as unknown as LanguageModel
+  }
+
   const languageModel = model.reasoningParseTag
-    ? await withReasoningMiddleware(providerModel)
-    : providerModel
-  return { model, languageModel }
+    ? await withReasoningMiddleware(base as never, model.reasoningParseTag)
+    : base
+  return { model, languageModel: languageModel as LanguageModel }
 }

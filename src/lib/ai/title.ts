@@ -1,11 +1,12 @@
 /**
  * Chat title generation.
  *
- * Ported from siora-chat `lib/services/title.ts`. siora-chat titles on a
- * dedicated cheap instruct model (`siora-cf-ministral-3-8b-instruct`); Cloudflare
- * has no Ministral 3 (the model page 404s), so we title on
- * `@cf/meta/llama-3.2-1b-instruct` — 1B params, $0.02/$0.04 per M — added to
- * `model.ts` as an `internal` entry so it can never be selected as a chat model.
+ * Ported from siora-chat `lib/services/title.ts`, model included: the dedicated
+ * cheap instruct model `siora-cf-ministral-3-8b-instruct`
+ * (`mistral.ministral-3-8b-instruct` on AWS Bedrock Mantle). It is an `internal`
+ * catalog entry so it can never be selected as a chat model, and provider.ts
+ * gives it an `ai-retry` fallback to Workers AI's Llama 3.2 1B so a Mantle
+ * outage can't kill titles.
  *
  * Deliberately NOT a reasoning model: harmony-format models (gpt-oss) emit into
  * an `analysis` channel and leave `Output.text()` empty, which silently degraded
@@ -22,7 +23,7 @@ import { resolveLanguageModel } from '#/lib/ai/provider.ts'
 const MAX_TITLE_LENGTH = 50
 
 /** Cheap, fast model — the only AI call that must stay tiny. */
-const TITLE_MODEL_SLUG = 'siora-cf-llama-3.2-1b-instruct'
+const TITLE_MODEL_SLUG = 'siora-cf-ministral-3-8b-instruct'
 
 function normalizeTitle(value: string) {
   let title = value

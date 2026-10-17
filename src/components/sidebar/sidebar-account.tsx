@@ -98,7 +98,7 @@ export function SidebarAccount() {
       <SidebarMenuButton
         onClick={() => useAuthModal.getState().open()}
         tooltip="Sign in"
-        className="h-10 gap-2.5 rounded-xl bg-primary px-2.5 text-[15px] font-semibold text-primary-foreground shadow-xs transition-all duration-200 hover:bg-primary/90 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:text-sidebar-foreground group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
+        className="h-10 gap-2.5 rounded-xl bg-primary px-2.5 text-[15px] font-semibold text-primary-foreground shadow-xs transition-all duration-200 hover:bg-primary/90 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:text-sidebar-foreground group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
       >
         <UserRoundIcon className="shrink-0 group-data-[collapsible=icon]:text-sidebar-foreground" />
         <span className="group-data-[collapsible=icon]:hidden">Sign in</span>
@@ -112,7 +112,7 @@ export function SidebarAccount() {
         render={
           <SidebarMenuButton
             tooltip={name}
-            className="h-10 gap-2.5 rounded-xl px-2.5 transition-all active:scale-[0.98] group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:p-0!"
+            className="h-10 gap-2.5 rounded-xl px-2.5 transition-all active:scale-[0.98] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0! group-data-[collapsible=icon]:p-0!"
           />
         }
       >

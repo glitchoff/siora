@@ -102,7 +102,7 @@ export function AdminSidebar() {
       <SidebarContent>
         <SidebarGroup className="py-2">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
+            <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
               {NAV_ITEMS.map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton
@@ -127,7 +127,7 @@ export function AdminSidebar() {
 
       <SidebarSeparator />
       <SidebarFooter>
-        <SidebarMenu className="gap-0.5">
+        <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
           <SidebarMenuItem>
             <SidebarMenuButton
               render={<Link to="/" onClick={closeMobile} />}
