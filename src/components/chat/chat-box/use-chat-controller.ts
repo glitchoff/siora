@@ -268,6 +268,7 @@ useEffect(() => {
             threadId,
             sources,
             timezone: tz,
+            modeId: useChatStore.getState().selectedModeId,
             ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
             ...(isNew ? { isNew: true, title: currentTitle } : {}),
           }),
@@ -318,6 +319,7 @@ useEffect(() => {
             threadId,
             sources,
             timezone: tz,
+            modeId: useChatStore.getState().selectedModeId,
             ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
           }),
         });

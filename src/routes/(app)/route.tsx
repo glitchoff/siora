@@ -25,7 +25,7 @@ function AppGroupLayout() {
   // NOT be blanked by the loading gate below -- during prerender there is no
   // session and `loading` never resolves, which would emit a correct <head>
   // wrapped around an empty <body> for all 76 of them.
-  const isSessionFree = location.pathname.startsWith('/apps/')
+  const isSessionFree = location.pathname.startsWith('/apps/') || location.pathname.startsWith('/agents')
 
   // Real threads wait for the session before rendering: ChatTitleBar branches on
   // `user` (plain pill vs. rename/export/delete menu), so painting early would

@@ -29,19 +29,31 @@ interface UserState {
   /** Today's per-feature usage counts (feature → count). */
   featureUsage: Record<string, number>
   billing: UserBilling | null
+  /** The user's enabled agents (≤5) — drives the composer roster. */
+  enabledAgents: string[]
+  /** Recently-used agent ids, for the /agents "recent" row. */
+  recentAgents: string[]
+  /** True once the user's agents have been hydrated (from /api/me). */
+  agentsLoaded: boolean
   loading: boolean
   error: string | null
   setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
+  /** Replace the enabled set (e.g. after a toggle). Cleared for anon. */
+  setAgents: (enabled: string[], recent?: string[]) => void
 }
 
 export const useUserStore = create<UserState>((set) => ({
   user: null,
   featureUsage: {},
   billing: null,
+  enabledAgents: [],
+  recentAgents: [],
+  agentsLoaded: false,
   loading: true,
   error: null,
   setUser: (user, featureUsage = {}, billing = null) =>
     set({ user, featureUsage, billing, loading: false, error: null }),
+  setAgents: (enabled, recent) => set({ enabledAgents: enabled, recentAgents: recent ?? [], agentsLoaded: true }),
 }))
 
 let started = false
@@ -67,6 +79,7 @@ export async function fetchUser(attempt = 1) {
       const data = (await res.json().catch(() => ({}))) as { anon?: boolean }
       if (data.anon) {
         useUserStore.setState({ user: anonUser(), loading: false, error: null })
+        useUserStore.getState().setAgents([], [])
         return
       }
     }
@@ -77,9 +90,11 @@ export async function fetchUser(attempt = 1) {
       user: User
       featureUsage?: Record<string, number>
       mcp?: { servers: McpServerInfo[] }
+      agents?: { enabled?: string[]; recent?: string[] }
       billing?: UserBilling | null
     }
     useUserStore.getState().setUser(data.user, data.featureUsage ?? {}, data.billing ?? null)
+    useUserStore.getState().setAgents(data.agents?.enabled ?? [], data.agents?.recent ?? [])
 
     // Seed the MCP store from the same request, so connected apps are already
     // populated without the MCP store making its own /api/mcp/servers call.
@@ -97,6 +112,7 @@ export async function fetchUser(attempt = 1) {
       loading: false,
       error: err instanceof Error ? err.message : 'Error syncing session',
     })
+    useUserStore.getState().setAgents([], [])
   }
 }
 
@@ -110,6 +126,32 @@ export function useUser() {
   const loading = useUserStore((s) => s.loading)
   const error = useUserStore((s) => s.error)
   return { user, loading, error }
+}
+
+/** The user's enabled agent ids (≤5) + recent, and a toggle action. */
+export function useAgents() {
+  const enabled = useUserStore((s) => s.enabledAgents)
+  const recent = useUserStore((s) => s.recentAgents)
+  const user = useUserStore((s) => s.user)
+  const agentsLoaded = useUserStore((s) => s.agentsLoaded)
+
+  async function toggleAgent(
+    modeId: string,
+    on: boolean,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!user || user.anon) return { ok: false, error: 'Sign in to manage agents.' }
+    const res = await fetch('/api/agents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modeId, enabled: on }),
+    })
+    const data = (await res.json().catch(() => ({}))) as { enabled?: string[]; error?: string }
+    if (!res.ok) return { ok: false, error: data.error ?? 'Could not update agent.' }
+    useUserStore.getState().setAgents(data.enabled ?? [], recent)
+    return { ok: true }
+  }
+
+  return { enabled, recent, toggleAgent, isAnon: !user || user.anon, agentsLoaded }
 }
 
 /** The user's billing info (credit balance + active plan), or null. */

@@ -447,6 +447,32 @@ export const portraits = pgTable("portraits", {
 });
 
 // ============================================================
+// USER AGENTS — the user's enabled agents (≤5) + last-used for "recent"
+// ============================================================
+
+export const userAgents = pgTable(
+  "user_agents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The agent/mode id from the static catalogue (e.g. 'chess-teacher'). */
+    modeId: text("mode_id").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  },
+  t => [
+    index("user_agents_user_id_idx").on(t.userId),
+    index("user_agents_user_enabled_idx").on(t.userId, t.enabled),
+    index("user_agents_user_last_used_idx").on(t.userId, t.lastUsedAt),
+    uniqueIndex("user_agents_user_mode_uidx").on(t.userId, t.modeId),
+  ],
+);
+
+// ============================================================
 // MCP SERVERS — custom and system-configured integrations
 // ============================================================
 

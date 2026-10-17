@@ -31,6 +31,7 @@ import { Route as AdminBlogRouteImport } from './routes/admin/blog'
 import { Route as AdminConversationsRouteImport } from './routes/admin/conversations'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin/subscriptions'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as ApiAgentsRouteImport } from './routes/api/agents'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMeRouteImport } from './routes/api/me'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
@@ -188,6 +189,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const ApiAgentsRoute = ApiAgentsRouteImport.update({
+  id: '/api/agents',
+  path: '/api/agents',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
@@ -453,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/agents': typeof ApiAgentsRoute
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
@@ -521,6 +528,7 @@ export interface FileRoutesByTo {
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/agents': typeof ApiAgentsRoute
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
@@ -594,6 +602,7 @@ export interface FileRoutesById {
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/agents': typeof ApiAgentsRoute
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
@@ -667,6 +676,7 @@ export interface FileRouteTypes {
     | '/admin/conversations'
     | '/admin/subscriptions'
     | '/admin/users'
+    | '/api/agents'
     | '/api/chat'
     | '/api/me'
     | '/api/upload'
@@ -735,6 +745,7 @@ export interface FileRouteTypes {
     | '/admin/conversations'
     | '/admin/subscriptions'
     | '/admin/users'
+    | '/api/agents'
     | '/api/chat'
     | '/api/me'
     | '/api/upload'
@@ -807,6 +818,7 @@ export interface FileRouteTypes {
     | '/admin/conversations'
     | '/admin/subscriptions'
     | '/admin/users'
+    | '/api/agents'
     | '/api/chat'
     | '/api/me'
     | '/api/upload'
@@ -869,6 +881,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
+  ApiAgentsRoute: typeof ApiAgentsRoute
   ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiMeRoute: typeof ApiMeRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
@@ -1056,6 +1069,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/api/agents': {
+      id: '/api/agents'
+      path: '/api/agents'
+      fullPath: '/api/agents'
+      preLoaderRoute: typeof ApiAgentsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
       id: '/api/chat'
@@ -1554,6 +1574,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
+  ApiAgentsRoute: ApiAgentsRoute,
   ApiChatRoute: ApiChatRouteWithChildren,
   ApiMeRoute: ApiMeRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,

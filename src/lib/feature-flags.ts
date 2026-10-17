@@ -6,10 +6,10 @@
  */
 export const featureFlags = {
   /**
-   * Agents are not shipped yet — the route is a placeholder. Hide the entry
-   * point until the phase actually lands.
+   * Modes/agents shipped (composer picker + /agents catalogue). The mode
+   * drives the persona + tool budget + default model at generation time.
    */
-  agents: false,
+  agents: true,
 } as const
 
 export type FeatureFlag = keyof typeof featureFlags

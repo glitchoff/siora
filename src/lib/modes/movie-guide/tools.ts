@@ -1,0 +1,15 @@
+import { buildToolsFromNames } from '#/lib/tools'
+import { modeConfig } from './agent'
+import type { ModeToolsResolver } from '../types'
+
+/**
+ * Movie & Show Guide: only its own entertainment/anime/manga tools plus
+ * web_search for fallback lookup. Sealed from MCP apps (allowMcp: false).
+ */
+export const resolveMovieGuideTools: ModeToolsResolver = async ({ userId, threadId }) => {
+  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+    userId,
+    threadId,
+  })
+  return { tools, toolsContext, closeSandbox }
+}
