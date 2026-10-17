@@ -64,12 +64,17 @@ export async function createThread(
  */
 export async function ensureThread(
   userId: string,
-  input: { id: string; title?: string | null },
+  input: { id: string; title?: string | null; metadata?: Record<string, unknown> | null },
 ): Promise<boolean> {
   const db = await getDb()
   const inserted = await db
     .insert(threadsTable)
-    .values({ id: input.id, userId, title: input.title?.trim() || 'New Chat' })
+    .values({
+      id: input.id,
+      userId,
+      title: input.title?.trim() || 'New Chat',
+      metadata: input.metadata ?? null,
+    })
     .onConflictDoNothing()
     .returning()
   console.log('[db/ensureThread]', {

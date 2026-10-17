@@ -1,0 +1,87 @@
+/**
+ * Mode picker for the composer.
+ *
+ * Shows the capped roster of active modes (see `#/lib/modes/registry`) and a
+ * "+" affordance to open the full agents catalogue. The choice is stored in
+ * the chat store — no server round-trip; the last-active mode is restored
+ * server-side when a conversation is loaded.
+ */
+import { CheckIcon, ChevronDownIcon, Plus, Sparkles } from 'lucide-react'
+import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { getActiveModes, getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/registry'
+import { useChatStore } from '#/lib/stores/chat'
+import { goTo } from '#/lib/router'
+
+export function ModePicker() {
+  const selectedModeId = useChatStore((s) => s.selectedModeId)
+  const setSelectedMode = useChatStore((s) => s.setSelectedMode)
+  const modes = getActiveModes()
+  const selected = getModeConfig(selectedModeId) ?? getModeConfig(DEFAULT_MODE_ID)
+
+  if (!selected) return null
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 min-w-0 gap-1.5 rounded-full px-2 text-[13px] font-normal text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+            data-onboarding-mode-picker
+          />
+        }
+      >
+        <Sparkles size={13} className="shrink-0 opacity-70" />
+        <span className="max-w-[8rem] truncate">{selected.name}</span>
+        <ChevronDownIcon size={13} className="shrink-0 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Mode</DropdownMenuLabel>
+          {modes.map((mode) => {
+            const active = mode.id === selected.id
+            return (
+              <DropdownMenuItem
+                key={mode.id}
+                onSelect={() => setSelectedMode(mode.id)}
+                className="flex-col items-start gap-1 py-2"
+              >
+                <div className="flex w-full items-center gap-2">
+                  <span
+                    className={
+                      'size-4 shrink-0 rounded-full bg-gradient-to-br ' + mode.gradient
+                    }
+                  />
+                  <span className="flex-1 truncate font-medium">{mode.name}</span>
+                  {active ? <CheckIcon size={14} className="shrink-0" /> : null}
+                </div>
+                <p className="text-[12px] leading-snug text-muted-foreground">
+                  {mode.tagline}
+                </p>
+              </DropdownMenuItem>
+            )
+          })}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => goTo('/agents')}
+          className="gap-2 py-2 text-muted-foreground"
+        >
+          <Plus size={14} className="shrink-0" />
+          <span className="text-[13px] font-medium">Browse all modes</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

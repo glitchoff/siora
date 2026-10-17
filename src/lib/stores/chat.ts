@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { models, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
 import type { UIMessage } from 'ai'
 import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
+import { DEFAULT_MODE_ID, getModeConfig } from '#/lib/modes/registry'
 import {
   fetchThreadPayload,
   fetchThreads,
@@ -29,6 +30,8 @@ interface ChatState {
   selectedModelSlug: string
   /** Reasoning-effort variant id for the selected model ("" = model default). */
   selectedReasoning: string
+  /** Active mode (agent/mode) id — see `#/lib/modes/registry`. Defaults to the main Siora mode. */
+  selectedModeId: string
   pendingMessage: PendingMessage | null
 
   allThreads: ThreadListItem[]
@@ -51,6 +54,7 @@ interface ChatState {
   setActiveOutlineMsgId: (id: string | null) => void
   setSelectedModel: (slug: string) => void
   setSelectedReasoning: (reasoning: string) => void
+  setSelectedMode: (modeId: string) => void
   setPendingMessage: (msg: PendingMessage | null) => void
 
   switchToChat: (id: string, msg?: PendingMessage, title?: string) => void
@@ -119,6 +123,13 @@ function getDefaultModelSlug(): string {
   return DEFAULT_MODEL_SLUG || models[0]?.value || ''
 }
 
+/** Read the mode id saved in thread metadata; fall back to the default. */
+function getStoredModeId(metadata: Record<string, unknown> | null | undefined): string {
+  const id = metadata?.modeId
+  if (typeof id === 'string' && getModeConfig(id)) return id
+  return DEFAULT_MODE_ID
+}
+
 export function hydrateStoredPreferences() {
   if (typeof window === 'undefined') return
   try {
@@ -165,6 +176,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   view: 'new',
   selectedModelSlug: getDefaultModelSlug(),
   selectedReasoning: '',
+  selectedModeId: DEFAULT_MODE_ID,
   pendingMessage: null,
 
   allThreads: [],
@@ -195,6 +207,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     persistToStorage({ selectedReasoning: reasoning })
     set({ selectedReasoning: reasoning })
   },
+  setSelectedMode: (modeId) => set({ selectedModeId: modeId }),
   setPendingMessage: (msg) => set({ pendingMessage: msg }),
 
   switchToChat: (id, msg, title) =>
@@ -247,6 +260,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         currentId: id,
         currentTitle: title ?? '',
         currentMetadata: cached.metadata ?? null,
+        selectedModeId: getStoredModeId(cached.metadata),
         view: 'chat',
         pendingMessage: pendingMessage ?? null,
       })
@@ -278,6 +292,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
             JSON.stringify(useChatStore.getState().currentMetadata) !== JSON.stringify(data.metadata)
           ) {
             set({ currentMetadata: data.metadata ?? null })
+          }
+          if (
+            JSON.stringify(useChatStore.getState().selectedModeId) !==
+            JSON.stringify(getStoredModeId(data.metadata))
+          ) {
+            set({ selectedModeId: getStoredModeId(data.metadata) })
           }
         }
       })
@@ -343,7 +363,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         newThreadIds.delete(id)
         set({ currentMessages: msgs })
         if (data.title) set({ currentTitle: data.title })
-        if (data.metadata) set({ currentMetadata: data.metadata })
+        if (data.metadata) {
+          set({ currentMetadata: data.metadata })
+          set({ selectedModeId: getStoredModeId(data.metadata) })
+        }
       }
     } catch {
       if (!controller.signal.aborted) set({ currentMessages: [] })

@@ -29,6 +29,7 @@ import {
   AttachmentGroup,
 } from '#/components/ui/attachment'
 import { ChatToolsPopover } from '#/components/chat/chat-tools-popover'
+import { ModePicker } from '#/components/chat/mode-picker'
 import { ModelSelector } from '#/components/chat/model-selector'
 import { useUploadStore } from '#/lib/stores/upload'
 import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
@@ -283,6 +284,7 @@ export const ChatInput = memo(
           toolbarLeft={
             <>
               <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
+              <ModePicker />
               <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
             </>
           }

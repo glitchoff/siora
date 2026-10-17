@@ -53,6 +53,8 @@ export function prepareConversation(opts: {
   threadId: string | null
   isNew: boolean
   title?: string
+  /** Active mode/agent id to persist to thread metadata on creation. */
+  modeId?: string
   message: any
   clientMessages: any[] | undefined
   previousDbMessagesRaw: any[]
@@ -62,6 +64,7 @@ export function prepareConversation(opts: {
     threadId,
     isNew,
     title,
+    modeId,
     message,
     clientMessages,
     previousDbMessagesRaw,
@@ -142,7 +145,11 @@ export function prepareConversation(opts: {
       try {
         if (isNew) {
           console.log('[persist] creating thread row', { threadId, title: title ?? 'New Chat' })
-          await ensureThread(userId, { id: threadId!, title: title ?? 'New Chat' })
+          await ensureThread(userId, {
+            id: threadId!,
+            title: title ?? 'New Chat',
+            metadata: modeId ? { modeId } : undefined,
+          })
           console.log('[persist] thread row created', { threadId })
           await touchThread(threadId!)
         }

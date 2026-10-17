@@ -39,6 +39,8 @@ export type ParsedChatBody = {
   title?: string
   reasoning?: string
   sources?: Source[]
+  /** Active mode/agent id (see `#/lib/modes/registry`). */
+  modeId?: string
 }
 
 export type PreparedChatRequest = {
@@ -53,6 +55,8 @@ export type PreparedChatRequest = {
   threadId: string | null
   isNew: boolean
   title: string | undefined
+  /** Active mode/agent id, if the client sent one. */
+  modeId: string | undefined
   model: SioraModel
   languageModel: ResolvedModel['languageModel']
   reasoning: ReturnType<typeof resolveReasoningEffort>
@@ -101,6 +105,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     title,
     reasoning: reasoningBody,
     sources,
+    modeId,
   } = body
 
   // The session decides the mode, so resolve it before the model and gate —
@@ -208,6 +213,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     threadId: threadId ?? null,
     isNew: Boolean(isNew),
     title,
+    modeId,
     model,
     languageModel,
     reasoning,
