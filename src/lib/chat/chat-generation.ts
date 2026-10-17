@@ -23,6 +23,7 @@ import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
 import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hooks.ts"
 import { RequestBilling, BillingInsufficientError } from "#/lib/billing/orchestrator.ts"
 import { buildSystemPrompt } from "#/lib/ai/system"
+import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve"
 import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
 import { registerElicitationChannel, listPendingElicitations, submitElicitationResponse, unregisterElicitationChannel } from "#/lib/mcp/elicitation.ts"
@@ -464,7 +465,15 @@ export class ChatGeneration {
       })
       log.info("billing gate", { threadId, userId, free: billing?.isFree ?? 'guest' })
 
-      const systemPrompt = buildSystemPrompt(prepared.body.sources ?? [], undefined, mcpConnectors)
+      const sources = prepared.body.sources ?? []
+      // Mode-aware system prompt: sealed modes (chess/movie) get their own
+      // persona (no MCP); the main mode uses the standard prompt with any
+      // connected MCP connectors.
+      const modePrompt = buildModeSystemPrompt(modeId, { sources, user: undefined })
+      const systemPrompt =
+        modePrompt && !modeAllowsMcp(modeId)
+          ? modePrompt
+          : buildSystemPrompt(sources, undefined, mcpConnectors)
 
       const {
         fullMessages,

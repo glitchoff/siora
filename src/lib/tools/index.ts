@@ -1,5 +1,5 @@
 import { type Tool, type ToolSet } from 'ai'
-import { getActiveToolNames, type Source } from '#/lib/tools/group-config'
+import { getActiveToolNames, commonTools, type Source } from '#/lib/tools/group-config'
 import type { SkillDef } from '#/lib/skills/catalog'
 
 export { datetimeTool } from './datetime'
@@ -76,6 +76,12 @@ import { cryptoMarketDataTool } from './crypto/crypto-market-data'
 import { fearGreedIndexTool } from './crypto/fear-greed-index'
 import { cryptoOHLCTool } from './crypto/crypto-ohlc'
 import { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+import { analyzeChessPositionTool } from './chess/chessdb'
+import { exploreChessOpeningTool } from './chess/opening-explorer'
+import { getChessPuzzleTool } from './chess/puzzles'
+import { getChessTablebaseTool } from './chess/tablebase'
+import { getChessGamesTool } from './chess/games'
+import { getChessPlayerTool } from './chess/player'
 import {
   sandboxBashTool,
   sandboxCreateFileTool,
@@ -132,6 +138,13 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   crypto_market_data: cryptoMarketDataTool,
   fear_greed_index: fearGreedIndexTool,
   crypto_ohlc: cryptoOHLCTool,
+  // chess
+  analyze_chess_position: analyzeChessPositionTool,
+  explore_chess_opening: exploreChessOpeningTool,
+  get_chess_puzzle: getChessPuzzleTool,
+  get_chess_tablebase: getChessTablebaseTool,
+  get_chess_games: getChessGamesTool,
+  get_chess_player: getChessPlayerTool,
   // memory (authed users only)
   add_memory: addMemoryTool,
   delete_memory: deleteMemoryTool,
@@ -192,10 +205,35 @@ export async function getToolsForSources(
   threadId?: string | null,
   enabledSkills?: SkillDef[],
 ): Promise<BuiltTools> {
-  const names = getActiveToolNames(sources)
+  return buildTools(getActiveToolNames(sources), { userId, threadId, sources, enabledSkills })
+}
+
+/**
+ * Build tools from an explicit name list (used by mode/agent resolvers). Always
+ * includes memory tools for authenticated users; sets up a sandbox session when
+ * the sandbox source is active.
+ */
+export async function buildToolsFromNames(
+  names: string[],
+  opts: { userId?: string; threadId?: string | null; sources?: Source[]; enabledSkills?: SkillDef[] } = {},
+): Promise<BuiltTools> {
+  const { userId, threadId, sources = [], enabledSkills } = opts
+  return buildTools(names, { userId, threadId, sources, enabledSkills })
+}
+
+async function buildTools(
+  names: string[],
+  opts: {
+    userId?: string
+    threadId?: string | null
+    sources?: Source[]
+    enabledSkills?: SkillDef[]
+  },
+): Promise<BuiltTools> {
+  const { userId, threadId, sources = [], enabledSkills } = opts
   const tools: ToolSet = {}
   const toolsContext: Record<string, unknown> = {}
-  for (const name of names) {
+  for (const name of [...commonTools, ...names]) {
     const t = TOOL_REGISTRY[name]
     if (!t) continue
     // Record per-day feature usage for authenticated users (tracking only).

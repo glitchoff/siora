@@ -20,6 +20,12 @@ import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getToolsForSources } from '#/lib/tools'
 import type { Source } from '#/lib/tools/group-config'
+import {
+  modeHasFixedTools,
+  modeAllowsMcp,
+  modeDefaultModel,
+} from '#/lib/modes/resolve'
+import { getMode } from '#/lib/modes/registry'
 import { getEnabledSkillIds } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
@@ -81,6 +87,24 @@ function jsonError(message: string, status: number, code?: ApiErrorCode): Respon
   return apiError(message, status, { code })
 }
 
+/** Resolve a mode's fixed tool budget via its resolver. */
+async function resolveModeTools(
+  modeId: string,
+  opts: { userId?: string; threadId?: string | null; enabledSkills?: unknown[] },
+): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }> {
+  const mode = getMode(modeId)
+  if (!mode?.resolveTools) {
+    // Shouldn't happen (modeHasFixedTools already implies a resolver), but
+    // degrade to the empty tool set rather than throw in the hot path.
+    return { tools: {}, toolsContext: {}, closeSandbox: async () => {} }
+  }
+  return mode.resolveTools({
+    userId: opts.userId,
+    threadId: opts.threadId ?? null,
+    sources: [],
+  })
+}
+
 /**
  * Validates the body/session/model and loads everything that can be fetched
  * in parallel before generation starts. Returns `{ error: Response }` on any
@@ -129,7 +153,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     }
   }
 
-  const { model, languageModel } = await resolveLanguageModel(rawModelSlug)
+  // A mode's default model applies only when the user hasn't picked one — the
+  // model selector stays authoritative once a choice is made.
+  const effectiveModelSlug = rawModelSlug ?? modeDefaultModel(modeId)
+  const { model, languageModel } = await resolveLanguageModel(effectiveModelSlug)
 
   // Model-tier gate: the client's selector is UX only; the server is truth.
   // A guest is free-tier by definition, so no DB billing lookup for them.
@@ -168,12 +195,15 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     enabledSkillIds
       ?.map((id) => getSkill(id))
       .filter((s): s is SkillDef => Boolean(s)) ?? undefined
-  const { tools, toolsContext, closeSandbox } = await getToolsForSources(
-    sources ?? [],
-    userId ?? undefined,
-    threadId ?? null,
-    enabledSkills,
-  )
+
+  // Mode tool budget: a mode with fixed tools (e.g. Chess Teacher) resolves its
+  // own tool set sealed from the user's sources; the main Siora mode uses the
+  // user's source toggles as usual. The mode resolver may open a sandbox
+  // session, so closeSandbox must be forwarded.
+  const fixedTools = modeHasFixedTools(modeId)
+  let { tools, toolsContext, closeSandbox } = fixedTools
+    ? await resolveModeTools(modeId!, { userId: userId ?? undefined, threadId, enabledSkills })
+    : await getToolsForSources(sources ?? [], userId ?? undefined, threadId ?? null, enabledSkills)
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
   // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
@@ -183,7 +213,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // unset). Guests get none — connectors are rows owned by a user.
   let mcpConnectors: { id: string; name: string }[] = []
   let closeMcpClients: () => Promise<void> = async () => {}
-  if (userId) {
+  // Modes with a fixed tool budget are sealed from MCP connectors (e.g. Chess
+  // Teacher, Movie Guide) — their tool set is the only one they get.
+  const allowMcp = modeAllowsMcp(modeId)
+  if (userId && allowMcp) {
     const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
     const elicitContext =
       threadId && !isAnon ? { streamId: threadId, userId } : undefined
