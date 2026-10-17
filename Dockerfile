@@ -2,8 +2,20 @@ FROM node:24-trixie-slim
 
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \
-		ca-certificates git python3 python3-pip fuse3 s3fs ffmpeg \
+		ca-certificates git curl python3 python3-pip fuse3 s3fs ffmpeg \
 	&& rm -rf /var/lib/apt/lists/*
+
+# Obscura — lightweight Rust headless browser (embeds V8; rendering + stealth).
+# Official release tarball for linux/amd64. CF Containers build on linux/amd64;
+# trixie's glibc (2.41) satisfies Obscura's >=2.35 requirement.
+# Version pinned so the image layer is reproducible. `obscura --version` fails
+# the build if the binary doesn't land or can't run.
+ARG OBSCURA_VERSION=v0.2.3
+RUN curl -fsSL -o /tmp/obscura.tar.gz \
+      "https://github.com/h4ckf0r0day/obscura/releases/download/${OBSCURA_VERSION}/obscura-x86_64-linux-stealth.tar.gz" \
+	&& tar -xzf /tmp/obscura.tar.gz -C /usr/local/bin \
+	&& rm /tmp/obscura.tar.gz \
+	&& obscura --version
 
 # Skill deps (document / design skills) — mirrors siora-chat's sandbox image.
 # Skills themselves are seeded to R2, not baked in (they're per-user toggleable).

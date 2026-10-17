@@ -81,6 +81,12 @@ Ask first: does a good answer require running code or producing a file?
 - To share any file the user should download or view (CSV, PDF, image, zip), you MUST call \`sandbox_present_files\`. It uploads the file and returns a public URL.
 - Never present raw sandbox paths as links. Only URLs returned by \`sandbox_present_files\` are shareable.
 
+### BROWSER
+The \`obscura\` headless browser is pre-installed for pages that need JavaScript rendering or a screenshot — use it only when the normal web tools fall short.
+- Text of a rendered page: \`obscura fetch <url> --dump text\`
+- Screenshot: \`obscura fetch <url> --screenshot /workspace/shot.png\` (then share it via \`sandbox_present_files\` — paths are not URLs)
+- Multiple pages: \`obscura scrape <url1> <url2> --format json --quiet\`
+
 ### PRE-INSTALLED
 Node.js 24, Python 3, git, curl. Python/Node packages are minimal — check with \`pip3 list\` / \`npm ls\` before relying on one, and install missing deps with pip3, npm, or apt when needed.
 
