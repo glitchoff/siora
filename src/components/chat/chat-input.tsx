@@ -31,6 +31,7 @@ import {
 import { ChatToolsPopover } from '#/components/chat/chat-tools-popover'
 import { ModePicker } from '#/components/chat/mode-picker'
 import { ModelSelector } from '#/components/chat/model-selector'
+import TextRotate from '#/components/ui/text-rotate'
 import { useUploadStore } from '#/lib/stores/upload'
 import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
 import { useImagePaste } from '#/lib/use-image-paste'
@@ -53,6 +54,8 @@ interface ChatInputProps {
   /** Send was pressed while uploads were in flight — show "queued" spinner on the button */
   isAwaitingUploads?: boolean
   placeholder?: string
+  /** When set, cycles through these hints over an empty input (Scira-style rotating placeholder). */
+  placeholderTexts?: string[]
   formId?: string
   autoUploadFiles?: boolean
   fileOnly?: boolean
@@ -78,6 +81,7 @@ export const ChatInput = memo(
       isCreatingThread = false,
       isAwaitingUploads = false,
       placeholder = 'Send a message...',
+      placeholderTexts,
       formId = 'chat-form',
       autoUploadFiles = true,
       fileOnly = false,
@@ -275,10 +279,24 @@ export const ChatInput = memo(
                 autoFocus={autoFocus}
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
-                placeholder={placeholder}
+                placeholder={placeholderTexts ? '' : placeholder}
                 className="w-full resize-none border-0 bg-transparent px-6 pt-4 pb-2 text-base text-foreground placeholder:font-serif placeholder:italic placeholder:text-[15px] placeholder:text-muted-foreground/80 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 rows={1}
               />
+              {/* Rotating placeholder overlay — sits on top of the empty textarea (Scira-style). */}
+              {placeholderTexts && !input && (
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-6 pt-4">
+                  <TextRotate
+                    texts={placeholderTexts}
+                    rotationInterval={3000}
+                    splitBy="words"
+                    staggerDuration={0.04}
+                    staggerFrom="first"
+                    transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                    mainClassName="font-serif italic text-[15px] leading-normal text-muted-foreground/80"
+                  />
+                </div>
+              )}
             </form>
           }
           toolbarLeft={

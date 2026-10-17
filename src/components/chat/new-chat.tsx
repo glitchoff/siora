@@ -13,6 +13,11 @@ import { sourceIcons } from "#/components/chat/source-visuals";
 import { Kbd } from "#/components/ui/kbd";
 import { ChatInput } from "#/components/chat/chat-input";
 import { Greeting } from "#/components/chat/greeting";
+import {
+  KeyboardShortcutsButton,
+  KeyboardShortcutsDialog,
+} from "#/components/keyboard-shortcuts-dialog";
+import { useKeyboardShortcutsStore } from "#/lib/stores/keyboard-shortcuts";
 
 const STACK_ICONS_MAX = 4;
 
@@ -146,6 +151,24 @@ export function NewChat() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Desktop-only: "?" anywhere on the page opens the keyboard shortcuts dialog.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia("(pointer: coarse)").matches) return;
+
+    const isTypingTarget = (el: EventTarget | null) =>
+      !!(el as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable='true']");
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (isTypingTarget(e.target) || document.querySelector("[role='dialog']")) return;
+      e.preventDefault();
+      useKeyboardShortcutsStore.getState().open();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const createAndSwitch = useCallback(
     (text: string) => {
       if (isCreatingThread) return;
@@ -187,6 +210,8 @@ export function NewChat() {
         <div className="absolute left-1/2 -translate-x-1/2 flex justify-center top-2.5 pt-0">
           <HeaderCommandPill />
         </div>
+        <KeyboardShortcutsButton className="absolute top-2.5 right-3 z-20 md:right-6" />
+        <KeyboardShortcutsDialog />
 
         <div className="w-full max-w-2xl mx-auto flex flex-1 md:flex-none flex-col items-center justify-center gap-5 text-center">
           <Greeting name={user?.name} />
@@ -202,6 +227,7 @@ export function NewChat() {
             stop={() => {}}
             isCreatingThread={isCreatingThread}
             autoFocus
+            placeholderTexts={['Ask or search anything...', 'Type / for commands']}
             // No thread exists yet on this screen, so files are queued as
             // "pending" and transferred to the new thread once it's created.
             autoUploadFiles={false}

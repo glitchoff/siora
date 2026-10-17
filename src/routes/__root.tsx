@@ -5,6 +5,7 @@ import { ThemeProvider } from '#/components/theme-provider'
 import { PostHogProvider } from '#/components/posthog-provider'
 import { SignInModal } from '#/components/auth/signin-modal'
 import { HapticsProvider } from '#/lib/use-haptics.tsx'
+import { NotFoundPage } from '#/components/not-found'
 import { site } from '#/lib/seo'
 import appCss from '../styles.css?url'
 
@@ -58,6 +59,7 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: NotFoundPage,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
