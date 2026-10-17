@@ -17,14 +17,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { getActiveModes, getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/catalog'
+import { getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/catalog'
 import { useChatStore } from '#/lib/stores/chat'
+import { useAgents } from '#/lib/use-user'
 import { goTo } from '#/lib/router'
 
 export function ModePicker() {
   const selectedModeId = useChatStore((s) => s.selectedModeId)
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
-  const modes = getActiveModes()
+  const { enabled } = useAgents()
+  // The composer roster is the user's enabled agents (≤5); Siora (the default)
+  // is always offered. When nothing is enabled, the list is just Siora.
+  const roster = ['siora', ...enabled.filter(id => id !== 'siora')]
+    .map((id) => getModeConfig(id))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m))
   const selected = getModeConfig(selectedModeId) ?? getModeConfig(DEFAULT_MODE_ID)
 
   if (!selected) return null
@@ -52,7 +58,7 @@ export function ModePicker() {
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Mode</DropdownMenuLabel>
-          {modes.map((mode) => {
+          {roster.map((mode) => {
             const active = mode.id === selected.id
             return (
               <DropdownMenuItem

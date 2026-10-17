@@ -32,3 +32,17 @@ export function getActiveModes(): ModeConfig[] {
 export function getPublicModes(): ModeConfig[] {
   return MODE_CATALOG.filter((m) => !m.main)
 }
+
+/** All agents in catalogue order (main mode included). */
+export function getAllModes(): ModeConfig[] {
+  return MODE_CATALOG
+}
+
+/** Distinct categories present in the public catalogue, for filter chips. */
+export function getAgentCategories(): string[] {
+  const seen = new Set<string>()
+  for (const m of getPublicModes()) {
+    if (m.category && !seen.has(m.category)) seen.add(m.category)
+  }
+  return Array.from(seen)
+}

@@ -225,6 +225,13 @@
       "when": 1790621592577,
       "tag": "0031_smart_donald_blake",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792231760733,
+      "tag": "0032_user_agents",
+      "breakpoints": true
     }
   ]
 }

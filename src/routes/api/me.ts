@@ -56,11 +56,19 @@ export const Route = createFileRoute('/api/me')({
             const credits = await getBalance(id).catch(() => 0)
             const plan = await getActivePlan(id).catch(() => null)
 
+            // The user's enabled agents (≤5) + recent, for the composer + /agents.
+            const { listEnabledAgentIds, listRecentAgentIds } = await import('#/lib/db/user-agents.ts')
+            const [enabledAgents, recentAgents] = await Promise.all([
+              listEnabledAgentIds(id).catch(() => []),
+              listRecentAgentIds(id, 8).catch(() => []),
+            ])
+
             return Response.json({
               user: { id, name, email, emailVerified, image, createdAt, updatedAt },
               featureUsage,
               mcp: { servers },
               settings: { skills: enabledSkills },
+              agents: { enabled: enabledAgents, recent: recentAgents },
               billing: { credits, plan },
             })
           }
