@@ -15,7 +15,7 @@
  */
 import { getSession } from '#/lib/auth.ts'
 import type { SioraModel } from '#/lib/ai/model.ts'
-import { resolveReasoningEffort } from '#/lib/ai/model.ts'
+import { resolveReasoningEffort, getModelBySlug, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
 import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getToolsForSources } from '#/lib/tools'
@@ -129,8 +129,12 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     title,
     reasoning: reasoningBody,
     sources,
-    modeId,
+    modeId: rawModeId,
   } = body
+
+  // Client-supplied mode id — must be a string before it is persisted to
+  // thread metadata or used to gate tools. Anything else is treated as no mode.
+  const modeId = typeof rawModeId === 'string' ? rawModeId : undefined
 
   // The session decides the mode, so resolve it before the model and gate —
   // a guest must not be charged a model resolution it cannot use.
@@ -153,14 +157,25 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     }
   }
 
+  // Resolve the caller's plan once — needed both for the mode-default model
+  // choice and the model-tier gate. A guest is free-tier by definition, so no
+  // DB billing lookup for them.
+  const planTier = userId ? await getUserTier(userId) : 'free'
+
   // A mode's default model applies only when the user hasn't picked one — the
-  // model selector stays authoritative once a choice is made.
-  const effectiveModelSlug = rawModelSlug ?? modeDefaultModel(modeId)
+  // model selector stays authoritative once a choice is made. "Hasn't picked"
+  // is approximated by the slug still being the global default, and the mode's
+  // model is only used if the caller can actually access it (chess/movie
+  // default to a Pro model; free users must not 403 on entering those modes).
+  let effectiveModelSlug = rawModelSlug
+  const modeModel = modeDefaultModel(modeId)
+  if (modeModel && (rawModelSlug === undefined || rawModelSlug === DEFAULT_MODEL_SLUG)) {
+    const candidate = getModelBySlug(modeModel)
+    if (candidate && canAccess(candidate.tier, planTier)) effectiveModelSlug = modeModel
+  }
   const { model, languageModel } = await resolveLanguageModel(effectiveModelSlug)
 
   // Model-tier gate: the client's selector is UX only; the server is truth.
-  // A guest is free-tier by definition, so no DB billing lookup for them.
-  const planTier = userId ? await getUserTier(userId) : 'free'
   if (!canAccess(model.tier, planTier)) {
     console.log('[api/chat] rejected: model tier', {
       userId,

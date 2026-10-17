@@ -6,7 +6,7 @@
  * the chat store — no server round-trip; the last-active mode is restored
  * server-side when a conversation is loaded.
  */
-import { CheckIcon, ChevronDownIcon, Plus, Sparkles } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, Plus } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -42,9 +42,12 @@ export function ModePicker() {
           />
         }
       >
-        <Sparkles size={13} className="shrink-0 opacity-70" />
+        <span
+          aria-hidden
+          className={`size-2.5 shrink-0 rounded-full bg-gradient-to-br ${selected.gradient}`}
+        />
         <span className="max-w-[8rem] truncate">{selected.name}</span>
-        <ChevronDownIcon size={13} className="shrink-0 opacity-60" />
+        <ChevronDownIcon size={13} className="shrink-0 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
@@ -59,6 +62,7 @@ export function ModePicker() {
               >
                 <div className="flex w-full items-center gap-2">
                   <span
+                    aria-hidden
                     className={
                       'size-4 shrink-0 rounded-full bg-gradient-to-br ' + mode.gradient
                     }
@@ -75,7 +79,7 @@ export function ModePicker() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => goTo('/agents')}
+          onClick={() => goTo('/agents')}
           className="gap-2 py-2 text-muted-foreground"
         >
           <Plus size={14} className="shrink-0" />

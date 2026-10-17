@@ -1,7 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Sparkles } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { Badge } from '#/components/ui/badge'
+import { Card, CardContent } from '#/components/ui/card'
 import { getPublicModes } from '#/lib/modes/catalog'
+import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
 import { useChatStore } from '#/lib/stores/chat'
 import { goTo } from '#/lib/router'
 
@@ -14,47 +17,63 @@ function AgentsPage() {
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-col">
-      <div className="flex flex-col gap-1 px-6 pt-6 pb-4">
-        <h1 className="text-2xl font-semibold">Modes</h1>
-        <p className="text-sm text-muted-foreground">
-          Pick a mode to chat in — each has its own personality and toolset. Start a
-          chat and it&apos;ll carry the active mode with it.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl p-4 lg:p-8">
+      <h1 className="mb-1 text-2xl font-semibold tracking-tight">Modes</h1>
+      <p className="mb-6 text-sm text-muted-foreground">
+        Specialized agents, each with its own personality and toolset. Pick one and
+        it carries into your new chat — switch anytime from the composer.
+      </p>
 
-      <div className="grid w-full grid-cols-1 gap-4 overflow-y-auto px-6 pb-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {modes.map((mode) => (
-          <div
-            key={mode.id}
-            className="flex flex-col gap-3 rounded-xl border border-border/60 bg-popover p-5 shadow-sm transition-shadow hover:shadow-md"
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${mode.gradient}`}
-              >
-                <Sparkles size={16} className="opacity-80" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">{mode.name}</p>
-                <p className="truncate text-[12px] text-muted-foreground">{mode.tagline}</p>
+          <Card key={mode.id} className="flex flex-col">
+            <CardContent className="flex flex-1 flex-col gap-3 py-5">
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${mode.gradient}`}
+                >
+                  <Sparkles size={16} className="opacity-80" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate font-semibold text-foreground">{mode.name}</p>
+                    <Badge variant="secondary">{MODE_CATEGORY_LABEL[mode.category]}</Badge>
+                  </div>
+                  <p className="truncate text-[12px] text-muted-foreground">{mode.tagline}</p>
+                </div>
               </div>
-            </div>
-            <p className="text-[13px] leading-snug text-muted-foreground">{mode.description}</p>
-            <div className="mt-auto">
-              <Button
-                size="sm"
-                variant="secondary"
-                className="w-full"
-                onClick={() => {
-                  setSelectedMode(mode.id)
-                  goTo('/c/new')
-                }}
-              >
-                Chat as {mode.name}
-              </Button>
-            </div>
-          </div>
+
+              <p className="text-sm text-muted-foreground">{mode.description}</p>
+
+              {mode.suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {mode.suggestions.slice(0, 3).map((s) => (
+                    <span
+                      key={s}
+                      className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-auto pt-1">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setSelectedMode(mode.id)
+                    goTo('/c/new')
+                  }}
+                >
+                  Chat as {mode.name}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ))}
       </div>
     </div>

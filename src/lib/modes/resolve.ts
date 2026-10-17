@@ -30,9 +30,12 @@ export function modeHasFixedTools(modeId: string | undefined): boolean {
 
 /** True when a mode should be offered MCP connectors. */
 export function modeAllowsMcp(modeId: string | undefined): boolean {
-  if (!modeId) return false
+  // No mode (or an unknown one) means the default Siora behavior, which allows
+  // MCP. Returning false here would silently strip connectors from any request
+  // that omits `modeId`.
+  if (!modeId) return true
   const mode = getMode(modeId)
-  return Boolean(mode && mode.allowMcp)
+  return mode ? Boolean(mode.allowMcp) : true
 }
 
 /** The mode's default model slug, or undefined (user's selection wins). */
