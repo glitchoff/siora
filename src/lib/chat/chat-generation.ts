@@ -458,7 +458,11 @@ export class ChatGeneration {
       // Billing gate: decide ONCE per request whether it runs on the free
       // daily allowance or is billed per-step. Guests resolve to null (never
       // billed — governed by the IP rate-limiter).
-      const billing = await RequestBilling.forRequest({
+      // Assigns the function-scoped `billing` (declared above) — NOT a new
+      // const. Shadowing it here left the outer var null, so the `finally`
+      // below never ran `settleAll()` and stranded reserves were never
+      // refunded on abort/error (TICKET-041 / ask.md A-3).
+      billing = await RequestBilling.forRequest({
         userId,
         threadId,
         model,
@@ -701,7 +705,7 @@ export class ChatGeneration {
       // errored mid-flight, insufficient credits on a later step, stop/abort).
       // Runs on every exit path so stranded reserves can't leak on the balance.
       if (billing !== null) {
-        await (billing as RequestBilling).settleAll().catch((err: unknown) => {
+        await billing.settleAll().catch((err: unknown) => {
           console.error('[do:chat] settleAll error:', err)
         })
       }
