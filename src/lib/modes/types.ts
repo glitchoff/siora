@@ -7,6 +7,7 @@
  */
 import type { Source } from '#/lib/tools/group-config'
 import type { UserContext } from '#/lib/ai/system'
+import type { LucideIcon } from 'lucide-react'
 
 export type ModeCategory =
   | 'general'
@@ -39,6 +40,8 @@ export interface ModeConfig {
   description: string
   /** Tailwind gradient classes for the avatar chip. */
   gradient: string
+  /** Lucide icon shown in the avatar chip and catalogue card. */
+  icon: LucideIcon
   category: ModeCategory
   /** Default Siora model slug; undefined = user's selected model. */
   model?: string

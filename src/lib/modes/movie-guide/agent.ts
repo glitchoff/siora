@@ -1,4 +1,5 @@
 import type { ModeConfig } from '../types'
+import { Clapperboard } from 'lucide-react'
 
 export const modeConfig: ModeConfig = {
   id: 'movie-guide',
@@ -7,6 +8,7 @@ export const modeConfig: ModeConfig = {
   description:
     'Finds movies and shows by mood, genre, or actor with ratings, cast, and plot — plus anime and manga discovery.',
   gradient: 'from-chart-2/25 to-chart-2/5',
+  icon: Clapperboard,
   category: 'entertainment',
   model: 'siora-cf-glm-4.7-flash',
   tools: [

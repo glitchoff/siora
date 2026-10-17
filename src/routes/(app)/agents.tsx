@@ -1,27 +1,39 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Sparkles } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
 import { Card, CardContent } from '#/components/ui/card'
 import { getPublicModes } from '#/lib/modes/catalog'
 import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
 import { useChatStore } from '#/lib/stores/chat'
-import { goTo } from '#/lib/router'
+import { goTo, goToThread } from '#/lib/router'
 
 export const Route = createFileRoute('/(app)/agents')({
   component: AgentsPage,
 })
 
+/** Start a new chat in a mode, with an optional prompt prefilled and auto-sent. */
+function startChat(modeId: string, setMode: (id: string) => void, prompt?: string) {
+  setMode(modeId)
+  if (!prompt) {
+    goTo('/c/new')
+    return
+  }
+  const id = crypto.randomUUID()
+  const title = prompt.length > 50 ? prompt.slice(0, 47) + '...' : prompt
+  goToThread({ threadId: id, title, pendingMessage: { text: prompt } })
+}
+
 function AgentsPage() {
-  const modes = getPublicModes()
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
+  const modes = getPublicModes()
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 lg:p-8">
-      <h1 className="mb-1 text-2xl font-semibold tracking-tight">Modes</h1>
+      <h1 className="mb-1 text-2xl font-semibold tracking-tight">Agents</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        Specialized agents, each with its own personality and toolset. Pick one and
-        it carries into your new chat — switch anytime from the composer.
+        Specialist modes, each with its own personality and toolset. Pick one and
+        it carries into your chat — switch anytime from the composer. Siora, the
+        default, already has everything on.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -31,9 +43,9 @@ function AgentsPage() {
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${mode.gradient}`}
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${mode.gradient} text-foreground`}
                 >
-                  <Sparkles size={16} className="opacity-80" />
+                  <mode.icon className="size-4" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -49,12 +61,13 @@ function AgentsPage() {
               {mode.suggestions.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {mode.suggestions.slice(0, 3).map((s) => (
-                    <span
+                    <button
                       key={s}
-                      className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground"
+                      onClick={() => startChat(mode.id, setSelectedMode, s)}
+                      className="rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
                     >
                       {s}
-                    </span>
+                    </button>
                   ))}
                 </div>
               )}
@@ -64,10 +77,7 @@ function AgentsPage() {
                   variant="secondary"
                   size="sm"
                   className="w-full"
-                  onClick={() => {
-                    setSelectedMode(mode.id)
-                    goTo('/c/new')
-                  }}
+                  onClick={() => startChat(mode.id, setSelectedMode)}
                 >
                   Chat as {mode.name}
                 </Button>

@@ -1,4 +1,5 @@
 import type { ModeConfig } from '../types'
+import { Sparkles } from 'lucide-react'
 
 export const modeConfig: ModeConfig = {
   id: 'siora',
@@ -7,6 +8,7 @@ export const modeConfig: ModeConfig = {
   description:
     'The main Siora assistant. Answers from any source you turn on — web, code, academic, sports, crypto, sandbox — with full tool use and your model of choice.',
   gradient: 'from-primary/20 to-primary/5',
+  icon: Sparkles,
   category: 'general',
   tools: [],
   sourcesFromUser: true,

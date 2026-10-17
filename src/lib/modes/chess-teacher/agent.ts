@@ -1,4 +1,5 @@
 import type { ModeConfig } from '../types'
+import { ChessKnight } from 'lucide-react'
 
 export const modeConfig: ModeConfig = {
   id: 'chess-teacher',
@@ -7,6 +8,7 @@ export const modeConfig: ModeConfig = {
   description:
     'A patient coach who explains openings, middlegame plans, endgame technique, and tactics at your level. Analyze positions, learn patterns, and level up your game.',
   gradient: 'from-chart-3/25 to-chart-3/5',
+  icon: ChessKnight,
   category: 'general',
   model: 'siora-cf-glm-4.7-flash',
   tools: [
