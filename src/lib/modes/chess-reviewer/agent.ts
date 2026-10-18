@@ -1,0 +1,42 @@
+import type { ModeConfig } from '../types'
+import { ScrollText } from 'lucide-react'
+
+export const modeConfig: ModeConfig = {
+  id: 'chess-reviewer',
+  name: 'Chess Reviewer',
+  tagline: 'Reviews the games you actually played',
+  description:
+    'A dedicated reviewer that pulls your recent games from Chess.com or Lichess, breaks down each one, and gives you one concrete thing to work on. Use it on demand, or set a recurring daily review.',
+  gradient: 'from-chart-4/25 to-chart-4/5',
+  icon: ScrollText,
+  category: 'entertainment',
+  model: 'siora-cf-glm-4.7-flash',
+  capabilities: {
+    inputs: [
+      {
+        key: 'username',
+        label: 'Chess.com or Lichess username',
+        description: 'Used to fetch your games for review.',
+      },
+    ],
+    schedule: {
+      schedulable: true,
+      actions: ['chess_review'],
+    },
+  },
+  tools: [
+    'analyze_chess_position',
+    'explore_chess_opening',
+    'get_chess_tablebase',
+    'get_chess_games',
+    'get_chess_player',
+    'web_search',
+    'retrieve',
+  ],
+  allowMcp: false,
+  suggestions: [
+    'Review my last game',
+    'What was my biggest mistake this week?',
+    'How did I play the opening today?',
+  ],
+}

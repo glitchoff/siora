@@ -9,11 +9,12 @@
 import type { ModeConfig } from './types'
 import { modeConfig as siora } from './siora/agent'
 import { modeConfig as chessTeacher } from './chess-teacher/agent'
+import { modeConfig as chessReviewer } from './chess-reviewer/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 
-const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide]
+const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, chessReviewer, movieGuide]
 
-export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide']
+export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'chess-reviewer', 'movie-guide']
 
 export const DEFAULT_MODE_ID = 'siora'
 

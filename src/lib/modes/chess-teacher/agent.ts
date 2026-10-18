@@ -20,8 +20,8 @@ export const modeConfig: ModeConfig = {
       },
     ],
     schedule: {
-      schedulable: true,
-      actions: ['chess_review'],
+      schedulable: false,
+      actions: [],
     },
   },
   tools: [

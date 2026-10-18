@@ -65,4 +65,4 @@ export function agentSupportsAction(agentId: string, action: ScheduleAction): bo
 }
 
 // Register built-in specialized action handlers.
-registerAction('chess-teacher', 'chess_review', chessReviewHandler)
+registerAction('chess-reviewer', 'chess_review', chessReviewHandler)
