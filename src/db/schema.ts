@@ -666,6 +666,8 @@ export const agentSchedules = pgTable(
     timezone: text("timezone").notNull(),
     /** Non-secret setup inputs (e.g. { username: '...' }). */
     inputs: jsonb("inputs"),
+    /** The schedule action: { type: 'prompt', prompt } or a specialized type. */
+    action: jsonb("action"),
     /** MCP catalogId when the agent requires a connection. */
     connectionId: text("connection_id"),
     /** The user-selected model for this schedule (ask.md A-6). */

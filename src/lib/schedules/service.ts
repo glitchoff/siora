@@ -64,6 +64,7 @@ export interface ScheduleRow {
   weekday: number | null
   timezone: string
   inputs: Record<string, unknown> | null
+  action: ScheduleAction | null
   connectionId: string | null
   model: string | null
   enabled: boolean
@@ -197,6 +198,7 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
       weekday: input.trigger.weekday ?? null,
       timezone: input.trigger.timezone,
       inputs: input.inputs ? JSON.parse(JSON.stringify(input.inputs)) : null,
+      action: JSON.parse(JSON.stringify(input.action)),
       connectionId: input.connectionId ?? null,
       model: input.model ?? null,
       enabled: true,
@@ -238,6 +240,7 @@ export async function updateSchedule(
       timeLocal: trigger?.timeLocal ?? existing.timeLocal,
       weekday: trigger?.weekday ?? existing.weekday,
       timezone: trigger?.timezone ?? existing.timezone,
+      action: patch.action ? JSON.parse(JSON.stringify(patch.action)) : existing.action,
       connectionId: patch.connectionId ?? existing.connectionId,
       model: patch.model ?? existing.model,
       enabled: patch.enabled ?? existing.enabled,
