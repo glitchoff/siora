@@ -168,7 +168,11 @@ export class ChatGeneration {
       case "chat:stop":
         this.abortController?.abort()
         log.info("stop requested via ws")
-        ws.send(JSON.stringify({ type: "chat:done" } as ChatSocketPayload))
+        // Broadcast so every attached client stops, not just the sender.
+        await this.state.storage.put(STORAGE_STATUS, "stopped")
+        this.broadcast({ type: "chat:done" } as ChatSocketPayload)
+        this.closeSse()
+        this.closeAfterDrain = true
         break
       case "chat:elicitation-response": {
         const { id, action, content } = payload.data
@@ -446,6 +450,13 @@ export class ChatGeneration {
   private async handleStop(_request: Request): Promise<Response> {
     this.abortController?.abort()
     await this.state.storage.put(STORAGE_STATUS, "stopped")
+    // Broadcast the stop FIRST — every connected client (all tabs, all
+    // devices) must stop rendering immediately instead of waiting for the
+    // stream reader to unwind. Also tear down SSE so a resume connection
+    // doesn't keep the old stream alive.
+    this.broadcast({ type: "chat:done" } as ChatSocketPayload)
+    this.closeSse()
+    this.closeAfterDrain = true
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -586,6 +597,7 @@ export class ChatGeneration {
         isNew,
         title,
         modeId,
+        modelSlug: model.value,
         message,
         clientMessages,
         previousDbMessagesRaw,
@@ -647,6 +659,7 @@ export class ChatGeneration {
         userId,
         startTime,
         assistantMsgId,
+        modeId,
         isFirstPersistedMessage,
         getSaveDbPromise: () => saveDbPromise,
         titlePromise,

@@ -14,7 +14,7 @@
  * transcript is client-only, so nothing is written.
  */
 import { generateChatTitle } from '#/lib/ai/title.ts'
-import { ensureThread, touchThread } from '#/lib/db/threads.ts'
+import { ensureThread, touchThread, updateThreadMetadata } from '#/lib/db/threads.ts'
 import { saveMessagesQuietly } from '#/lib/db/messages.ts'
 import type { ChatPart } from './format-messages.ts'
 
@@ -55,6 +55,8 @@ export function prepareConversation(opts: {
   title?: string
   /** Active mode/agent id to persist to thread metadata on creation. */
   modeId?: string
+  /** Model slug for this turn — stamped onto the user message metadata. */
+  modelSlug?: string
   message: any
   clientMessages: any[] | undefined
   previousDbMessagesRaw: any[]
@@ -65,6 +67,7 @@ export function prepareConversation(opts: {
     isNew,
     title,
     modeId,
+    modelSlug,
     message,
     clientMessages,
     previousDbMessagesRaw,
@@ -141,6 +144,13 @@ export function prepareConversation(opts: {
 
   let saveDbPromise: Promise<void> | null = null
   if (threadId) {
+    // Per-message metadata: which agent and model produced this turn. Read by
+    // the UI to render agent handoffs between messages.
+    const messageMetadata: Record<string, unknown> | undefined =
+      modeId || modelSlug
+        ? { ...(modeId ? { modeId } : {}), ...(modelSlug ? { model: modelSlug } : {}) }
+        : undefined
+
     saveDbPromise = (async () => {
       try {
         if (isNew) {
@@ -152,11 +162,17 @@ export function prepareConversation(opts: {
           })
           console.log('[persist] thread row created', { threadId })
           await touchThread(threadId!)
+        } else if (modeId) {
+          // Existing thread: keep metadata.modeId current so reopening the
+          // thread (and scheduled runs into it) reflect the last agent used.
+          await updateThreadMetadata(threadId!, { modeId })
         }
         console.log('[persist] saving user message', { threadId, userMsgId })
-        await saveMessagesQuietly(threadId, [
-          { id: userMsgId, role: 'user', parts: userParts } as UIMessage,
-        ])
+        await saveMessagesQuietly(
+          threadId,
+          [{ id: userMsgId, role: 'user', parts: userParts } as UIMessage],
+          { metadata: messageMetadata },
+        )
         console.log('[persist] user message saved', { threadId, userMsgId })
       } catch (err) {
         console.error('[chat] failed to save user message / thread in background:', err)

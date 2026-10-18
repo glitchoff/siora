@@ -3,11 +3,12 @@
  * virtualized message list, scroll-to-bottom button, composer input, and the
  * desktop outline. All generation state arrives via props from <ChatBox />.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { Virtualizer } from "virtua";
 import { useStickToBottom } from "use-stick-to-bottom";
 import { Button } from "#/components/ui/button";
+import { MessageHandoff } from "#/components/ai-elements/message";
 import { ChatInput } from "#/components/chat/chat-input";
 import { ChatOutline } from "#/components/chat/chat-outline";
 import { useSettingsStore } from "#/lib/stores/settings";
@@ -290,21 +291,32 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             className="mx-auto flex w-full max-w-3xl flex-col px-2 pt-3 md:px-4"
           >
             <Virtualizer>
-              {uniqueMessages.map((message, index) => (
-                <MessageItem
-                  key={message.id ?? `msg-${index}`}
-                  message={message}
-                  isLastAssistant={message.id === lastAssistantMessageId}
-                  isUser={message.role === "user"}
-                  status={status}
-                  isCopied={copiedMsgId === message.id}
-                  onCopy={handleCopy}
-                  regenerate={regenerate}
-                  onBranch={onBranch}
-                  isBranching={branchingMsgId === message.id}
-                  branchingInProgress={!!branchingMsgId}
-                />
-              ))}
+              {uniqueMessages.map((message, index) => {
+                // Agent handoff: when this message's agent differs from the
+                // previous message's agent, show a "From → To" divider.
+                const toMode = (message.metadata as { modeId?: string } | null)?.modeId ?? null;
+                const prevMode = index > 0
+                  ? ((uniqueMessages[index - 1].metadata as { modeId?: string } | null)?.modeId ?? null)
+                  : null;
+                const showHandoff = toMode != null && toMode !== prevMode;
+                return (
+                  <Fragment key={message.id ?? `msg-${index}`}>
+                    {showHandoff && <MessageHandoff fromModeId={prevMode} toModeId={toMode} />}
+                    <MessageItem
+                      message={message}
+                      isLastAssistant={message.id === lastAssistantMessageId}
+                      isUser={message.role === "user"}
+                      status={status}
+                      isCopied={copiedMsgId === message.id}
+                      onCopy={handleCopy}
+                      regenerate={regenerate}
+                      onBranch={onBranch}
+                      isBranching={branchingMsgId === message.id}
+                      branchingInProgress={!!branchingMsgId}
+                    />
+                  </Fragment>
+                );
+              })}
             </Virtualizer>
             {activeElicitation && (
               <div className="mt-3">

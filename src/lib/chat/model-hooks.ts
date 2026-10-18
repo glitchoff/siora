@@ -37,6 +37,8 @@ export type ModelHooksDeps = {
   userId: string | null
   startTime: number
   assistantMsgId: string
+  /** Active mode/agent id — stamped onto the assistant message metadata. */
+  modeId?: string | null
   isFirstPersistedMessage: boolean
   getSaveDbPromise: () => Promise<void> | null
   titlePromise: Promise<string | null>
@@ -60,6 +62,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
     userId,
     startTime,
     assistantMsgId,
+    modeId,
     isFirstPersistedMessage,
     getSaveDbPromise,
     titlePromise,
@@ -118,6 +121,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
               parts: partsToSave,
               metadata: {
                 model: modelValue,
+                modeId: modeId ?? undefined,
                 durationSec: (Date.now() - startTime) / 1000,
                 status: 499,
               },
@@ -159,6 +163,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
               parts: partsToSave,
               metadata: {
                 model: modelValue,
+                modeId: modeId ?? undefined,
                 usage: event?.usage
                   ? {
                       promptTokens: event.usage.inputTokens ?? 0,

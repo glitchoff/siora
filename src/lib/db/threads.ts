@@ -7,7 +7,7 @@
  * Every function is scoped by `userId` — a thread is only ever reachable
  * through its owner.
  */
-import { and, desc, eq, asc } from 'drizzle-orm'
+import { and, desc, eq, asc, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { threads as threadsTable } from '#/db/schema.ts'
 import { messages as messagesTable } from '#/db/schema.ts'
@@ -84,6 +84,26 @@ export async function ensureThread(
   })
   // Empty means "already there", which is success for our purposes.
   return inserted.length > 0
+}
+
+/**
+ * Merges a patch into a thread's metadata (jsonb `||` — existing keys win over
+ * nothing, the patch wins over existing). Used to keep `modeId` current on
+ * threads that already exist: the metadata is only written at creation today,
+ * so scheduled runs and mid-thread agent switches never updated it.
+ */
+export async function updateThreadMetadata(
+  threadId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  if (Object.keys(patch).length === 0) return
+  const db = await getDb()
+  await db
+    .update(threadsTable)
+    .set({
+      metadata: sql`coalesce(${threadsTable.metadata}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`,
+    })
+    .where(eq(threadsTable.id, threadId))
 }
 
 export async function listThreads(

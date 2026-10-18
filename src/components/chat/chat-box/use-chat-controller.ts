@@ -230,11 +230,20 @@ useEffect(() => {
       const text = (opts.text ?? "").trim();
       if (!text && fileParts.length === 0) return;
 
+      // Stamp the agent + model locally too, so the handoff divider shows
+      // immediately on send — not only after a reload (the server persists
+      // the same metadata).
+      const sendModeId = useChatStore.getState().selectedModeId;
+      const sendModelSlug = useChatStore.getState().selectedModelSlug;
       const userMessage: UIMessage = {
         id: crypto.randomUUID(),
         role: "user",
         parts: [...fileParts, ...(text ? [{ type: "text", text } as UIMessage["parts"][number]] : [])],
-      };
+        metadata: {
+          ...(sendModeId ? { modeId: sendModeId } : {}),
+          ...(sendModelSlug ? { model: sendModelSlug } : {}),
+        },
+      } as UIMessage;
 
       const isNew = s.currentMessages.length === 0;
       s.setCurrentMessages([...s.currentMessages, userMessage]);

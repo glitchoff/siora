@@ -12,8 +12,9 @@ import {
   TooltipTrigger,
 } from "#/components/ui/tooltip.tsx";
 import { cn } from "#/lib/utils.ts";
+import { getModeConfig } from "#/lib/modes/catalog";
 import type { UIMessage } from "ai";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, MessagesSquare } from "lucide-react";
 import { Markify } from "#/components/markify/config.tsx";
 import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
 import {
@@ -357,3 +358,70 @@ export const MessageToolbar = ({
     {children}
   </div>
 );
+
+export type MessageHandoffProps = HTMLAttributes<HTMLDivElement> & {
+  /** Mode id of the previous message (null = start of thread). */
+  fromModeId?: string | null;
+  /** Mode id of the message that follows this divider. */
+  toModeId: string;
+};
+
+/**
+ * Agent handoff divider — rendered between two messages whose agent changed.
+ * Shows "From → To" with each agent's icon in its gradient chip, e.g.
+ * "Siora → Chess Reviewer". Centered with hairlines on both sides.
+ */
+export const MessageHandoff = ({
+  fromModeId,
+  toModeId,
+  className,
+  ...props
+}: MessageHandoffProps) => {
+  const from = fromModeId ? getModeConfig(fromModeId) : null;
+  const to = getModeConfig(toModeId);
+  if (!to) return null;
+
+  const Chip = ({ modeId }: { modeId: string }) => {
+    const mode = getModeConfig(modeId);
+    if (!mode) return null;
+    return (
+      <span className="flex items-center gap-1.5">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-4 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-foreground",
+            mode.gradient
+          )}
+        >
+          <mode.icon className="size-2.5" />
+        </span>
+        <span className="text-[11px] font-medium text-muted-foreground">
+          {mode.name}
+        </span>
+      </span>
+    );
+  };
+
+  return (
+    <div
+      className={cn("flex w-full items-center gap-3 py-1", className)}
+      role="separator"
+      aria-label={`Agent switched to ${to.name}`}
+      {...props}
+    >
+      <span className="h-px flex-1 bg-border/60" aria-hidden />
+      <span className="flex shrink-0 items-center gap-2 rounded-full border border-border/50 bg-muted/50 px-2.5 py-1">
+        {from ? (
+          <>
+            <Chip modeId={from.id} />
+            <ArrowRightIcon className="size-3 text-muted-foreground/60" aria-hidden />
+          </>
+        ) : (
+          <MessagesSquare className="size-3 text-muted-foreground/60" aria-hidden />
+        )}
+        <Chip modeId={to.id} />
+      </span>
+      <span className="h-px flex-1 bg-border/60" aria-hidden />
+    </div>
+  );
+};

@@ -25,7 +25,7 @@ export const Route = createFileRoute('/api/threads/$id')({
         const messages = await listMessages(thread.id)
         return Response.json({
           thread,
-          messages: messages.map(m => ({ id: m.msgid, role: m.role, parts: m.parts })),
+          messages: messages.map(m => ({ id: m.msgid, role: m.role, parts: m.parts, metadata: m.metadata })),
         })
       },
 

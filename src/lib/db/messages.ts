@@ -129,10 +129,11 @@ export async function deleteMessages(threadId: string): Promise<number> {
 export async function saveMessagesQuietly(
   threadId: string | null | undefined,
   messages: UIMessage[],
+  opts: { metadata?: Record<string, unknown> | null } = {},
 ): Promise<void> {
   if (!threadId || messages.length === 0) return
   try {
-    await saveMessages(threadId, messages)
+    await saveMessages(threadId, messages, opts)
   } catch (error) {
     console.error('[db/messages] save failed', { threadId, error })
   }
