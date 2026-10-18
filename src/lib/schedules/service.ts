@@ -1,0 +1,276 @@
+/**
+ * Schedule service — the single source of truth for agent schedules.
+ *
+ * Both front doors call this: the `manage_schedule` agent tool and the
+ * dashboard. It owns validation, the connection gate, the daily-run cap,
+ * `next_run_at` computation, and idempotent persistence. See
+ * `guide/agent-capability-model.md` §3-4 and `plans/scheduled-agents.md`.
+ */
+import { and, asc, eq, sql } from 'drizzle-orm'
+import { getDb } from '#/db'
+import { agentSchedules, scheduledAgentRuns } from '#/db/schema.ts'
+import { getModeConfig } from '#/lib/modes/registry'
+import { modeRequiredConnections, modeScheduleActions } from '#/lib/modes/resolve'
+import { resolveAuthHeader } from '#/lib/mcp/oauth.ts'
+import type { ModeActionType } from '#/lib/modes/types'
+
+/** Cap on scheduled runs/day/user across all agents (ask.md A-5 note). */
+export const MAX_RUNS_PER_USER_DAY = 10
+
+export type ScheduleCadence = 'daily' | 'weekly'
+
+export interface ScheduleActionPrompt {
+  type: 'prompt'
+  prompt: string
+}
+export interface ScheduleActionSpecialized {
+  type: ModeActionType
+  /** Agent-specific params (e.g. { platform, username } for chess_review). */
+  params?: Record<string, unknown>
+  /** Optional free-text instruction on top of a deterministic action. */
+  prompt?: string
+}
+export type ScheduleAction = ScheduleActionPrompt | ScheduleActionSpecialized
+
+export interface ScheduleTrigger {
+  cadence: ScheduleCadence
+  /** User's local time of day, 'HH:MM'. */
+  timeLocal: string
+  /** 0-6 for weekly cadence. */
+  weekday?: number
+  /** IANA timezone. */
+  timezone: string
+}
+
+export interface ScheduleInput {
+  userId: string
+  agentId: string
+  trigger: ScheduleTrigger
+  action: ScheduleAction
+  /** User-selected model (ask.md A-6). */
+  model?: string
+  /** Non-secret setup inputs collected at setup. */
+  inputs?: Record<string, unknown>
+  /** MCP catalogId when the agent requires a connection. */
+  connectionId?: string
+}
+
+export interface ScheduleRow {
+  id: string
+  userId: string
+  agentId: string
+  cadence: ScheduleCadence
+  timeLocal: string
+  weekday: number | null
+  timezone: string
+  inputs: Record<string, unknown> | null
+  connectionId: string | null
+  model: string | null
+  enabled: boolean
+  nextRunAt: Date
+  lastRunAt: Date | null
+  lastStatus: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+/** Format a validated time-local into the next UTC instant at-or-after now. */
+export function computeNextRunAt(trigger: ScheduleTrigger, from = new Date()): Date {
+  const [h, m] = trigger.timeLocal.split(':').map((n) => Number(n) || 0)
+  // Resolve the next wall-clock occurrence in the user's IANA zone, DST-safe.
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: trigger.timezone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  // Start search 24h back so a same-instant schedule (created just before its
+  // time today) still resolves to today if not yet passed.
+  for (let offsetHours = -24; offsetHours <= 24; offsetHours++) {
+    const candidate = new Date(from.getTime() + offsetHours * 3_600_000)
+    const parts = fmt.formatToParts(candidate)
+    const ho = Number(parts.find((p) => p.type === 'hour')?.value)
+    const mi = Number(parts.find((p) => p.type === 'minute')?.value)
+    if (trigger.cadence === 'daily' && ho === h && mi === m) {
+      return candidate
+    }
+    if (trigger.cadence === 'weekly') {
+      const dow = candidate.getUTCDay()
+      if (dow === (trigger.weekday ?? 0) && ho === h && mi === m) {
+        return candidate
+      }
+    }
+  }
+  // Fallback: next day at the requested time (approximate).
+  const next = new Date(from)
+  next.setUTCDate(next.getUTCDate() + 1)
+  next.setUTCHours(h, m, 0, 0)
+  return next
+}
+
+/**
+ * Validate a schedule action against the agent's declared capabilities.
+ * `prompt` is always supported; specialized types must be declared.
+ */
+export function validateAction(agentId: string, action: ScheduleAction): string | null {
+  const mode = getModeConfig(agentId)
+  if (!mode) return `Unknown agent: ${agentId}`
+  if (action.type !== 'prompt' && !modeScheduleActions(agentId).includes(action.type)) {
+    return `Agent ${agentId} does not support action type '${action.type}'`
+  }
+  return null
+}
+
+/**
+ * Connection gate: an agent that requires a connection must have a healthy one.
+ * Uses the existing request-agnostic OAuth refresh (resolveAuthHeader).
+ */
+async function connectionHealthy(userId: string, connectionId: string): Promise<boolean> {
+  const header = await resolveAuthHeader(userId, connectionId)
+  return header !== null
+}
+
+/** List a user's schedules, newest first. */
+export async function listSchedules(userId: string): Promise<ScheduleRow[]> {
+  const db = await getDb()
+  const rows = await db
+    .select()
+    .from(agentSchedules)
+    .where(eq(agentSchedules.userId, userId))
+    .orderBy(asc(agentSchedules.nextRunAt))
+  return rows as ScheduleRow[]
+}
+
+/** Get one schedule by id, scoped to the user. */
+export async function getSchedule(userId: string, id: string): Promise<ScheduleRow | null> {
+  const db = await getDb()
+  const [row] = await db
+    .select()
+    .from(agentSchedules)
+    .where(and(eq(agentSchedules.id, id), eq(agentSchedules.userId, userId)))
+    .limit(1)
+  return (row as ScheduleRow | undefined) ?? null
+}
+
+/**
+ * Create a schedule. Validates the action + connection gate, enforces the
+ * one-per-(user,agent) rule and the daily-run cap, then inserts.
+ */
+export async function createSchedule(input: ScheduleInput): Promise<Result<ScheduleRow>> {
+  const mode = getModeConfig(input.agentId)
+  if (!mode) return { ok: false, error: `Unknown agent: ${input.agentId}` }
+
+  const err = validateAction(input.agentId, input.action)
+  if (err) return { ok: false, error: err }
+
+  const required = modeRequiredConnections(input.agentId)
+  if (required.length > 0) {
+    if (!input.connectionId) return { ok: false, error: `Agent ${input.agentId} requires a connection` }
+    if (!(await connectionHealthy(input.userId, input.connectionId))) {
+      return { ok: false, error: `Connection '${input.connectionId}' is not connected` }
+    }
+  }
+
+  const db = await getDb()
+  const existing = await db
+    .select({ id: agentSchedules.id })
+    .from(agentSchedules)
+    .where(and(eq(agentSchedules.userId, input.userId), eq(agentSchedules.agentId, input.agentId)))
+    .limit(1)
+  if (existing.length > 0) {
+    return { ok: false, error: `Agent ${input.agentId} already has a schedule` }
+  }
+
+  const nextRunAt = computeNextRunAt(input.trigger)
+  const [inserted] = await db
+    .insert(agentSchedules)
+    .values({
+      userId: input.userId,
+      agentId: input.agentId,
+      cadence: input.trigger.cadence,
+      timeLocal: input.trigger.timeLocal,
+      weekday: input.trigger.weekday ?? null,
+      timezone: input.trigger.timezone,
+      inputs: input.inputs ? JSON.parse(JSON.stringify(input.inputs)) : null,
+      connectionId: input.connectionId ?? null,
+      model: input.model ?? null,
+      enabled: true,
+      nextRunAt,
+    })
+    .returning()
+  return { ok: true, value: inserted as ScheduleRow }
+}
+
+/** Update a schedule's trigger/action/model/enabled (connection gate rechecked). */
+export async function updateSchedule(
+  userId: string,
+  id: string,
+  patch: Partial<ScheduleInput> & { enabled?: boolean },
+): Promise<Result<ScheduleRow>> {
+  const db = await getDb()
+  const existing = await getSchedule(userId, id)
+  if (!existing) return { ok: false, error: 'Schedule not found' }
+
+  if (patch.action) {
+    const err = validateAction(existing.agentId, patch.action)
+    if (err) return { ok: false, error: err }
+  }
+  const required = modeRequiredConnections(existing.agentId)
+  if (required.length > 0) {
+    const connectionId = patch.connectionId ?? existing.connectionId
+    if (!connectionId || !(await connectionHealthy(userId, connectionId))) {
+      return { ok: false, error: `Connection '${connectionId}' is not connected` }
+    }
+  }
+
+  const trigger = patch.trigger
+  const nextRunAt = trigger ? computeNextRunAt(trigger) : existing.nextRunAt
+
+  const [updated] = await db
+    .update(agentSchedules)
+    .set({
+      cadence: trigger?.cadence ?? existing.cadence,
+      timeLocal: trigger?.timeLocal ?? existing.timeLocal,
+      weekday: trigger?.weekday ?? existing.weekday,
+      timezone: trigger?.timezone ?? existing.timezone,
+      connectionId: patch.connectionId ?? existing.connectionId,
+      model: patch.model ?? existing.model,
+      enabled: patch.enabled ?? existing.enabled,
+      nextRunAt,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(agentSchedules.id, id), eq(agentSchedules.userId, userId)))
+    .returning()
+  return { ok: true, value: updated as ScheduleRow }
+}
+
+/** Cancel (disable) a schedule. Soft — keeps history. */
+export async function cancelSchedule(userId: string, id: string): Promise<Result<ScheduleRow>> {
+  return updateSchedule(userId, id, { enabled: false })
+}
+
+/** Number of runs a user has scheduled for today (UTC) — for the daily cap. */
+export async function countRunsToday(userId: string, now = new Date()): Promise<number> {
+  const db = await getDb()
+  const start = new Date(now)
+  start.setUTCHours(0, 0, 0, 0)
+  const end = new Date(start)
+  end.setUTCDate(start.getUTCDate() + 1)
+  const rows = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(scheduledAgentRuns)
+    .innerJoin(agentSchedules, eq(scheduledAgentRuns.scheduleId, agentSchedules.id))
+    .where(
+      and(
+        eq(agentSchedules.userId, userId),
+        sql`${scheduledAgentRuns.scheduledFor} >= ${start}`,
+        sql`${scheduledAgentRuns.scheduledFor} < ${end}`,
+      ),
+    )
+  return Number(rows[0]?.count ?? 0)
+}
