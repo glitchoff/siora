@@ -432,11 +432,12 @@ export class ChatGeneration {
       }),
     })
 
-    const generationPromise = this.runGeneration(synthetic, threadId)
-    this.state.waitUntil(generationPromise)
+    // Headless: await the generation to completion and return its outcome so
+    // the queue consumer can settle the flat 1-credit surcharge + hold/fail.
+    const outcome = await this.runGeneration(synthetic, threadId)
 
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 202,
+    return new Response(JSON.stringify({ ok: true, status: outcome }), {
+      status: 200,
       headers: { "Content-Type": "application/json" },
     })
   }
@@ -785,12 +786,14 @@ export class ChatGeneration {
       this.closeAfterDrain = true
 
       log.info("generation finished", { threadId, status: finalStatus })
+      return finalStatus
     } catch (err) {
       log.error("generation failed", err)
       await this.state.storage.put(STORAGE_STATUS, "error")
       this.broadcast({ type: "chat:error", error: "Generation failed" } as ChatSocketPayload)
       this.closeSse()
       this.closeAfterDrain = true
+      return "error"
     } finally {
       // Deferred work (the title rename): must land before `runGeneration`
       // resolves, or the DO can be evicted mid-write.

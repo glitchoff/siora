@@ -124,3 +124,16 @@ export async function insertRun(
     return false
   }
 }
+
+/**
+ * Put a schedule into a held (debarred) state after a failed run: disable it
+ * and record `last_status = 'held'` so it stops firing and is visible to the
+ * user. Re-enabled by the user via the dashboard/tool (TICKET-046).
+ */
+export async function holdSchedule(scheduleId: string): Promise<void> {
+  const db = await getDb()
+  await db
+    .update(agentSchedules)
+    .set({ enabled: false, lastStatus: 'held', updatedAt: new Date() })
+    .where(eq(agentSchedules.id, scheduleId))
+}

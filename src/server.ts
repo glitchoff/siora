@@ -8,7 +8,8 @@
 import handler from "@tanstack/react-start/server-entry";
 import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
 import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
-import { claimDueSchedules, insertRun, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
+import { claimDueSchedules, insertRun, holdSchedule, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
+import { reserveScheduledFee, refundScheduledFee } from "#/lib/schedules/billing.ts";
 import { getBindings } from "#/lib/bindings.ts";
 
 export { ChatGeneration, Sandbox };
@@ -75,8 +76,27 @@ export default {
           message.ack();
           continue;
         }
-        await dispatchRun(m);
-        message.ack();
+        // Reserve the flat 1-credit surcharge up front (balance −1). The model
+        // cost is billed separately by the normal pipeline inside the run.
+        const reserved = await reserveScheduledFee(m.userId, m.threadId);
+        if (!reserved) {
+          // Can't cover the surcharge — skip the run, no charge, note it.
+          await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", "insufficient credits for scheduled fee");
+          message.ack();
+          continue;
+        }
+        const outcome = await dispatchRun(m);
+        if (outcome === "done") {
+          // Success — the reserved 1 credit is the charge; nothing to refund.
+          await insertRun(m.scheduleId, new Date(m.scheduledFor), "done", null, m.threadId, 1);
+          message.ack();
+        } else {
+          // Failed/stopped — refund the surcharge and hold the schedule.
+          await refundScheduledFee(m.userId, m.threadId);
+          await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", outcome, m.threadId, 0);
+          await holdSchedule(m.scheduleId);
+          message.ack();
+        }
       } catch (error) {
         console.error("[queue] run failed", m.scheduleId, error);
         message.retry();
@@ -95,7 +115,7 @@ async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null
 }
 
 /** Dispatch one scheduled run to the ChatGeneration DO headless entry. */
-async function dispatchRun(m: ScheduledRunMessage): Promise<void> {
+async function dispatchRun(m: ScheduledRunMessage): Promise<string> {
   const binding = await getChatGenerationBinding();
   if (!binding) {
     throw new Error("CHAT_GENERATION binding missing");
@@ -117,4 +137,6 @@ async function dispatchRun(m: ScheduledRunMessage): Promise<void> {
     const text = await res.text().catch(() => "");
     throw new Error(`start-scheduled returned ${res.status}: ${text}`);
   }
+  const data = (await res.json().catch(() => ({}))) as { status?: string };
+  return data.status ?? "done";
 }
