@@ -232,6 +232,13 @@
       "when": 1792231760733,
       "tag": "0032_user_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1792233000000,
+      "tag": "0033_agent_schedules",
+      "breakpoints": true
     }
   ]
 }
