@@ -7,6 +7,7 @@ import {
   uuid,
   integer,
   numeric,
+  smallint,
   index,
   check,
   unique,
@@ -639,6 +640,73 @@ export const dodosubscription = pgTable(
     index("dodosubscription_user_id_idx").on(t.userId),
     index("dodosubscription_user_id_status_idx").on(t.userId, t.status),
     index("dodosubscription_customer_id_idx").on(t.customerId),
+  ],
+);
+
+// ============================================================
+// AGENT SCHEDULES — a user's schedule for a schedulable agent
+// ============================================================
+
+export const agentSchedules = pgTable(
+  "agent_schedules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The agent/mode id (e.g. 'chess-teacher'). */
+    agentId: text("agent_id").notNull(),
+    /** 'daily' | 'weekly' */
+    cadence: text("cadence").notNull(),
+    /** User's local time of day, 'HH:MM'. */
+    timeLocal: text("time_local").notNull(),
+    /** 0-6 for weekly cadence. */
+    weekday: smallint("weekday"),
+    /** IANA timezone (default UTC). */
+    timezone: text("timezone").notNull(),
+    /** Non-secret setup inputs (e.g. { username: '...' }). */
+    inputs: jsonb("inputs"),
+    /** MCP catalogId when the agent requires a connection. */
+    connectionId: text("connection_id"),
+    /** The user-selected model for this schedule (ask.md A-6). */
+    model: text("model"),
+    enabled: boolean("enabled").notNull().default(true),
+    /** Precomputed next run time in UTC (DST-safe). */
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    lastStatus: text("last_status"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  },
+  t => [
+    uniqueIndex("agent_schedules_user_agent_uidx").on(t.userId, t.agentId),
+    index("agent_schedules_enabled_next_run_idx").on(t.enabled, t.nextRunAt),
+  ],
+);
+
+// ============================================================
+// SCHEDULED AGENT RUNS — ledger per run (idempotency + history + cost)
+// ============================================================
+
+export const scheduledAgentRuns = pgTable(
+  "scheduled_agent_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    scheduleId: uuid("schedule_id")
+      .notNull()
+      .references(() => agentSchedules.id, { onDelete: "cascade" }),
+    /** The scheduled-for instant (UTC) — idempotency key with schedule_id. */
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }).notNull(),
+    /** 'queued' | 'running' | 'done' | 'skipped' | 'failed' */
+    status: text("status").notNull(),
+    threadId: text("thread_id"),
+    creditsSpent: numeric("credits_spent"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  t => [
+    uniqueIndex("scheduled_agent_runs_schedule_for_uidx").on(t.scheduleId, t.scheduledFor),
+    index("scheduled_agent_runs_status_idx").on(t.status),
   ],
 );
 
