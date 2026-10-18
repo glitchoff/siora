@@ -1,30 +1,31 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
-import { getSession } from '#/lib/auth'
-import {
-  updateSchedule,
-  cancelSchedule,
-  type ScheduleAction,
-  type ScheduleTrigger,
-} from '#/lib/schedules/service'
 
 /**
  * /api/agents/$agentId/schedules/$scheduleId — one schedule, owned by the caller.
  *
  * PATCH → update trigger/action/model/inputs/keepHistory/enabled
  * DELETE → cancel (disable) the schedule
+ *
+ * NOTE (spa: true): server-only deps imported dynamically inside handlers.
  */
 export const Route = createFileRoute('/api/agents/$agentId/schedules/$scheduleId')({
   server: {
     handlers: {
       PATCH: async ({ request, params }: ServerRouteContext) => {
+        const { getSession } = await import('#/lib/auth')
         const session = await getSession(request.headers)
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
         let body: {
-          trigger?: ScheduleTrigger
-          action?: ScheduleAction
+          trigger?: {
+            cadence: 'daily' | 'weekly'
+            timeLocal: string
+            weekday?: number
+            timezone: string
+          }
+          action?: { type: string; prompt?: string; params?: Record<string, unknown> }
           model?: string
           inputs?: Record<string, unknown>
           connectionId?: string
@@ -36,6 +37,7 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/$scheduleId
         } catch {
           return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
         }
+        const { updateSchedule } = await import('#/lib/schedules/service')
         const res = await updateSchedule(userId, params.scheduleId ?? '', {
           trigger: body.trigger,
           action: body.action,
@@ -51,10 +53,12 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/$scheduleId
       },
 
       DELETE: async ({ request, params }: ServerRouteContext) => {
+        const { getSession } = await import('#/lib/auth')
         const session = await getSession(request.headers)
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
+        const { cancelSchedule } = await import('#/lib/schedules/service')
         const res = await cancelSchedule(userId, params.scheduleId ?? '')
         return res.ok
           ? Response.json({ ok: true })

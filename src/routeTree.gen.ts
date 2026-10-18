@@ -19,7 +19,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as appAgentsRouteImport } from './routes/(app)/agents'
+import { Route as appAgentsRouteRouteImport } from './routes/(app)/agents/route'
 import { Route as appAppsRouteRouteImport } from './routes/(app)/apps/route'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
@@ -39,6 +39,7 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as OgSplatRouteImport } from './routes/og.$'
+import { Route as appAgentsIndexRouteImport } from './routes/(app)/agents/index'
 import { Route as appAgentsAgentIdRouteImport } from './routes/(app)/agents/$agentId'
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
@@ -133,7 +134,7 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const appAgentsRoute = appAgentsRouteImport.update({
+const appAgentsRouteRoute = appAgentsRouteRouteImport.update({
   id: '/agents',
   path: '/agents',
   getParentRoute: () => appRouteRoute,
@@ -233,10 +234,15 @@ const OgSplatRoute = OgSplatRouteImport.update({
   path: '/og/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appAgentsIndexRoute = appAgentsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appAgentsRouteRoute,
+} as any)
 const appAgentsAgentIdRoute = appAgentsAgentIdRouteImport.update({
   id: '/$agentId',
   path: '/$agentId',
-  getParentRoute: () => appAgentsRoute,
+  getParentRoute: () => appAgentsRouteRoute,
 } as any)
 const appAppsIndexRoute = appAppsIndexRouteImport.update({
   id: '/',
@@ -468,8 +474,8 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/agents': typeof appAgentsRouteRouteWithChildren
   '/apps': typeof appAppsRouteRouteWithChildren
-  '/agents': typeof appAgentsRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
@@ -513,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/agents/': typeof appAgentsIndexRoute
   '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
@@ -541,7 +548,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
-  '/agents': typeof appAgentsRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
@@ -585,6 +591,7 @@ export interface FileRoutesByTo {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/agents': typeof appAgentsIndexRoute
   '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
@@ -617,8 +624,8 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/(app)/agents': typeof appAgentsRouteRouteWithChildren
   '/(app)/apps': typeof appAppsRouteRouteWithChildren
-  '/(app)/agents': typeof appAgentsRouteWithChildren
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
   '/(app)/pricing': typeof appPricingRoute
@@ -662,6 +669,7 @@ export interface FileRoutesById {
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
+  '/(app)/agents/': typeof appAgentsIndexRoute
   '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
@@ -694,8 +702,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/apps'
     | '/agents'
+    | '/apps'
     | '/chats'
     | '/files'
     | '/pricing'
@@ -739,6 +747,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/agents/'
     | '/apps/'
     | '/c/'
     | '/admin/design/'
@@ -767,7 +776,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/agents'
     | '/chats'
     | '/files'
     | '/pricing'
@@ -811,6 +819,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/agents'
     | '/apps'
     | '/c'
     | '/admin/design'
@@ -842,8 +851,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund'
     | '/terms'
-    | '/(app)/apps'
     | '/(app)/agents'
+    | '/(app)/apps'
     | '/(app)/chats'
     | '/(app)/files'
     | '/(app)/pricing'
@@ -887,6 +896,7 @@ export interface FileRouteTypes {
     | '/api/upload/confirm'
     | '/api/uploads/$id'
     | '/api/user/settings'
+    | '/(app)/agents/'
     | '/(app)/apps/'
     | '/(app)/c/'
     | '/admin/design/'
@@ -1028,7 +1038,7 @@ declare module '@tanstack/react-router' {
       id: '/(app)/agents'
       path: '/agents'
       fullPath: '/agents'
-      preLoaderRoute: typeof appAgentsRouteImport
+      preLoaderRoute: typeof appAgentsRouteRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/apps': {
@@ -1164,12 +1174,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OgSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/agents/': {
+      id: '/(app)/agents/'
+      path: '/'
+      fullPath: '/agents/'
+      preLoaderRoute: typeof appAgentsIndexRouteImport
+      parentRoute: typeof appAgentsRouteRoute
+    }
     '/(app)/agents/$agentId': {
       id: '/(app)/agents/$agentId'
       path: '/$agentId'
       fullPath: '/agents/$agentId'
       preLoaderRoute: typeof appAgentsAgentIdRouteImport
-      parentRoute: typeof appAgentsRoute
+      parentRoute: typeof appAgentsRouteRoute
     }
     '/(app)/apps/': {
       id: '/(app)/apps/'
@@ -1475,6 +1492,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface appAgentsRouteRouteChildren {
+  appAgentsAgentIdRoute: typeof appAgentsAgentIdRoute
+  appAgentsIndexRoute: typeof appAgentsIndexRoute
+}
+
+const appAgentsRouteRouteChildren: appAgentsRouteRouteChildren = {
+  appAgentsAgentIdRoute: appAgentsAgentIdRoute,
+  appAgentsIndexRoute: appAgentsIndexRoute,
+}
+
+const appAgentsRouteRouteWithChildren = appAgentsRouteRoute._addFileChildren(
+  appAgentsRouteRouteChildren,
+)
+
 interface appAppsRouteRouteChildren {
   appAppsSlugRoute: typeof appAppsSlugRoute
   appAppsIndexRoute: typeof appAppsIndexRoute
@@ -1489,21 +1520,9 @@ const appAppsRouteRouteWithChildren = appAppsRouteRoute._addFileChildren(
   appAppsRouteRouteChildren,
 )
 
-interface appAgentsRouteChildren {
-  appAgentsAgentIdRoute: typeof appAgentsAgentIdRoute
-}
-
-const appAgentsRouteChildren: appAgentsRouteChildren = {
-  appAgentsAgentIdRoute: appAgentsAgentIdRoute,
-}
-
-const appAgentsRouteWithChildren = appAgentsRoute._addFileChildren(
-  appAgentsRouteChildren,
-)
-
 interface appRouteRouteChildren {
+  appAgentsRouteRoute: typeof appAgentsRouteRouteWithChildren
   appAppsRouteRoute: typeof appAppsRouteRouteWithChildren
-  appAgentsRoute: typeof appAgentsRouteWithChildren
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
   appPricingRoute: typeof appPricingRoute
@@ -1514,8 +1533,8 @@ interface appRouteRouteChildren {
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
+  appAgentsRouteRoute: appAgentsRouteRouteWithChildren,
   appAppsRouteRoute: appAppsRouteRouteWithChildren,
-  appAgentsRoute: appAgentsRouteWithChildren,
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
   appPricingRoute: appPricingRoute,

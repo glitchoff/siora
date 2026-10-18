@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History } from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -38,12 +39,13 @@ function AgentDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-6">
-        <Link to="/agents" className="inline-flex items-center gap-2">
-          <ArrowLeft className="size-4" />
-          All agents
-        </Link>
-      </Button>
+      <Link
+        to="/agents"
+        className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 mb-6')}
+      >
+        <ArrowLeft className="size-4" />
+        All agents
+      </Link>
 
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">

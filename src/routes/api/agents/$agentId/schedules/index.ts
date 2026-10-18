@@ -1,26 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
-import { getSession } from '#/lib/auth'
-import {
-  createSchedule,
-  listSchedules,
-  listRuns,
-  countRunsToday,
-  MAX_RUNS_PER_USER_DAY,
-  type ScheduleAction,
-  type ScheduleTrigger,
-} from '#/lib/schedules/service'
 
 /**
  * /api/agents/$agentId/schedules — one agent's schedules, owned by the caller.
  *
  * GET  → { schedules, runs, cap, usedToday, timezone }
  * POST → create a schedule (dashboard surface; no in-chat approval gate)
+ *
+ * NOTE (spa: true): server-only deps (schedule service → drizzle/pg) are
+ * imported dynamically inside the handlers, never statically at module scope,
+ * so none of it leaks into the client bundle. Matches `/api/agents.ts`.
  */
 export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
   server: {
     handlers: {
       GET: async ({ request, params }: ServerRouteContext) => {
+        const { getSession } = await import('#/lib/auth')
         const session = await getSession(request.headers)
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
@@ -30,6 +25,8 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
           return Response.json({ error: 'Unknown agent' }, { status: 404 })
         }
 
+        const { listSchedules, listRuns, countRunsToday, MAX_RUNS_PER_USER_DAY } =
+          await import('#/lib/schedules/service')
         const [schedules, runs, usedToday] = await Promise.all([
           listSchedules(userId),
           listRuns(userId, { agentId: params.agentId ?? '', limit: 25 }),
@@ -45,13 +42,19 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
       },
 
       POST: async ({ request, params }: ServerRouteContext) => {
+        const { getSession } = await import('#/lib/auth')
         const session = await getSession(request.headers)
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
         let body: {
-          trigger?: ScheduleTrigger
-          action?: ScheduleAction
+          trigger?: {
+            cadence: 'daily' | 'weekly'
+            timeLocal: string
+            weekday?: number
+            timezone: string
+          }
+          action?: { type: string; prompt?: string; params?: Record<string, unknown> }
           model?: string
           inputs?: Record<string, unknown>
           connectionId?: string
@@ -65,6 +68,7 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
         if (!body.trigger || !body.action) {
           return Response.json({ error: 'trigger and action are required' }, { status: 400 })
         }
+        const { createSchedule } = await import('#/lib/schedules/service')
         const res = await createSchedule({
           userId,
           agentId: params.agentId ?? '',

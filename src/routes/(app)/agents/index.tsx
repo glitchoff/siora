@@ -16,7 +16,8 @@ import { useAuthModal } from '#/lib/stores/auth-modal'
 import { goTo, goToThread } from '#/lib/router'
 import { toast } from 'sonner'
 
-export const Route = createFileRoute('/(app)/agents')({
+// Child of the `/(app)/agents` layout (route.tsx). The grid is `/agents`.
+export const Route = createFileRoute('/(app)/agents/')({
   component: AgentsPage,
 })
 
