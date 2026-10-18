@@ -43,6 +43,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as OgSplatRouteImport } from './routes/og.$'
 import { Route as appAgentsIndexRouteImport } from './routes/(app)/agents/index'
 import { Route as appAgentsAgentIdRouteImport } from './routes/(app)/agents/$agentId'
+import { Route as appAgentsManageRouteImport } from './routes/(app)/agents/manage'
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
@@ -255,6 +256,11 @@ const appAgentsIndexRoute = appAgentsIndexRouteImport.update({
 const appAgentsAgentIdRoute = appAgentsAgentIdRouteImport.update({
   id: '/$agentId',
   path: '/$agentId',
+  getParentRoute: () => appAgentsRouteRoute,
+} as any)
+const appAgentsManageRoute = appAgentsManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
   getParentRoute: () => appAgentsRouteRoute,
 } as any)
 const appAppsIndexRoute = appAppsIndexRouteImport.update({
@@ -516,6 +522,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
@@ -591,6 +598,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
@@ -672,6 +680,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/(app)/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
@@ -753,6 +762,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/blog/'
     | '/agents/$agentId'
+    | '/agents/manage'
     | '/apps/$slug'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
@@ -828,6 +838,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/blog'
     | '/agents/$agentId'
+    | '/agents/manage'
     | '/apps/$slug'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
@@ -908,6 +919,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/blog/'
     | '/(app)/agents/$agentId'
+    | '/(app)/agents/manage'
     | '/(app)/apps/$slug'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
@@ -1240,6 +1252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appAgentsAgentIdRouteImport
       parentRoute: typeof appAgentsRouteRoute
     }
+    '/(app)/agents/manage': {
+      id: '/(app)/agents/manage'
+      path: '/manage'
+      fullPath: '/agents/manage'
+      preLoaderRoute: typeof appAgentsManageRouteImport
+      parentRoute: typeof appAgentsRouteRoute
+    }
     '/(app)/apps/': {
       id: '/(app)/apps/'
       path: '/'
@@ -1553,11 +1572,13 @@ declare module '@tanstack/react-router' {
 
 interface appAgentsRouteRouteChildren {
   appAgentsAgentIdRoute: typeof appAgentsAgentIdRoute
+  appAgentsManageRoute: typeof appAgentsManageRoute
   appAgentsIndexRoute: typeof appAgentsIndexRoute
 }
 
 const appAgentsRouteRouteChildren: appAgentsRouteRouteChildren = {
   appAgentsAgentIdRoute: appAgentsAgentIdRoute,
+  appAgentsManageRoute: appAgentsManageRoute,
   appAgentsIndexRoute: appAgentsIndexRoute,
 }
 

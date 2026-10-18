@@ -1,14 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { SearchIcon, History, Loader2Icon } from 'lucide-react'
+import { SearchIcon, History, Loader2Icon, Settings2, CalendarClock } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { buttonVariants } from '#/components/ui/button'
-import { Badge } from '#/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip'
 import { Card, CardContent } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
-import { getPublicModes, getAgentCategories, getModeConfig } from '#/lib/modes/catalog'
-import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
+import { getPublicModes, getModeConfig } from '#/lib/modes/catalog'
 import { getRecentAgentModes, touchRecentAgent } from '#/lib/modes/recent-agents'
 import { useChatStore } from '#/lib/stores/chat'
 import { useAgents } from '#/lib/use-user'
@@ -37,12 +36,8 @@ function startChat(modeId: string, setMode: (id: string) => void, prompt?: strin
 function AgentsPage() {
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   const modes = getPublicModes()
-  const categories = getAgentCategories()
 
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('all')
-  // Toggle for the "recently used" panel (opened from the header button/history).
-  const [showRecent, setShowRecent] = useState(false)
 
   // Per-user overlay: fetched on the client when signed in. The page itself is
   // SSG and renders the full catalogue for bots/anon regardless. `agentsLoaded`
@@ -50,31 +45,18 @@ function AgentsPage() {
   const { enabled, toggleAgent, isAnon, agentsLoaded } = useAgents()
   const [toggling, setToggling] = useState<string | null>(null)
 
-  // Enabled agents — DB-backed (≤5), the source of truth.
-  const enabledModes = useMemo(
-    () =>
-      enabled
-        .filter(id => id !== 'siora')
-        .map(id => getModeConfig(id))
-        .filter((m): m is NonNullable<typeof m> => Boolean(m)),
-    [enabled],
-  )
   // Recently used — local (localStorage), works for anon too.
   const recentModes = getRecentAgentModes()
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return modes.filter((m) => {
-      if (category !== 'all' && m.category !== category) return false
-      if (!q) return true
-      return (
-        m.name.toLowerCase().includes(q) ||
-        m.tagline.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q) ||
-        MODE_CATEGORY_LABEL[m.category].toLowerCase().includes(q)
-      )
-    })
-  }, [query, category, modes])
+    if (!q) return modes
+    return modes.filter((m) =>
+      m.name.toLowerCase().includes(q) ||
+      m.tagline.toLowerCase().includes(q) ||
+      m.description.toLowerCase().includes(q),
+    )
+  }, [query, modes])
 
   async function onToggle(modeId: string, on: boolean) {
     if (isAnon) {
@@ -97,74 +79,23 @@ function AgentsPage() {
             default, already has everything on.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowRecent((v) => !v)}
-          className="flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-          aria-expanded={showRecent}
-          aria-label={showRecent ? 'Hide recently used' : 'Show recently used'}
+        <Link
+          to="/agents/manage"
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0 gap-1.5 rounded-full')}
         >
-          <History size={13} aria-hidden />
-          Recent
-        </button>
+          <Settings2 size={14} aria-hidden />
+          Manage
+          {agentsLoaded && enabled.length > 0 && (
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-primary">
+              {enabled.filter((id) => id !== 'siora').length}
+            </span>
+          )}
+        </Link>
       </header>
 
-      {/* Enabled agents — per-user, quick access */}
-      {agentsLoaded && enabledModes.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Enabled
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {enabledModes.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => startChat(m.id, setSelectedMode)}
-                className="flex items-center gap-2 rounded-full border border-[var(--lagoon)]/40 bg-[var(--lagoon)]/5 px-3 py-1.5 text-xs text-foreground/90 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
-              >
-                <span
-                  aria-hidden
-                  className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${m.gradient} text-foreground`}
-                >
-                  <m.icon className="size-3" />
-                </span>
-                {m.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Recently used — local, no session needed */}
-      {showRecent && recentModes.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            <History size={12} aria-hidden />
-            Recently used
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {recentModes.slice(0, 8).map((m) => (
-              <button
-                key={m.id}
-                onClick={() => startChat(m.id, setSelectedMode)}
-                className="flex items-center gap-2 rounded-full border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
-              >
-                <span
-                  aria-hidden
-                  className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${m.gradient} text-foreground`}
-                >
-                  <m.icon className="size-3" />
-                </span>
-                {m.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Search + categories */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
+      {/* Search — above everything so it's reachable on mobile. */}
+      <div className="mb-6">
+        <div className="relative max-w-md">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             value={query}
@@ -173,17 +104,34 @@ function AgentsPage() {
             className="pl-9"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <FilterChip active={category === 'all'} onClick={() => setCategory('all')}>
-            All
-          </FilterChip>
-          {categories.map((c) => (
-            <FilterChip key={c} active={category === c} onClick={() => setCategory(c)}>
-              {MODE_CATEGORY_LABEL[c as keyof typeof MODE_CATEGORY_LABEL] ?? c}
-            </FilterChip>
-          ))}
-        </div>
       </div>
+
+      {/* Recently used — below search, hidden while searching. */}
+      {!query.trim() && recentModes.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <History size={12} aria-hidden />
+            Recently used
+          </h2>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {recentModes.slice(0, 8).map((m) => (
+              <button
+                key={m.id}
+                onClick={() => startChat(m.id, setSelectedMode)}
+                className="flex shrink-0 items-center gap-2 rounded-full border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
+              >
+                <span
+                  aria-hidden
+                  className={`flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${m.gradient} text-foreground`}
+                >
+                  <m.icon className="size-3" />
+                </span>
+                {m.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Catalogue grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -213,28 +161,6 @@ function AgentsPage() {
   )
 }
 
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
-        active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/70'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
-
 function AgentCard({
   mode,
   enabled,
@@ -251,7 +177,7 @@ function AgentCard({
   onChat: () => void
 }) {
   return (
-    <Card className="flex flex-col">
+    <Card className="flex flex-col bg-card/50 transition-[background-color,border-color,box-shadow] duration-150 hover:bg-card hover:border-[var(--lagoon)]/30 hover:shadow-md">
       <CardContent className="flex flex-1 flex-col gap-3 py-5">
         <div className="flex items-start gap-3">
           <span
@@ -262,13 +188,37 @@ function AgentCard({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="truncate font-semibold text-foreground">{mode.name}</p>
-              <Badge variant="secondary">{MODE_CATEGORY_LABEL[mode.category]}</Badge>
+              <Link
+                to="/agents/$agentId"
+                params={{ agentId: mode.id }}
+                className="truncate font-semibold text-[var(--lagoon)] transition-colors hover:text-[var(--lagoon-deep)]"
+              >
+                {mode.name}
+              </Link>
             </div>
-            <p className="truncate text-[12px] text-muted-foreground">{mode.tagline}</p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-[12px] text-muted-foreground">{mode.tagline}</p>
+              {mode.capabilities?.schedule?.schedulable && (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span
+                        className="flex shrink-0 cursor-help items-center text-muted-foreground/70"
+                        aria-label="Supports scheduled runs"
+                      />
+                    }
+                  >
+                    <CalendarClock className="size-3.5" aria-hidden />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={4}>
+                    Supports scheduled runs
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
           </div>
-          {/* Only offer a toggle once the user's enabled set has hydrated — never
-              flash a wrong Add/Active before /api/me resolves. */}
+          {/* Add/Active sits right next to the title. Only offered once the
+              user's enabled set has hydrated — never flash a wrong state. */}
           {agentsLoaded ? (
             <Button
               size="sm"
@@ -289,31 +239,21 @@ function AgentCard({
 
         <p className="text-sm text-muted-foreground">{mode.description}</p>
 
-        {mode.suggestions.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {mode.suggestions.slice(0, 3).map((s) => (
-              <button
-                key={s}
-                onClick={() => onChat()}
-                className="rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-auto flex gap-2 pt-1">
-          <Button variant="secondary" size="sm" className="flex-1" onClick={onChat}>
-            Chat as {mode.name}
+        {/* Actions: chat on the left; Setup only for schedulable agents
+            (the title link already covers details for the rest). */}
+        <div className="mt-auto flex items-center gap-2 pt-1">
+          <Button size="sm" className="shrink-0" onClick={onChat}>
+            Start chat
           </Button>
-          <Link
-            to="/agents/$agentId"
-            params={{ agentId: mode.id }}
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1')}
-          >
-            {mode.capabilities?.schedule?.schedulable ? 'Setup' : 'Details'}
-          </Link>
+          {mode.capabilities?.schedule?.schedulable && (
+            <Link
+              to="/agents/$agentId"
+              params={{ agentId: mode.id }}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-auto shrink-0')}
+            >
+              Setup
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>

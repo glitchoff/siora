@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 import {
-  ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2, Play,
+  ArrowLeft, ArrowUpRight, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2, Play,
 } from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
 import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
@@ -20,7 +20,7 @@ import { useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#
 import { useUserStore } from '#/lib/use-user'
 import { useChatStore } from '#/lib/stores/chat'
 import { useAuthModal } from '#/lib/stores/auth-modal'
-import { goTo } from '#/lib/router'
+import { goTo, goToThread } from '#/lib/router'
 import { site } from '#/lib/seo'
 
 export const Route = createFileRoute('/(app)/agents/$agentId')({
@@ -72,6 +72,14 @@ function AgentDetailPage() {
     goTo('/c/new')
   }
 
+  /** Open a new chat with the prompt pre-filled and auto-sent. */
+  function tryPrompt(prompt: string) {
+    setSelectedMode(mode.id)
+    const id = crypto.randomUUID()
+    const title = prompt.length > 50 ? prompt.slice(0, 47) + '...' : prompt
+    goToThread({ threadId: id, title, pendingMessage: { text: prompt } })
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
       <Link
@@ -112,18 +120,25 @@ function AgentDetailPage() {
       {/* Description — the SEO body copy. */}
       <p className="text-sm leading-relaxed text-muted-foreground">{mode.description}</p>
 
-      {/* Starter prompts */}
+      {/* Try this prompt — each chip opens a new chat with the prompt pre-filled
+          and auto-sent, so one click demonstrates the agent. */}
       {mode.suggestions.length > 0 && (
-        <div className="mt-5 flex flex-wrap gap-2">
-          {mode.suggestions.map((s) => (
-            <button
-              key={s}
-              onClick={startChat}
-              className="rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
-            >
-              {s}
-            </button>
-          ))}
+        <div className="mt-5">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Try this prompt
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {mode.suggestions.map((s) => (
+              <button
+                key={s}
+                onClick={() => tryPrompt(s)}
+                className="group flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
+              >
+                <span className="truncate">{s}</span>
+                <ArrowUpRight className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
