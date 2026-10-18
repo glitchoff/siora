@@ -47,7 +47,6 @@
     ],
     "consumers": [
       {
-        "binding": "SCHEDULED_AGENTS_QUEUE",
         "queue": "scheduled-agents",
         "max_retries": 3,
         "dead_letter_queue": "scheduled-agents-dlq"
