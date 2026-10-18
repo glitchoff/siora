@@ -93,9 +93,10 @@ export const manageScheduleTool = tool({
     model: z.string().optional().describe('User-selected model for this schedule.'),
     inputs: z.record(z.string(), z.unknown()).optional().describe('Setup inputs (e.g. { username }).'),
     connectionId: z.string().optional(),
+    keepHistory: z.boolean().optional().describe('When true, runs reuse one persistent thread (memory across runs). Default false.'),
   }),
   contextSchema,
-  execute: async ({ operation, scheduleId, trigger, action, model, inputs, connectionId }, { context }: ExecuteOptions) => {
+  execute: async ({ operation, scheduleId, trigger, action, model, inputs, connectionId, keepHistory }, { context }: ExecuteOptions) => {
     const ctx = getContext(context)
 
     switch (operation) {
@@ -124,6 +125,7 @@ export const manageScheduleTool = tool({
           model,
           inputs,
           connectionId,
+          keepHistory,
         })
         return res.ok
           ? { ok: true, schedule: res.value }
@@ -142,6 +144,7 @@ export const manageScheduleTool = tool({
           model,
           inputs,
           connectionId,
+          keepHistory,
         })
         return res.ok ? { ok: true, schedule: res.value } : { ok: false, error: res.error }
       }

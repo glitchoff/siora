@@ -385,6 +385,7 @@ export class ChatGeneration {
       inputs?: Record<string, unknown>
       model?: string
       title?: string
+      isNew?: boolean
     }
     try {
       body = (await request.json()) as typeof body
@@ -427,7 +428,7 @@ export class ChatGeneration {
         modeId: agentId,
         modelSlug: body.model,
         title: body.title ?? "Scheduled run",
-        isNew: true,
+        isNew: body.isNew ?? true,
         sources: [],
       }),
     })

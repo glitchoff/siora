@@ -15,7 +15,7 @@
  */
 import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
-import { agentSchedules, scheduledAgentRuns } from '#/db/schema.ts'
+import { agentSchedules, scheduledAgentRuns, threads as threadsTable } from '#/db/schema.ts'
 import { computeNextRunAt, MAX_RUNS_PER_USER_DAY } from '#/lib/schedules/service'
 import type { ScheduleTrigger } from '#/lib/schedules/service'
 import { countRunsToday } from '#/lib/schedules/service'
@@ -29,6 +29,10 @@ export interface ScheduledRunMessage {
   action: unknown
   inputs: Record<string, unknown> | null
   model: string | null
+  /** Memory on/off — true reuses one persistent thread (TICKET-053). */
+  keepHistory: boolean
+  /** First run into this thread (create it + set title); else append + load history. */
+  isNew: boolean
 }
 
 /**
@@ -81,15 +85,34 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
       .set({ nextRunAt, lastRunAt: now })
       .where(eq(agentSchedules.id, s.id))
 
+    // Thread: memory-on schedules reuse their persistent thread_id on every
+    // run; memory-off schedules get a fresh per-run thread (no accumulated
+    // context). TICKET-053. For memory-on, the first run creates the thread
+    // (isNew=true); later runs append and load prior history (isNew=false).
+    // lastRunAt was just clobbered by the claim, so we test thread existence.
+    const keepHistory = s.keepHistory === true
+    const threadId = keepHistory && s.threadId ? s.threadId : `scheduled-${s.id}-${now.getTime()}`
+    let isNew = true
+    if (keepHistory && s.threadId) {
+      const [existingThread] = await db
+        .select({ id: threadsTable.id })
+        .from(threadsTable)
+        .where(eq(threadsTable.id, s.threadId))
+        .limit(1)
+      isNew = !existingThread
+    }
+
     messages.push({
       scheduleId: s.id,
       userId,
       agentId: s.agentId,
-      threadId: `scheduled-${s.id}-${now.getTime()}`,
+      threadId,
       scheduledFor: now.getTime(),
       action: s.action as unknown,
       inputs: (s.inputs ?? null) as Record<string, unknown> | null,
       model: s.model,
+      keepHistory,
+      isNew,
     })
   }
   return messages

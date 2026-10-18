@@ -672,6 +672,13 @@ export const agentSchedules = pgTable(
     connectionId: text("connection_id"),
     /** The user-selected model for this schedule (ask.md A-6). */
     model: text("model"),
+    /** Memory on/off: when true, runs reuse one persistent thread (past runs +
+     *  user replies in context). When false (default), each run gets a fresh
+     *  thread. TICKET-053. */
+    keepHistory: boolean("keep_history").notNull().default(false),
+    /** The persistent thread id when `keepHistory` is true (reused each run);
+     *  null when the schedule uses fresh per-run threads. */
+    threadId: text("thread_id"),
     enabled: boolean("enabled").notNull().default(true),
     /** Precomputed next run time in UTC (DST-safe). */
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),

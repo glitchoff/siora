@@ -114,6 +114,7 @@ async function dispatchRun(m: ScheduledRunMessage): Promise<string> {
       action: m.action,
       inputs: m.inputs,
       model: m.model ?? undefined,
+      isNew: m.isNew,
     }),
   });
   if (!res.ok) {
@@ -165,11 +166,21 @@ async function runSchedule(m: ScheduledRunMessage): Promise<void> {
   }
 
   // Dispatch one headless turn per chunk. Any failure → refund + hold.
+  // Memory-off (fresh thread): each chunk is isolated in its own `-cN`
+  // thread. Memory-on: all chunks share the persistent schedule thread, with
+  // only the first chunk creating it (isNew) so later chunks append + load
+  // history. TICKET-053.
   for (const turn of turns) {
-    const chunkThreadId = turns.length > 1 ? `${m.threadId}-c${turn.chunkIndex}` : m.threadId;
+    const chunkThreadId = m.keepHistory
+      ? m.threadId
+      : turns.length > 1
+        ? `${m.threadId}-c${turn.chunkIndex}`
+        : m.threadId;
+    const isNew = m.keepHistory ? turn.chunkIndex === 0 && m.isNew : m.isNew;
     const outcome = await dispatchRun({
       ...m,
       threadId: chunkThreadId,
+      isNew,
       action: { type: "prompt", prompt: turn.content } as ScheduleAction,
     });
     if (outcome !== "done") {

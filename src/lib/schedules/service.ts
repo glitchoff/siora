@@ -12,6 +12,7 @@ import { agentSchedules, scheduledAgentRuns } from '#/db/schema.ts'
 import { getModeConfig } from '#/lib/modes/registry'
 import { modeRequiredConnections, modeScheduleActions } from '#/lib/modes/resolve'
 import { resolveAuthHeader } from '#/lib/mcp/oauth.ts'
+import { createThread } from '#/lib/db/threads'
 import type { ModeActionType } from '#/lib/modes/types'
 
 /** Cap on scheduled runs/day/user across all agents (ask.md A-5 note). */
@@ -53,6 +54,8 @@ export interface ScheduleInput {
   inputs?: Record<string, unknown>
   /** MCP catalogId when the agent requires a connection. */
   connectionId?: string
+  /** Memory on/off (TICKET-053): true reuses one persistent thread per run. */
+  keepHistory?: boolean
 }
 
 export interface ScheduleRow {
@@ -67,6 +70,8 @@ export interface ScheduleRow {
   action: ScheduleAction | null
   connectionId: string | null
   model: string | null
+  keepHistory: boolean
+  threadId: string | null
   enabled: boolean
   nextRunAt: Date
   lastRunAt: Date | null
@@ -125,6 +130,38 @@ export function validateAction(agentId: string, action: ScheduleAction): string 
     return `Agent ${agentId} does not support action type '${action.type}'`
   }
   return null
+}
+
+/** Human-readable label for an action, used in the persistent thread title. */
+export function actionLabel(action: ScheduleAction): string {
+  if (action.type === 'prompt') return 'Prompt'
+  // e.g. chess_review → 'Chess review'; unknown → the raw type.
+  return action.type.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+/** Title for a schedule's persistent thread, e.g. "Chess Teacher · Daily review". */
+export function threadTitleFor(agentId: string, action: ScheduleAction): string {
+  const mode = getModeConfig(agentId)
+  return `${mode?.name ?? agentId} · ${actionLabel(action)}`
+}
+
+/**
+ * Ensure a persistent thread exists for a memory-enabled schedule and return
+ * its id. Idempotent via createThread's onConflict-do-nothing, so a rename by
+ * the user is never clobbered. The id is derived from the schedule's eventual
+ * id is not known pre-insert, so the caller passes a fresh uuid.
+ */
+async function buildPersistentThread(
+  userId: string,
+  threadId: string,
+  agentId: string,
+  action: ScheduleAction,
+): Promise<void> {
+  await createThread(userId, {
+    id: threadId,
+    title: threadTitleFor(agentId, action),
+    metadata: { kind: 'scheduled', agentId, actionType: action.type },
+  })
 }
 
 /**
@@ -188,6 +225,13 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
   }
 
   const nextRunAt = computeNextRunAt(input.trigger)
+  // Memory on: mint a persistent thread now and reuse it on every run. Its id
+  // is generated here (the schedule id is DB-defaulted after insert).
+  const keepHistory = input.keepHistory === true
+  const threadId = keepHistory ? crypto.randomUUID() : null
+  if (keepHistory && threadId) {
+    await buildPersistentThread(input.userId, threadId, input.agentId, input.action)
+  }
   const [inserted] = await db
     .insert(agentSchedules)
     .values({
@@ -201,6 +245,8 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
       action: JSON.parse(JSON.stringify(input.action)),
       connectionId: input.connectionId ?? null,
       model: input.model ?? null,
+      keepHistory,
+      threadId,
       enabled: true,
       nextRunAt,
     })
@@ -233,6 +279,26 @@ export async function updateSchedule(
   const trigger = patch.trigger
   const nextRunAt = trigger ? computeNextRunAt(trigger) : existing.nextRunAt
 
+  // Memory flip: turning ON mints a persistent thread; turning OFF drops it
+  // (the thread row stays for history, but runs no longer reuse it).
+  const wantsKeep = patch.keepHistory === true
+  let keepHistory = existing.keepHistory
+  let threadId = existing.threadId
+  if (patch.keepHistory !== undefined && patch.keepHistory !== existing.keepHistory) {
+    keepHistory = wantsKeep
+    if (wantsKeep) {
+      threadId = existing.threadId ?? crypto.randomUUID()
+      await buildPersistentThread(
+        userId,
+        threadId,
+        existing.agentId,
+        patch.action ?? (existing.action as ScheduleAction),
+      )
+    } else {
+      threadId = null
+    }
+  }
+
   const [updated] = await db
     .update(agentSchedules)
     .set({
@@ -243,6 +309,8 @@ export async function updateSchedule(
       action: patch.action ? JSON.parse(JSON.stringify(patch.action)) : existing.action,
       connectionId: patch.connectionId ?? existing.connectionId,
       model: patch.model ?? existing.model,
+      keepHistory,
+      threadId,
       enabled: patch.enabled ?? existing.enabled,
       nextRunAt,
       updatedAt: new Date(),
