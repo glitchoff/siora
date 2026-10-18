@@ -307,15 +307,13 @@ function AgentCard({
           <Button variant="secondary" size="sm" className="flex-1" onClick={onChat}>
             Chat as {mode.name}
           </Button>
-          {mode.capabilities?.schedule?.schedulable && (
-            <Link
-              to="/agents/$agentId"
-              params={{ agentId: mode.id }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1')}
-            >
-              Setup
-            </Link>
-          )}
+          <Link
+            to="/agents/$agentId"
+            params={{ agentId: mode.id }}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1')}
+          >
+            {mode.capabilities?.schedule?.schedulable ? 'Setup' : 'Details'}
+          </Link>
         </div>
       </CardContent>
     </Card>

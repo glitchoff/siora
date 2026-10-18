@@ -1,11 +1,15 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2, Play,
+} from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
+import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '#/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -14,7 +18,10 @@ import { Textarea } from '#/components/ui/textarea'
 import { toast } from 'sonner'
 import { useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
 import { useUserStore } from '#/lib/use-user'
+import { useChatStore } from '#/lib/stores/chat'
 import { useAuthModal } from '#/lib/stores/auth-modal'
+import { goTo } from '#/lib/router'
+import { site } from '#/lib/seo'
 
 export const Route = createFileRoute('/(app)/agents/$agentId')({
   loader: ({ params }) => {
@@ -22,12 +29,32 @@ export const Route = createFileRoute('/(app)/agents/$agentId')({
     if (!mode) throw notFound()
     return { mode }
   },
+  // Per-agent SSG/SEO head — the pre-rendered HTML carries this page's own
+  // title + description instead of the generic site defaults.
+  head: ({ loaderData }) => {
+    const mode = loaderData?.mode
+    const name = mode?.name ?? 'Agent'
+    const tagline = mode?.tagline ?? ''
+    const desc = mode?.description ?? ''
+    return {
+      meta: [
+        { title: `${name} - ${tagline} | ${site.name}` },
+        { name: 'description', content: desc },
+        { property: 'og:title', content: `${name} - ${tagline}` },
+        { property: 'og:description', content: desc },
+        { property: 'og:type', content: 'profile' },
+        { name: 'twitter:title', content: `${name} - ${tagline}` },
+        { name: 'twitter:description', content: desc },
+      ],
+    }
+  },
   component: AgentDetailPage,
 })
 
 function AgentDetailPage() {
   const { mode } = Route.useLoaderData()
   const user = useUserStore((s) => s.user)
+  const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   const isAnon = !user || user.anon
   const schedulable = mode.capabilities?.schedule?.schedulable === true
   const actions = mode.capabilities?.schedule?.actions ?? []
@@ -35,8 +62,15 @@ function AgentDetailPage() {
 
   const { data, create, update, del } = useAgentSchedules(mode.id)
 
-  // null = not editing; a ScheduleRowView = editing that schedule (pre-filled).
+  // null = schedule dialog closed; a ScheduleRowView = editing that schedule.
   const [editing, setEditing] = useState<ScheduleRowView | null>(null)
+  // The dialog stays closed for anon users; the "Schedule" button offers sign-in.
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+
+  function startChat() {
+    setSelectedMode(mode.id)
+    goTo('/c/new')
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -48,19 +82,24 @@ function AgentDetailPage() {
         All agents
       </Link>
 
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+      {/* Hero */}
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <span
             aria-hidden
-            className={`flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${mode.gradient} text-foreground`}
+            className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${mode.gradient} text-foreground`}
           >
-            <mode.icon className="size-6" />
+            <mode.icon className="size-7" />
           </span>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight">{mode.name}</h1>
+              <Badge variant="secondary" className="rounded-full">
+                {MODE_CATEGORY_LABEL[mode.category]}
+              </Badge>
               {schedulable && (
-                <Badge variant="secondary" className="rounded-full">
+                <Badge variant="outline" className="rounded-full">
+                  <CalendarClock className="mr-1 size-3" aria-hidden />
                   Scheduled
                 </Badge>
               )}
@@ -70,117 +109,185 @@ function AgentDetailPage() {
         </div>
       </header>
 
-      <p className="text-sm text-muted-foreground leading-relaxed">{mode.description}</p>
+      {/* Description — the SEO body copy. */}
+      <p className="text-sm leading-relaxed text-muted-foreground">{mode.description}</p>
 
-      {!schedulable ? (
-        <Card className="mt-8">
-          <CardContent className="flex items-center gap-3 py-6">
-            <Clock className="size-5 text-muted-foreground" aria-hidden />
-            <p className="text-sm text-muted-foreground">
-              This agent doesn't support scheduled runs yet.
-            </p>
-          </CardContent>
-        </Card>
-      ) : isAnon ? (
-        <Card className="mt-8">
-          <CardContent className="flex flex-col items-start gap-3 py-6">
-            <p className="text-sm text-muted-foreground">
-              Sign in to set up a scheduled {mode.name} run.
-            </p>
-            <Button
-              size="sm"
-              onClick={() => useAuthModal.getState().open()}
+      {/* Starter prompts */}
+      {mode.suggestions.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {mode.suggestions.map((s) => (
+            <button
+              key={s}
+              onClick={startChat}
+              className="rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
             >
-              Sign in
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Primary actions */}
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <Button onClick={startChat} className="gap-1.5">
+          <Play className="size-4" aria-hidden />
+          Chat as {mode.name}
+        </Button>
+
+        {schedulable && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (isAnon) {
+                useAuthModal.getState().open()
+              } else {
+                setEditing(null)
+                setScheduleOpen(true)
+              }
+            }}
+            className="gap-1.5"
+          >
+            <CalendarClock className="size-4" aria-hidden />
+            Schedule
+          </Button>
+        )}
+      </div>
+
+      {/* Schedule management — schedulable + signed-in only. Rendered as a
+          companion block beneath the hero; editing happens in the Dialog. */}
+      {schedulable && !isAnon && (
+        <ScheduleBlock
+          mode={mode}
+          data={data}
+          onOpenCreate={() => {
+            setEditing(null)
+            setScheduleOpen(true)
+          }}
+          onOpenEdit={(s) => {
+            setEditing(s)
+            setScheduleOpen(true)
+          }}
+          onDelete={async (s) => {
+            if (window.confirm('Delete this schedule and its run history?')) {
+              const res = await del(s.id)
+              if (res.ok) toast.success('Schedule deleted')
+              else toast.error(res.error ?? 'Could not delete schedule')
+            }
+          }}
+          onToggle={(s, on) => update(s.id, { enabled: on })}
+        />
+      )}
+
+      {/* Schedule editor dialog */}
+      {schedulable && !isAnon && (
+        <Dialog open={scheduleOpen} onOpenChange={(open) => setScheduleOpen(open)}>
+          <DialogContent showCloseButton={false} className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{editing ? 'Edit schedule' : 'New schedule'}</DialogTitle>
+              <DialogDescription>
+                {editing ? 'Update the recurring run for' : 'Set a recurring run for'} {mode.name}.
+              </DialogDescription>
+            </DialogHeader>
+            <ScheduleEditor
+              modeName={mode.name}
+              actions={actions}
+              inputs={inputs}
+              schedule={editing?.id ? editing : null}
+              defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+              onSubmit={async (body) => {
+                const res = editing?.id
+                  ? await update(editing.id, body)
+                  : await create(body)
+                if (res.ok) {
+                  toast.success(editing?.id ? 'Schedule updated' : 'Schedule created')
+                  setScheduleOpen(false)
+                  setEditing(null)
+                } else {
+                  toast.error(res.error ?? 'Could not save schedule')
+                }
+              }}
+              onCancel={() => setScheduleOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+/** The schedule summary block on a schedulable agent's page. */
+function ScheduleBlock({
+  mode,
+  data,
+  onOpenCreate,
+  onOpenEdit,
+  onDelete,
+  onToggle,
+}: {
+  mode: NonNullable<ReturnType<typeof getModeConfig>>
+  data: ReturnType<typeof useAgentSchedules>['data']
+  onOpenCreate: () => void
+  onOpenEdit: (s: ScheduleRowView) => void
+  onDelete: (s: ScheduleRowView) => void
+  onToggle: (s: ScheduleRowView, on: boolean) => void
+}) {
+  return (
+    <section className="mt-8">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <CalendarClock className="size-3.5" aria-hidden />
+          Schedules
+        </h2>
+        {data && data.cap > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {data.usedToday}/{data.cap} used today
+          </span>
+        )}
+      </div>
+
+      {data?.schedules && data.schedules.length > 0 ? (
+        <div className="space-y-2">
+          {data.schedules.map((s) => (
+            <ScheduleCard
+              key={s.id}
+              schedule={s}
+              onEdit={() => onOpenEdit(s)}
+              onDelete={() => onDelete(s)}
+              onToggle={(on) => onToggle(s, on)}
+            />
+          ))}
+        </div>
+      ) : (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+            <CalendarClock className="size-6 text-muted-foreground/60" aria-hidden />
+            <div>
+              <p className="text-sm font-medium">No schedule yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Set a recurring run for {mode.name}.
+              </p>
+            </div>
+            <Button size="sm" onClick={onOpenCreate}>
+              Create schedule
             </Button>
           </CardContent>
         </Card>
-      ) : (
-        <>
-          {data && data.cap > 0 && (
-            <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-              <CalendarClock className="size-3.5" aria-hidden />
-              Daily run allowance: {data.usedToday}/{data.cap} used today
-            </div>
-          )}
-
-          <div className="mt-4 space-y-4">
-            {/* Existing schedule */}
-            {data?.schedules && data.schedules.length > 0 ? (
-              data.schedules.map((s) => (
-                <ScheduleCard
-                  key={s.id}
-                  schedule={s}
-                  onEdit={() => setEditing(s)}
-                  onDelete={async () => {
-                    if (window.confirm('Delete this schedule and its run history?')) {
-                      const res = await del(s.id)
-                      if (res.ok) toast.success('Schedule deleted')
-                      else toast.error(res.error ?? 'Could not delete schedule')
-                    }
-                  }}
-                  onToggle={(on) => update(s.id, { enabled: on })}
-                />
-              ))
-            ) : (
-              editing === null && (
-                <Card className="border-dashed">
-                  <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-                    <CalendarClock className="size-6 text-muted-foreground/60" aria-hidden />
-                    <div>
-                      <p className="text-sm font-medium">No schedule yet</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Set a recurring run for {mode.name}.
-                      </p>
-                    </div>
-                    <Button size="sm" onClick={() => setEditing({} as ScheduleRowView)}>
-                      Create schedule
-                    </Button>
-                  </CardContent>
-                </Card>
-              )
-            )}
-
-            {editing !== null && (
-              <ScheduleEditor
-                modeName={mode.name}
-                actions={actions}
-                inputs={inputs}
-                schedule={editing.id ? editing : null}
-                defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
-                onSubmit={async (body) => {
-                  const res = editing.id
-                    ? await update(editing.id, body)
-                    : await create(body)
-                  if (res.ok) {
-                    toast.success(editing.id ? 'Schedule updated' : 'Schedule created')
-                    setEditing(null)
-                  } else {
-                    toast.error(res.error ?? 'Could not save schedule')
-                  }
-                }}
-                onCancel={() => setEditing(null)}
-              />
-            )}
-          </div>
-
-          {/* Run history */}
-          {data?.runs && data.runs.length > 0 && (
-            <section className="mt-10">
-              <h2 className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                <History className="size-3.5" aria-hidden />
-                Recent runs
-              </h2>
-              <div className="space-y-2">
-                {data.runs.map((r) => (
-                  <RunRow key={r.id} run={r} />
-                ))}
-              </div>
-            </section>
-          )}
-        </>
       )}
-    </div>
+
+      {data?.runs && data.runs.length > 0 && (
+        <section className="mt-6">
+          <h3 className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <History className="size-3.5" aria-hidden />
+            Recent runs
+          </h3>
+          <div className="space-y-2">
+            {data.runs.map((r) => (
+              <RunRow key={r.id} run={r} />
+            ))}
+          </div>
+        </section>
+      )}
+    </section>
   )
 }
 
