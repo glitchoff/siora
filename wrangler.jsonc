@@ -38,6 +38,25 @@
       "bucket_name": "siora-chat-bucket"
     }
   ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "SCHEDULED_AGENTS_QUEUE",
+        "queue": "scheduled-agents"
+      }
+    ],
+    "consumers": [
+      {
+        "binding": "SCHEDULED_AGENTS_QUEUE",
+        "queue": "scheduled-agents",
+        "max_retries": 3,
+        "dead_letter_queue": "scheduled-agents-dlq"
+      }
+    ]
+  },
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   "containers": [
     {
       "class_name": "Sandbox",

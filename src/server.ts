@@ -8,6 +8,8 @@
 import handler from "@tanstack/react-start/server-entry";
 import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
 import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
+import { claimDueSchedules, insertRun, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
+import { getBindings } from "#/lib/bindings.ts";
 
 export { ChatGeneration, Sandbox };
 export { S3Gateway } from "@cloudflare/sandbox";
@@ -34,6 +36,53 @@ export default {
 
     return handler.fetch(request, opts as never);
   },
+
+  /**
+   * Hourly cron — claim due schedules and enqueue one message per due schedule
+   * for the queue consumer to run. Atomic claim (UPDATE … RETURNING *) makes a
+   * concurrent sweep a no-op for the same rows.
+   */
+  async scheduled(controller: ScheduledController): Promise<void> {
+    console.log("[scheduled] cron tick", controller.cron);
+    try {
+      const messages = await claimDueSchedules();
+      if (messages.length === 0) return;
+      const env = await getBindings();
+      const queue = env.SCHEDULED_AGENTS_QUEUE;
+      if (!queue) {
+        console.error("[scheduled] SCHEDULED_AGENTS_QUEUE binding missing");
+        return;
+      }
+      await queue.sendBatch(messages.map((m) => ({ body: m })));
+      console.log("[scheduled] enqueued", messages.length);
+    } catch (error) {
+      console.error("[scheduled] sweep failed", error);
+    }
+  },
+
+  /**
+   * Queue consumer — run each scheduled agent turn headlessly via the DO's
+   * /start-scheduled entry, then record the ledger row (idempotent).
+   */
+  async queue(batch: MessageBatch<ScheduledRunMessage>, _env: Env): Promise<void> {
+    for (const message of batch.messages) {
+      const m = message.body;
+      console.log("[queue] run", m.scheduleId, m.agentId);
+      try {
+        const ok = await insertRun(m.scheduleId, new Date(m.scheduledFor), "queued");
+        if (!ok) {
+          // Duplicate (idempotency) — ack and skip.
+          message.ack();
+          continue;
+        }
+        await dispatchRun(m);
+        message.ack();
+      } catch (error) {
+        console.error("[queue] run failed", m.scheduleId, error);
+        message.retry();
+      }
+    }
+  },
 };
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
@@ -42,5 +91,30 @@ async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null
     return ((mod.env as unknown as Env).CHAT_GENERATION as DurableObjectNamespace) ?? null;
   } catch {
     return null;
+  }
+}
+
+/** Dispatch one scheduled run to the ChatGeneration DO headless entry. */
+async function dispatchRun(m: ScheduledRunMessage): Promise<void> {
+  const binding = await getChatGenerationBinding();
+  if (!binding) {
+    throw new Error("CHAT_GENERATION binding missing");
+  }
+  const stub = binding.get(binding.idFromName(m.threadId));
+  const res = await stub.fetch("https://chat-generate.internal/start-scheduled", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      userId: m.userId,
+      threadId: m.threadId,
+      agentId: m.agentId,
+      action: m.action,
+      inputs: m.inputs,
+      model: m.model ?? undefined,
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`start-scheduled returned ${res.status}: ${text}`);
   }
 }

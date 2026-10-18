@@ -88,6 +88,7 @@ export interface AppBindings {
   DO?: DurableObjectNamespace
   CHAT_GENERATION?: DurableObjectNamespace
   SANDBOX?: DurableObjectNamespace
+  SCHEDULED_AGENTS_QUEUE?: Queue
   ASSETS?: { fetch: (request: Request) => Promise<Response> }
 }
 
