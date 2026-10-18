@@ -67,7 +67,7 @@ function normalizeLichessGame(g: any): any {
   };
 }
 
-async function fetchChesscomGames(username: string, limit: number) {
+export async function fetchChesscomGames(username: string, limit: number) {
   const archivesRes = await fetch(
     `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`,
     { headers: HEADERS, signal: AbortSignal.timeout(10000) },
@@ -89,7 +89,7 @@ async function fetchChesscomGames(username: string, limit: number) {
   return { games: games.slice(0, limit).map(normalizeChesscomGame) };
 }
 
-async function fetchLichessGames(username: string, limit: number) {
+export async function fetchLichessGames(username: string, limit: number) {
   const url = `https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=${limit}&opening=true&clocks=false`;
   const res = await fetch(url, { headers: NDJSON_HEADERS, signal: AbortSignal.timeout(10000) });
   if (!res.ok) {
@@ -126,8 +126,12 @@ export const getChessGamesTool = tool({
       .optional()
       .default(10)
       .describe("How many recent games to fetch (max 50)"),
+    since: z
+      .number()
+      .optional()
+      .describe("Only return games that ended at/after this unix timestamp (seconds). Filters deterministically on endTime."),
   }),
-  execute: async ({ platform, username, limit = 10 }) => {
+  execute: async ({ platform, username, limit = 10, since }) => {
     const safeLimit = Math.min(Math.max(1, limit), 50);
     try {
       const result =
@@ -135,7 +139,10 @@ export const getChessGamesTool = tool({
           ? await fetchLichessGames(username, safeLimit)
           : await fetchChesscomGames(username, safeLimit);
       if (result.error) return result;
-      return { platform, username, games: result.games };
+      const games = since
+        ? (result.games ?? []).filter((g: any) => (g.endTime ?? 0) >= since)
+        : (result.games ?? []);
+      return { platform, username, games };
     } catch (err) {
       return { error: `Failed to fetch games: ${(err as Error).message}` };
     }

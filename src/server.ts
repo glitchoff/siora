@@ -10,6 +10,8 @@ import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
 import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
 import { claimDueSchedules, insertRun, holdSchedule, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
 import { reserveScheduledFee, refundScheduledFee } from "#/lib/schedules/billing.ts";
+import { resolveAction } from "#/lib/schedules/actions.ts";
+import type { ScheduleAction } from "#/lib/schedules/service";
 import { getBindings } from "#/lib/bindings.ts";
 
 export { ChatGeneration, Sandbox };
@@ -76,27 +78,8 @@ export default {
           message.ack();
           continue;
         }
-        // Reserve the flat 1-credit surcharge up front (balance −1). The model
-        // cost is billed separately by the normal pipeline inside the run.
-        const reserved = await reserveScheduledFee(m.userId, m.threadId);
-        if (!reserved) {
-          // Can't cover the surcharge — skip the run, no charge, note it.
-          await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", "insufficient credits for scheduled fee");
-          message.ack();
-          continue;
-        }
-        const outcome = await dispatchRun(m);
-        if (outcome === "done") {
-          // Success — the reserved 1 credit is the charge; nothing to refund.
-          await insertRun(m.scheduleId, new Date(m.scheduledFor), "done", null, m.threadId, 1);
-          message.ack();
-        } else {
-          // Failed/stopped — refund the surcharge and hold the schedule.
-          await refundScheduledFee(m.userId, m.threadId);
-          await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", outcome, m.threadId, 0);
-          await holdSchedule(m.scheduleId);
-          message.ack();
-        }
+        await runSchedule(m);
+        message.ack();
       } catch (error) {
         console.error("[queue] run failed", m.scheduleId, error);
         message.retry();
@@ -139,4 +122,64 @@ async function dispatchRun(m: ScheduledRunMessage): Promise<string> {
   }
   const data = (await res.json().catch(() => ({}))) as { status?: string };
   return data.status ?? "done";
+}
+
+/**
+ * Run one scheduled schedule end-to-end: resolve the action handler, let it
+ * fetch/skip/chunk, reserve the flat 1-credit surcharge, dispatch one headless
+ * turn per chunk, then settle (done = charged; failed/skipped = refund + hold).
+ * Model usage is billed normally inside each turn.
+ */
+async function runSchedule(m: ScheduledRunMessage): Promise<void> {
+  const action = m.action as ScheduleAction | undefined;
+  if (!action) {
+    await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", "missing action");
+    await holdSchedule(m.scheduleId);
+    return;
+  }
+
+  const handler = resolveAction(m.agentId, action);
+  if (!handler) {
+    await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", `unsupported action ${action.type}`);
+    await holdSchedule(m.scheduleId);
+    return;
+  }
+
+  // Handler owns deterministic work (fetch → skip-if-empty → chunk).
+  const { skip, skipReason, turns } = await handler({
+    userId: m.userId,
+    action,
+    inputs: m.inputs,
+  });
+  if (skip) {
+    await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", skipReason ?? "nothing to do");
+    return; // no surcharge, no model calls
+  }
+
+  // Reserve the flat 1-credit surcharge up front (balance −1). The model cost
+  // is billed separately inside each turn's normal pipeline.
+  const reserved = await reserveScheduledFee(m.userId, m.threadId);
+  if (!reserved) {
+    await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", "insufficient credits for scheduled fee");
+    return;
+  }
+
+  // Dispatch one headless turn per chunk. Any failure → refund + hold.
+  for (const turn of turns) {
+    const chunkThreadId = turns.length > 1 ? `${m.threadId}-c${turn.chunkIndex}` : m.threadId;
+    const outcome = await dispatchRun({
+      ...m,
+      threadId: chunkThreadId,
+      action: { type: "prompt", prompt: turn.content } as ScheduleAction,
+    });
+    if (outcome !== "done") {
+      await refundScheduledFee(m.userId, m.threadId);
+      await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", outcome, chunkThreadId, 0);
+      await holdSchedule(m.scheduleId);
+      return;
+    }
+  }
+
+  // All chunks done — the reserved 1 credit is the charge.
+  await insertRun(m.scheduleId, new Date(m.scheduledFor), "done", null, m.threadId, 1);
 }
