@@ -51,10 +51,15 @@ function buildReviewTurn(
 
 export const chessReviewHandler: ActionHandler = async ({ inputs }) => {
   const params = (inputs ?? {}) as ChessReviewParams
-  const platform = params.platform ?? 'chesscom'
+  const platform = params.platform
   const username = params.username
   const extra = params.prompt ?? ''
 
+  // Deterministic platform — required, never guessed. If it's missing or not a
+  // known platform, skip rather than silently defaulting to chess.com.
+  if (platform !== 'chesscom' && platform !== 'lichess') {
+    return { skip: true, skipReason: 'chess_review requires a platform (chesscom|lichess)', turns: [] }
+  }
   if (!username) {
     return { skip: true, skipReason: 'chess_review requires a username input', turns: [] }
   }

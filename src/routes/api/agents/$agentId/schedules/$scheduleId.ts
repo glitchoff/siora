@@ -58,8 +58,8 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/$scheduleId
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        const { cancelSchedule } = await import('#/lib/schedules/service')
-        const res = await cancelSchedule(userId, params.scheduleId ?? '')
+        const { deleteSchedule } = await import('#/lib/schedules/service')
+        const res = await deleteSchedule(userId, params.scheduleId ?? '')
         return res.ok
           ? Response.json({ ok: true })
           : Response.json({ error: res.error }, { status: 400 })

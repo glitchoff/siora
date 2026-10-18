@@ -126,7 +126,52 @@ export function useAgentSchedules(agentId: string) {
         `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`,
         body as unknown as Record<string, unknown>,
       ),
-    cancel: (scheduleId: string) =>
+    del: (scheduleId: string) =>
       mutate('DELETE', `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`),
   }
+}
+
+/**
+ * All the user's schedules across every agent. Used by the /schedules page.
+ * Read-only list + refresh (create/edit/delete happen via useAgentSchedules).
+ */
+export function useAllSchedules() {
+  const user = useUserStore((s) => s.user)
+  const [data, setData] = useState<ScheduleApiData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
+  const refresh = useCallback(() => setVersion((v) => v + 1), [])
+
+  useEffect(() => {
+    if (!user || user.anon) {
+      setData(null)
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    fetch('/api/schedules')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((d) => {
+        if (!cancelled) {
+          setData(d as ScheduleApiData)
+          setError(null)
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load schedules')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user, version])
+
+  return { data, loading, error, refresh }
 }

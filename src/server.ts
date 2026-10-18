@@ -8,10 +8,8 @@
 import handler from "@tanstack/react-start/server-entry";
 import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
 import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
-import { claimDueSchedules, insertRun, holdSchedule, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
-import { reserveScheduledFee, refundScheduledFee } from "#/lib/schedules/billing.ts";
-import { resolveAction } from "#/lib/schedules/actions.ts";
-import type { ScheduleAction } from "#/lib/schedules/service";
+import { claimDueSchedules, insertRun, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
+import { runSchedule } from "#/lib/schedules/run.ts";
 import { getBindings } from "#/lib/bindings.ts";
 
 export { ChatGeneration, Sandbox };
@@ -95,102 +93,4 @@ async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null
   } catch {
     return null;
   }
-}
-
-/** Dispatch one scheduled run to the ChatGeneration DO headless entry. */
-async function dispatchRun(m: ScheduledRunMessage): Promise<string> {
-  const binding = await getChatGenerationBinding();
-  if (!binding) {
-    throw new Error("CHAT_GENERATION binding missing");
-  }
-  const stub = binding.get(binding.idFromName(m.threadId));
-  const res = await stub.fetch("https://chat-generate.internal/start-scheduled", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      userId: m.userId,
-      threadId: m.threadId,
-      agentId: m.agentId,
-      action: m.action,
-      inputs: m.inputs,
-      model: m.model ?? undefined,
-      isNew: m.isNew,
-    }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`start-scheduled returned ${res.status}: ${text}`);
-  }
-  const data = (await res.json().catch(() => ({}))) as { status?: string };
-  return data.status ?? "done";
-}
-
-/**
- * Run one scheduled schedule end-to-end: resolve the action handler, let it
- * fetch/skip/chunk, reserve the flat 1-credit surcharge, dispatch one headless
- * turn per chunk, then settle (done = charged; failed/skipped = refund + hold).
- * Model usage is billed normally inside each turn.
- */
-async function runSchedule(m: ScheduledRunMessage): Promise<void> {
-  const action = m.action as ScheduleAction | undefined;
-  if (!action) {
-    await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", "missing action");
-    await holdSchedule(m.scheduleId);
-    return;
-  }
-
-  const handler = resolveAction(m.agentId, action);
-  if (!handler) {
-    await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", `unsupported action ${action.type}`);
-    await holdSchedule(m.scheduleId);
-    return;
-  }
-
-  // Handler owns deterministic work (fetch → skip-if-empty → chunk).
-  const { skip, skipReason, turns } = await handler({
-    userId: m.userId,
-    action,
-    inputs: m.inputs,
-  });
-  if (skip) {
-    await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", skipReason ?? "nothing to do");
-    return; // no surcharge, no model calls
-  }
-
-  // Reserve the flat 1-credit surcharge up front (balance −1). The model cost
-  // is billed separately inside each turn's normal pipeline.
-  const reserved = await reserveScheduledFee(m.userId, m.threadId);
-  if (!reserved) {
-    await insertRun(m.scheduleId, new Date(m.scheduledFor), "skipped", "insufficient credits for scheduled fee");
-    return;
-  }
-
-  // Dispatch one headless turn per chunk. Any failure → refund + hold.
-  // Memory-off (fresh thread): each chunk is isolated in its own `-cN`
-  // thread. Memory-on: all chunks share the persistent schedule thread, with
-  // only the first chunk creating it (isNew) so later chunks append + load
-  // history. TICKET-053.
-  for (const turn of turns) {
-    const chunkThreadId = m.keepHistory
-      ? m.threadId
-      : turns.length > 1
-        ? `${m.threadId}-c${turn.chunkIndex}`
-        : m.threadId;
-    const isNew = m.keepHistory ? turn.chunkIndex === 0 && m.isNew : m.isNew;
-    const outcome = await dispatchRun({
-      ...m,
-      threadId: chunkThreadId,
-      isNew,
-      action: { type: "prompt", prompt: turn.content } as ScheduleAction,
-    });
-    if (outcome !== "done") {
-      await refundScheduledFee(m.userId, m.threadId);
-      await insertRun(m.scheduleId, new Date(m.scheduledFor), "failed", outcome, chunkThreadId, 0);
-      await holdSchedule(m.scheduleId);
-      return;
-    }
-  }
-
-  // All chunks done — the reserved 1 credit is the charge.
-  await insertRun(m.scheduleId, new Date(m.scheduledFor), "done", null, m.threadId, 1);
 }

@@ -14,9 +14,17 @@ export const modeConfig: ModeConfig = {
   capabilities: {
     inputs: [
       {
+        key: 'platform',
+        label: 'Platform',
+        description: 'Where you play — Chess.com or Lichess.',
+        options: ['chesscom', 'lichess'],
+        required: true,
+      },
+      {
         key: 'username',
         label: 'Chess.com or Lichess username',
         description: 'Used to fetch your games for review.',
+        required: true,
       },
     ],
     schedule: {

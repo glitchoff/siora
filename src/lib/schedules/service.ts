@@ -307,6 +307,7 @@ export async function updateSchedule(
       weekday: trigger?.weekday ?? existing.weekday,
       timezone: trigger?.timezone ?? existing.timezone,
       action: patch.action ? JSON.parse(JSON.stringify(patch.action)) : existing.action,
+      inputs: patch.inputs ? JSON.parse(JSON.stringify(patch.inputs)) : existing.inputs,
       connectionId: patch.connectionId ?? existing.connectionId,
       model: patch.model ?? existing.model,
       keepHistory,
@@ -323,6 +324,18 @@ export async function updateSchedule(
 /** Cancel (disable) a schedule. Soft — keeps history. */
 export async function cancelSchedule(userId: string, id: string): Promise<Result<ScheduleRow>> {
   return updateSchedule(userId, id, { enabled: false })
+}
+
+/** Hard-delete a schedule (row + cascaded run ledger). No confirmation of state. */
+export async function deleteSchedule(userId: string, id: string): Promise<Result<boolean>> {
+  const db = await getDb()
+  const rows = await db
+    .delete(agentSchedules)
+    .where(and(eq(agentSchedules.id, id), eq(agentSchedules.userId, userId)))
+    .returning()
+  return rows.length > 0
+    ? { ok: true, value: true }
+    : { ok: false, error: 'Schedule not found' }
 }
 
 /** Number of runs a user has scheduled for today (UTC) — for the daily cap. */

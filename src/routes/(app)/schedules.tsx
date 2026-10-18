@@ -1,0 +1,230 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { CalendarClock, Loader2Icon, Trash2, Pencil, AlertTriangle, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { Badge } from '#/components/ui/badge'
+import { Button, buttonVariants } from '#/components/ui/button'
+import { Card, CardContent } from '#/components/ui/card'
+import { Switch } from '#/components/ui/switch'
+import { cn } from '#/lib/utils'
+import { toast } from 'sonner'
+import { getModeConfig } from '#/lib/modes/catalog'
+import { useAllSchedules, useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
+import { useUserStore } from '#/lib/use-user'
+import { useAuthModal } from '#/lib/stores/auth-modal'
+
+export const Route = createFileRoute('/(app)/schedules')({
+  component: SchedulesPage,
+})
+
+function SchedulesPage() {
+  const user = useUserStore((s) => s.user)
+  const isAnon = !user || user.anon
+  const { data, loading, refresh } = useAllSchedules()
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-10">
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Schedules</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Recurring runs across your agents. Each agent can have one schedule.
+          </p>
+        </div>
+      </header>
+
+      {isAnon ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3 py-6">
+            <p className="text-sm text-muted-foreground">Sign in to view and manage schedules.</p>
+            <Button size="sm" onClick={() => useAuthModal.getState().open()}>
+              Sign in
+            </Button>
+          </CardContent>
+        </Card>
+      ) : loading && !data ? (
+        <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+          <Loader2Icon size={16} className="animate-spin" aria-hidden />
+          Loading schedules…
+        </div>
+      ) : (
+        <>
+          {data && data.cap > 0 && (
+            <div className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
+              <CalendarClock className="size-3.5" aria-hidden />
+              Daily run allowance: {data.usedToday}/{data.cap} used today
+            </div>
+          )}
+
+          {data?.schedules && data.schedules.length > 0 ? (
+            <div className="space-y-3">
+              {data.schedules.map((s) => (
+                <ScheduleRowCard
+                  key={s.id}
+                  schedule={s}
+                  onChanged={refresh}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+                <CalendarClock className="size-6 text-muted-foreground/60" aria-hidden />
+                <div>
+                  <p className="text-sm font-medium">No schedules yet</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Set up a recurring run from an agent's page.
+                  </p>
+                </div>
+                <Link
+                  to="/agents"
+                  className="inline-flex items-center gap-2 rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+                >
+                  Browse agents
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {data?.runs && data.runs.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Recent runs
+              </h2>
+              <div className="space-y-2">
+                {data.runs.map((r) => (
+                  <RunRow key={r.id} run={r} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function ScheduleRowCard({
+  schedule,
+  onChanged,
+}: {
+  schedule: ScheduleRowView
+  onChanged: () => void
+}) {
+  const mode = getModeConfig(schedule.agentId)
+  const held = schedule.lastStatus === 'held'
+  const next = new Date(schedule.nextRunAt).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  // Per-agent mutator for this schedule's agent (create/edit/delete share it).
+  const agent = useAgentSchedules(schedule.agentId)
+
+  return (
+    <Card className={held ? 'border-destructive/50' : undefined}>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className={`flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${mode?.gradient ?? ''} text-foreground`}
+            >
+              {mode?.icon ? <mode.icon className="size-4" /> : null}
+            </span>
+            <p className="font-semibold">{mode?.name ?? schedule.agentId}</p>
+            <Badge variant="secondary" className="rounded-full capitalize">
+              {schedule.cadence}
+            </Badge>
+            <span className="text-muted-foreground text-sm">{schedule.timeLocal}</span>
+            {held && (
+              <Badge variant="destructive" className="rounded-full">
+                Held
+              </Badge>
+            )}
+            {!schedule.enabled && !held && (
+              <Badge variant="outline" className="rounded-full">
+                Paused
+              </Badge>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Next run: {next} ({schedule.timezone})
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Active</span>
+            <Switch
+              checked={schedule.enabled}
+              onCheckedChange={async (on) => {
+                const res = await agent.update(schedule.id, { enabled: on })
+                if (res.ok) onChanged()
+                else toast.error(res.error ?? 'Could not update schedule')
+              }}
+              aria-label="Toggle schedule"
+            />
+          </div>
+          <Link
+            to="/agents/$agentId"
+            params={{ agentId: schedule.agentId }}
+            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'inline-flex items-center gap-1.5')}
+          >
+            <Pencil className="size-3.5" aria-hidden />
+            Edit
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              if (window.confirm('Delete this schedule and its run history?')) {
+                const res = await agent.del(schedule.id)
+                if (res.ok) {
+                  toast.success('Schedule deleted')
+                  onChanged()
+                } else toast.error(res.error ?? 'Could not delete schedule')
+              }
+            }}
+          >
+            <Trash2 className="size-3.5" aria-hidden />
+            Delete
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function RunRow({ run }: { run: ScheduleRunView }) {
+  const Icon =
+    run.status === 'done'
+      ? CheckCircle2
+      : run.status === 'failed' || run.status === 'error'
+        ? XCircle
+        : run.status === 'skipped'
+          ? AlertTriangle
+          : Clock
+  const color =
+    run.status === 'done'
+      ? 'text-emerald-600'
+      : run.status === 'failed' || run.status === 'error'
+        ? 'text-destructive'
+        : 'text-muted-foreground'
+  return (
+    <Card className="py-0">
+      <CardContent className="flex items-center justify-between gap-3 py-3">
+        <div className="flex items-center gap-2.5">
+          <Icon className={`size-4 ${color}`} aria-hidden />
+          <div>
+            <p className="text-sm capitalize">{run.status}</p>
+            {run.error && <p className="text-xs text-muted-foreground">{run.error}</p>}
+          </div>
+        </div>
+        <div className="text-right text-xs text-muted-foreground">
+          <p>{new Date(run.scheduledFor).toLocaleString()}</p>
+          {run.creditsSpent != null && <p>{run.creditsSpent} credit</p>}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

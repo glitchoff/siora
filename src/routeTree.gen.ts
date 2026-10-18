@@ -24,6 +24,7 @@ import { Route as appAppsRouteRouteImport } from './routes/(app)/apps/route'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
 import { Route as appPricingRouteImport } from './routes/(app)/pricing'
+import { Route as appSchedulesRouteImport } from './routes/(app)/schedules'
 import { Route as appSettingsRouteImport } from './routes/(app)/settings'
 import { Route as appSkillsRouteImport } from './routes/(app)/skills'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -34,6 +35,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiAgentsRouteImport } from './routes/api/agents'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMeRouteImport } from './routes/api/me'
+import { Route as ApiSchedulesRouteImport } from './routes/api/schedules'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
@@ -78,6 +80,7 @@ import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$i
 import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
+import { Route as ApiAdminUsersUserIdRunSchedulesRouteImport } from './routes/api/admin/users/$userId/run-schedules'
 import { Route as ApiAgentsAgentIdSchedulesIndexRouteImport } from './routes/api/agents/$agentId/schedules/index'
 import { Route as ApiAgentsAgentIdSchedulesScheduleIdRouteImport } from './routes/api/agents/$agentId/schedules/$scheduleId'
 import { Route as ApiMcpServersIdToolsRouteImport } from './routes/api/mcp/servers/$id.tools'
@@ -159,6 +162,11 @@ const appPricingRoute = appPricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSchedulesRoute = appSchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSettingsRoute = appSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -207,6 +215,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const ApiMeRoute = ApiMeRouteImport.update({
   id: '/api/me',
   path: '/api/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSchedulesRoute = ApiSchedulesRouteImport.update({
+  id: '/api/schedules',
+  path: '/api/schedules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUploadRoute = ApiUploadRouteImport.update({
@@ -429,6 +442,12 @@ const ApiThreadsIdLoadRoute = ApiThreadsIdLoadRouteImport.update({
   path: '/load',
   getParentRoute: () => ApiThreadsIdRoute,
 } as any)
+const ApiAdminUsersUserIdRunSchedulesRoute =
+  ApiAdminUsersUserIdRunSchedulesRouteImport.update({
+    id: '/$userId/run-schedules',
+    path: '/$userId/run-schedules',
+    getParentRoute: () => ApiAdminUsersRoute,
+  } as any)
 const ApiAgentsAgentIdSchedulesIndexRoute =
   ApiAgentsAgentIdSchedulesIndexRouteImport.update({
     id: '/$agentId/schedules/',
@@ -479,6 +498,7 @@ export interface FileRoutesByFullPath {
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
+  '/schedules': typeof appSchedulesRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -488,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/schedules': typeof ApiSchedulesRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -502,7 +523,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
-  '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -533,6 +554,7 @@ export interface FileRoutesByFullPath {
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
+  '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
   '/api/agents/$agentId/schedules/$scheduleId': typeof ApiAgentsAgentIdSchedulesScheduleIdRoute
   '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
   '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
@@ -551,6 +573,7 @@ export interface FileRoutesByTo {
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
+  '/schedules': typeof appSchedulesRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -560,6 +583,7 @@ export interface FileRoutesByTo {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/schedules': typeof ApiSchedulesRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -574,7 +598,7 @@ export interface FileRoutesByTo {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
-  '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -605,6 +629,7 @@ export interface FileRoutesByTo {
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id': typeof appCIdIndexRoute
   '/api/mcp/servers': typeof ApiMcpServersIndexRoute
+  '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
   '/api/agents/$agentId/schedules/$scheduleId': typeof ApiAgentsAgentIdSchedulesScheduleIdRoute
   '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
   '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
@@ -629,6 +654,7 @@ export interface FileRoutesById {
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
   '/(app)/pricing': typeof appPricingRoute
+  '/(app)/schedules': typeof appSchedulesRoute
   '/(app)/settings': typeof appSettingsRoute
   '/(app)/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -638,6 +664,7 @@ export interface FileRoutesById {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/schedules': typeof ApiSchedulesRoute
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -652,7 +679,7 @@ export interface FileRoutesById {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
-  '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -683,6 +710,7 @@ export interface FileRoutesById {
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
+  '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
   '/api/agents/$agentId/schedules/$scheduleId': typeof ApiAgentsAgentIdSchedulesScheduleIdRoute
   '/api/mcp/servers/$id/tools': typeof ApiMcpServersIdToolsRoute
   '/api/mcp/servers/$id/verify': typeof ApiMcpServersIdVerifyRoute
@@ -707,6 +735,7 @@ export interface FileRouteTypes {
     | '/chats'
     | '/files'
     | '/pricing'
+    | '/schedules'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -716,6 +745,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
@@ -761,6 +791,7 @@ export interface FileRouteTypes {
     | '/api/threads/$id/load'
     | '/c/$id/'
     | '/api/mcp/servers/'
+    | '/api/admin/users/$userId/run-schedules'
     | '/api/agents/$agentId/schedules/$scheduleId'
     | '/api/mcp/servers/$id/tools'
     | '/api/mcp/servers/$id/verify'
@@ -779,6 +810,7 @@ export interface FileRouteTypes {
     | '/chats'
     | '/files'
     | '/pricing'
+    | '/schedules'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -788,6 +820,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
@@ -833,6 +866,7 @@ export interface FileRouteTypes {
     | '/api/threads/$id/load'
     | '/c/$id'
     | '/api/mcp/servers'
+    | '/api/admin/users/$userId/run-schedules'
     | '/api/agents/$agentId/schedules/$scheduleId'
     | '/api/mcp/servers/$id/tools'
     | '/api/mcp/servers/$id/verify'
@@ -856,6 +890,7 @@ export interface FileRouteTypes {
     | '/(app)/chats'
     | '/(app)/files'
     | '/(app)/pricing'
+    | '/(app)/schedules'
     | '/(app)/settings'
     | '/(app)/skills'
     | '/admin/blog'
@@ -865,6 +900,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
     | '/blog/$slug'
@@ -910,6 +946,7 @@ export interface FileRouteTypes {
     | '/api/threads/$id/load'
     | '/(app)/c/$id/'
     | '/api/mcp/servers/'
+    | '/api/admin/users/$userId/run-schedules'
     | '/api/agents/$agentId/schedules/$scheduleId'
     | '/api/mcp/servers/$id/tools'
     | '/api/mcp/servers/$id/verify'
@@ -932,6 +969,7 @@ export interface RootRouteChildren {
   ApiAgentsRoute: typeof ApiAgentsRouteWithChildren
   ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiMeRoute: typeof ApiMeRoute
+  ApiSchedulesRoute: typeof ApiSchedulesRoute
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   OgSplatRoute: typeof OgSplatRoute
@@ -940,7 +978,7 @@ export interface RootRouteChildren {
   ApiAdminStatsRoute: typeof ApiAdminStatsRoute
   ApiAdminSubscriptionsRoute: typeof ApiAdminSubscriptionsRoute
   ApiAdminTrendsRoute: typeof ApiAdminTrendsRoute
-  ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiAdminUsersRoute: typeof ApiAdminUsersRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCancelRoute: typeof ApiBillingCancelRoute
   ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
@@ -1069,6 +1107,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appPricingRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/schedules': {
+      id: '/(app)/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof appSchedulesRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/settings': {
       id: '/(app)/settings'
       path: '/settings'
@@ -1137,6 +1182,13 @@ declare module '@tanstack/react-router' {
       path: '/api/me'
       fullPath: '/api/me'
       preLoaderRoute: typeof ApiMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/schedules': {
+      id: '/api/schedules'
+      path: '/api/schedules'
+      fullPath: '/api/schedules'
+      preLoaderRoute: typeof ApiSchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/upload': {
@@ -1447,6 +1499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiThreadsIdLoadRouteImport
       parentRoute: typeof ApiThreadsIdRoute
     }
+    '/api/admin/users/$userId/run-schedules': {
+      id: '/api/admin/users/$userId/run-schedules'
+      path: '/$userId/run-schedules'
+      fullPath: '/api/admin/users/$userId/run-schedules'
+      preLoaderRoute: typeof ApiAdminUsersUserIdRunSchedulesRouteImport
+      parentRoute: typeof ApiAdminUsersRoute
+    }
     '/api/agents/$agentId/schedules/': {
       id: '/api/agents/$agentId/schedules/'
       path: '/$agentId/schedules'
@@ -1526,6 +1585,7 @@ interface appRouteRouteChildren {
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
   appPricingRoute: typeof appPricingRoute
+  appSchedulesRoute: typeof appSchedulesRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
   appCIndexRoute: typeof appCIndexRoute
@@ -1538,6 +1598,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
   appPricingRoute: appPricingRoute,
+  appSchedulesRoute: appSchedulesRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
   appCIndexRoute: appCIndexRoute,
@@ -1636,6 +1697,18 @@ const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
   ApiUploadsRouteChildren,
 )
 
+interface ApiAdminUsersRouteChildren {
+  ApiAdminUsersUserIdRunSchedulesRoute: typeof ApiAdminUsersUserIdRunSchedulesRoute
+}
+
+const ApiAdminUsersRouteChildren: ApiAdminUsersRouteChildren = {
+  ApiAdminUsersUserIdRunSchedulesRoute: ApiAdminUsersUserIdRunSchedulesRoute,
+}
+
+const ApiAdminUsersRouteWithChildren = ApiAdminUsersRoute._addFileChildren(
+  ApiAdminUsersRouteChildren,
+)
+
 interface ApiThreadsIdRouteChildren {
   ApiThreadsIdBranchRoute: typeof ApiThreadsIdBranchRoute
   ApiThreadsIdLoadRoute: typeof ApiThreadsIdLoadRoute
@@ -1682,6 +1755,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentsRoute: ApiAgentsRouteWithChildren,
   ApiChatRoute: ApiChatRouteWithChildren,
   ApiMeRoute: ApiMeRoute,
+  ApiSchedulesRoute: ApiSchedulesRoute,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   OgSplatRoute: OgSplatRoute,
@@ -1690,7 +1764,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminStatsRoute: ApiAdminStatsRoute,
   ApiAdminSubscriptionsRoute: ApiAdminSubscriptionsRoute,
   ApiAdminTrendsRoute: ApiAdminTrendsRoute,
-  ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiAdminUsersRoute: ApiAdminUsersRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCancelRoute: ApiBillingCancelRoute,
   ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,

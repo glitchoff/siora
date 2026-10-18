@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2 } from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -33,9 +33,10 @@ function AgentDetailPage() {
   const actions = mode.capabilities?.schedule?.actions ?? []
   const inputs = mode.capabilities?.inputs ?? []
 
-  const { data, create, update, cancel } = useAgentSchedules(mode.id)
+  const { data, create, update, del } = useAgentSchedules(mode.id)
 
-  const [editing, setEditing] = useState(false)
+  // null = not editing; a ScheduleRowView = editing that schedule (pre-filled).
+  const [editing, setEditing] = useState<ScheduleRowView | null>(null)
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -110,12 +111,19 @@ function AgentDetailPage() {
                 <ScheduleCard
                   key={s.id}
                   schedule={s}
-                  onCancel={() => cancel(s.id)}
+                  onEdit={() => setEditing(s)}
+                  onDelete={async () => {
+                    if (window.confirm('Delete this schedule and its run history?')) {
+                      const res = await del(s.id)
+                      if (res.ok) toast.success('Schedule deleted')
+                      else toast.error(res.error ?? 'Could not delete schedule')
+                    }
+                  }}
                   onToggle={(on) => update(s.id, { enabled: on })}
                 />
               ))
             ) : (
-              !editing && (
+              editing === null && (
                 <Card className="border-dashed">
                   <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
                     <CalendarClock className="size-6 text-muted-foreground/60" aria-hidden />
@@ -125,7 +133,7 @@ function AgentDetailPage() {
                         Set a recurring run for {mode.name}.
                       </p>
                     </div>
-                    <Button size="sm" onClick={() => setEditing(true)}>
+                    <Button size="sm" onClick={() => setEditing({} as ScheduleRowView)}>
                       Create schedule
                     </Button>
                   </CardContent>
@@ -133,22 +141,25 @@ function AgentDetailPage() {
               )
             )}
 
-            {editing && (
+            {editing !== null && (
               <ScheduleEditor
                 modeName={mode.name}
                 actions={actions}
                 inputs={inputs}
+                schedule={editing.id ? editing : null}
                 defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
                 onSubmit={async (body) => {
-                  const res = await create(body)
+                  const res = editing.id
+                    ? await update(editing.id, body)
+                    : await create(body)
                   if (res.ok) {
-                    toast.success('Schedule created')
-                    setEditing(false)
+                    toast.success(editing.id ? 'Schedule updated' : 'Schedule created')
+                    setEditing(null)
                   } else {
-                    toast.error(res.error ?? 'Could not create schedule')
+                    toast.error(res.error ?? 'Could not save schedule')
                   }
                 }}
-                onCancel={() => setEditing(false)}
+                onCancel={() => setEditing(null)}
               />
             )}
           </div>
@@ -175,11 +186,13 @@ function AgentDetailPage() {
 
 function ScheduleCard({
   schedule,
-  onCancel,
+  onEdit,
+  onDelete,
   onToggle,
 }: {
   schedule: ScheduleRowView
-  onCancel: () => void
+  onEdit: () => void
+  onDelete: () => void
   onToggle: (on: boolean) => void
 }) {
   const held = schedule.lastStatus === 'held'
@@ -226,8 +239,13 @@ function ScheduleCard({
               aria-label="Toggle schedule"
             />
           </div>
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
+          <Button variant="ghost" size="sm" onClick={onEdit}>
+            <Pencil className="size-3.5" aria-hidden />
+            Edit
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onDelete}>
+            <Trash2 className="size-3.5" aria-hidden />
+            Delete
           </Button>
         </div>
       </CardContent>
@@ -260,9 +278,20 @@ function RunRow({ run }: { run: ScheduleRunView }) {
             {run.error && <p className="text-xs text-muted-foreground">{run.error}</p>}
           </div>
         </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <p>{new Date(run.scheduledFor).toLocaleString()}</p>
-          {run.creditsSpent != null && <p>{run.creditsSpent} credit</p>}
+        <div className="flex items-center gap-3">
+          <div className="text-right text-xs text-muted-foreground">
+            <p>{new Date(run.scheduledFor).toLocaleString()}</p>
+            {run.creditsSpent != null && <p>{run.creditsSpent} credit</p>}
+          </div>
+          {run.threadId && (
+            <Link
+              to="/c/$id"
+              params={{ id: run.threadId }}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+            >
+              View thread
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -273,13 +302,15 @@ function ScheduleEditor({
   modeName,
   actions,
   inputs,
+  schedule,
   defaultTimezone,
   onSubmit,
   onCancel,
 }: {
   modeName: string
   actions: string[]
-  inputs: { key: string; label: string; description?: string }[]
+  inputs: { key: string; label: string; description?: string; options?: string[]; required?: boolean }[]
+  schedule: ScheduleRowView | null
   defaultTimezone: string
   onSubmit: (body: {
     trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
@@ -289,19 +320,27 @@ function ScheduleEditor({
   }) => Promise<void>
   onCancel: () => void
 }) {
-  const [cadence, setCadence] = useState<'daily' | 'weekly'>('daily')
-  const [weekday, setWeekday] = useState(0)
-  const [timeLocal, setTimeLocal] = useState('08:00')
-  const [timezone, setTimezone] = useState(defaultTimezone)
-  const [actionType, setActionType] = useState(actions[0] ?? 'prompt')
-  const [prompt, setPrompt] = useState('')
-  const [keepHistory, setKeepHistory] = useState(false)
-  const [fieldValues, setFieldValues] = useState<Record<string, string>>({})
+  const [cadence, setCadence] = useState<'daily' | 'weekly'>(schedule?.cadence ?? 'daily')
+  const [weekday, setWeekday] = useState(schedule?.weekday ?? 0)
+  const [timeLocal, setTimeLocal] = useState(schedule?.timeLocal ?? '08:00')
+  const [timezone, setTimezone] = useState(schedule?.timezone ?? defaultTimezone)
+  const [actionType, setActionType] = useState(schedule?.action?.type ?? actions[0] ?? 'prompt')
+  const [prompt, setPrompt] = useState(schedule?.action?.prompt ?? '')
+  const [keepHistory, setKeepHistory] = useState(schedule?.keepHistory ?? false)
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>(() =>
+    schedule?.inputs ? Object.fromEntries(Object.entries(schedule.inputs).map(([k, v]) => [k, String(v)])) : {},
+  )
   const [submitting, setSubmitting] = useState(false)
 
   const actionLabel = (a: string) => a.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
   async function handleSubmit() {
+    // Require every input marked `required` to have a value before submitting.
+    const missing = inputs.filter((i) => i.required && !(fieldValues[i.key] ?? '').trim())
+    if (missing.length > 0) {
+      toast.error(`Please fill in: ${missing.map((m) => m.label).join(', ')}`)
+      return
+    }
     setSubmitting(true)
     try {
       await onSubmit({
@@ -310,7 +349,18 @@ function ScheduleEditor({
           actionType === 'prompt'
             ? { type: 'prompt', prompt: prompt || `Run ${modeName}` }
             : { type: actionType },
-        inputs: inputs.length > 0 ? fieldValues : undefined,
+        // Always include select-with-options inputs, defaulting to their first
+        // option when untouched — so a schedule created before an input spec
+        // existed still stores a deterministic value (e.g. platform).
+        inputs:
+          inputs.length > 0
+            ? Object.fromEntries(
+                inputs.map((i) => [
+                  i.key,
+                  (fieldValues[i.key] ?? '').trim() || (i.options?.[0] ?? ''),
+                ]),
+              )
+            : undefined,
         keepHistory,
       })
     } finally {
@@ -321,8 +371,10 @@ function ScheduleEditor({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>New schedule</CardTitle>
-        <CardDescription>Set a recurring run for {modeName}.</CardDescription>
+        <CardTitle>{schedule ? 'Edit schedule' : 'New schedule'}</CardTitle>
+        <CardDescription>
+          {schedule ? 'Update the recurring run for' : 'Set a recurring run for'} {modeName}.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {inputs.length > 0 && (
@@ -332,14 +384,33 @@ function ScheduleEditor({
               <div key={i.key}>
                 <Label htmlFor={`input-${i.key}`} className="text-xs text-muted-foreground">
                   {i.label}
+                  {i.required ? ' *' : ''}
                 </Label>
-                <Input
-                  id={`input-${i.key}`}
-                  className="mt-1"
-                  placeholder={i.description}
-                  value={fieldValues[i.key] ?? ''}
-                  onChange={(e) => setFieldValues((v) => ({ ...v, [i.key]: e.target.value }))}
-                />
+                {i.options && i.options.length > 0 ? (
+                  <Select
+                    value={fieldValues[i.key] ?? i.options[0]}
+                    onValueChange={(v) => setFieldValues((prev) => ({ ...prev, [i.key]: v ?? '' }))}
+                  >
+                    <SelectTrigger id={`input-${i.key}`} className="mt-1 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {i.options.map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {o}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    id={`input-${i.key}`}
+                    className="mt-1"
+                    placeholder={i.description}
+                    value={fieldValues[i.key] ?? ''}
+                    onChange={(e) => setFieldValues((v) => ({ ...v, [i.key]: e.target.value }))}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -425,7 +496,7 @@ function ScheduleEditor({
           </Button>
           <Button size="sm" onClick={handleSubmit} disabled={submitting}>
             {submitting ? <Loader2Icon size={14} className="animate-spin" aria-hidden /> : null}
-            Create schedule
+            {schedule ? 'Save changes' : 'Create schedule'}
           </Button>
         </div>
       </CardContent>

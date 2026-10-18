@@ -11,8 +11,9 @@
  * that has since been replaced.
  */
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
+import { Button } from '#/components/ui/button'
 import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
 import {
   Loading,
@@ -35,6 +36,32 @@ function AdminUsers() {
   const users = useAdminStore((s) => s.users)
   const search = useAdminStore((s) => s.search)
   const setSearch = useAdminStore((s) => s.setSearch)
+  const [running, setRunning] = useState<string | null>(null)
+  const [runResult, setRunResult] = useState<Record<string, string>>({})
+
+  async function runSchedules(userId: string) {
+    setRunning(userId)
+    setRunResult((r) => ({ ...r, [userId]: 'Running…' }))
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/run-schedules`, {
+        method: 'POST',
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        ran?: { scheduleId: string; agentId: string; status: string }[]
+        error?: string
+      }
+      if (!res.ok) {
+        setRunResult((r) => ({ ...r, [userId]: data.error ?? `HTTP ${res.status}` }))
+      } else {
+        const summary = (data.ran ?? []).map((x) => `${x.agentId}: ${x.status}`).join(', ')
+        setRunResult((r) => ({ ...r, [userId]: data.ran?.length ? summary : 'No schedules' }))
+      }
+    } catch (e) {
+      setRunResult((r) => ({ ...r, [userId]: e instanceof Error ? e.message : 'Failed' }))
+    } finally {
+      setRunning(null)
+    }
+  }
 
   useEffect(() => {
     const ac = new AbortController()
@@ -99,6 +126,7 @@ function AdminUsers() {
                   <TableHead className="text-right">Threads</TableHead>
                   <TableHead className="text-right">Messages</TableHead>
                   <TableHead className="text-right">Joined</TableHead>
+                  <TableHead className="text-right">Schedules</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -125,11 +153,26 @@ function AdminUsers() {
                     <TableCell className="text-right text-muted-foreground">
                       {formatDate(u.created_at)}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={running === u.id}
+                        onClick={() => runSchedules(u.id)}
+                      >
+                        {running === u.id ? 'Running…' : 'Run now'}
+                      </Button>
+                      {runResult[u.id] && (
+                        <p className="mt-1 max-w-[12rem] text-xs text-muted-foreground">
+                          {runResult[u.id]}
+                        </p>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
                 {filtered.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={7}>
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         {users.rows.length === 0
                           ? 'No users yet.'

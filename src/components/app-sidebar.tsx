@@ -6,6 +6,7 @@ import {
   PencilIcon,
   PuzzleIcon,
   ScrollTextIcon,
+  CalendarClockIcon,
 } from '@animateicons/react/lucide'
 import { useCallback } from 'react'
 import {
@@ -39,6 +40,7 @@ const NAV_ITEMS = [
   ...(isFeatureEnabled('agents')
     ? [{ label: 'Agents', to: '/agents', icon: BotIcon }]
     : []),
+  { label: 'Schedules', to: '/schedules', icon: CalendarClockIcon },
   { label: 'Apps', to: '/apps', icon: PuzzleIcon },
   { label: 'Skills', to: '/skills', icon: ScrollTextIcon },
 ] as const
