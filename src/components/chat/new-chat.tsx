@@ -76,7 +76,7 @@ function HeaderCommandPill() {
         <Search className="size-[18px]" />
         <span className="hidden sm:inline">Commands</span>
       </span>
-      <Kbd className="shrink-0 h-7 min-w-7" aria-hidden>
+      <Kbd className="hidden shrink-0 h-7 min-w-7 sm:flex" aria-hidden>
         <Command className="size-3.5" />
         <span>K</span>
       </Kbd>
@@ -207,7 +207,9 @@ export function NewChat() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(var(--primary)/0.08),transparent_55%)]" />
       </div>
       <main className="relative z-10 flex flex-1 flex-col px-4 md:px-6 md:justify-center">
-        <div className="absolute left-1/2 -translate-x-1/2 flex justify-center top-2.5 pt-0">
+        {/* Desktop: floats top-center over the greeting. Mobile: flows at the
+            top of the page so it never overlaps the greeting. */}
+        <div className="flex justify-center pt-2 md:absolute md:left-1/2 md:top-2.5 md:-translate-x-1/2 md:pt-0">
           <HeaderCommandPill />
         </div>
         <KeyboardShortcutsButton className="absolute top-2.5 right-3 z-20 md:right-6" />

@@ -116,9 +116,12 @@ function SignalStrength({ rating }: { rating: 'fast' | 'standard' | 'high' }) {
 export function ModelSelector({
   value,
   onValueChange,
+  embedded = false,
 }: {
   value: string
   onValueChange: (slug: string) => void
+  /** Render just the picker content (for embedding in a mobile sheet tab). */
+  embedded?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -664,6 +667,10 @@ export function ModelSelector({
       </div>
     </TooltipProvider>
   )
+
+  if (embedded) {
+    return <div className="h-full min-h-0">{renderContent()}</div>
+  }
 
   const TriggerButton = React.forwardRef<
     HTMLButtonElement,

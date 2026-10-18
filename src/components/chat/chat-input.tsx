@@ -29,6 +29,7 @@ import {
   AttachmentGroup,
 } from '#/components/ui/attachment'
 import { ChatToolsPopover } from '#/components/chat/chat-tools-popover'
+import { MobilePickerSheet } from '#/components/chat/mobile-picker-sheet'
 import { ModePicker } from '#/components/chat/mode-picker'
 import { ModelSelector } from '#/components/chat/model-selector'
 import TextRotate from '#/components/ui/text-rotate'
@@ -39,6 +40,7 @@ import { useAutoResize } from '#/lib/use-auto-resize'
 import { useHaptics } from '#/lib/use-haptics'
 import { useChatStore } from '#/lib/stores/chat'
 import { useUser } from '#/lib/use-user'
+import { useIsMobile } from '#/hooks/use-mobile'
 import { useTheme } from '#/components/theme-provider'
 import { toast } from 'sonner'
 import { cn } from '#/lib/utils'
@@ -92,6 +94,7 @@ export const ChatInput = memo(
     const { user } = useUser()
     const { trigger: haptic } = useHaptics()
     const { mode } = useTheme()
+    const isMobile = useIsMobile()
     const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
     const setSelectedModelSlug = useChatStore((s) => s.setSelectedModel)
 
@@ -303,12 +306,18 @@ export const ChatInput = memo(
             <>
               <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
               <ModePicker />
-              <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
             </>
           }
           toolbarRight={
             <>
-              <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
+              {isMobile ? (
+                <MobilePickerSheet />
+              ) : (
+                <>
+                  <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
+                  <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
+                </>
+              )}
               {isRunning && stop ? (
                 <Button
                   type="button"

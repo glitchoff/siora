@@ -687,3 +687,41 @@ useEffect(() => {
     </Popover>
   )
 }
+/** Standalone sources list + "coming soon" section � embedded in the mobile
+ *  picker sheet's Sources tab (and reusable elsewhere). */
+export function SourcesPanel({
+  sources,
+  onChange,
+  isAnon = false,
+}: {
+  sources: Source[]
+  onChange: (sources: Source[]) => void
+  isAnon?: boolean
+}) {
+  return (
+    <div className="flex-1 overflow-y-auto min-h-0">
+      <SourceCheckboxList sources={sources} onChange={onChange} isAnon={isAnon} />
+      <div className="border-t border-border/40 mt-2 pt-2">
+        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/40">
+          Coming soon
+        </p>
+        {comingSoonList.map((s) => (
+          <div
+            key={s.id}
+            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 opacity-40 select-none"
+          >
+            <span className="flex size-5 shrink-0 items-center justify-center">
+              <s.icon className="size-4 text-muted-foreground" />
+            </span>
+            <span className="text-[13px] font-medium leading-none flex-1 text-muted-foreground">
+              {s.label}
+            </span>
+            <span className="text-[9px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded font-medium select-none">
+              Soon
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

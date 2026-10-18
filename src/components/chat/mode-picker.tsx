@@ -1,13 +1,14 @@
 /**
  * Mode picker for the composer.
  *
- * Shows the capped roster of active modes (see `#/lib/modes/registry`) and a
- * "+" affordance to open the full agents catalogue. The choice is stored in
- * the chat store — no server round-trip; the last-active mode is restored
- * server-side when a conversation is loaded.
+ * Perplexity-style mode pill on the left of the toolbar: solid rounded pill
+ * with the agent's name and a chevron. Shows the capped roster of active
+ * modes (see `#/lib/modes/registry`) and a "+" affordance to open the full
+ * agents catalogue. The choice is stored in the chat store — no server
+ * round-trip; the last-active mode is restored server-side when a conversation
+ * is loaded.
  */
 import { CheckIcon, ChevronDownIcon, Plus } from 'lucide-react'
-import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,21 +40,17 @@ export function ModePicker() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 min-w-0 gap-1.5 rounded-full px-2 text-[13px] font-normal text-muted-foreground hover:bg-accent/50 hover:text-foreground"
             data-onboarding-mode-picker
+            className="flex h-8 min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-[background-color,border-color,transform] duration-150 hover:border-[var(--lagoon)]/40 hover:bg-[var(--lagoon)]/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lagoon)]/50 sm:gap-2 sm:px-3.5"
           />
         }
       >
-        <span
-          aria-hidden
-          className={`size-2.5 shrink-0 rounded-full bg-gradient-to-br ${selected.gradient}`}
-        />
-        <span className="max-w-[8rem] truncate">{selected.name}</span>
-        <ChevronDownIcon size={13} className="shrink-0 opacity-60" aria-hidden />
+        <span className="max-w-[9rem] truncate text-[13px] font-semibold text-foreground">
+          {selected.name}
+        </span>
+        <ChevronDownIcon size={14} className="shrink-0 text-muted-foreground/70" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
@@ -64,17 +61,15 @@ export function ModePicker() {
               <DropdownMenuItem
                 key={mode.id}
                 onClick={() => setSelectedMode(mode.id)}
-                className="flex-col items-start gap-1 py-2"
+                className={`flex-col items-start gap-1 py-2 ${
+                  active ? 'bg-[var(--lagoon)]/10 focus:bg-[var(--lagoon)]/10' : ''
+                }`}
               >
                 <div className="flex w-full items-center gap-2">
-                  <span
-                    aria-hidden
-                    className={
-                      'size-4 shrink-0 rounded-full bg-gradient-to-br ' + mode.gradient
-                    }
-                  />
                   <span className="flex-1 truncate font-medium">{mode.name}</span>
-                  {active ? <CheckIcon size={14} className="shrink-0" /> : null}
+                  {active ? (
+                    <CheckIcon size={14} className="shrink-0 text-[var(--lagoon)]" />
+                  ) : null}
                 </div>
                 <p className="text-[12px] leading-snug text-muted-foreground">
                   {mode.tagline}
