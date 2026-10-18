@@ -34,6 +34,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
   const isMobile = useIsMobile();
+  const currentMetadata = useChatStore((s) => s.currentMetadata);
 
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom({ initial: true });
 
@@ -293,12 +294,17 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             <Virtualizer>
               {uniqueMessages.map((message, index) => {
                 // Agent handoff: when this message's agent differs from the
-                // previous message's agent, show a "From → To" divider.
+                // previous agent, show a "From → To" divider directly above
+                // the message it's associated with. Old messages may lack
+                // per-message metadata, so fall back to the thread's stored
+                // modeId (the agent the thread was using before).
                 const toMode = (message.metadata as { modeId?: string } | null)?.modeId ?? null;
-                const prevMode = index > 0
+                const prevRaw = index > 0
                   ? ((uniqueMessages[index - 1].metadata as { modeId?: string } | null)?.modeId ?? null)
                   : null;
-                const showHandoff = toMode != null && toMode !== prevMode;
+                const threadMode = (currentMetadata as { modeId?: string } | null)?.modeId ?? null;
+                const prevMode = prevRaw ?? threadMode;
+                const showHandoff = toMode != null && prevMode != null && toMode !== prevMode;
                 return (
                   <Fragment key={message.id ?? `msg-${index}`}>
                     {showHandoff && <MessageHandoff fromModeId={prevMode} toModeId={toMode} />}

@@ -14,7 +14,7 @@ import {
 import { cn } from "#/lib/utils.ts";
 import { getModeConfig } from "#/lib/modes/catalog";
 import type { UIMessage } from "ai";
-import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, MessagesSquare } from "lucide-react";
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Markify } from "#/components/markify/config.tsx";
 import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
 import {
@@ -368,8 +368,9 @@ export type MessageHandoffProps = HTMLAttributes<HTMLDivElement> & {
 
 /**
  * Agent handoff divider — rendered between two messages whose agent changed.
- * Shows "From → To" with each agent's icon in its gradient chip, e.g.
- * "Siora → Chess Reviewer". Centered with hairlines on both sides.
+ * Follows the assistant-ui AgentHandoff pattern: from pill (dimmed) → arrow →
+ * to pill (current speaker), with a mono label underneath. Always settled:
+ * by the time the divider renders, the new agent has already responded.
  */
 export const MessageHandoff = ({
   fromModeId,
@@ -379,49 +380,28 @@ export const MessageHandoff = ({
 }: MessageHandoffProps) => {
   const from = fromModeId ? getModeConfig(fromModeId) : null;
   const to = getModeConfig(toModeId);
-  if (!to) return null;
-
-  const Chip = ({ modeId }: { modeId: string }) => {
-    const mode = getModeConfig(modeId);
-    if (!mode) return null;
-    return (
-      <span className="flex items-center gap-1.5">
-        <span
-          aria-hidden
-          className={cn(
-            "flex size-4 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-foreground",
-            mode.gradient
-          )}
-        >
-          <mode.icon className="size-2.5" />
-        </span>
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {mode.name}
-        </span>
-      </span>
-    );
-  };
+  // No previous agent = no handoff (it's just the first message).
+  if (!to || !from) return null;
 
   return (
     <div
-      className={cn("flex w-full items-center gap-3 py-1", className)}
+      data-slot="agent-handoff"
+      className={cn("flex w-full items-center gap-3 py-1.5", className)}
       role="separator"
-      aria-label={`Agent switched to ${to.name}`}
+      aria-label={`Agent handoff: ${from?.name ?? "previous agent"} to ${to.name}`}
       {...props}
     >
-      <span className="h-px flex-1 bg-border/60" aria-hidden />
-      <span className="flex shrink-0 items-center gap-2 rounded-full border border-border/50 bg-muted/50 px-2.5 py-1">
+      <span className="h-px min-w-4 flex-1 bg-border/70" aria-hidden />
+      <span className="flex shrink-0 items-center gap-2">
         {from ? (
           <>
-            <Chip modeId={from.id} />
-            <ArrowRightIcon className="size-3 text-muted-foreground/60" aria-hidden />
+            <span className="text-xs font-medium text-muted-foreground">{from.name}</span>
+            <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
           </>
-        ) : (
-          <MessagesSquare className="size-3 text-muted-foreground/60" aria-hidden />
-        )}
-        <Chip modeId={to.id} />
+        ) : null}
+        <span className="text-xs font-semibold tracking-tight text-foreground">{to.name}</span>
       </span>
-      <span className="h-px flex-1 bg-border/60" aria-hidden />
+      <span className="h-px min-w-4 flex-1 bg-border/70" aria-hidden />
     </div>
   );
 };
