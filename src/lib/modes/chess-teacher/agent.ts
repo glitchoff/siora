@@ -11,6 +11,19 @@ export const modeConfig: ModeConfig = {
   icon: ChessKnight,
   category: 'general',
   model: 'siora-cf-glm-4.7-flash',
+  capabilities: {
+    inputs: [
+      {
+        key: 'username',
+        label: 'Chess.com or Lichess username',
+        description: 'Used to fetch your games for review.',
+      },
+    ],
+    schedule: {
+      schedulable: true,
+      actions: ['chess_review'],
+    },
+  },
   tools: [
     'analyze_chess_position',
     'explore_chess_opening',

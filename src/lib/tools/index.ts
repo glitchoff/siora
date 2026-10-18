@@ -44,6 +44,7 @@ export { getChessTablebaseTool } from './chess/tablebase'
 export { getChessGamesTool } from './chess/games'
 export { getChessPlayerTool } from './chess/player'
 export { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+export { manageScheduleTool } from './schedules/manage-schedule'
 export {
   sandboxBashTool,
   sandboxCreateFileTool,
@@ -61,6 +62,7 @@ import { duckduckgoSearchTool } from './web/ddg-search'
 import { datetimeTool } from './datetime'
 import { weatherTool } from './weather'
 import { greetingTool } from './shared/greeting'
+import { manageScheduleTool } from './schedules/manage-schedule'
 import { academicSearchTool } from './academic/academic-search'
 import { readPaperAbstractTool } from './academic/read-paper'
 import { readArxivPaperTool } from './academic/read-arxiv-paper'
@@ -219,6 +221,25 @@ export async function buildToolsFromNames(
 ): Promise<BuiltTools> {
   const { userId, threadId, sources = [], enabledSkills } = opts
   return buildTools(names, { userId, threadId, sources, enabledSkills })
+}
+
+/**
+ * Attach the `manage_schedule` tool to a built tool set for a schedulable agent.
+ * Self-scoped to `agentId`; approval-gated writes need a `streamId` (the thread
+ * id). Call from a schedulable mode's resolver after `buildToolsFromNames`.
+ */
+export function attachScheduleTool(
+  built: BuiltTools,
+  ctx: { userId?: string; agentId: string; streamId?: string | null },
+): BuiltTools {
+  const { userId, agentId, streamId } = ctx
+  built.tools.manage_schedule = manageScheduleTool
+  built.toolsContext.manage_schedule = {
+    userId: userId ?? null,
+    agentId,
+    streamId: streamId ?? null,
+  }
+  return built
 }
 
 async function buildTools(

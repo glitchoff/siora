@@ -30,6 +30,10 @@ export type ModeToolsResolver = (opts: {
   userId?: string
   threadId?: string | null
   sources: Source[]
+  /** The active agent/mode id — for self-scoped schedule tooling. */
+  agentId?: string
+  /** Elicitation stream id (threadId) for approval-gated tool writes. */
+  streamId?: string | null
 }) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
 
 /** A typed setup input an agent requires before it is usable (e.g. a chess username). */
