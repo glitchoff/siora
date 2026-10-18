@@ -14,6 +14,16 @@
  * skills, portrait and billing are out of scope for now.
  */
 import { getSession } from '#/lib/auth.ts'
+
+/**
+ * Internal-only header carrying the userId for a headless scheduled run.
+ * Set by the DO's `/start-scheduled` route; `prepareChatRequest` trusts it in
+ * lieu of a browser session cookie. The DO is only reachable by internal
+ * subrequest (not from the public internet), so this is a reasonable v1 trust
+ * boundary. Never set it from client-facing routes.
+ */
+export const INTERNAL_USER_ID_HEADER = 'x-siora-internal-user-id'
+
 import type { SioraModel } from '#/lib/ai/model.ts'
 import { resolveReasoningEffort, getModelBySlug, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
 import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
@@ -102,6 +112,10 @@ async function resolveModeTools(
     userId: opts.userId,
     threadId: opts.threadId ?? null,
     sources: [],
+    agentId: modeId,
+    // The thread id is the elicitation stream id — used to approval-gate
+    // schedule writes. No stream (headless/anon) means writes auto-decline.
+    streamId: opts.threadId ?? null,
   })
 }
 
@@ -138,8 +152,12 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   // The session decides the mode, so resolve it before the model and gate —
   // a guest must not be charged a model resolution it cannot use.
-  const session = await getSession(req.headers)
-  const userId = session?.user?.id ?? null
+  // A headless scheduled run has no browser session; it passes the userId via
+  // an internal-only header (set by the DO's /start-scheduled route, which is
+  // only reachable by internal subrequest — not from the public internet).
+  const internalUserId = req.headers.get(INTERNAL_USER_ID_HEADER)
+  const session = internalUserId ? null : await getSession(req.headers)
+  const userId = internalUserId ?? session?.user?.id ?? null
   const isAnon = userId === null
 
   // Guests are IP-rate-limited; failing open is handled inside the helper.

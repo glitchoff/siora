@@ -17,7 +17,7 @@
  * replays every token from the start even across DO hibernation.
  */
 import { setDoEnv, type AppBindings } from "#/lib/bindings.ts"
-import { prepareChatRequest } from "#/lib/chat/prepare-request.ts"
+import { prepareChatRequest, INTERNAL_USER_ID_HEADER } from "#/lib/chat/prepare-request.ts"
 import { prepareConversation } from "#/lib/chat/persist-conversation.ts"
 import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
 import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hooks.ts"
@@ -43,6 +43,23 @@ const STORAGE_CHUNKS = "chunks"
 const STORAGE_STATUS = "status"
 const STORAGE_USER_ID = "userId"
 const STORAGE_THREAD_ID = "threadId"
+
+/** Build the user turn for a scheduled run from its action + inputs. */
+function buildScheduledPrompt(
+  agentId: string | undefined,
+  action: unknown,
+  inputs: Record<string, unknown> | undefined,
+): string {
+  const act = action as { type?: string; prompt?: string; params?: Record<string, unknown> } | undefined
+  if (act?.type === "prompt" && act.prompt) return act.prompt
+  if (act?.type) {
+    const params = act.params ? `\nParams: ${JSON.stringify(act.params)}` : ""
+    const prompt = act.prompt ? `\nInstruction: ${act.prompt}` : ""
+    const input = inputs ? `\nInputs: ${JSON.stringify(inputs)}` : ""
+    return `Run the scheduled action '${act.type}' for agent '${agentId ?? ""}'.${params}${input}${prompt}`
+  }
+  return "Run your scheduled task."
+}
 
 export class ChatGeneration {
   state: DurableObjectState
@@ -71,6 +88,9 @@ export class ChatGeneration {
     const url = new URL(request.url)
     if (url.pathname === "/start" && request.method === "POST") {
       return this.handleStart(request)
+    }
+    if (url.pathname === "/start-scheduled" && request.method === "POST") {
+      return this.handleStartScheduled(request)
     }
     if (url.pathname === "/stop" && request.method === "POST") {
       return this.handleStop(request)
@@ -336,6 +356,80 @@ export class ChatGeneration {
       method: "POST",
       headers: request.headers,
       body: JSON.stringify(body),
+    })
+
+    const generationPromise = this.runGeneration(synthetic, threadId)
+    this.state.waitUntil(generationPromise)
+
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 202,
+      headers: { "Content-Type": "application/json" },
+    })
+  }
+
+  /**
+   * POST /start-scheduled — headless turn for a scheduled run (no browser
+   * session, no WebSocket). Body: { userId, threadId, agentId, action, inputs,
+   * model? }. The userId is trusted from the internal-only header because this
+   * route is reachable only by internal subrequest, not from the internet.
+   * The run uses the same pipeline (prepare → tools → billing → streamText →
+   * persist) via runGeneration. No socket is attached, so approval-gated tool
+   * writes auto-decline (elicitContext is undefined for headless).
+   */
+  private async handleStartScheduled(request: Request): Promise<Response> {
+    let body: {
+      userId?: string
+      threadId?: string
+      agentId?: string
+      action?: unknown
+      inputs?: Record<string, unknown>
+      model?: string
+      title?: string
+    }
+    try {
+      body = (await request.json()) as typeof body
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400 })
+    }
+
+    const userId = body.userId
+    const threadId = body.threadId
+    const agentId = body.agentId
+    if (!userId || !threadId) {
+      return new Response(JSON.stringify({ error: "Missing userId or threadId" }), { status: 400 })
+    }
+
+    const status = await this.state.storage.get<string>(STORAGE_STATUS)
+    if (status === "running") {
+      return new Response(JSON.stringify({ error: "Generation already running" }), { status: 409 })
+    }
+    this.closeAfterDrain = false
+
+    await this.state.storage.put(STORAGE_USER_ID, userId)
+    await this.state.storage.put(STORAGE_THREAD_ID, threadId)
+    await this.state.storage.put(STORAGE_CHUNKS, [])
+    await this.state.storage.put(STORAGE_STATUS, "running")
+
+    // Build a synthetic request identical to a normal chat turn but carrying
+    // the trusted internal userId header instead of a session cookie.
+    const synthetic = new Request("https://chat-generate.internal/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [INTERNAL_USER_ID_HEADER]: userId,
+      },
+      body: JSON.stringify({
+        message: {
+          role: "user",
+          content: buildScheduledPrompt(agentId, body.action, body.inputs),
+        },
+        threadId,
+        modeId: agentId,
+        modelSlug: body.model,
+        title: body.title ?? "Scheduled run",
+        isNew: true,
+        sources: [],
+      }),
     })
 
     const generationPromise = this.runGeneration(synthetic, threadId)
