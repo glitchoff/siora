@@ -6,7 +6,7 @@
  * `next_run_at` computation, and idempotent persistence. See
  * `guide/agent-capability-model.md` §3-4 and `plans/scheduled-agents.md`.
  */
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { agentSchedules, scheduledAgentRuns } from '#/db/schema.ts'
 import { getModeConfig } from '#/lib/modes/registry'
@@ -344,4 +344,49 @@ export async function countRunsToday(userId: string, now = new Date()): Promise<
       ),
     )
   return Number(rows[0]?.count ?? 0)
+}
+
+/** A ledger row shaped for the UI (schedule + run together). */
+export interface ScheduleRunRow {
+  id: string
+  scheduleId: string
+  agentId: string
+  scheduledFor: Date
+  status: string
+  threadId: string | null
+  creditsSpent: string | null
+  error: string | null
+  createdAt: Date
+}
+
+/** Recent runs for a user's schedules, newest first (for the run history UI). */
+export async function listRuns(
+  userId: string,
+  opts: { agentId?: string; limit?: number } = {},
+): Promise<ScheduleRunRow[]> {
+  const db = await getDb()
+  const limit = Math.max(1, Math.min(50, opts.limit ?? 20))
+  const rows = await db
+    .select({
+      id: scheduledAgentRuns.id,
+      scheduleId: scheduledAgentRuns.scheduleId,
+      agentId: agentSchedules.agentId,
+      scheduledFor: scheduledAgentRuns.scheduledFor,
+      status: scheduledAgentRuns.status,
+      threadId: scheduledAgentRuns.threadId,
+      creditsSpent: scheduledAgentRuns.creditsSpent,
+      error: scheduledAgentRuns.error,
+      createdAt: scheduledAgentRuns.createdAt,
+    })
+    .from(scheduledAgentRuns)
+    .innerJoin(agentSchedules, eq(scheduledAgentRuns.scheduleId, agentSchedules.id))
+    .where(
+      and(
+        eq(agentSchedules.userId, userId),
+        opts.agentId ? eq(agentSchedules.agentId, opts.agentId) : undefined,
+      ),
+    )
+    .orderBy(desc(scheduledAgentRuns.scheduledFor))
+    .limit(limit)
+  return rows as ScheduleRunRow[]
 }

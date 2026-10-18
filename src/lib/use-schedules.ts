@@ -1,0 +1,132 @@
+/**
+ * Client-side schedule data + mutations for one agent.
+ *
+ * The dashboard counterpart to the `manage_schedule` tool. Reads and writes
+ * hit the /api/agents/$agentId/schedules* routes (which call the schedule
+ * service). Anon/guest callers get 401 from the API, so the caller must gate
+ * on `isAnon` before showing the editor.
+ */
+import { useCallback, useEffect, useState } from 'react'
+import { useUserStore } from '#/lib/use-user'
+
+export interface ScheduleInputs {
+  trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
+  action: { type: string; prompt?: string; params?: Record<string, unknown> }
+  model?: string
+  inputs?: Record<string, unknown>
+  keepHistory?: boolean
+}
+
+export interface ScheduleRowView {
+  id: string
+  agentId: string
+  cadence: 'daily' | 'weekly'
+  timeLocal: string
+  weekday: number | null
+  timezone: string
+  inputs: Record<string, unknown> | null
+  action: { type: string; prompt?: string } | null
+  model: string | null
+  keepHistory: boolean
+  enabled: boolean
+  nextRunAt: string
+  lastRunAt: string | null
+  lastStatus: string | null
+}
+
+export interface ScheduleRunView {
+  id: string
+  scheduleId: string
+  agentId: string
+  scheduledFor: string
+  status: string
+  threadId: string | null
+  creditsSpent: string | null
+  error: string | null
+  createdAt: string
+}
+
+export interface ScheduleApiData {
+  schedules: ScheduleRowView[]
+  runs: ScheduleRunView[]
+  cap: number
+  usedToday: number
+  timezone: string
+}
+
+/** Load an agent's schedules + recent runs. Refetches after every mutation. */
+export function useAgentSchedules(agentId: string) {
+  const user = useUserStore((s) => s.user)
+  const [data, setData] = useState<ScheduleApiData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
+
+  const refresh = useCallback(() => setVersion((v) => v + 1), [])
+
+  useEffect(() => {
+    if (!user || user.anon) {
+      setData(null)
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    fetch(`/api/agents/${encodeURIComponent(agentId)}/schedules`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((d) => {
+        if (!cancelled) {
+          setData(d as ScheduleApiData)
+          setError(null)
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load schedules')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [agentId, user, version])
+
+  const mutate = useCallback(
+    async (
+      method: 'POST' | 'PATCH' | 'DELETE',
+      path: string,
+      body?: Record<string, unknown>,
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const res = await fetch(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) return { ok: false, error: data.error ?? 'Request failed' }
+      refresh()
+      return { ok: true }
+    },
+    [refresh],
+  )
+
+  return {
+    data,
+    loading,
+    error,
+    refresh,
+    create: (body: ScheduleInputs) =>
+      mutate('POST', `/api/agents/${encodeURIComponent(agentId)}/schedules`, body as unknown as Record<string, unknown>),
+    update: (scheduleId: string, body: Partial<ScheduleInputs> & { enabled?: boolean }) =>
+      mutate(
+        'PATCH',
+        `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`,
+        body as unknown as Record<string, unknown>,
+      ),
+    cancel: (scheduleId: string) =>
+      mutate('DELETE', `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`),
+  }
+}

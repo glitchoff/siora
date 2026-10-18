@@ -1,10 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { SearchIcon, History, Loader2Icon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { buttonVariants } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
 import { Card, CardContent } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
+import { cn } from '#/lib/utils'
 import { getPublicModes, getAgentCategories, getModeConfig } from '#/lib/modes/catalog'
 import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
 import { getRecentAgentModes, touchRecentAgent } from '#/lib/modes/recent-agents'
@@ -300,10 +302,19 @@ function AgentCard({
           </div>
         )}
 
-        <div className="mt-auto pt-1">
-          <Button variant="secondary" size="sm" className="w-full" onClick={onChat}>
+        <div className="mt-auto flex gap-2 pt-1">
+          <Button variant="secondary" size="sm" className="flex-1" onClick={onChat}>
             Chat as {mode.name}
           </Button>
+          {mode.capabilities?.schedule?.schedulable && (
+            <Link
+              to="/agents/$agentId"
+              params={{ agentId: mode.id }}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1')}
+            >
+              Setup
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>
