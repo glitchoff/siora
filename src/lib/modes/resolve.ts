@@ -6,6 +6,7 @@
  * conditionals" over the normal chat pipeline, not a separate code path.
  */
 import { getMode } from './registry'
+import type { ModeActionType, ModeConfig } from './types'
 import type { Source } from '#/lib/tools/group-config'
 import { buildSystemPrompt, type UserContext } from '#/lib/ai/system'
 
@@ -43,4 +44,45 @@ export function modeDefaultModel(modeId: string | undefined): string | undefined
   if (!modeId) return undefined
   const mode = getMode(modeId)
   return mode?.model
+}
+
+/** The mode's capability metadata, or an empty default. */
+export function modeCapabilities(modeId: string | undefined): NonNullable<ModeConfig['capabilities']> {
+  if (!modeId) return {}
+  const mode = getMode(modeId)
+  return mode?.capabilities ?? {}
+}
+
+/** Required MCP catalogIds, or an empty array. */
+export function modeRequiredConnections(modeId: string | undefined): string[] {
+  return modeCapabilities(modeId).connections ?? []
+}
+
+/** True when a mode is schedulable (opt-in; default false). */
+export function modeIsSchedulable(modeId: string | undefined): boolean {
+  return Boolean(modeCapabilities(modeId).schedule?.schedulable)
+}
+
+/** The specialized schedule-action types a mode declares (`prompt` is implicit). */
+export function modeScheduleActions(modeId: string | undefined): ModeActionType[] {
+  return modeCapabilities(modeId).schedule?.actions ?? []
+}
+
+/**
+ * Whether a mode may use a specific MCP connector by catalogId.
+ *
+ * A mode with `allowMcp` allows all connectors (and is not sealed). A mode that
+ * `requires.connections` must be able to use exactly those catalogIds even when
+ * sealed (e.g. `allowMcp: false`) — the connection agents are the point of the
+ * feature. Otherwise sealed modes (fixed tools, no allowMcp) allow nothing.
+ */
+export function modeAllowsConnector(
+  modeId: string | undefined,
+  catalogId: string,
+): boolean {
+  if (!catalogId) return false
+  const required = modeRequiredConnections(modeId)
+  if (required.includes(catalogId)) return true
+  // Not a required connection — fall back to the existing allowMcp gate.
+  return modeAllowsMcp(modeId)
 }

@@ -32,6 +32,41 @@ export type ModeToolsResolver = (opts: {
   sources: Source[]
 }) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
 
+/** A typed setup input an agent requires before it is usable (e.g. a chess username). */
+export interface ModeInputSpec {
+  /** Stable key, e.g. `username`. Stored on the binding/schedule `inputs`. */
+  key: string
+  /** Human label shown at setup, e.g. "Chess.com username". */
+  label: string
+  /** Short helper/placeholder text. */
+  description?: string
+  /** Constrain the value (free text by default). */
+  options?: string[]
+  required?: boolean
+}
+
+/** Specialized schedule-action type an agent supports. `prompt` is implicit. */
+export type ModeActionType = string
+
+/** Capability metadata for a mode — connections, inputs, scheduling, execution. */
+export interface ModeCapabilities {
+  /**
+   * MCP `catalogId`s this agent hard-requires (e.g. `['github']`). The agent is
+   * unusable until the user's own connection for that catalogId is healthy.
+   */
+  connections?: string[]
+  /** Typed setup inputs collected at setup and stored on the binding/schedule. */
+  inputs?: ModeInputSpec[]
+  /** Scheduling capability — opt-in per agent (default false). */
+  schedule?: {
+    schedulable: boolean
+    /** Specialized schedule-action types; `prompt` is always supported. */
+    actions?: ModeActionType[]
+  }
+  /** Execution shape. `council` is deferred (type only, unused for now). */
+  execution?: 'single' | 'council'
+}
+
 /** The config half of a mode — everything that lives in `agent.ts`. */
 export interface ModeConfig {
   id: string
@@ -59,6 +94,8 @@ export interface ModeConfig {
   buildInstructions?: ModeInstructionsBuilder
   /** Tool-budget resolver. Falls back to the standard source-based path. */
   resolveTools?: ModeToolsResolver
+  /** Capability metadata — connections, inputs, scheduling, execution. */
+  capabilities?: ModeCapabilities
 }
 
 export const MODE_CATEGORY_LABEL: Record<ModeCategory, string> = {
