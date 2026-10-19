@@ -70,7 +70,6 @@ const BEDROCK_MODELS: Record<string, { id: string; region: BedrockRegion }> = {
   },
   'siora-glm-5': { id: 'zai.glm-5', region: 'us-east-1' },
   'siora-bed-glm-4.7': { id: 'zai.glm-4.7', region: 'us-east-1' },
-  'siora-cf-glm-4.7-flash': { id: 'zai.glm-4.7-flash', region: 'us-east-1' },
   'siora-qwen-coder-next': { id: 'qwen.qwen3-coder-next', region: 'us-east-1' },
   'siora-qwen-3-next': {
     id: 'qwen.qwen3-next-80b-a3b-instruct',
@@ -114,7 +113,17 @@ const BEDROCK_MODELS: Record<string, { id: string; region: BedrockRegion }> = {
 const BEDROCK_WORKERS_AI_FALLBACK: Record<string, string> = {
   // The title model must stay alive: it runs on every new thread.
   'siora-cf-ministral-3-8b-instruct': '@cf/meta/llama-3.2-1b-instruct',
-  'siora-cf-glm-4.7-flash': '@cf/zai-org/glm-4.7-flash',
+}
+
+/**
+ * Slugs whose model also exists on Bedrock Mantle: Workers AI stays primary and
+ * Mantle backs it up through `ai-retry`, so one provider having a bad day — or
+ * a token expiring — can't take the model down.
+ */
+const WORKERS_AI_BEDROCK_FALLBACK: Record<string, { id: string; region: BedrockRegion }> = {
+  // GLM 4.7 Flash is a free model on Workers AI; Mantle is a warm standby for
+  // the same physical model.
+  'siora-cf-glm-4.7-flash': { id: 'zai.glm-4.7-flash', region: 'us-east-1' },
 }
 
 let cachedWorkersAI: ReturnType<typeof createWorkersAI> | null = null
@@ -139,6 +148,14 @@ async function getWorkersAI() {
  * reasoning parts, so the tags are lifted into proper reasoning parts before
  * they reach the client. Needed by every model that declares
  * `reasoningParseTag`.
+ *
+ * Uses the PLAIN middleware (no `startWithReasoning`), matching siora-chat.
+ * `startWithReasoning` makes the middleware begin in reasoning mode and consume
+ * everything up to the first closing tag as reasoning — so if a model doesn't
+ * actually open with ` thinking` (or the tag is missing/malformed), the real
+ * answer is swallowed as "reasoning" and the user sees no answer, only
+ * reasoning. Plain middleware only treats text as reasoning once it sees an
+ * opening tag, which is correct for DeepSeek / GLM / R1 that tag their thinking.
  */
 async function withReasoningMiddleware(
   model: Parameters<typeof wrapLanguageModel>[0]['model'],
@@ -146,7 +163,7 @@ async function withReasoningMiddleware(
 ) {
   return wrapLanguageModel({
     model,
-    middleware: extractReasoningMiddleware({ tagName, startWithReasoning: true }),
+    middleware: extractReasoningMiddleware({ tagName }),
   })
 }
 
@@ -207,7 +224,20 @@ export async function resolveLanguageModel(slug: string | null | undefined): Pro
   } else {
     const cfId = WORKERS_AI_MODELS[model.value]
     const workersAI = await getWorkersAI()
-    base = workersAI(cfId) as unknown as LanguageModel
+    const primary = workersAI(cfId) as unknown as LanguageModel
+
+    // Workers AI primary, Bedrock Mantle fallback (e.g. GLM 4.7 Flash).
+    const bedrockFallback = WORKERS_AI_BEDROCK_FALLBACK[model.value]
+    if (bedrockFallback) {
+      const mantle = await getBedrockMantle(bedrockFallback.region)
+      const retryable = createRetryable as unknown as (o: {
+        model: unknown
+        retries: unknown[]
+      }) => LanguageModel
+      base = retryable({ model: primary, retries: [mantle(bedrockFallback.id)] })
+    } else {
+      base = primary
+    }
   }
 
   const languageModel = model.reasoningParseTag
