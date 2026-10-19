@@ -24,18 +24,27 @@ import { goTo, goToThread } from '#/lib/router'
 import { site } from '#/lib/seo'
 
 export const Route = createFileRoute('/(app)/agents/$agentId')({
+  // Return ONLY serializable fields. The full ModeConfig carries `icon` (a
+  // React forward_ref component) and `buildInstructions`/`resolveTools`
+  // functions, which Seroval can't serialize — returning it here made
+  // prerender 500 on every `/agents/<id>` page (`SerovalUnsupportedTypeError:
+  // Symbol(react.forward_ref)`). The component re-resolves the config itself.
   loader: ({ params }) => {
     const mode = getModeConfig(params.agentId)
     if (!mode) throw notFound()
-    return { mode }
+    return {
+      id: mode.id,
+      name: mode.name,
+      tagline: mode.tagline,
+      description: mode.description,
+    }
   },
   // Per-agent SSG/SEO head — the pre-rendered HTML carries this page's own
   // title + description instead of the generic site defaults.
   head: ({ loaderData }) => {
-    const mode = loaderData?.mode
-    const name = mode?.name ?? 'Agent'
-    const tagline = mode?.tagline ?? ''
-    const desc = mode?.description ?? ''
+    const name = loaderData?.name ?? 'Agent'
+    const tagline = loaderData?.tagline ?? ''
+    const desc = loaderData?.description ?? ''
     return {
       meta: [
         { title: `${name} - ${tagline} | ${site.name}` },
@@ -52,7 +61,11 @@ export const Route = createFileRoute('/(app)/agents/$agentId')({
 })
 
 function AgentDetailPage() {
-  const { mode } = Route.useLoaderData()
+  const { agentId } = Route.useParams()
+  // Re-resolve the full config on the client (loader only carries serializable
+  // strings) — `getModeConfig` is pure data, safe in the client bundle.
+  const mode = getModeConfig(agentId)
+  if (!mode) return null
   const user = useUserStore((s) => s.user)
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   const isAnon = !user || user.anon
@@ -67,13 +80,13 @@ function AgentDetailPage() {
   // The dialog stays closed for anon users; the "Schedule" button offers sign-in.
   const [scheduleOpen, setScheduleOpen] = useState(false)
 
-  function startChat() {
+  const startChat = () => {
     setSelectedMode(mode.id)
     goTo('/c/new')
   }
 
   /** Open a new chat with the prompt pre-filled and auto-sent. */
-  function tryPrompt(prompt: string) {
+  const tryPrompt = (prompt: string) => {
     setSelectedMode(mode.id)
     const id = crypto.randomUUID()
     const title = prompt.length > 50 ? prompt.slice(0, 47) + '...' : prompt
