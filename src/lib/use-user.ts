@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
+import { useMemo } from 'react'
 import type { McpServerInfo } from '#/lib/mcp/store'
 
 export interface User {
@@ -122,18 +124,20 @@ if (typeof window !== 'undefined' && !started) {
 }
 
 export function useUser() {
-  const user = useUserStore((s) => s.user)
-  const loading = useUserStore((s) => s.loading)
-  const error = useUserStore((s) => s.error)
-  return { user, loading, error }
+  // Select all three slices through a single `useShallow` so the returned
+  // object is reference-stable until a slice actually changes. `useUser()` is
+  // consumed directly by `useEffect` dep arrays across the app (e.g.
+  // ChatToolsPopover's MCP-refresh effect); a fresh object every render makes
+  // the dep change every render → setState-in-effect → React error #185.
+  return useUserStore(
+    useShallow((s) => ({ user: s.user, loading: s.loading, error: s.error })),
+  )
 }
 
 /** The user's enabled agent ids (≤5) + recent, and a toggle action. */
 export function useAgents() {
-  const enabled = useUserStore((s) => s.enabledAgents)
-  const recent = useUserStore((s) => s.recentAgents)
   const user = useUserStore((s) => s.user)
-  const agentsLoaded = useUserStore((s) => s.agentsLoaded)
+  const recent = useUserStore((s) => s.recentAgents)
 
   async function toggleAgent(
     modeId: string,
@@ -151,7 +155,17 @@ export function useAgents() {
     return { ok: true }
   }
 
-  return { enabled, recent, toggleAgent, isAnon: !user || user.anon, agentsLoaded }
+  // Stable object reference (useShallow) so callers that place this in effect
+  // or memo dep arrays don't churn every render (error #185).
+  return useUserStore(
+    useShallow((s) => ({
+      enabled: s.enabledAgents,
+      recent: s.recentAgents,
+      toggleAgent,
+      isAnon: !s.user || s.user.anon,
+      agentsLoaded: s.agentsLoaded,
+    })),
+  )
 }
 
 /** The user's billing info (credit balance + active plan), or null. */
@@ -181,12 +195,18 @@ export function useFeatureUsage(): Record<string, number> {
  */
 export function useFeatureLimits(): Record<string, FeatureLimitEntry> {
   const usage = useUserStore((s) => s.featureUsage)
-  return Object.fromEntries(
-    Object.entries(usage).map(([feature, used]) => [
-      feature,
-      { used, limit: -1, allowed: true },
-    ]),
-  )
+  // Memoize the derived object on the underlying `usage` slice so its
+  // reference is stable between real usage changes. `useFeatureLimits()` is
+  // consumed in `useCallback`/`useEffect` dep chains (ModelSelector); a fresh
+  // object every render is the documented error-#185 trigger.
+  return useMemo(() => {
+    return Object.fromEntries(
+      Object.entries(usage).map(([feature, used]) => [
+        feature,
+        { used, limit: -1, allowed: true },
+      ]),
+    )
+  }, [usage])
 }
 
 /** Mirror server-reported usage into the user store (tracking only). */

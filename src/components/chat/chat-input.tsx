@@ -7,7 +7,9 @@
  */
 import {
   forwardRef,
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -28,11 +30,7 @@ import {
   AttachmentAction,
   AttachmentGroup,
 } from '#/components/ui/attachment'
-import { ChatToolsPopover } from '#/components/chat/chat-tools-popover'
-import { MobilePickerSheet } from '#/components/chat/mobile-picker-sheet'
 import { ModePicker } from '#/components/chat/mode-picker'
-import { ModelSelector } from '#/components/chat/model-selector'
-import TextRotate from '#/components/ui/text-rotate'
 import { useUploadStore } from '#/lib/stores/upload'
 import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
 import { useImagePaste } from '#/lib/use-image-paste'
@@ -44,6 +42,26 @@ import { useIsMobile } from '#/hooks/use-mobile'
 import { useTheme } from '#/components/theme-provider'
 import { toast } from 'sonner'
 import { cn } from '#/lib/utils'
+
+// Interaction-only / decorative children are lazy-loaded so the composer shell
+// (textarea + send) paints immediately on /c/new and the chat page, and the
+// heavy model catalog / picker sheets / tools popover only download when the
+// user actually opens them.
+const ChatToolsPopover = lazy(() =>
+  import('#/components/chat/chat-tools-popover').then((m) => ({ default: m.ChatToolsPopover })),
+)
+const MobilePickerSheet = lazy(() =>
+  import('#/components/chat/mobile-picker-sheet').then((m) => ({ default: m.MobilePickerSheet })),
+)
+const ModelSelector = lazy(() =>
+  import('#/components/chat/model-selector').then((m) => ({ default: m.ModelSelector })),
+)
+const TextRotate = lazy(() => import('#/components/ui/text-rotate'))
+
+// Skeleton shown while a lazy composer control downloads.
+function ToolbarFallback({ width = 'h-8 w-8' }: { width?: string }) {
+  return <div className={`${width} shrink-0 rounded-lg bg-muted/50 animate-pulse`} aria-hidden />
+}
 
 interface ChatInputProps {
   input: string
@@ -289,33 +307,49 @@ export const ChatInput = memo(
               {/* Rotating placeholder overlay — sits on top of the empty textarea (Scira-style). */}
               {placeholderTexts && !input && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-6 pt-4">
-                  <TextRotate
-                    texts={placeholderTexts}
-                    rotationInterval={3000}
-                    splitBy="words"
-                    staggerDuration={0.04}
-                    staggerFrom="first"
-                    transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-                    mainClassName="font-serif italic text-[15px] leading-normal text-muted-foreground/80"
-                  />
+                  <Suspense
+                    fallback={
+                      <span className="font-serif italic text-[15px] text-muted-foreground/80">
+                        {placeholderTexts[0]}
+                      </span>
+                    }
+                  >
+                    <TextRotate
+                      texts={placeholderTexts}
+                      rotationInterval={3000}
+                      splitBy="words"
+                      staggerDuration={0.04}
+                      staggerFrom="first"
+                      transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                      mainClassName="font-serif italic text-[15px] leading-normal text-muted-foreground/80"
+                    />
+                  </Suspense>
                 </div>
               )}
             </form>
           }
           toolbarLeft={
             <>
-              <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
+              <Suspense fallback={<ToolbarFallback />}>
+                <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
+              </Suspense>
               <ModePicker />
             </>
           }
           toolbarRight={
             <>
               {isMobile ? (
-                <MobilePickerSheet />
+                <Suspense fallback={<ToolbarFallback />}>
+                  <MobilePickerSheet />
+                </Suspense>
               ) : (
                 <>
-                  <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
-                  <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
+                  <Suspense fallback={<ToolbarFallback />}>
+                    <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
+                  </Suspense>
+                  <Suspense fallback={<ToolbarFallback width="h-8 w-[6.5rem]" />}>
+                    <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
+                  </Suspense>
                 </>
               )}
               {isRunning && stop ? (

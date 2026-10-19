@@ -8,7 +8,7 @@ import {
   ScrollTextIcon,
   CalendarClockIcon,
 } from '@animateicons/react/lucide'
-import { useCallback } from 'react'
+import { lazy, Suspense, useCallback } from 'react'
 import {
   Sidebar,
   SidebarContent,
@@ -29,10 +29,24 @@ import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
 import { sidebarRowClasses } from '#/components/sidebar/row-classes'
 import { ClickIcon } from '#/components/sidebar/click-icon'
-import { ThreadList } from '#/components/chat/thread-list'
 import { isFeatureEnabled } from '#/lib/feature-flags'
 import { useBilling, useUser } from '#/lib/use-user'
 import { ZapIcon } from 'lucide-react'
+
+// The thread list fetches + renders the user's full conversation history below
+// the fold in the sidebar. It's not needed for the composer/chat to paint, so
+// it's lazy-loaded to keep the initial /c/new and chat-page critical path lean.
+const ThreadList = lazy(() =>
+  import('#/components/chat/thread-list').then((m) => ({ default: m.ThreadList })),
+)
+
+const ThreadListSkeleton = () => (
+  <div className="space-y-1.5 px-3 py-2">
+    <div className="h-8 rounded-md bg-muted/40 animate-pulse" />
+    <div className="h-8 rounded-md bg-muted/30 animate-pulse" />
+    <div className="h-8 rounded-md bg-muted/40 animate-pulse" />
+  </div>
+)
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
@@ -169,7 +183,9 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <ThreadList />
+        <Suspense fallback={<ThreadListSkeleton />}>
+          <ThreadList />
+        </Suspense>
       </SidebarContent>
 
       <SidebarSeparator />
