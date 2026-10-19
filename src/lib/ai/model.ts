@@ -116,28 +116,6 @@ export const models: SioraModel[] = [
     },
     reasoningEfforts: ["none", "high"],
   },
-  {
-    value: "siora-cf-glm-4.7-flash",
-    label: "GLM 4.7 Flash",
-    description: "Zhipu AI's fast reasoning model",
-    provider: "Zhipu AI",
-    providerId: "zai",
-    tier: "pro",
-    capabilities: {
-      vision: false,
-      reasoning: true,
-      toolCalling: true,
-      filePart: false,
-      pdf: false,
-    },
-    defaults: { temperature: 0.7, maxTokens: 8192, contextWindow: 131072 },
-    pricing: {
-      input: 0.06,
-      output: 0.4,
-      reasoning: 0.4,
-    },
-    reasoningEfforts: ["none", "low"],
-  },
 
   // ── Pro tier ───────────────────────────────────────────────────────────────
   {
@@ -576,11 +554,13 @@ export const models: SioraModel[] = [
       filePart: false,
       pdf: false,
     },
-    defaults: { temperature: 0.7, maxTokens: 8192, contextWindow: 203000 },
+    // Workers AI primary (`@cf/zai-org/glm-4.7-flash`); Bedrock Mantle is the
+    // warm fallback. Pricing is Cloudflare's Workers AI per-1M rate.
+    defaults: { temperature: 0.7, maxTokens: 8192, contextWindow: 131072 },
     pricing: {
-      input: 0.08,
-      output: 0.48,
-      reasoning: 0.48,
+      input: 0.06,
+      output: 0.4,
+      reasoning: 0.4,
     },
     reasoningEfforts: ["none", "low"],
   },
