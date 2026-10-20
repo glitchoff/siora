@@ -22,6 +22,7 @@ import { prepareConversation } from "#/lib/chat/persist-conversation.ts"
 import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
 import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hooks.ts"
 import { RequestBilling, BillingInsufficientError } from "#/lib/billing/orchestrator.ts"
+import { getUserTier } from "#/lib/billing/subscriptions.ts"
 import { buildSystemPrompt } from "#/lib/ai/system"
 import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve"
 import { createLogger } from "#/lib/logger"
@@ -573,6 +574,8 @@ export class ChatGeneration {
         userId,
         threadId,
         model,
+        // Guests resolve to null above, so the tier lookup is signed-in only.
+        planTier: userId ? await getUserTier(userId) : 'free',
       })
       log.info("billing gate", { threadId, userId, free: billing?.isFree ?? 'guest' })
 

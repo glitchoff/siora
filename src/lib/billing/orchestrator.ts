@@ -15,6 +15,7 @@
  * billed here — they are governed by the IP rate-limiter.
  */
 import type { SioraModel } from '#/lib/ai/model.ts'
+import { canAccess, type PlanTier } from '#/lib/ai/pricing.ts'
 import {
   reserveForStep,
   creditsForStep,
@@ -38,6 +39,8 @@ export interface BillingContext {
   userId: string | null
   threadId: string | null
   model: SioraModel
+  /** Caller's plan tier. Free users only get the free allowance on free models. */
+  planTier?: PlanTier
 }
 
 export class RequestBilling {
@@ -66,10 +69,16 @@ export class RequestBilling {
   /**
    * Resolves whether a signed-in user's request is free today, consuming one
    * free allowance unit when it is. Returns null for guests (never billed).
+   *
+   * The free allowance is per-model and only applies to FREE-tier models. A
+   * paid user (or anyone running a Pro model) is always billed per-step, so
+   * Pro models can never be consumed for free.
    */
   static async forRequest(ctx: BillingContext): Promise<RequestBilling | null> {
     if (!ctx.userId) return null // guest — billing not applied
-    const isFree = await hasFreeRequestsToday(ctx.userId, ctx.model.value)
+    const planTier = ctx.planTier ?? 'free'
+    const eligible = planTier === 'free' && canAccess(ctx.model.tier, 'free')
+    const isFree = eligible && (await hasFreeRequestsToday(ctx.userId, ctx.model.value))
     if (isFree) await consumeFreeRequest(ctx.userId, ctx.model.value)
     return new RequestBilling(ctx, isFree)
   }

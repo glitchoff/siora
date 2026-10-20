@@ -119,14 +119,39 @@ export const models: SioraModel[] = [
 
   // ── Pro tier ───────────────────────────────────────────────────────────────
   {
+    value: "siora-cf-deepseek-v4.1-flash-1017",
+    label: "DeepSeek V4.1 Flash",
+    description:
+      "Multimodal 552B MoE with vision, reasoning, and 1M context",
+    provider: "Cloudflare",
+    providerId: "deepseek",
+    isNew: true,
+    tier: "free",
+    reasoningParseTag: "think",
+    capabilities: {
+      vision: true,
+      reasoning: true,
+      toolCalling: true,
+      filePart: false,
+      pdf: false,
+    },
+    defaults: { temperature: 0.7, maxTokens: 8192, contextWindow: 1048576 },
+    pricing: {
+      input: 0.3,
+      output: 1.2,
+      cachedInput: 0.006,
+      reasoning: 1.2,
+    },
+    reasoningEfforts: ["none", "low", "high", "max"],
+  },
+  {
     value: "siora-cf-deepseek-v4-flash-0731",
     label: "DeepSeek V4 Flash",
     description:
       "Official DeepSeek-V4-Flash release with enhanced agentic capabilities",
     provider: "Cloudflare",
     providerId: "deepseek",
-    isNew: true,
-    tier: "free",
+    tier: "pro",
     reasoningParseTag: "think",
     capabilities: {
       vision: false,
@@ -1018,6 +1043,7 @@ export const MODEL_SORT_ORDER: Record<string, number> = {
   "siora-cf-zai-org-glm-5.3": 15,
   "siora-cf-zai-org-glm-5.2": 20,
   "siora-cf-deepseek-v4-pro-0813": 30,
+  "siora-cf-deepseek-v4.1-flash-1017": 35,
   "siora-cf-deepseek-v4-flash-0731": 40,
   "siora-cf-google-gemma-4-26b-a4b-it": 50,
   "siora-cf-nemotron-3-120b-a12b": 60,
