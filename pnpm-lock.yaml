@@ -38,6 +38,9 @@ importers:
       '@ai-sdk/react':
         specifier: ^4.0.117
         version: 4.0.117(react@19.3.0)(zod@4.6.5)
+      '@ai-sdk/typesafe-ai':
+        specifier: ^3.0.23
+        version: 3.0.23(zod@4.6.5)
       '@animateicons/react':
         specifier: ^0.11.0
         version: 0.11.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -459,6 +462,12 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       react: ^18 || ~19.0.1 || ~19.1.2 || ^19.2.1
+
+  '@ai-sdk/typesafe-ai@3.0.23':
+    resolution: {integrity: sha512-vejB2suyMAerADQdx1WeZ5bAEEnfpiQ8AMkxdNWqGPtJ2L7myzFRTtGbimr0ZaoDMjJZnvf7EFaosT+Rmprujg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   '@animateicons/react@0.11.0':
     resolution: {integrity: sha512-0lKey//ZaLcSQ/abI+LnE8kfI0i7r913S56jaugq/jfRzDNTWRxcgWbh7QzjJZcX+EIBRLFdqYoJ0GlUYbr6iw==}
@@ -6979,6 +6988,12 @@ snapshots:
       throttleit: 2.1.0
     transitivePeerDependencies:
       - zod
+
+  '@ai-sdk/typesafe-ai@3.0.23(zod@4.6.5)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.31
+      '@ai-sdk/provider-utils': 5.0.64(zod@4.6.5)
+      zod: 4.6.5
 
   '@animateicons/react@0.11.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:

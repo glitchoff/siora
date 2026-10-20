@@ -18,6 +18,7 @@ export const Route = createFileRoute('/api/admin/playground')({
         const { EMBEDDING_MODELS } = await import('../../../lib/ai/embedding-models')
         const { IMAGE_MODELS } = await import('../../../lib/ai/image-models')
         const { RERANKER_MODELS } = await import('../../../lib/ai/reranker-models')
+        const { DECISION_MODELS } = await import('../../../lib/ai/decision-provider')
         return Response.json({
           embedding: EMBEDDING_MODELS.map((m) => ({
             value: m.value,
@@ -43,6 +44,17 @@ export const Route = createFileRoute('/api/admin/playground')({
             description: m.description,
             provider: m.provider,
             maxContextTokens: m.maxContextTokens,
+            inputPrice: m.inputPrice,
+          })),
+          decision: DECISION_MODELS.map((m) => ({
+            value: m.value,
+            label: m.label,
+            description: m.description,
+            provider: m.provider,
+            contextWindow: m.contextWindow,
+            vision: m.vision,
+            media: m.media ?? null,
+            maxQuestions: m.maxQuestions,
             inputPrice: m.inputPrice,
           })),
         })

@@ -42,6 +42,18 @@ type RerankerCatalogEntry = {
   inputPrice: number
 }
 
+type DecisionCatalogEntry = {
+  value: string
+  label: string
+  description: string
+  provider: string
+  contextWindow: number
+  vision: boolean
+  media: string | null
+  maxQuestions: number
+  inputPrice: number
+}
+
 type EmbeddingResult =
   | { kind: 'single'; dims: number; embedding: number[] }
   | { kind: 'batch'; dims: number; embeddings: number[][]; texts: string[] }
@@ -56,6 +68,7 @@ export const Route = createFileRoute('/admin/playground')({
         embedding: EmbeddingCatalogEntry[]
         image: ImageCatalogEntry[]
         reranker: RerankerCatalogEntry[]
+        decision: DecisionCatalogEntry[]
       }
       return { catalogs: data }
     } catch {
@@ -67,13 +80,13 @@ export const Route = createFileRoute('/admin/playground')({
 
 function PlaygroundPage() {
   const { catalogs } = Route.useLoaderData()
-  const [tab, setTab] = useState<'embedding' | 'image' | 'reranker'>('embedding')
+  const [tab, setTab] = useState<'embedding' | 'image' | 'reranker' | 'decision'>('embedding')
 
   return (
     <PageShell>
       <PageHeader
         title="Playground"
-        subtitle="Test the model catalogs — embeddings, image generation, and reranking."
+        subtitle="Test the model catalogs — embeddings, image generation, reranking, and decision models."
       />
       {!catalogs ? (
         <p className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
@@ -82,7 +95,7 @@ function PlaygroundPage() {
       ) : (
         <>
           <div className="flex gap-2">
-            {(['embedding', 'image', 'reranker'] as const).map((k) => (
+            {(['embedding', 'image', 'reranker', 'decision'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -101,8 +114,10 @@ function PlaygroundPage() {
             <EmbeddingSection models={catalogs.embedding ?? []} />
           ) : tab === 'image' ? (
             <ImageSection models={catalogs.image ?? []} />
-          ) : (
+          ) : tab === 'reranker' ? (
             <RerankerSection models={catalogs.reranker ?? []} />
+          ) : (
+            <DecisionSection models={catalogs.decision ?? []} />
           )}
         </>
       )}
@@ -692,6 +707,192 @@ function RerankerSection({ models }: { models: RerankerCatalogEntry[] }) {
                   </div>
                 ))
               )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Result appears here.</p>
+          )}
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
+/* ══ Decision ══════════════════════════════════════════════════════════════ */
+type DecisionAnswer = Record<string, unknown>
+
+function DecisionSection({ models }: { models: DecisionCatalogEntry[] }) {
+  const [model, setModel] = useState(models[0]?.value ?? '')
+  const [state, setState] = useState(
+    'Checkout has been failing for every customer for the last hour. Team is short-staffed.',
+  )
+  const [schemaText, setSchemaText] = useState(
+    JSON.stringify(
+      {
+        urgent: { type: 'noul', instructions: 'Is this support request urgent?' },
+        team: {
+          type: 'choice',
+          instructions: 'Which team should handle this request?',
+          criteria: {
+            billing: 'Payments, invoices, and refunds',
+            technical: 'Outages, errors, and configuration',
+            sales: 'Plans and upgrades',
+          },
+        },
+        severity: {
+          type: 'score',
+          instructions: 'How severe is the customer impact?',
+          criteria: ['No impact', 'Minor', 'Major', 'Critical'],
+        },
+      },
+      null,
+      2,
+    ),
+  )
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<{ kind: 'clef' | 'clairic'; answers: DecisionAnswer } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const selected = models.find((m) => m.value === model)
+  const isClairic = selected?.value === 'siora-cf-clairic'
+
+  const run = useCallback(async () => {
+    setRunning(true)
+    setError(null)
+    setResult(null)
+    try {
+      let schema: unknown
+      try {
+        schema = JSON.parse(schemaText)
+      } catch {
+        setError('Schema must be valid JSON.')
+        setRunning(false)
+        return
+      }
+      if (!schema || typeof schema !== 'object' || Object.keys(schema).length === 0) {
+        setError('Schema must be a non-empty object.')
+        setRunning(false)
+        return
+      }
+      if (!state.trim()) {
+        setError('Enter a state.')
+        setRunning(false)
+        return
+      }
+
+      const body: Record<string, unknown> = { model, state }
+      if (isClairic) {
+        body.fields = schema
+      } else {
+        body.questions = schema
+      }
+
+      const res = await fetch('/api/admin/playground/decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = (await res.json()) as {
+        ok?: boolean
+        kind?: 'clef' | 'clairic'
+        answers?: DecisionAnswer
+        error?: string
+      }
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? `Failed (${res.status})`)
+      } else if (data.answers) {
+        setResult({ kind: data.kind ?? 'clef', answers: data.answers })
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed')
+    } finally {
+      setRunning(false)
+    }
+  }, [model, state, schemaText, isClairic])
+
+  return (
+    <Panel
+      title={isClairic ? 'Clairic — extract fields' : 'Decision model — ask typed questions'}
+      action={
+        <button
+          type="button"
+          onClick={run}
+          disabled={running}
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--lagoon)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {running ? <Loader2Icon className="size-4 animate-spin" /> : <PlayIcon className="size-4" />}
+          Run
+        </button>
+      }
+    >
+      <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <label htmlFor="playground-decision-model" className="text-xs font-medium text-muted-foreground">Model</label>
+          <select
+            id="playground-decision-model"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="h-9 rounded-xl border border-[var(--line)]/40 bg-background px-3 text-sm outline-none"
+          >
+            {models.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label} · {m.inputPrice}/M
+                {m.vision ? ' · vision' : ''}
+                {m.media ? ` · ${m.media}` : ''}
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <p className="-mt-1 text-xs text-muted-foreground">
+              {selected.description} · {selected.contextWindow} ctx
+            </p>
+          )}
+
+          <label htmlFor="playground-decision-state" className="text-xs font-medium text-muted-foreground">State</label>
+          <textarea
+            id="playground-decision-state"
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+            rows={3}
+            className="rounded-xl border border-[var(--line)]/40 bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+          />
+
+          <label htmlFor="playground-decision-schema" className="text-xs font-medium text-muted-foreground">
+            {isClairic ? 'Fields (JSON)' : 'Questions (JSON)'}
+          </label>
+          <textarea
+            id="playground-decision-schema"
+            value={schemaText}
+            onChange={(e) => setSchemaText(e.target.value)}
+            rows={10}
+            className="rounded-xl border border-[var(--line)]/40 bg-background p-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+          />
+
+          {error && (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex min-h-[260px] flex-col justify-center rounded-xl border border-[var(--line)]/40 bg-[var(--surface)]/40 p-3">
+          {running ? (
+            <Loading label="Running…" />
+          ) : result ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-muted-foreground">
+                {result.kind === 'clairic' ? 'Clairic answers' : 'Clef answers'}
+              </p>
+              {Object.entries(result.answers).map(([id, ans]) => (
+                <div
+                  key={id}
+                  className="rounded-lg border border-[var(--line)]/40 bg-background/60 p-3"
+                >
+                  <p className="text-xs font-medium">{id}</p>
+                  <pre className="mt-1 break-all whitespace-pre-wrap font-mono text-xs text-muted-foreground">
+                    {JSON.stringify(ans, null, 2)}
+                  </pre>
+                </div>
+              ))}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">Result appears here.</p>

@@ -76,6 +76,7 @@ import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiAdminPlayKeyRouteImport } from './routes/api/admin/play/$key'
+import { Route as ApiAdminPlaygroundDecisionRouteImport } from './routes/api/admin/playground/decision'
 import { Route as ApiAdminPlaygroundEmbedRouteImport } from './routes/api/admin/playground/embed'
 import { Route as ApiAdminPlaygroundImageRouteImport } from './routes/api/admin/playground/image'
 import { Route as ApiAdminPlaygroundRerankRouteImport } from './routes/api/admin/playground/rerank'
@@ -429,6 +430,12 @@ const ApiAdminPlayKeyRoute = ApiAdminPlayKeyRouteImport.update({
   path: '/api/admin/play/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminPlaygroundDecisionRoute =
+  ApiAdminPlaygroundDecisionRouteImport.update({
+    id: '/decision',
+    path: '/decision',
+    getParentRoute: () => ApiAdminPlaygroundRoute,
+  } as any)
 const ApiAdminPlaygroundEmbedRoute = ApiAdminPlaygroundEmbedRouteImport.update({
   id: '/embed',
   path: '/embed',
@@ -592,6 +599,7 @@ export interface FileRoutesByFullPath {
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
+  '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
@@ -674,6 +682,7 @@ export interface FileRoutesByTo {
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
+  '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
@@ -762,6 +771,7 @@ export interface FileRoutesById {
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
+  '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
@@ -850,6 +860,7 @@ export interface FileRouteTypes {
     | '/admin/design/'
     | '/api/threads/'
     | '/api/admin/play/$key'
+    | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
@@ -932,6 +943,7 @@ export interface FileRouteTypes {
     | '/admin/design'
     | '/api/threads'
     | '/api/admin/play/$key'
+    | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
@@ -1019,6 +1031,7 @@ export interface FileRouteTypes {
     | '/admin/design/'
     | '/api/threads/'
     | '/api/admin/play/$key'
+    | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
@@ -1558,6 +1571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPlayKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/playground/decision': {
+      id: '/api/admin/playground/decision'
+      path: '/decision'
+      fullPath: '/api/admin/playground/decision'
+      preLoaderRoute: typeof ApiAdminPlaygroundDecisionRouteImport
+      parentRoute: typeof ApiAdminPlaygroundRoute
+    }
     '/api/admin/playground/embed': {
       id: '/api/admin/playground/embed'
       path: '/embed'
@@ -1838,12 +1858,14 @@ const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
 )
 
 interface ApiAdminPlaygroundRouteChildren {
+  ApiAdminPlaygroundDecisionRoute: typeof ApiAdminPlaygroundDecisionRoute
   ApiAdminPlaygroundEmbedRoute: typeof ApiAdminPlaygroundEmbedRoute
   ApiAdminPlaygroundImageRoute: typeof ApiAdminPlaygroundImageRoute
   ApiAdminPlaygroundRerankRoute: typeof ApiAdminPlaygroundRerankRoute
 }
 
 const ApiAdminPlaygroundRouteChildren: ApiAdminPlaygroundRouteChildren = {
+  ApiAdminPlaygroundDecisionRoute: ApiAdminPlaygroundDecisionRoute,
   ApiAdminPlaygroundEmbedRoute: ApiAdminPlaygroundEmbedRoute,
   ApiAdminPlaygroundImageRoute: ApiAdminPlaygroundImageRoute,
   ApiAdminPlaygroundRerankRoute: ApiAdminPlaygroundRerankRoute,

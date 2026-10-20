@@ -1,0 +1,283 @@
+/**
+ * Decision-model catalog + Clairic runner.
+ *
+ * The CATALOG (what a picker/gate would show) plus the Clairic extraction
+ * runner. Provider selection and the System One `runDecision` dispatch live in
+ * `decision-provider.ts` (mirrors `provider.ts`) — import THAT module for
+ * running decisions; import the catalog from either.
+ *
+ * ── A new class of model ──
+ *
+ * These are NOT language models and not AI-SDK model types, so there is no
+ * generic provider factory to reach for (except the System One / Jev contract
+ * they all share). They take a `state` + a schema of typed questions (or
+ * `fields` for Clairic) and return per-option *probabilities* / extracted
+ * values — no prose.
+ *
+ * ── Catalog ──
+ *
+ *   Cloudflare (AI binding):
+ *     @cf/cloudflare/clef        selector "clef"        27B, 65,536 ctx, $0.24/M
+ *     @cf/cloudflare/clef-flash  selector "clef-flash"   9B, 24,576 ctx, $0.038/M
+ *     @cf/cloudflare/clef-omni   selector "clef-omni"   30B MoE, 64,000 ctx, $0.15/M
+ *     @cf/cloudflare/clairic     selector "clairic"     65,536 ctx, $0.10/M (preview)
+ *   OpenRouter (fetch, System One compatible):
+ *     respan/span-01-lite:free   free behavior-scoring decision model
+ *
+ * Each endpoint is its OWN model id — Clef-flash is NOT a selector on Clef.
+ *
+ * NOTE: this module is infra-only for now — nothing in chat/tools/billing
+ * consumes it yet. Wire it into a caller at the point a consumer appears.
+ */
+import { getBindings } from '#/lib/bindings'
+
+/** A typed question in the System One API (Clef family). */
+export type DecisionQuestion =
+	| {
+			type: 'noul'
+			instructions: string
+			criteria?: Record<string, string>
+	  }
+	| {
+			type: 'choice'
+			instructions: string
+			criteria: Record<string, string>
+	  }
+	| {
+			type: 'score'
+			instructions: string
+			criteria: string[]
+	  }
+
+export type DecisionQuestions = Record<string, DecisionQuestion>
+
+export interface DecisionModel {
+	/** Stable slug — the wire identifier. */
+	value: string
+	label: string
+	description: string
+	provider: string
+	providerId: string
+	/** The Workers AI model id passed to `AI.run` (Clef family) — or the
+	 *  OpenRouter model id for the fetch transport. */
+	modelId: string
+	/** The `model` selector sent in the request body (clef / clef-flash / …). */
+	requestModel: string
+	/** Context window in tokens. */
+	contextWindow: number
+	/** Accepts embedded images alongside the state. */
+	vision: boolean
+	/** Accepts embedded audio + video (Clef-omni only). */
+	media?: 'audio' | 'video' | 'audio-video'
+	/** Max questions per request. */
+	maxQuestions: number
+	/** USD per 1M input tokens. */
+	inputPrice: number
+	/** When set, the model runs on OpenRouter's Decisions API
+	 *  (`POST /api/alpha/decisions`) over `fetch` instead of the AI binding.
+	 *  The value is the OpenRouter model id (e.g. `respan/span-01-lite:free`). */
+	openRouterModelId?: string
+}
+
+export const DECISION_MODELS: DecisionModel[] = [
+	{
+		value: 'siora-cf-clef',
+		label: 'Clef',
+		description: "Cloudflare's 27B multimodal decision model",
+		provider: 'Cloudflare',
+		providerId: 'cloudflare',
+		modelId: '@cf/cloudflare/clef',
+		requestModel: 'clef',
+		contextWindow: 65536,
+		vision: true,
+		maxQuestions: 64,
+		inputPrice: 0.24,
+	},
+	{
+		value: 'siora-cf-clef-flash',
+		label: 'Clef Flash',
+		description: "Cloudflare's fast 9B decision model",
+		provider: 'Cloudflare',
+		providerId: 'cloudflare',
+		modelId: '@cf/cloudflare/clef-flash',
+		requestModel: 'clef-flash',
+		contextWindow: 24576,
+		vision: true,
+		maxQuestions: 64,
+		inputPrice: 0.038,
+	},
+	{
+		value: 'siora-cf-clef-omni',
+		label: 'Clef Omni',
+		description: 'Cloudflare 30B MoE decision model with audio + video input',
+		provider: 'Cloudflare',
+		providerId: 'cloudflare',
+		modelId: '@cf/cloudflare/clef-omni',
+		requestModel: 'clef-omni',
+		contextWindow: 64000,
+		vision: true,
+		media: 'audio-video',
+		maxQuestions: 64,
+		inputPrice: 0.15,
+	},
+	{
+		value: 'siora-cf-clairic',
+		label: 'Clairic',
+		description: 'System One-style extraction / compute / estimate / forecast (preview)',
+		provider: 'Cloudflare',
+		providerId: 'cloudflare',
+		modelId: '@cf/cloudflare/clairic',
+		requestModel: 'clairic',
+		contextWindow: 65536,
+		vision: true,
+		maxQuestions: 0,
+		inputPrice: 0.1,
+	},
+	{
+		value: 'siora-or-span-01-lite-free',
+		label: 'Span-01 Lite',
+		description: "Respan behavior-scoring decision model (free tier) via OpenRouter — Jev/System One compatible",
+		provider: 'OpenRouter',
+		providerId: 'openrouter',
+		modelId: 'respan/span-01-lite:free',
+		requestModel: 'respan/span-01-lite:free',
+		contextWindow: 32768,
+		vision: false,
+		maxQuestions: 64,
+		inputPrice: 0,
+		openRouterModelId: 'respan/span-01-lite:free',
+	},
+	{
+		value: 'siora-or-mercury-decide-free',
+		label: 'Mercury Decide',
+		description: "Inception structured decision model (free tier) via OpenRouter — System One compatible",
+		provider: 'OpenRouter',
+		providerId: 'openrouter',
+		modelId: 'inception/mercury-decide:free',
+		requestModel: 'inception/mercury-decide:free',
+		contextWindow: 32768,
+		vision: false,
+		maxQuestions: 64,
+		inputPrice: 0,
+		openRouterModelId: 'inception/mercury-decide:free',
+	},
+]
+
+export function getDecisionModelBySlug(
+	slug: string | null | undefined,
+): DecisionModel | undefined {
+	if (!slug) return undefined
+	return DECISION_MODELS.find((m) => m.value === slug)
+}
+
+export function getDecisionModelOrDefault(slug: string | null | undefined): DecisionModel {
+	return getDecisionModelBySlug(slug) ?? DECISION_MODELS[0]
+}
+
+/** Default decision model — Clef-flash (fast + cheapest). */
+export const DEFAULT_DECISION_MODEL = 'siora-cf-clef-flash'
+
+/** An embedded media input for Clef / Clairic. `data` is base64 (or bytes). */
+export interface DecisionMediaInput {
+	data: string | ArrayBuffer
+	mediaType?: string
+}
+
+export interface RunDecisionInput {
+	/** The content to evaluate: string, or structured data (object/array). */
+	state: string | Record<string, unknown> | unknown[]
+	questions: DecisionQuestions
+	images?: DecisionMediaInput[]
+	audio?: DecisionMediaInput[]
+	videos?: DecisionMediaInput[]
+}
+
+export type DecisionAnswer = {
+	noul?: number
+	choice?: string
+	probabilities?: Record<string, number>
+	score?: number
+	confidence?: number
+}
+
+export interface RunDecisionResult {
+	model: string
+	answers: Record<string, DecisionAnswer>
+	usage?: { input_tokens?: number; output_tokens?: number }
+}
+
+/* ── Clairic (extraction / compute / estimate / forecast) ─────────────────────
+ * A System One-style model in the same family as Clef, but with a `fields`
+ * schema (text/date/number/list/estimate) instead of `questions`
+ * (noul/choice/score). Separate runner because the request/response shape
+ * differs. */
+
+/** A typed field spec in the Clairic API. */
+export type ClairicField =
+	| { type: 'text'; instructions?: string }
+	| { type: 'date'; instructions?: string }
+	| { type: 'number'; decimals?: number; unit?: string; instructions?: string }
+	| { type: 'list'; items: 'text' | 'number'; instructions?: string }
+	| {
+			type: 'estimate'
+			min: number
+			max: number
+			step: number
+			instructions?: string
+	  }
+
+export type ClairicFields = Record<string, ClairicField>
+
+export interface RunClairicInput {
+	/** The text to read and predict from. */
+	state: string
+	fields: ClairicFields
+	images?: DecisionMediaInput[]
+	/** ISO date anchoring dates written without a year. */
+	referenceDate?: string
+}
+
+export interface RunClairicResult {
+	model: string
+	answers: Record<string, unknown>
+	truncated?: boolean
+	usage?: Record<string, unknown>
+}
+
+/** Run Clairic (`@cf/cloudflare/clairic`) against a state + fields. */
+export async function runClairic(input: RunClairicInput): Promise<RunClairicResult> {
+	const bindings = await getBindings()
+	if (!bindings.AI) {
+		throw new Error('runClairic requires the AI binding.')
+	}
+
+	const body: Record<string, unknown> = {
+		model: 'clairic',
+		state: input.state,
+		fields: input.fields,
+	}
+	if (input.images?.length) {
+		body.images = input.images.map((img) => ({
+			data: img.data,
+			...(img.mediaType ? { mediaType: img.mediaType } : {}),
+		}))
+	}
+	if (input.referenceDate) body.reference_date = input.referenceDate
+
+	const result = (await bindings.AI.run('@cf/cloudflare/clairic', body)) as {
+		answers?: Record<string, unknown>
+		truncated?: boolean
+		usage?: Record<string, unknown>
+	}
+
+	if (!result?.answers) {
+		throw new Error('Clairic returned no answers')
+	}
+
+	return {
+		model: 'clairic',
+		answers: result.answers,
+		truncated: result.truncated,
+		usage: result.usage,
+	}
+}
