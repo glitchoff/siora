@@ -1,0 +1,33 @@
+/**
+ * GET /api/admin/playground — model catalogs for the admin playground.
+ *
+ * GATED: `requireAdmin(request.headers)` before any catalog module loads.
+ * Returns just the serializable fields a picker needs — never the run helpers
+ * (those are imported server-side inside the POST handlers).
+ */
+import { createFileRoute } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/api/admin/playground')({
+  server: {
+    handlers: {
+      GET: async ({ request }: { request: Request }) => {
+        const { requireAdmin, adminError } = await import('../../../lib/admin-server')
+        const gate = await requireAdmin(request.headers)
+        if (!gate.ok) return adminError(gate.status)
+
+        const { EMBEDDING_MODELS } = await import('../../../lib/ai/embedding-models')
+        return Response.json({
+          embedding: EMBEDDING_MODELS.map((m) => ({
+            value: m.value,
+            label: m.label,
+            description: m.description,
+            dimensions: m.dimensions,
+            maxInputTokens: m.maxInputTokens,
+            inputPrice: m.inputPrice,
+            beta: m.beta ?? false,
+          })),
+        })
+      },
+    },
+  },
+})

@@ -128,7 +128,12 @@ const WORKERS_AI_BEDROCK_FALLBACK: Record<string, { id: string; region: BedrockR
 
 let cachedWorkersAI: ReturnType<typeof createWorkersAI> | null = null
 
-async function getWorkersAI() {
+/**
+ * Returns the cached Workers AI provider instance (binding first, then explicit
+ * credentials). Exported so sibling modules — e.g. the embedding catalog — can
+ * build non-language models off the same provider.
+ */
+export async function getWorkersAI() {
   if (cachedWorkersAI) return cachedWorkersAI
   const bindings = await getBindings()
   // Prefer the AI binding: it needs no credentials, so it cannot drift or

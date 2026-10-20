@@ -19,6 +19,7 @@ import {
   NewspaperIcon,
   PaletteIcon,
   UsersIcon,
+  FlaskConicalIcon,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -50,6 +51,7 @@ const NAV_ITEMS = [
   { label: 'Conversations', to: '/admin/conversations', icon: MessagesSquareIcon },
   { label: 'Blog', to: '/admin/blog', icon: NewspaperIcon },
   { label: 'Design', to: '/admin/design', icon: PaletteIcon },
+  { label: 'Playground', to: '/admin/playground', icon: FlaskConicalIcon },
 ] as const
 
 function isActivePath(pathname: string, to: string) {

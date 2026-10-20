@@ -30,6 +30,7 @@ import { Route as appSkillsRouteImport } from './routes/(app)/skills'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBlogRouteImport } from './routes/admin/blog'
 import { Route as AdminConversationsRouteImport } from './routes/admin/conversations'
+import { Route as AdminPlaygroundRouteImport } from './routes/admin/playground'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin/subscriptions'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiAgentsRouteImport } from './routes/api/agents'
@@ -51,6 +52,7 @@ import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/inde
 import { Route as AdminDesignToolGroupRouteImport } from './routes/admin/design/tool-group'
 import { Route as ApiAdminBlogRouteImport } from './routes/api/admin/blog'
 import { Route as ApiAdminConversationsRouteImport } from './routes/api/admin/conversations'
+import { Route as ApiAdminPlaygroundRouteImport } from './routes/api/admin/playground'
 import { Route as ApiAdminStatsRouteImport } from './routes/api/admin/stats'
 import { Route as ApiAdminSubscriptionsRouteImport } from './routes/api/admin/subscriptions'
 import { Route as ApiAdminTrendsRouteImport } from './routes/api/admin/trends'
@@ -73,6 +75,7 @@ import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confir
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
+import { Route as ApiAdminPlaygroundEmbedRouteImport } from './routes/api/admin/playground/embed'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
@@ -193,6 +196,11 @@ const AdminConversationsRoute = AdminConversationsRouteImport.update({
   path: '/conversations',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminPlaygroundRoute = AdminPlaygroundRouteImport.update({
+  id: '/playground',
+  path: '/playground',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminSubscriptionsRoute = AdminSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
@@ -296,6 +304,11 @@ const ApiAdminBlogRoute = ApiAdminBlogRouteImport.update({
 const ApiAdminConversationsRoute = ApiAdminConversationsRouteImport.update({
   id: '/api/admin/conversations',
   path: '/api/admin/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminPlaygroundRoute = ApiAdminPlaygroundRouteImport.update({
+  id: '/api/admin/playground',
+  path: '/api/admin/playground',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminStatsRoute = ApiAdminStatsRouteImport.update({
@@ -408,6 +421,11 @@ const appCIdIndexRoute = appCIdIndexRouteImport.update({
   path: '/c/$id/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const ApiAdminPlaygroundEmbedRoute = ApiAdminPlaygroundEmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
+  getParentRoute: () => ApiAdminPlaygroundRoute,
+} as any)
 const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
   id: '/$id/stop',
   path: '/$id/stop',
@@ -509,6 +527,7 @@ export interface FileRoutesByFullPath {
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
@@ -527,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
@@ -552,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -585,6 +606,7 @@ export interface FileRoutesByTo {
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
@@ -603,6 +625,7 @@ export interface FileRoutesByTo {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
@@ -628,6 +651,7 @@ export interface FileRoutesByTo {
   '/c': typeof appCIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
+  '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -667,6 +691,7 @@ export interface FileRoutesById {
   '/(app)/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
@@ -685,6 +710,7 @@ export interface FileRoutesById {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
@@ -710,6 +736,7 @@ export interface FileRoutesById {
   '/(app)/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -749,6 +776,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
     | '/api/agents'
@@ -767,6 +795,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
@@ -792,6 +821,7 @@ export interface FileRouteTypes {
     | '/c/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/api/admin/playground/embed'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -825,6 +855,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
     | '/api/agents'
@@ -843,6 +874,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
@@ -868,6 +900,7 @@ export interface FileRouteTypes {
     | '/c'
     | '/admin/design'
     | '/api/threads'
+    | '/api/admin/playground/embed'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -906,6 +939,7 @@ export interface FileRouteTypes {
     | '/(app)/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
     | '/api/agents'
@@ -924,6 +958,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
@@ -949,6 +984,7 @@ export interface FileRouteTypes {
     | '/(app)/c/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/api/admin/playground/embed'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -987,6 +1023,7 @@ export interface RootRouteChildren {
   OgSplatRoute: typeof OgSplatRoute
   ApiAdminBlogRoute: typeof ApiAdminBlogRoute
   ApiAdminConversationsRoute: typeof ApiAdminConversationsRoute
+  ApiAdminPlaygroundRoute: typeof ApiAdminPlaygroundRouteWithChildren
   ApiAdminStatsRoute: typeof ApiAdminStatsRoute
   ApiAdminSubscriptionsRoute: typeof ApiAdminSubscriptionsRoute
   ApiAdminTrendsRoute: typeof ApiAdminTrendsRoute
@@ -1161,6 +1198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConversationsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/playground': {
+      id: '/admin/playground'
+      path: '/playground'
+      fullPath: '/admin/playground'
+      preLoaderRoute: typeof AdminPlaygroundRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/subscriptions': {
       id: '/admin/subscriptions'
       path: '/subscriptions'
@@ -1306,6 +1350,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/conversations'
       fullPath: '/api/admin/conversations'
       preLoaderRoute: typeof ApiAdminConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/playground': {
+      id: '/api/admin/playground'
+      path: '/api/admin/playground'
+      fullPath: '/api/admin/playground'
+      preLoaderRoute: typeof ApiAdminPlaygroundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/stats': {
@@ -1461,6 +1512,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/c/$id/'
       preLoaderRoute: typeof appCIdIndexRouteImport
       parentRoute: typeof appRouteRoute
+    }
+    '/api/admin/playground/embed': {
+      id: '/api/admin/playground/embed'
+      path: '/embed'
+      fullPath: '/api/admin/playground/embed'
+      preLoaderRoute: typeof ApiAdminPlaygroundEmbedRouteImport
+      parentRoute: typeof ApiAdminPlaygroundRoute
     }
     '/api/chat/$id/stop': {
       id: '/api/chat/$id/stop'
@@ -1633,6 +1691,7 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 interface AdminRouteRouteChildren {
   AdminBlogRoute: typeof AdminBlogRoute
   AdminConversationsRoute: typeof AdminConversationsRoute
+  AdminPlaygroundRoute: typeof AdminPlaygroundRoute
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1643,6 +1702,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminBlogRoute: AdminBlogRoute,
   AdminConversationsRoute: AdminConversationsRoute,
+  AdminPlaygroundRoute: AdminPlaygroundRoute,
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -1718,6 +1778,17 @@ const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
   ApiUploadsRouteChildren,
 )
 
+interface ApiAdminPlaygroundRouteChildren {
+  ApiAdminPlaygroundEmbedRoute: typeof ApiAdminPlaygroundEmbedRoute
+}
+
+const ApiAdminPlaygroundRouteChildren: ApiAdminPlaygroundRouteChildren = {
+  ApiAdminPlaygroundEmbedRoute: ApiAdminPlaygroundEmbedRoute,
+}
+
+const ApiAdminPlaygroundRouteWithChildren =
+  ApiAdminPlaygroundRoute._addFileChildren(ApiAdminPlaygroundRouteChildren)
+
 interface ApiAdminUsersRouteChildren {
   ApiAdminUsersUserIdRunSchedulesRoute: typeof ApiAdminUsersUserIdRunSchedulesRoute
 }
@@ -1782,6 +1853,7 @@ const rootRouteChildren: RootRouteChildren = {
   OgSplatRoute: OgSplatRoute,
   ApiAdminBlogRoute: ApiAdminBlogRoute,
   ApiAdminConversationsRoute: ApiAdminConversationsRoute,
+  ApiAdminPlaygroundRoute: ApiAdminPlaygroundRouteWithChildren,
   ApiAdminStatsRoute: ApiAdminStatsRoute,
   ApiAdminSubscriptionsRoute: ApiAdminSubscriptionsRoute,
   ApiAdminTrendsRoute: ApiAdminTrendsRoute,
