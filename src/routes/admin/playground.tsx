@@ -33,6 +33,15 @@ type ImageCatalogEntry = {
   transport: 'multipart' | 'json'
 }
 
+type RerankerCatalogEntry = {
+  value: string
+  label: string
+  description: string
+  provider: string
+  maxContextTokens: number
+  inputPrice: number
+}
+
 type EmbeddingResult =
   | { kind: 'single'; dims: number; embedding: number[] }
   | { kind: 'batch'; dims: number; embeddings: number[][]; texts: string[] }
@@ -46,6 +55,7 @@ export const Route = createFileRoute('/admin/playground')({
       const data = (await res.json()) as {
         embedding: EmbeddingCatalogEntry[]
         image: ImageCatalogEntry[]
+        reranker: RerankerCatalogEntry[]
       }
       return { catalogs: data }
     } catch {
@@ -57,13 +67,13 @@ export const Route = createFileRoute('/admin/playground')({
 
 function PlaygroundPage() {
   const { catalogs } = Route.useLoaderData()
-  const [tab, setTab] = useState<'embedding' | 'image'>('embedding')
+  const [tab, setTab] = useState<'embedding' | 'image' | 'reranker'>('embedding')
 
   return (
     <PageShell>
       <PageHeader
         title="Playground"
-        subtitle="Test the model catalogs — embeddings and image generation."
+        subtitle="Test the model catalogs — embeddings, image generation, and reranking."
       />
       {!catalogs ? (
         <p className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
@@ -72,7 +82,7 @@ function PlaygroundPage() {
       ) : (
         <>
           <div className="flex gap-2">
-            {(['embedding', 'image'] as const).map((k) => (
+            {(['embedding', 'image', 'reranker'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -89,8 +99,10 @@ function PlaygroundPage() {
           </div>
           {tab === 'embedding' ? (
             <EmbeddingSection models={catalogs.embedding ?? []} />
-          ) : (
+          ) : tab === 'image' ? (
             <ImageSection models={catalogs.image ?? []} />
+          ) : (
+            <RerankerSection models={catalogs.reranker ?? []} />
           )}
         </>
       )}
@@ -516,5 +528,176 @@ function ImageResultDisplay({ result }: { result: ImageResult }) {
         {src}
       </a>
     </div>
+  )
+}
+
+/* ══ Reranker ════════════════════════════════════════════════════════════ */
+type RerankResultItem = {
+  originalIndex: number
+  score: number
+  document: string
+}
+
+function RerankerSection({ models }: { models: RerankerCatalogEntry[] }) {
+  const [model, setModel] = useState(models[0]?.value ?? '')
+  const [query, setQuery] = useState('talk about rain')
+  const [docsText, setDocsText] = useState(
+    'sunny day at the beach\nrainy afternoon in the city\nsnowy night in the mountains',
+  )
+  const [topN, setTopN] = useState('')
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<RerankResultItem[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const selected = models.find((m) => m.value === model)
+
+  const run = useCallback(async () => {
+    setRunning(true)
+    setError(null)
+    setResult(null)
+    try {
+      const documents = docsText
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+      if (!query.trim()) {
+        setError('Enter a query.')
+        setRunning(false)
+        return
+      }
+      if (documents.length === 0) {
+        setError('Enter at least one document (one per line).')
+        setRunning(false)
+        return
+      }
+      const body: Record<string, unknown> = { model, query, documents }
+      const n = Number(topN)
+      if (topN && Number.isFinite(n) && n > 0) body.topN = n
+
+      const res = await fetch('/api/admin/playground/rerank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = (await res.json()) as {
+        ok?: boolean
+        rankings?: RerankResultItem[]
+        error?: string
+      }
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? `Failed (${res.status})`)
+      } else {
+        setResult(data.rankings ?? [])
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed')
+    } finally {
+      setRunning(false)
+    }
+  }, [model, query, docsText, topN])
+
+  return (
+    <Panel
+      title="Rerank documents"
+      action={
+        <button
+          type="button"
+          onClick={run}
+          disabled={running}
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--lagoon)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {running ? <Loader2Icon className="size-4 animate-spin" /> : <PlayIcon className="size-4" />}
+          Rerank
+        </button>
+      }
+    >
+      <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <label htmlFor="playground-rerank-model" className="text-xs font-medium text-muted-foreground">Model</label>
+          <select
+            id="playground-rerank-model"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="h-9 rounded-xl border border-[var(--line)]/40 bg-background px-3 text-sm outline-none"
+          >
+            {models.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label} · ${m.inputPrice}/M
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <p className="-mt-1 text-xs text-muted-foreground">{selected.description}</p>
+          )}
+
+          <label htmlFor="playground-rerank-query" className="text-xs font-medium text-muted-foreground">Query</label>
+          <textarea
+            id="playground-rerank-query"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            rows={2}
+            className="rounded-xl border border-[var(--line)]/40 bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+          />
+
+          <label htmlFor="playground-rerank-docs" className="text-xs font-medium text-muted-foreground">
+            Documents (one per line)
+          </label>
+          <textarea
+            id="playground-rerank-docs"
+            value={docsText}
+            onChange={(e) => setDocsText(e.target.value)}
+            rows={4}
+            className="rounded-xl border border-[var(--line)]/40 bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+          />
+
+          <label htmlFor="playground-rerank-topn" className="text-xs font-medium text-muted-foreground">
+            Top N (optional)
+          </label>
+          <input
+            id="playground-rerank-topn"
+            type="number"
+            min={1}
+            value={topN}
+            onChange={(e) => setTopN(e.target.value)}
+            placeholder="all"
+            className="h-9 rounded-xl border border-[var(--line)]/40 bg-background px-3 text-sm outline-none"
+          />
+
+          {error && (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex min-h-[260px] flex-col justify-center rounded-xl border border-[var(--line)]/40 bg-[var(--surface)]/40 p-3">
+          {running ? (
+            <Loading label="Reranking…" />
+          ) : result ? (
+            <div className="flex flex-col gap-2">
+              {result.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No rankings returned.</p>
+              ) : (
+                result.map((r) => (
+                  <div
+                    key={r.originalIndex}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-[var(--line)]/40 bg-background/60 p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium">
+                        #{r.originalIndex + 1} · score {r.score.toFixed(4)}
+                      </p>
+                      <p className="break-words text-sm text-muted-foreground">{r.document}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Result appears here.</p>
+          )}
+        </div>
+      </div>
+    </Panel>
   )
 }

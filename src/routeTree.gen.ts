@@ -78,6 +78,7 @@ import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiAdminPlayKeyRouteImport } from './routes/api/admin/play/$key'
 import { Route as ApiAdminPlaygroundEmbedRouteImport } from './routes/api/admin/playground/embed'
 import { Route as ApiAdminPlaygroundImageRouteImport } from './routes/api/admin/playground/image'
+import { Route as ApiAdminPlaygroundRerankRouteImport } from './routes/api/admin/playground/rerank'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
@@ -438,6 +439,12 @@ const ApiAdminPlaygroundImageRoute = ApiAdminPlaygroundImageRouteImport.update({
   path: '/image',
   getParentRoute: () => ApiAdminPlaygroundRoute,
 } as any)
+const ApiAdminPlaygroundRerankRoute =
+  ApiAdminPlaygroundRerankRouteImport.update({
+    id: '/rerank',
+    path: '/rerank',
+    getParentRoute: () => ApiAdminPlaygroundRoute,
+  } as any)
 const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
   id: '/$id/stop',
   path: '/$id/stop',
@@ -587,6 +594,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
+  '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -668,6 +676,7 @@ export interface FileRoutesByTo {
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
+  '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -755,6 +764,7 @@ export interface FileRoutesById {
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
+  '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -842,6 +852,7 @@ export interface FileRouteTypes {
     | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
+    | '/api/admin/playground/rerank'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -923,6 +934,7 @@ export interface FileRouteTypes {
     | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
+    | '/api/admin/playground/rerank'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1009,6 +1021,7 @@ export interface FileRouteTypes {
     | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
+    | '/api/admin/playground/rerank'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1559,6 +1572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPlaygroundImageRouteImport
       parentRoute: typeof ApiAdminPlaygroundRoute
     }
+    '/api/admin/playground/rerank': {
+      id: '/api/admin/playground/rerank'
+      path: '/rerank'
+      fullPath: '/api/admin/playground/rerank'
+      preLoaderRoute: typeof ApiAdminPlaygroundRerankRouteImport
+      parentRoute: typeof ApiAdminPlaygroundRoute
+    }
     '/api/chat/$id/stop': {
       id: '/api/chat/$id/stop'
       path: '/$id/stop'
@@ -1820,11 +1840,13 @@ const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
 interface ApiAdminPlaygroundRouteChildren {
   ApiAdminPlaygroundEmbedRoute: typeof ApiAdminPlaygroundEmbedRoute
   ApiAdminPlaygroundImageRoute: typeof ApiAdminPlaygroundImageRoute
+  ApiAdminPlaygroundRerankRoute: typeof ApiAdminPlaygroundRerankRoute
 }
 
 const ApiAdminPlaygroundRouteChildren: ApiAdminPlaygroundRouteChildren = {
   ApiAdminPlaygroundEmbedRoute: ApiAdminPlaygroundEmbedRoute,
   ApiAdminPlaygroundImageRoute: ApiAdminPlaygroundImageRoute,
+  ApiAdminPlaygroundRerankRoute: ApiAdminPlaygroundRerankRoute,
 }
 
 const ApiAdminPlaygroundRouteWithChildren =
