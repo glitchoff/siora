@@ -14,6 +14,7 @@ import { useCallback } from 'react'
 import {
   CreditCardIcon,
   LayoutDashboardIcon,
+  MailIcon,
   MessagesSquareIcon,
   MessageSquareIcon,
   NewspaperIcon,
@@ -50,6 +51,7 @@ const NAV_ITEMS = [
   { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCardIcon },
   { label: 'Conversations', to: '/admin/conversations', icon: MessagesSquareIcon },
   { label: 'Blog', to: '/admin/blog', icon: NewspaperIcon },
+  { label: 'Email', to: '/admin/email', icon: MailIcon },
   { label: 'Design', to: '/admin/design', icon: PaletteIcon },
   { label: 'Playground', to: '/admin/playground', icon: FlaskConicalIcon },
 ] as const

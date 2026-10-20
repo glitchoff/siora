@@ -20,7 +20,7 @@
 import { isAdminEmail } from './admin.ts'
 
 export type AdminCheck =
-  | { ok: true; adminId: string }
+  | { ok: true; adminId: string; adminEmail: string }
   | { ok: false; status: 401 | 403 }
 
 /**
@@ -45,7 +45,7 @@ export async function requireAdmin(
   const user = session?.user
   if (!user?.id) return { ok: false, status: 401 }
   if (!isAdminEmail(user.email)) return { ok: false, status: 403 }
-  return { ok: true, adminId: user.id }
+  return { ok: true, adminId: user.id, adminEmail: user.email }
 }
 
 /** The standard JSON body + status for a failed gate. */

@@ -46,6 +46,8 @@ export interface AppBindings {
   DODO_PRODUCT_PRO_MONTHLY?: string
   TMDB_API_KEY?: string
   EMAIL_FROM?: string
+  /** Display name for the From header. Falls back to the name in EMAIL_FROM. */
+  EMAIL_FROM_NAME?: string
   TINYFISH_API_KEY?: string
   PARALLEL_WEB_TOKEN?: string
   EXA_API_TOKEN?: string

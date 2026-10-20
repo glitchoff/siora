@@ -30,6 +30,7 @@ import { Route as appSkillsRouteImport } from './routes/(app)/skills'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBlogRouteImport } from './routes/admin/blog'
 import { Route as AdminConversationsRouteImport } from './routes/admin/conversations'
+import { Route as AdminEmailRouteImport } from './routes/admin/email'
 import { Route as AdminPlaygroundRouteImport } from './routes/admin/playground'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin/subscriptions'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
@@ -52,6 +53,7 @@ import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/inde
 import { Route as AdminDesignToolGroupRouteImport } from './routes/admin/design/tool-group'
 import { Route as ApiAdminBlogRouteImport } from './routes/api/admin/blog'
 import { Route as ApiAdminConversationsRouteImport } from './routes/api/admin/conversations'
+import { Route as ApiAdminEmailRouteImport } from './routes/api/admin/email'
 import { Route as ApiAdminPlaygroundRouteImport } from './routes/api/admin/playground'
 import { Route as ApiAdminStatsRouteImport } from './routes/api/admin/stats'
 import { Route as ApiAdminSubscriptionsRouteImport } from './routes/api/admin/subscriptions'
@@ -200,6 +202,11 @@ const AdminConversationsRoute = AdminConversationsRouteImport.update({
   path: '/conversations',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminEmailRoute = AdminEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPlaygroundRoute = AdminPlaygroundRouteImport.update({
   id: '/playground',
   path: '/playground',
@@ -308,6 +315,11 @@ const ApiAdminBlogRoute = ApiAdminBlogRouteImport.update({
 const ApiAdminConversationsRoute = ApiAdminConversationsRouteImport.update({
   id: '/api/admin/conversations',
   path: '/api/admin/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminEmailRoute = ApiAdminEmailRouteImport.update({
+  id: '/api/admin/email',
+  path: '/api/admin/email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminPlaygroundRoute = ApiAdminPlaygroundRouteImport.update({
@@ -553,6 +565,7 @@ export interface FileRoutesByFullPath {
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -572,6 +585,7 @@ export interface FileRoutesByFullPath {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/email': typeof ApiAdminEmailRoute
   '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
@@ -636,6 +650,7 @@ export interface FileRoutesByTo {
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -655,6 +670,7 @@ export interface FileRoutesByTo {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/email': typeof ApiAdminEmailRoute
   '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
@@ -725,6 +741,7 @@ export interface FileRoutesById {
   '/(app)/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/conversations': typeof AdminConversationsRoute
+  '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -744,6 +761,7 @@ export interface FileRoutesById {
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
+  '/api/admin/email': typeof ApiAdminEmailRoute
   '/api/admin/playground': typeof ApiAdminPlaygroundRouteWithChildren
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
@@ -814,6 +832,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
@@ -833,6 +852,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/email'
     | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
@@ -897,6 +917,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
@@ -916,6 +937,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/email'
     | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
@@ -985,6 +1007,7 @@ export interface FileRouteTypes {
     | '/(app)/skills'
     | '/admin/blog'
     | '/admin/conversations'
+    | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
     | '/admin/users'
@@ -1004,6 +1027,7 @@ export interface FileRouteTypes {
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
+    | '/api/admin/email'
     | '/api/admin/playground'
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
@@ -1073,6 +1097,7 @@ export interface RootRouteChildren {
   OgSplatRoute: typeof OgSplatRoute
   ApiAdminBlogRoute: typeof ApiAdminBlogRoute
   ApiAdminConversationsRoute: typeof ApiAdminConversationsRoute
+  ApiAdminEmailRoute: typeof ApiAdminEmailRoute
   ApiAdminPlaygroundRoute: typeof ApiAdminPlaygroundRouteWithChildren
   ApiAdminStatsRoute: typeof ApiAdminStatsRoute
   ApiAdminSubscriptionsRoute: typeof ApiAdminSubscriptionsRoute
@@ -1249,6 +1274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConversationsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/email': {
+      id: '/admin/email'
+      path: '/email'
+      fullPath: '/admin/email'
+      preLoaderRoute: typeof AdminEmailRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/playground': {
       id: '/admin/playground'
       path: '/playground'
@@ -1401,6 +1433,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/conversations'
       fullPath: '/api/admin/conversations'
       preLoaderRoute: typeof ApiAdminConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/email': {
+      id: '/api/admin/email'
+      path: '/api/admin/email'
+      fullPath: '/api/admin/email'
+      preLoaderRoute: typeof ApiAdminEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/playground': {
@@ -1770,6 +1809,7 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 interface AdminRouteRouteChildren {
   AdminBlogRoute: typeof AdminBlogRoute
   AdminConversationsRoute: typeof AdminConversationsRoute
+  AdminEmailRoute: typeof AdminEmailRoute
   AdminPlaygroundRoute: typeof AdminPlaygroundRoute
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -1781,6 +1821,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminBlogRoute: AdminBlogRoute,
   AdminConversationsRoute: AdminConversationsRoute,
+  AdminEmailRoute: AdminEmailRoute,
   AdminPlaygroundRoute: AdminPlaygroundRoute,
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
   AdminUsersRoute: AdminUsersRoute,
@@ -1938,6 +1979,7 @@ const rootRouteChildren: RootRouteChildren = {
   OgSplatRoute: OgSplatRoute,
   ApiAdminBlogRoute: ApiAdminBlogRoute,
   ApiAdminConversationsRoute: ApiAdminConversationsRoute,
+  ApiAdminEmailRoute: ApiAdminEmailRoute,
   ApiAdminPlaygroundRoute: ApiAdminPlaygroundRouteWithChildren,
   ApiAdminStatsRoute: ApiAdminStatsRoute,
   ApiAdminSubscriptionsRoute: ApiAdminSubscriptionsRoute,
