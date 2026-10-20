@@ -1,15 +1,16 @@
 /**
- * /admin/playground — test the embedding-model catalogs.
+ * /admin/playground — test the model catalogs.
  *
- * Loads the catalog from /api/admin/playground (server-side gated) and runs a
- * single or batch embed via /api/admin/playground/embed. The page's own gating
- * is a UI convenience; both API routes re-check the admin session server-side.
+ * Loads the catalogs from /api/admin/playground (server-side gated) and runs
+ * tests via the gated POST routes. The page's own gating is a UI convenience;
+ * every API route re-checks the admin session server-side.
  *
- * EMBEDDINGS ONLY for now — image / decision / reranker return later.
+ * Tabs: Embedding (single/batch) + Image (gen, with editing for supported
+ * models). Decision / reranker return later.
  */
 import { createFileRoute } from '@tanstack/react-router'
-import { useCallback, useState } from 'react'
-import { CopyIcon, Loader2Icon, PlayIcon } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import { CopyIcon, ImagePlusIcon, Loader2Icon, PlayIcon } from 'lucide-react'
 import { PageHeader, PageShell, Panel, Loading } from './-_components'
 
 type EmbeddingCatalogEntry = {
@@ -22,6 +23,16 @@ type EmbeddingCatalogEntry = {
   beta: boolean
 }
 
+type ImageCatalogEntry = {
+  value: string
+  label: string
+  description: string
+  price: string
+  tier: string
+  editing: boolean
+  transport: 'multipart' | 'json'
+}
+
 type EmbeddingResult =
   | { kind: 'single'; dims: number; embedding: number[] }
   | { kind: 'batch'; dims: number; embeddings: number[][]; texts: string[] }
@@ -32,8 +43,11 @@ export const Route = createFileRoute('/admin/playground')({
       const res = await fetch('/api/admin/playground')
       if (res.status === 401 || res.status === 403) return { catalogs: null }
       if (!res.ok) return { catalogs: null }
-      const data = (await res.json()) as { embedding: EmbeddingCatalogEntry[] }
-      return { catalogs: data.embedding ?? [] }
+      const data = (await res.json()) as {
+        embedding: EmbeddingCatalogEntry[]
+        image: ImageCatalogEntry[]
+      }
+      return { catalogs: data }
     } catch {
       return { catalogs: null }
     }
@@ -43,13 +57,13 @@ export const Route = createFileRoute('/admin/playground')({
 
 function PlaygroundPage() {
   const { catalogs } = Route.useLoaderData()
-  const [mode, setMode] = useState<'single' | 'batch'>('single')
+  const [tab, setTab] = useState<'embedding' | 'image'>('embedding')
 
   return (
     <PageShell>
       <PageHeader
         title="Playground"
-        subtitle="Test the embedding models (semantic vector catalog)."
+        subtitle="Test the model catalogs — embeddings and image generation."
       />
       {!catalogs ? (
         <p className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
@@ -58,13 +72,13 @@ function PlaygroundPage() {
       ) : (
         <>
           <div className="flex gap-2">
-            {(['single', 'batch'] as const).map((k) => (
+            {(['embedding', 'image'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => setMode(k)}
+                onClick={() => setTab(k)}
                 className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition-colors ${
-                  mode === k
+                  tab === k
                     ? 'bg-[var(--lagoon)]/15 text-[var(--lagoon-deep)]'
                     : 'text-muted-foreground hover:bg-[var(--surface)]/60'
                 }`}
@@ -73,14 +87,43 @@ function PlaygroundPage() {
               </button>
             ))}
           </div>
-          <EmbeddingPanel key={mode} mode={mode} models={catalogs} />
+          {tab === 'embedding' ? (
+            <EmbeddingSection models={catalogs.embedding ?? []} />
+          ) : (
+            <ImageSection models={catalogs.image ?? []} />
+          )}
         </>
       )}
     </PageShell>
   )
 }
 
-/* ── Embedding ────────────────────────────────────────────────────────── */
+/* ══ Embedding ══════════════════════════════════════════════════════════ */
+function EmbeddingSection({ models }: { models: EmbeddingCatalogEntry[] }) {
+  const [mode, setMode] = useState<'single' | 'batch'>('single')
+  return (
+    <>
+      <div className="flex gap-2">
+        {(['single', 'batch'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setMode(k)}
+            className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition-colors ${
+              mode === k
+                ? 'bg-[var(--lagoon)]/15 text-[var(--lagoon-deep)]'
+                : 'text-muted-foreground hover:bg-[var(--surface)]/60'
+            }`}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <EmbeddingPanel key={mode} mode={mode} models={models} />
+    </>
+  )
+}
+
 function EmbeddingPanel({
   mode,
   models,
@@ -267,6 +310,211 @@ function VectorBox({
         [{preview.join(', ')}
         {values.length > preview.length ? ', …' : ''}]
       </p>
+    </div>
+  )
+}
+
+/* ══ Image ══════════════════════════════════════════════════════════════ */
+type ImageResult = {
+  filename: string
+  size: number
+}
+
+function ImageSection({ models }: { models: ImageCatalogEntry[] }) {
+  const [model, setModel] = useState(models[0]?.value ?? '')
+  const [prompt, setPrompt] = useState('A serene mountain lake at sunrise, photorealistic')
+  const [size, setSize] = useState('1024x1024')
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<ImageResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [refImage, setRefImage] = useState<{ base64: string; mimeType: string } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const selected = models.find((m) => m.value === model)
+  const canEdit = selected?.editing ?? false
+
+  const run = useCallback(async () => {
+    setRunning(true)
+    setError(null)
+    setResult(null)
+    try {
+      const body: Record<string, unknown> = { model, prompt }
+      if (size) body.size = size
+      if (refImage) body.images = [{ base64: refImage.base64, mimeType: refImage.mimeType }]
+
+      const res = await fetch('/api/admin/playground/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = (await res.json()) as {
+        ok?: boolean
+        filename?: string
+        size?: number
+        error?: string
+      }
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? `Failed (${res.status})`)
+      } else {
+        setResult({ filename: data.filename ?? '', size: data.size ?? 0 })
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed')
+    } finally {
+      setRunning(false)
+    }
+  }, [model, prompt, size, refImage])
+
+  const onPickRefImage = useCallback((file: File | undefined) => {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const base64 = typeof reader.result === 'string' ? reader.result : ''
+      setRefImage({ base64, mimeType: file.type || 'image/png' })
+    }
+    reader.readAsDataURL(file)
+  }, [])
+
+  return (
+    <Panel
+      title="Image generation"
+      action={
+        <button
+          type="button"
+          onClick={run}
+          disabled={running}
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--lagoon)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {running ? <Loader2Icon className="size-4 animate-spin" /> : <PlayIcon className="size-4" />}
+          Generate
+        </button>
+      }
+    >
+      <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <label htmlFor="playground-image-model" className="text-xs font-medium text-muted-foreground">Model</label>
+          <select
+            id="playground-image-model"
+            value={model}
+            onChange={(e) => { setModel(e.target.value); setRefImage(null) }}
+            className="h-9 rounded-xl border border-[var(--line)]/40 bg-background px-3 text-sm outline-none"
+          >
+            {models.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label} · {m.price} · {m.tier}
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <p className="-mt-1 text-xs text-muted-foreground">
+              {selected.description}
+              {selected.transport === 'multipart' ? ' · multipart input' : ''}
+            </p>
+          )}
+
+          <label htmlFor="playground-image-prompt" className="text-xs font-medium text-muted-foreground">Prompt</label>
+          <textarea
+            id="playground-image-prompt"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={3}
+            className="rounded-xl border border-[var(--line)]/40 bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+          />
+
+          <label htmlFor="playground-image-size" className="text-xs font-medium text-muted-foreground">Size</label>
+          <input
+            id="playground-image-size"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            placeholder="1024x1024"
+            className="h-9 rounded-xl border border-[var(--line)]/40 bg-background px-3 text-sm outline-none"
+          />
+
+          {canEdit && (
+            <div>
+              <span className="text-xs font-medium text-muted-foreground">
+                Reference image (editing) — optional
+              </span>
+              <div className="mt-2 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex items-center gap-1.5 rounded-xl border border-[var(--line)]/40 bg-[var(--surface)]/40 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)]"
+                >
+                  <ImagePlusIcon className="size-4" />
+                  {refImage ? 'Replace' : 'Choose image'}
+                </button>
+                {refImage && (
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={refImage.base64}
+                      alt="Reference"
+                      className="h-12 w-12 rounded-lg border border-[var(--line)]/40 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setRefImage(null)}
+                      className="text-xs text-destructive hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => onPickRefImage(e.target.files?.[0])}
+                />
+              </div>
+              {refImage && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Editing prompt hint: reference the image as “image 0”, e.g. “make image 0 a sunset”.
+                </p>
+              )}
+            </div>
+          )}
+
+          {error && (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-[var(--line)]/40 bg-[var(--surface)]/40 p-3">
+          {running ? (
+            <Loading label="Generating…" />
+          ) : result ? (
+            <ImageResultDisplay result={result} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Result appears here.</p>
+          )}
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
+/** Shows the generated image via the gated serve route (the public object URL
+ *  is not usable — the R2 bucket's public host does not expose these objects). */
+function ImageResultDisplay({ result }: { result: ImageResult }) {
+  const src = `/api/admin/play/${result.filename}`
+  return (
+    <div className="flex w-full flex-col items-center gap-2">
+      <img src={src} alt="Generated" className="max-h-[360px] rounded-lg" />
+      <p className="text-xs text-muted-foreground">
+        {(result.size / 1024).toFixed(1)} KB
+      </p>
+      <a
+        href={src}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all text-xs text-[var(--lagoon-deep)] underline"
+      >
+        {src}
+      </a>
     </div>
   )
 }

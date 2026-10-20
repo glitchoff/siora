@@ -16,6 +16,7 @@ export const Route = createFileRoute('/api/admin/playground')({
         if (!gate.ok) return adminError(gate.status)
 
         const { EMBEDDING_MODELS } = await import('../../../lib/ai/embedding-models')
+        const { IMAGE_MODELS } = await import('../../../lib/ai/image-models')
         return Response.json({
           embedding: EMBEDDING_MODELS.map((m) => ({
             value: m.value,
@@ -25,6 +26,15 @@ export const Route = createFileRoute('/api/admin/playground')({
             maxInputTokens: m.maxInputTokens,
             inputPrice: m.inputPrice,
             beta: m.beta ?? false,
+          })),
+          image: IMAGE_MODELS.map((m) => ({
+            value: m.value,
+            label: m.label,
+            description: m.description,
+            price: m.price,
+            tier: m.tier ?? 'free',
+            editing: m.editing ?? false,
+            transport: m.transport,
           })),
         })
       },

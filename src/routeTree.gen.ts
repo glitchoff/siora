@@ -75,7 +75,9 @@ import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confir
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
+import { Route as ApiAdminPlayKeyRouteImport } from './routes/api/admin/play/$key'
 import { Route as ApiAdminPlaygroundEmbedRouteImport } from './routes/api/admin/playground/embed'
+import { Route as ApiAdminPlaygroundImageRouteImport } from './routes/api/admin/playground/image'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
@@ -421,9 +423,19 @@ const appCIdIndexRoute = appCIdIndexRouteImport.update({
   path: '/c/$id/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const ApiAdminPlayKeyRoute = ApiAdminPlayKeyRouteImport.update({
+  id: '/api/admin/play/$key',
+  path: '/api/admin/play/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminPlaygroundEmbedRoute = ApiAdminPlaygroundEmbedRouteImport.update({
   id: '/embed',
   path: '/embed',
+  getParentRoute: () => ApiAdminPlaygroundRoute,
+} as any)
+const ApiAdminPlaygroundImageRoute = ApiAdminPlaygroundImageRouteImport.update({
+  id: '/image',
+  path: '/image',
   getParentRoute: () => ApiAdminPlaygroundRoute,
 } as any)
 const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
@@ -572,7 +584,9 @@ export interface FileRoutesByFullPath {
   '/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
+  '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -651,7 +665,9 @@ export interface FileRoutesByTo {
   '/c': typeof appCIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
+  '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
+  '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -736,7 +752,9 @@ export interface FileRoutesById {
   '/(app)/c/': typeof appCIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
+  '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -821,7 +839,9 @@ export interface FileRouteTypes {
     | '/c/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
+    | '/api/admin/playground/image'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -900,7 +920,9 @@ export interface FileRouteTypes {
     | '/c'
     | '/admin/design'
     | '/api/threads'
+    | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
+    | '/api/admin/playground/image'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -984,7 +1006,9 @@ export interface FileRouteTypes {
     | '/(app)/c/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/api/admin/play/$key'
     | '/api/admin/playground/embed'
+    | '/api/admin/playground/image'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1043,6 +1067,7 @@ export interface RootRouteChildren {
   ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
   ApiUserSettingsRoute: typeof ApiUserSettingsRoute
   ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
+  ApiAdminPlayKeyRoute: typeof ApiAdminPlayKeyRoute
   ApiMcpOauthCallbackRoute: typeof ApiMcpOauthCallbackRoute
   ApiMcpServersIdRoute: typeof ApiMcpServersIdRouteWithChildren
   ApiMcpServersBatchRoute: typeof ApiMcpServersBatchRoute
@@ -1513,11 +1538,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appCIdIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/api/admin/play/$key': {
+      id: '/api/admin/play/$key'
+      path: '/api/admin/play/$key'
+      fullPath: '/api/admin/play/$key'
+      preLoaderRoute: typeof ApiAdminPlayKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/playground/embed': {
       id: '/api/admin/playground/embed'
       path: '/embed'
       fullPath: '/api/admin/playground/embed'
       preLoaderRoute: typeof ApiAdminPlaygroundEmbedRouteImport
+      parentRoute: typeof ApiAdminPlaygroundRoute
+    }
+    '/api/admin/playground/image': {
+      id: '/api/admin/playground/image'
+      path: '/image'
+      fullPath: '/api/admin/playground/image'
+      preLoaderRoute: typeof ApiAdminPlaygroundImageRouteImport
       parentRoute: typeof ApiAdminPlaygroundRoute
     }
     '/api/chat/$id/stop': {
@@ -1780,10 +1819,12 @@ const ApiUploadsRouteWithChildren = ApiUploadsRoute._addFileChildren(
 
 interface ApiAdminPlaygroundRouteChildren {
   ApiAdminPlaygroundEmbedRoute: typeof ApiAdminPlaygroundEmbedRoute
+  ApiAdminPlaygroundImageRoute: typeof ApiAdminPlaygroundImageRoute
 }
 
 const ApiAdminPlaygroundRouteChildren: ApiAdminPlaygroundRouteChildren = {
   ApiAdminPlaygroundEmbedRoute: ApiAdminPlaygroundEmbedRoute,
+  ApiAdminPlaygroundImageRoute: ApiAdminPlaygroundImageRoute,
 }
 
 const ApiAdminPlaygroundRouteWithChildren =
@@ -1873,6 +1914,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiThreadsCreateRoute: ApiThreadsCreateRoute,
   ApiUserSettingsRoute: ApiUserSettingsRoute,
   ApiThreadsIndexRoute: ApiThreadsIndexRoute,
+  ApiAdminPlayKeyRoute: ApiAdminPlayKeyRoute,
   ApiMcpOauthCallbackRoute: ApiMcpOauthCallbackRoute,
   ApiMcpServersIdRoute: ApiMcpServersIdRouteWithChildren,
   ApiMcpServersBatchRoute: ApiMcpServersBatchRoute,
