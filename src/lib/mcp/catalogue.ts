@@ -1309,6 +1309,10 @@ export const CATALOG: readonly CatalogItem[] = [
     maintainer: "Model Context Protocol",
     maintainerUrl: "https://modelcontextprotocol.io",
     description: "Search and retrieve public-domain sheet music and scores.",
+    // Hand-verified (not from the generator: this entry is not in the reference
+    // catalogue, so build-catalogue.ts cannot carry it and re-running it would
+    // drop the entry entirely).
+    lastVerified: "2026-10-21",
     protocol: 'unknown',
   },
 ]
