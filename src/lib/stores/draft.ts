@@ -25,6 +25,12 @@ export const useDraftStore = create<DraftStore>()(
       getDraft: (chatId) => get().drafts[chatId] ?? '',
       setDraft: (chatId, text) =>
         set((s) => {
+          // No-op when the value is unchanged. Without this, every call returns
+          // a fresh `drafts` object, so a subscriber selecting `s.drafts`
+          // re-renders forever: chat-layout reads `drafts` into `input` and
+          // writes `input` back here, which is an unbounded update loop in
+          // production (React #185 — dev absorbs it, prod unmounts the tree).
+          if ((s.drafts[chatId] ?? '') === text) return s
           const drafts = { ...s.drafts }
           if (text) drafts[chatId] = text
           else delete drafts[chatId]

@@ -771,6 +771,18 @@ export class ChatGeneration {
           ])
           if (generatedTitle) {
             this.broadcast({ type: "chat:title", title: generatedTitle } as ChatSocketPayload)
+            // Persist it too. The broadcast is display-only, so without this the
+            // row keeps the client's raw prompt (or "New Chat") and the sidebar
+            // reverts to it on the next reload — the header would show the AI
+            // title while the sidebar showed the prompt.
+            if (threadId && userId) {
+              try {
+                const { renameThread } = await import("#/lib/db/threads.ts")
+                await renameThread(userId, threadId, generatedTitle)
+              } catch (err) {
+                log.error("title persist failed", err)
+              }
+            }
           }
         },
       })

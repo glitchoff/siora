@@ -16,6 +16,14 @@ import { NAVIGATE_EVENT } from '#/lib/router'
 
 export interface PendingMessage {
   text: string
+  /**
+   * Set once the chat surface has started sending this message. Lives in the
+   * store (not a component ref) because `ChatBoxInner` is remounted whenever
+   * `chatVersion` bumps — a ref-based guard is destroyed mid-send, the effect
+   * re-fires, and the first message of a new chat gets POSTed twice (two user
+   * bubbles, one reply). A claimed message is never sent again.
+   */
+  claimed?: boolean
 }
 
 type View = 'new' | 'chat'

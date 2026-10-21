@@ -121,8 +121,10 @@ export function useChatController() {
           upsertAssistant(message);
         },
         onTitle: (title) => {
-          const s = useChatStore.getState();
-          if (s.currentId === threadId) s.updateThreadTitleLocally(threadId, title);
+          // No `currentId` guard: the sidebar row is keyed by threadId and must
+          // be renamed even if the user already moved on. `updateThreadTitleLocally`
+          // guards the header itself (it only applies when currentId === id).
+          useChatStore.getState().updateThreadTitleLocally(threadId, title)
         },
         onDone: () => {
           console.debug("[stream] done", { threadId });

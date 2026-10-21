@@ -94,7 +94,11 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   useEffect(() => {
     inputChatIdRef.current = chatId ?? "new";
-    setInput(drafts[chatId ?? "new"] ?? "");
+    const next = drafts[chatId ?? "new"] ?? "";
+    // Only write when it actually differs: `setInput` with the same string is a
+    // no-op in React, but a state write here still pairs with the persist
+    // effect below and can feed the draft loop.
+    setInput((prev) => (prev === next ? prev : next));
   }, [chatId, drafts]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
