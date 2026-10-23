@@ -962,10 +962,15 @@ function DatetimeStep({ group, last }: StepProps) {
 function MemoryStep({ group, last, active }: StepProps) {
   const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
   const data = extractToolPartData(group.parts[0])!;
-  const o = (data.output ?? {}) as Record<string, unknown>;
+  const input = (data.input ?? {}) as Record<string, unknown>;
   const loading = !isPartDone(group.parts[0]);
   const isAdd = data.toolName === "add_memory";
-  const note = typeof o.note === "string" ? o.note : "";
+  // The memory itself lives on the *input* (`content` / `topic`). The output
+  // note is a fixed string ("Memory will be saved.") and says nothing useful.
+  const subject = String(
+    (isAdd ? input.content : input.topic) ?? "",
+  ).trim();
+  const failed = data.state === "output-error";
 
   return (
     <ChainOfThoughtStep
@@ -973,8 +978,13 @@ function MemoryStep({ group, last, active }: StepProps) {
       icon={Brain}
       iconNode={live ? <Live /> : undefined}
       label={
-        <span className="text-[15px] font-semibold text-foreground">
-          {isAdd ? "Remembered" : "Forgotten"}
+        <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
+          <span className="shrink-0">{isAdd ? "Remembered" : "Forgotten"}</span>
+          {subject && (
+            <span className="truncate font-normal text-muted-foreground text-xs">
+              {subject}
+            </span>
+          )}
         </span>
       }
       defaultOpen={active}
@@ -983,8 +993,14 @@ function MemoryStep({ group, last, active }: StepProps) {
         <div className="text-muted-foreground text-xs">
           {isAdd ? "Remembering…" : "Forgetting…"}
         </div>
+      ) : failed ? (
+        <div className="text-destructive/90 text-xs">
+          {data.errorText || "Memory update failed."}
+        </div>
       ) : (
-        <div className="text-xs text-muted-foreground">{note || "Profile will be updated."}</div>
+        <div className="text-xs text-muted-foreground">
+          {isAdd ? "Saved to your profile." : "Removed from your profile."}
+        </div>
       )}
     </ChainOfThoughtStep>
   );

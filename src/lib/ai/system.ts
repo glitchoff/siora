@@ -1,10 +1,10 @@
 /**
  * System prompt builder — ported from siora-chat `lib/ai/system.ts`.
  *
- * Adapted for this port: the sandbox source, skills, MCP connectors and the
- * portrait/`temporalGap` injection are dropped (their infra isn't ported). The
- * memory tools are still advertised so authenticated users' portrait edits
- * work; the profile block just isn't injected yet.
+ * Adapted for this port: the sandbox source, skills and MCP connectors are
+ * ported; `temporalGap` injection is dropped. The portrait IS injected (as a
+ * `USER PROFILE` block) when the user has memory enabled — see
+ * `.memory/tickets/TICKET-055-portrait-injection.md`.
  */
 import {
   sourceConfig,
@@ -104,6 +104,12 @@ export type UserContext = {
   country?: string | null
   /** Guest (unsigned-in) user — limited tool budget + signup nudge. */
   anon?: boolean
+  /**
+   * The user's persistent portrait (memory). Injected as a `USER PROFILE`
+   * block. Absent/empty means memory is off — `rules/tools.ts` tells the model
+   * not to call the memory tools in that case.
+   */
+  portrait?: string | null
 }
 
 export function buildSystemPrompt(
@@ -132,6 +138,19 @@ export function buildSystemPrompt(
   ]
 
   sections.push(citationRules, markdownRules)
+
+  // Portrait: user-stated durable facts/preferences. Placed before the tool
+  // sections so the model treats it as background knowledge about the user,
+  // not as an instruction set. Backticks/newlines are stripped so a portrait
+  // line can never break out of the block.
+  const portrait = user?.portrait?.trim()
+  if (portrait) {
+    const safe = portrait.replace(/[`]/g, "'").replace(/\r/g, "")
+    sections.push(`## USER PROFILE
+What you already know about this user (their own words, remembered across chats). Use it to personalise answers without restating it back at them.
+
+${safe}`)
+  }
 
   if (active.size > 0) {
     sections.push(commonToolsSection)

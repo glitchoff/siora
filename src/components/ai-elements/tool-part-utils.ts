@@ -580,7 +580,7 @@ export function getGroupLabelAndIcon(parts: ToolPartData[]): Theme {
     return {
       label: "Memory",
       icon: createElement(Brain, { className: "h-3.5 w-3.5" }),
-      ...ACCENTS.destructive,
+      ...ACCENTS.info,
     };
   }
   const SANDBOX = new Set([

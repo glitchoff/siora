@@ -36,7 +36,7 @@ import {
   modeDefaultModel,
 } from '#/lib/modes/resolve'
 import { getMode } from '#/lib/modes/registry'
-import { getEnabledSkillIds } from '#/lib/db/user-settings.ts'
+import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
 import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
@@ -81,6 +81,11 @@ export type PreparedChatRequest = {
   toolsContext: Record<string, any>
   /** Enabled MCP connectors, for the system prompt. */
   mcpConnectors: { id: string; name: string }[]
+  /**
+   * The user's portrait for the system prompt. Null for guests, for users with
+   * memory disabled, and for users with no portrait yet.
+   */
+  portrait: string | null
   /** Close every MCP client opened during this request. */
   closeMcpClients: () => Promise<void>
   /** Close the sandbox session opened during this request. */
@@ -229,6 +234,18 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
       ?.map((id) => getSkill(id))
       .filter((s): s is SkillDef => Boolean(s)) ?? undefined
 
+  // Portrait injection (TICKET-055). Guests have no portrait; a signed-in user
+  // with memory off resolves to `{ enabled: false, portrait: null }`. Failures
+  // must not break the chat — memory is personalisation, not a hard dependency.
+  const portrait = userId
+    ? await getUserMemory(userId)
+        .then((m) => m.portrait)
+        .catch((err) => {
+          console.error('[api/chat] portrait read failed:', err)
+          return null
+        })
+    : null
+
   // Mode tool budget: a mode with fixed tools (e.g. Chess Teacher) resolves its
   // own tool set sealed from the user's sources; the main Siora mode uses the
   // user's source toggles as usual. The mode resolver may open a sandbox
@@ -287,6 +304,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     tools,
     toolsContext,
     mcpConnectors,
+    portrait,
     closeMcpClients,
     closeSandbox,
   }

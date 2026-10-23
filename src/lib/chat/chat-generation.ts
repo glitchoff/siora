@@ -559,6 +559,7 @@ export class ChatGeneration {
         tools,
         toolsContext,
         mcpConnectors,
+        portrait,
       } = prepared
       closeMcpClients = prepared.closeMcpClients
       closeSandbox = prepared.closeSandbox
@@ -582,12 +583,14 @@ export class ChatGeneration {
       const sources = prepared.body.sources ?? []
       // Mode-aware system prompt: sealed modes (chess/movie) get their own
       // persona (no MCP); the main mode uses the standard prompt with any
-      // connected MCP connectors.
-      const modePrompt = buildModeSystemPrompt(modeId, { sources, user: undefined })
+      // connected MCP connectors. The portrait rides on `UserContext` so both
+      // paths get it (TICKET-055).
+      const userContext = { portrait }
+      const modePrompt = buildModeSystemPrompt(modeId, { sources, user: userContext })
       const systemPrompt =
         modePrompt && !modeAllowsMcp(modeId)
           ? modePrompt
-          : buildSystemPrompt(sources, undefined, mcpConnectors)
+          : buildSystemPrompt(sources, userContext, mcpConnectors)
 
       const {
         fullMessages,
