@@ -1,8 +1,9 @@
 /**
- * /api/user/settings — persist the caller's settings (enabled skills).
+ * /api/user/settings — persist the caller's settings (enabled skills, memory).
  *
- * PATCH  { skills: string[] } → upserts `user_settings.skills`.
- * GET    → { skills } (the resolved enabled set; core defaults when unset).
+ * PATCH  { skills?: string[], memoryEnabled?: boolean } → upserts the given
+ *        fields only; omitted fields are left untouched.
+ * GET    → { skills, memoryEnabled } (resolved defaults when unset).
  *
  * Identity from the session cookie; scoped to the owning user.
  */
@@ -18,9 +19,8 @@ export const Route = createFileRoute('/api/user/settings')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        const { getEnabledSkillIds } = await import('#/lib/db/user-settings.ts')
-        const skills = await getEnabledSkillIds(userId)
-        return Response.json({ skills })
+        const { getUserSettings } = await import('#/lib/db/user-settings.ts')
+        return Response.json(await getUserSettings(userId))
       },
 
       PATCH: async ({ request }: ServerRouteContext) => {
@@ -28,25 +28,38 @@ export const Route = createFileRoute('/api/user/settings')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        let skills: string[]
+        let body: { skills?: unknown; memoryEnabled?: unknown }
         try {
-          const body = (await request.json()) as { skills?: unknown }
-          if (!Array.isArray(body.skills) || body.skills.some((s) => typeof s !== 'string')) {
-            return Response.json({ error: 'skills must be an array of strings' }, { status: 400 })
-          }
-          skills = body.skills
+          body = (await request.json()) as typeof body
         } catch {
           return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
         }
+        if (!body || typeof body !== 'object') {
+          return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
+        }
 
-        // Only catalog skills may be enabled — ignore anything unknown.
-        const { SKILL_CATALOG } = await import('#/lib/skills/catalog.ts')
-        const known = new Set(SKILL_CATALOG.map((s) => s.skillId))
-        const filtered = skills.filter((s) => known.has(s))
+        const patch: { skills?: string[]; memoryEnabled?: boolean } = {}
 
-        const { updateUserSettings } = await import('#/lib/db/user-settings.ts')
-        await updateUserSettings(userId, { skills: filtered })
-        return Response.json({ success: true, skills: filtered })
+        if (body.skills !== undefined) {
+          if (!Array.isArray(body.skills) || body.skills.some((s) => typeof s !== 'string')) {
+            return Response.json({ error: 'skills must be an array of strings' }, { status: 400 })
+          }
+          // Only catalog skills may be enabled — ignore anything unknown.
+          const { SKILL_CATALOG } = await import('#/lib/skills/catalog.ts')
+          const known = new Set(SKILL_CATALOG.map((s) => s.skillId))
+          patch.skills = body.skills.filter((s) => known.has(s))
+        }
+
+        if (body.memoryEnabled !== undefined) {
+          if (typeof body.memoryEnabled !== 'boolean') {
+            return Response.json({ error: 'memoryEnabled must be a boolean' }, { status: 400 })
+          }
+          patch.memoryEnabled = body.memoryEnabled
+        }
+
+        const { updateUserSettings, getUserSettings } = await import('#/lib/db/user-settings.ts')
+        if (Object.keys(patch).length) await updateUserSettings(userId, patch)
+        return Response.json({ success: true, ...(await getUserSettings(userId)) })
       },
     },
   },

@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { CheckIcon, LayersIcon, MapPinIcon, TimerIcon, TimerOffIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BrainIcon, CheckIcon, LayersIcon, MapPinIcon, TimerIcon, TimerOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '#/components/ui/switch'
 import { Button } from '#/components/ui/button'
 import { useSettingsStore, type ToolGroupStyle } from '#/lib/stores/settings'
+import { useUser } from '#/lib/use-user'
 import { cn } from 'cn'
 import { SettingsHeader, SettingsCard, SettingsRow } from '#/components/settings/settings-ui'
 import { ToolGroupPreview, TOOL_GROUP_STYLES } from './tool-group-preview'
@@ -13,6 +14,44 @@ export function GeneralTab() {
   const setHideReasoningTimer = useSettingsStore((s) => s.setHideReasoningTimer)
   const toolGroupStyle = useSettingsStore((s) => s.toolGroupStyle)
   const setToolGroupStyle = useSettingsStore((s) => s.setToolGroupStyle)
+
+  const { user } = useUser()
+  const [memoryEnabled, setMemoryEnabled] = useState(true)
+  const [memorySaving, setMemorySaving] = useState(false)
+
+  useEffect(() => {
+    if (!user || user.anon) return
+    let cancelled = false
+    void fetch('/api/user/settings')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Failed to load'))))
+      .then((data) => {
+        if (!cancelled) setMemoryEnabled((data as { memoryEnabled?: boolean }).memoryEnabled !== false)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  async function toggleMemory(next: boolean) {
+    const prev = memoryEnabled
+    setMemoryEnabled(next)
+    setMemorySaving(true)
+    try {
+      const res = await fetch('/api/user/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memoryEnabled: next }),
+      })
+      if (!res.ok) throw new Error('Failed to save')
+      toast.success(next ? 'Memory enabled' : 'Memory disabled')
+    } catch {
+      setMemoryEnabled(prev)
+      toast.error('Failed to save memory setting')
+    } finally {
+      setMemorySaving(false)
+    }
+  }
 
   const [locationEnabled, setLocationEnabled] = useState(false)
   const [locationName, setLocationName] = useState<string | null>(null)
@@ -85,6 +124,24 @@ export function GeneralTab() {
           )}
         </div>
       </SettingsCard>
+
+      {user && !user.anon && (
+        <SettingsCard
+          title="Memory"
+          description="Let Siora remember your preferences and personal details across chats"
+        >
+          <SettingsRow
+            icon={BrainIcon}
+            label={memoryEnabled ? 'Memory on' : 'Memory off'}
+          >
+            <Switch
+              checked={memoryEnabled}
+              disabled={memorySaving}
+              onCheckedChange={(v) => void toggleMemory(v)}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      )}
 
       <SettingsCard
         title="Reasoning Timer"

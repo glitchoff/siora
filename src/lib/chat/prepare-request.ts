@@ -105,7 +105,12 @@ function jsonError(message: string, status: number, code?: ApiErrorCode): Respon
 /** Resolve a mode's fixed tool budget via its resolver. */
 async function resolveModeTools(
   modeId: string,
-  opts: { userId?: string; threadId?: string | null; enabledSkills?: unknown[] },
+  opts: {
+    userId?: string
+    threadId?: string | null
+    enabledSkills?: unknown[]
+    memoryEnabled?: boolean
+  },
 ): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }> {
   const mode = getMode(modeId)
   if (!mode?.resolveTools) {
@@ -121,6 +126,7 @@ async function resolveModeTools(
     // The thread id is the elicitation stream id — used to approval-gate
     // schedule writes. No stream (headless/anon) means writes auto-decline.
     streamId: opts.threadId ?? null,
+    memoryEnabled: opts.memoryEnabled,
   })
 }
 
@@ -237,14 +243,16 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // Portrait injection (TICKET-055). Guests have no portrait; a signed-in user
   // with memory off resolves to `{ enabled: false, portrait: null }`. Failures
   // must not break the chat — memory is personalisation, not a hard dependency.
-  const portrait = userId
-    ? await getUserMemory(userId)
-        .then((m) => m.portrait)
-        .catch((err) => {
-          console.error('[api/chat] portrait read failed:', err)
-          return null
-        })
+  // `memoryEnabled === false` also omits the memory tools from the tool set, so
+  // the prompt-level guard in rules/tools.ts is backed by real enforcement.
+  const memory = userId
+    ? await getUserMemory(userId).catch((err) => {
+        console.error('[api/chat] portrait read failed:', err)
+        return null
+      })
     : null
+  const portrait = memory?.portrait ?? null
+  const memoryEnabled = memory?.enabled ?? true
 
   // Mode tool budget: a mode with fixed tools (e.g. Chess Teacher) resolves its
   // own tool set sealed from the user's sources; the main Siora mode uses the
@@ -252,8 +260,19 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // session, so closeSandbox must be forwarded.
   const fixedTools = modeHasFixedTools(modeId)
   let { tools, toolsContext, closeSandbox } = fixedTools
-    ? await resolveModeTools(modeId!, { userId: userId ?? undefined, threadId, enabledSkills })
-    : await getToolsForSources(sources ?? [], userId ?? undefined, threadId ?? null, enabledSkills)
+    ? await resolveModeTools(modeId!, {
+        userId: userId ?? undefined,
+        threadId,
+        enabledSkills,
+        memoryEnabled,
+      })
+    : await getToolsForSources(
+        sources ?? [],
+        userId ?? undefined,
+        threadId ?? null,
+        enabledSkills,
+        memoryEnabled,
+      )
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
   // `load_mcp_tool` proxy is advertised; real tools are injected on demand.

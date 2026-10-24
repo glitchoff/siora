@@ -206,8 +206,15 @@ export async function getToolsForSources(
   userId?: string,
   threadId?: string | null,
   enabledSkills?: SkillDef[],
+  memoryEnabled?: boolean,
 ): Promise<BuiltTools> {
-  return buildTools(getActiveToolNames(sources), { userId, threadId, sources, enabledSkills })
+  return buildTools(getActiveToolNames(sources), {
+    userId,
+    threadId,
+    sources,
+    enabledSkills,
+    memoryEnabled,
+  })
 }
 
 /**
@@ -217,10 +224,16 @@ export async function getToolsForSources(
  */
 export async function buildToolsFromNames(
   names: string[],
-  opts: { userId?: string; threadId?: string | null; sources?: Source[]; enabledSkills?: SkillDef[] } = {},
+  opts: {
+    userId?: string
+    threadId?: string | null
+    sources?: Source[]
+    enabledSkills?: SkillDef[]
+    memoryEnabled?: boolean
+  } = {},
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills } = opts
-  return buildTools(names, { userId, threadId, sources, enabledSkills })
+  const { userId, threadId, sources = [], enabledSkills, memoryEnabled } = opts
+  return buildTools(names, { userId, threadId, sources, enabledSkills, memoryEnabled })
 }
 
 /**
@@ -249,9 +262,11 @@ async function buildTools(
     threadId?: string | null
     sources?: Source[]
     enabledSkills?: SkillDef[]
+    /** `false` omits the memory tools entirely (user turned memory off). */
+    memoryEnabled?: boolean
   },
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills } = opts
+  const { userId, threadId, sources = [], enabledSkills, memoryEnabled = true } = opts
   const tools: ToolSet = {}
   const toolsContext: Record<string, unknown> = {}
   for (const name of [...commonTools, ...names]) {
@@ -262,7 +277,7 @@ async function buildTools(
     if (feature && userId) tools[name] = withFeatureTracking(t, userId, feature)
     else tools[name] = t
   }
-  if (userId) {
+  if (userId && memoryEnabled) {
     tools.add_memory = TOOL_REGISTRY.add_memory
     tools.delete_memory = TOOL_REGISTRY.delete_memory
     toolsContext.add_memory = { userId }

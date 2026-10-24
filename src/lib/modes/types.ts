@@ -34,6 +34,8 @@ export type ModeToolsResolver = (opts: {
   agentId?: string
   /** Elicitation stream id (threadId) for approval-gated tool writes. */
   streamId?: string | null
+  /** `false` omits memory tools (user turned memory off). */
+  memoryEnabled?: boolean
 }) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
 
 /** A typed setup input an agent requires before it is usable (e.g. a chess username). */

@@ -17,6 +17,7 @@ import { getEnabledDefault } from '#/lib/skills/catalog'
 
 export interface UserSettings {
   skills: string[]
+  memoryEnabled: boolean
 }
 
 /** Resolved skill ids for a user — core defaults when they've never customized. */
@@ -30,21 +31,40 @@ export async function getEnabledSkillIds(userId: string): Promise<string[]> {
   return row?.skills?.length ? row.skills : getEnabledDefault()
 }
 
-/** Persist the user's enabled skill set. `[]` (everything off) is preserved. */
+/** Resolved settings for the settings UI — same defaults as the readers. */
+export async function getUserSettings(userId: string): Promise<UserSettings> {
+  const db = await getDb()
+  const [row] = await db
+    .select({ skills: userSettings.skills, memoryEnabled: userSettings.memoryEnabled })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId))
+    .limit(1)
+  return {
+    skills: row?.skills?.length ? row.skills : getEnabledDefault(),
+    memoryEnabled: row?.memoryEnabled !== false,
+  }
+}
+
+/**
+ * Persist a settings patch. Fields left out of the patch are NOT touched:
+ * `skills` only overwrites when present (`[]` = everything off, preserved), and
+ * `memoryEnabled` only when present — a patch of one field never clobbers the
+ * other.
+ */
 export async function updateUserSettings(
   userId: string,
-  patch: { skills?: string[] },
-): Promise<UserSettings> {
+  patch: { skills?: string[]; memoryEnabled?: boolean },
+): Promise<void> {
   const db = await getDb()
-  const skills = patch.skills ?? []
+  const set: Partial<{ skills: string[]; memoryEnabled: boolean }> & { updatedAt: Date } = {
+    updatedAt: new Date(),
+  }
+  if (patch.skills !== undefined) set.skills = patch.skills
+  if (patch.memoryEnabled !== undefined) set.memoryEnabled = patch.memoryEnabled
   await db
     .insert(userSettings)
-    .values({ userId, skills })
-    .onConflictDoUpdate({
-      target: userSettings.userId,
-      set: { skills, updatedAt: new Date() },
-    })
-  return { skills }
+    .values({ userId, ...patch })
+    .onConflictDoUpdate({ target: userSettings.userId, set })
 }
 
 export interface UserMemory {
