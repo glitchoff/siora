@@ -59,7 +59,7 @@ const NAV_ITEMS = [
   { label: 'Skills', to: '/skills', icon: ScrollTextIcon },
 ] as const
 
-/** Rows rendered in the sliding-pill menu. "New chat" is a value of the $id
+/** Rows rendered in the nav menu. "New chat" is a value of the $id
  *  segment (`to="/c/$id"`, `params={{ id: "new" }}`), so it needs its own
  *  href helper rather than a plain route `to`. */
 const NEW_CHAT_HREF = { to: '/c/$id', params: { id: 'new' } } as const
@@ -88,16 +88,11 @@ export function AppSidebar() {
 
   const collapsed = state === 'collapsed' && !isMobile
 
-  // Index of the active row (-1 when none, e.g. inside a thread). "New chat"
-  // is row 0; the pages follow.
+  // Which nav row is current. "New chat" is its own row; the pages follow.
+  // Each row paints its own active tint via `data-active` (see row-classes),
+  // so there is no separate sliding indicator to keep in sync.
   const isNewChatActive = isActivePath(pathname, '/c/new')
   const pageIndex = NAV_ITEMS.findIndex((item) => isActivePath(pathname, item.to))
-  const activeIndex = isNewChatActive ? 0 : pageIndex >= 0 ? pageIndex + 1 : -1
-
-  // Row pitch for the sliding pill is driven entirely by CSS (--row-pitch on
-  // the menu below): 3rem for the mobile h-11 rows, 2.5rem for the md h-9 rows,
-  // 2.25rem collapsed. Keeping it in JS would need a matchMedia listener just
-  // to duplicate a breakpoint the stylesheet already knows.
 
   return (
     <Sidebar collapsible="icon" variant="floating">
@@ -136,26 +131,8 @@ export function AppSidebar() {
         <SidebarGroup className="py-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              <li className="relative">
-                  {/* Sliding active indicator: moves to whichever nav row is
-                      current. One pill behind the rows instead of per-row
-                      backgrounds, so the highlight glides instead of jumping. */}
-                  {activeIndex >= 0 && (
-                    <div
-                      aria-hidden
-                      className={`absolute top-0 bg-gradient-to-b from-[var(--lagoon)]/15 to-[var(--lagoon)]/8 ring-1 ring-[var(--lagoon)]/25 shadow-[0_1px_0_var(--inset-glint)_inset] transition-transform duration-200 ease-out ${
-                        collapsed
-                          ? 'rounded-xl left-1/2 h-8 w-8'
-                          : 'rounded-lg inset-x-0 h-11 md:h-9'
-                      }`}
-                      style={{
-                        // Pitch is driven by CSS (--row-pitch) so the mobile
-                        // h-11 rows and the desktop h-9 rows each land right.
-                        transform: `${collapsed ? 'translateX(-50%) ' : ''}translateY(calc(${activeIndex} * var(--row-pitch, 2.5rem)))`,
-                      }}
-                    />
-                  )}
-                  <SidebarMenu className="gap-1 [--row-pitch:3rem] md:[--row-pitch:2.5rem] group-data-[collapsible=icon]:[--row-pitch:2.25rem] group-data-[collapsible=icon]:items-center">
+              <li>
+                  <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
                     {/* "New chat" — a nav row like the pages, not a solid CTA. */}
                     <SidebarMenuItem>
                       <SidebarMenuButton
@@ -173,6 +150,7 @@ export function AppSidebar() {
                         <SidebarMenuButton
                           render={<Link to={item.to} onClick={closeMobile} />}
                           tooltip={item.label}
+                          isActive={pageIndex >= 0 && NAV_ITEMS[pageIndex] === item}
                           className={sidebarRowClasses}
                         >
                           <ClickIcon icon={item.icon} size={17} duration={0.6} />
