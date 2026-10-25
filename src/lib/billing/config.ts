@@ -5,7 +5,10 @@
  * pricing/markup/limits can't drift between the reservation, settlement and
  * UI code paths.
  */
-export const CREDITS_PER_USD = 150
+/** Credits per USD. Kept at a round 100 so $1 buys exactly 100 credits, the
+ *  same rate on both paths: a Pro month and a top-up of the same value grant
+ *  the same number of credits. */
+export const CREDITS_PER_USD = 100
 /** Credits granted for a USD amount, at the fixed fiat rate. */
 export function creditsForUsd(dollars: number): number {
   return Math.round(dollars * CREDITS_PER_USD)

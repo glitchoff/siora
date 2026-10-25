@@ -1,11 +1,25 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+/**
+ * Pricing: plan cards, credit top-up, comparison and FAQ.
+ *
+ * Client-only (`ssr: false`): the page's own copy is static and comes from
+ * `lib/pricing-content.ts`, but the balance, plan badge and CTA state are
+ * per-user and read after mount. Rendering it on the server would bake "Free
+ * plan · 0 credits" into the prerendered HTML and serve it to everyone.
+ *
+ * Checkout and subscribe are plain `fetch` calls to the existing
+ * `/api/billing/*` handlers, not server functions.
+ *
+ * Mobile: the comparison renders as one card per plan (a 3-column table at
+ * 390px forces horizontal scrolling to answer the only question the table
+ * exists to answer). Desktop keeps the table.
+ */
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useCallback, useState } from 'react'
 import {
   BadgeCheckIcon,
-  ChevronDownIcon,
-  CoinsIcon,
+  CheckIcon,
   Loader2Icon,
-  SparklesIcon,
+  MinusIcon,
   WalletIcon,
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
@@ -13,416 +27,393 @@ import { Input } from '#/components/ui/input'
 import { Badge } from '#/components/ui/badge'
 import { useBilling, useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
-import { freeModels } from '#/lib/ai/model'
-
-/** Human list of the free-tier models, e.g. "DeepSeek V4 Flash + GLM 5.3 Flash". */
-const FREE_MODEL_NAMES = freeModels.map((m) => m.label).join(' + ')
+import { useHapticMoment } from '#/lib/use-haptics'
+import { cn } from '#/lib/utils'
+import {
+  COMPARISON_ROWS,
+  FREE_DAILY_REQUESTS,
+  FREE_MODEL_NAMES,
+  MIN_PURCHASE_LABEL,
+  MIN_PURCHASE_USD,
+  PLAN_COLUMNS,
+  PRO_MONTHLY_CREDITS,
+  PRO_PRICE_LABEL,
+  QUICK_AMOUNTS,
+  creditsForAmount,
+} from '#/lib/pricing-content'
 
 export const Route = createFileRoute('/(app)/pricing')({
+  ssr: false,
   component: PricingPage,
 })
 
-const MIN_PURCHASE_USD = 5
-const CREDITS_PER_USD = 150
-
-/** Quick top-up chips shown in the expanded PAYG card. */
-const QUICK_AMOUNTS = [10, 25, 50]
+type Busy = 'plan' | 'buy' | null
 
 function PricingPage() {
   const { user, loading: userLoading } = useUser()
   const billing = useBilling()
-  const [busy, setBusy] = useState<string | null>(null)
+  const haptic = useHapticMoment()
+
+  const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
-  const [paygOpen, setPaygOpen] = useState(false)
   const [amount, setAmount] = useState('')
 
   const isAnon = !!user?.anon
-  const signInPrompt = isAnon && !userLoading
+  const signedIn = !!user && !user.anon
   const credits = billing?.credits ?? 0
   const isPro = !!billing?.plan && billing.plan.status === 'active'
 
-  function requireUser(): boolean {
-    if (isAnon) {
-      useAuthModal.getState().open()
-      return false
-    }
-    return true
-  }
-
-  async function buy(amt?: number) {
-    if (!requireUser()) return
-    if (amt === undefined || !Number.isFinite(amt) || amt < MIN_PURCHASE_USD) {
-      setError(`Minimum purchase is $${MIN_PURCHASE_USD}`)
-      return
-    }
-    setBusy('buy')
-    setError(null)
-    try {
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: amt }),
-      })
-      const data = (await res.json()) as { checkoutUrl?: string; error?: string }
-      if (!res.ok) {
-        setError(data.error ?? 'Failed to start checkout')
-        return
-      }
-      if (data.checkoutUrl) window.location.href = data.checkoutUrl
-    } catch {
-      setError('Something went wrong. Please try again.')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function subscribe() {
-    if (!requireUser()) return
-    setBusy('plan')
-    setError(null)
-    try {
-      const res = await fetch('/api/billing/subscribe', { method: 'POST' })
-      const data = (await res.json()) as { checkoutUrl?: string; error?: string }
-      if (!res.ok) {
-        setError(data.error ?? 'Failed to start subscription')
-        return
-      }
-      if (data.checkoutUrl) window.location.href = data.checkoutUrl
-    } catch {
-      setError('Something went wrong. Please try again.')
-    } finally {
-      setBusy(null)
-    }
-  }
+  const openAuth = useCallback(() => useAuthModal.getState().open(), [])
 
   const parsedAmount = Number(amount)
   const validAmount = Number.isFinite(parsedAmount) && parsedAmount >= MIN_PURCHASE_USD
 
+  /** POST to a billing endpoint and follow the returned checkout URL. */
+  const startCheckout = useCallback(
+    async (kind: Exclude<Busy, null>, path: string, body?: unknown) => {
+      if (!signedIn) {
+        openAuth()
+        return
+      }
+      setBusy(kind)
+      setError(null)
+      try {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        })
+        const data = (await res.json()) as { checkoutUrl?: string; error?: string }
+        if (!res.ok) {
+          haptic('error')
+          setError(data.error ?? 'Something went wrong. Please try again.')
+          return
+        }
+        if (data.checkoutUrl) {
+          haptic('success')
+          window.location.href = data.checkoutUrl
+        }
+      } catch {
+        haptic('error')
+        setError('Something went wrong. Please try again.')
+      } finally {
+        setBusy(null)
+      }
+    },
+    [signedIn, openAuth, haptic],
+  )
+
+  const buy = useCallback(
+    (dollars: number) => {
+      if (!Number.isFinite(dollars) || dollars < MIN_PURCHASE_USD) {
+        haptic('nudge')
+        setError(`Minimum purchase is ${MIN_PURCHASE_LABEL}`)
+        return
+      }
+      void startCheckout('buy', '/api/billing/checkout', { amount: dollars })
+    },
+    [startCheckout, haptic],
+  )
+
+  const subscribe = useCallback(
+    () => void startCheckout('plan', '/api/billing/subscribe'),
+    [startCheckout],
+  )
+
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-4 sm:p-6">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 sm:gap-8">
-        {/* ── Header ── */}
-        <div className="flex flex-col items-center gap-2 text-center">
-          <h1 className="bg-gradient-to-b from-foreground via-foreground to-muted-foreground bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
-            Simple pricing, pay as you go
-          </h1>
-          <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-            Credits power every model call at your provider cost plus 7%. Free to
-            start — buy credits or subscribe when you need more.
-          </p>
-        </div>
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-background">
+      <div className="safe-b safe-x mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pt-6 pb-12 sm:px-6 sm:pt-10 [--safe-min:0.75rem]">
+        <Header />
 
-        {/* ── Balance strip ── */}
-        <div className="flex flex-col gap-3 rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-5 shadow-sm backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-[var(--lagoon)]/15 text-[var(--lagoon-deep)]">
-              <WalletIcon className="size-5" />
-            </span>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Credit balance</p>
-              <p className="text-2xl font-bold tabular-nums">
-                {credits.toLocaleString()}{' '}
-                <span className="text-sm font-medium text-muted-foreground">credits</span>
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {isPro ? (
-              <Badge className="gap-1.5 bg-[var(--lagoon)]/10 px-3 py-1 text-[var(--lagoon-deep)] [&>svg]:size-3.5">
-                <BadgeCheckIcon className="size-3.5" />
-                Pro plan
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="gap-1.5 px-3 py-1 text-muted-foreground">
-                <SparklesIcon className="size-3.5" />
-                Free plan
-              </Badge>
-            )}
-          </div>
-        </div>
-
-        {signInPrompt && (
-          <p className="rounded-2xl border border-[var(--line)]/40 bg-[var(--surface)]/45 px-4 py-3 text-center text-sm text-muted-foreground">
-            <button
-              type="button"
-              onClick={() => useAuthModal.getState().open()}
-              className="font-semibold text-[var(--lagoon-deep)] underline underline-offset-2"
-            >
-              Sign in
-            </button>{' '}
-            to buy credits and subscribe.
-          </p>
-        )}
+        <BalanceStrip
+          credits={credits}
+          isPro={isPro}
+          loading={userLoading || !billing}
+          isAnon={isAnon}
+          onSignIn={openAuth}
+        />
 
         {error && (
-          <p className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive"
+          >
             {error}
           </p>
         )}
 
-        {/* ── Plan cards ── */}
-        <div className="grid items-stretch gap-5 md:grid-cols-3">
-          {/* Free */}
-          <PlanCard
-            tag="Free"
-            name="Standard"
-            price="$0"
-            tagline="A taste of Siora, every day."
-            accent="border"
-            highlighted={!isPro}
-            cta={
-              isAnon ? (
-                <Button
-                  className="w-full"
-                  variant="outline"
-                  onClick={() => useAuthModal.getState().open()}
-                >
-                  Get started
-                </Button>
-              ) : isPro ? (
-                <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--line)]/50 px-3 py-2 text-xs font-semibold text-muted-foreground">
-                  <BadgeCheckIcon className="size-3.5 text-[var(--success)]" />
-                  Included with Pro
-                </div>
-              ) : (
-                <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--success)]/30 bg-[var(--success)]/10 px-3 py-2 text-xs font-semibold text-[var(--success)]">
-                  <BadgeCheckIcon className="size-3.5" />
-                  Your current plan
-                </div>
-              )
-            }
-            bullets={[
-              <>10 free requests every day</>,
-              <>{FREE_MODEL_NAMES} available on the free tier</>,
-              <>No card required</>,
-            ]}
-          />
+        <PlanGrid
+          isPro={isPro}
+          isAnon={isAnon}
+          signedIn={signedIn}
+          busy={busy}
+          amount={amount}
+          validAmount={validAmount}
+          parsedAmount={parsedAmount}
+          onAmountChange={setAmount}
+          onSubscribe={subscribe}
+          onBuy={buy}
+          onSignIn={openAuth}
+        />
 
-          {/* Pro */}
-          <PlanCard
-            tag="Pro"
-            name="Professional"
-            price="$9.99"
-            tagline="1,000 credits every month, roll over forever."
-            accent="brand"
-            highlighted={isPro}
-            popular
-            cta={
-              isPro ? (
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => (window.location.href = '/api/billing/portal')}
-                >
-                  Manage subscription
-                </Button>
-              ) : (
-                <Button
-                  className="w-full"
-                  onClick={() => void subscribe()}
-                  disabled={busy === 'plan'}
-                >
-                  {busy === 'plan' ? (
-                    <>
-                      <Loader2Icon className="size-4 animate-spin" />
-                      Opening…
-                    </>
-                  ) : (
-                    'Subscribe to Pro'
-                  )}
-                </Button>
-              )
-            }
-            bullets={[
-              <>1,000 credits added every month</>,
-              <>Auto-renew — credits land automatically</>,
-              <>Unused credits roll over, no cap</>,
-            ]}
-          />
+        <Comparison />
 
-          {/* PAYG — expands on demand */}
-          <div
-            className={`flex flex-col overflow-hidden rounded-3xl border bg-card/60 p-5 shadow-sm backdrop-blur-xl transition-all duration-300 sm:p-6 ${
-              paygOpen
-                ? 'border-[var(--lagoon)]/50 ring-2 ring-[var(--lagoon)]/15'
-                : 'border-[var(--line)]/40 hover:border-[var(--lagoon)]/40'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--lagoon-deep)]">
-                Pay as you go
-              </span>
-            </div>
-            <h2 className="mt-1 flex items-center gap-2 text-xl font-black">
-              <CoinsIcon className="size-4 text-[var(--lagoon-deep)]" />
-              Buy credits
-            </h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-              Top up any amount. 150 credits = $1, charged on usage.
-            </p>
-            <div className="py-1.5">
-              <span className="text-3xl font-black">${MIN_PURCHASE_USD}+</span>
-              <span className="text-xs text-muted-foreground"> / any amount</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPaygOpen((v) => !v)}
-              className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--lagoon-deep)] px-3 py-2 text-xs font-semibold text-white shadow-md transition-all hover:bg-[var(--lagoon)] active:scale-[0.98]"
-            >
-              {paygOpen ? 'Close' : 'Buy credits'}
-              <ChevronDownIcon
-                className={`size-4 transition-transform ${paygOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {/* Expandable body */}
-            <div
-              className={`grid transition-all duration-300 ease-out ${
-                paygOpen ? 'mt-4 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-              }`}
-            >
-              <div className="overflow-hidden">
-                <div className="space-y-3 border-t border-[var(--line)]/40 pt-4">
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_AMOUNTS.map((a) => (
-                      <button
-                        key={a}
-                        type="button"
-                        onClick={() => {
-                          setAmount(String(a))
-                          if (requireUser()) void buy(a)
-                        }}
-                        disabled={busy === 'buy'}
-                        className="flex-1 rounded-lg border border-[var(--line)]/50 bg-[var(--surface)]/40 px-2 py-1.5 text-xs font-semibold text-foreground transition-all hover:border-[var(--lagoon)]/50 hover:bg-[var(--lagoon)]/5 disabled:opacity-50"
-                      >
-                        ${a}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">$</span>
-                    <Input
-                      type="number"
-                      min={MIN_PURCHASE_USD}
-                      step="1"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      placeholder={`${MIN_PURCHASE_USD}+`}
-                    />
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {validAmount
-                      ? `≈ ${(parsedAmount * CREDITS_PER_USD).toLocaleString()} credits`
-                      : `150 credits = $1 · min $${MIN_PURCHASE_USD}`}
-                  </p>
-                  <Button
-                    className="w-full"
-                    disabled={busy === 'buy' || !validAmount}
-                    onClick={() => void buy(parsedAmount)}
-                  >
-                    {busy === 'buy' ? (
-                      <>
-                        <Loader2Icon className="size-4 animate-spin" />
-                        Opening…
-                      </>
-                    ) : (
-                      'Buy credits'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Comparison table ── */}
-        <div className="mt-2">
-          <h3 className="mb-4 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            What each plan includes
-          </h3>
-          <div className="overflow-x-auto rounded-2xl border border-[var(--line)]/40">
-            <table className="w-full min-w-[520px] text-xs">
-              <thead>
-                <tr className="border-b border-[var(--line)]/40 bg-card/40">
-                  <th className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Feature
-                  </th>
-                  <th className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Free
-                  </th>
-                  <th className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-[var(--lagoon-deep)]">
-                    Pro
-                  </th>
-                  <th className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Pay as you go
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <ComparisonRow label="Price" free="Free" pro="$9.99 / mo" payg="Any amount" />
-                <ComparisonRow
-                  label="Requests"
-                  free="10 / day"
-                  pro="1,000 credits / mo"
-                  payg="Unlimited*"
-                />
-                <ComparisonRow
-                  label="Models"
-                  free={FREE_MODEL_NAMES}
-                  pro="All models"
-                  payg="All models"
-                />
-                <ComparisonRow
-                  label="Billing"
-                  free="—"
-                  pro="Auto-renew"
-                  payg="Pay per use"
-                />
-                <ComparisonRow label="Rollover" free="—" pro="Uncapped" payg="—" />
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-center text-[10px] text-muted-foreground/70">
-            *Usage-based — you only pay for what you use, drawn from your credit
-            balance.
-          </p>
-        </div>
-
-        {/* ── FAQ ── */}
-        <div className="mx-auto mt-2 w-full max-w-3xl">
-          <h3 className="mb-4 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Questions
-          </h3>
-          <div className="space-y-2.5">
-            <Faq q="How do credits work?">
-              Every model call draws from your balance at your provider's cost
-              plus a 7% markup. 150 credits = $1.
-            </Faq>
-            <Faq q="Can I cancel anytime?">
-              Yes. Manage or cancel your subscription from the billing portal.
-              You keep access until the end of your billing period.
-            </Faq>
-            <Faq q="What happens to my credits if I upgrade to Pro?">
-              They stack. Buying credits and being on Pro are independent — your
-              balance is a single pool.
-            </Faq>
-            <Faq q="What payment methods do you accept?">
-              Cards and more, through our billing partner at checkout.
-            </Faq>
-          </div>
-        </div>
+        <FaqSection />
       </div>
     </div>
   )
 }
 
-/* ── Small building blocks ── */
+/* ── Header ── */
+
+function Header() {
+  return (
+    <header className="flex flex-col items-center gap-3 text-center">
+      <h1 className="text-balance bg-gradient-to-b from-foreground via-foreground to-muted-foreground bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
+        Simple pricing, pay as you go
+      </h1>
+      <p className="max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
+        One balance powers every model. Free to start. Add credits or
+        subscribe when you need more.
+      </p>
+    </header>
+  )
+}
+
+/* ── Balance ── */
+
+function BalanceStrip({
+  credits,
+  isPro,
+  loading,
+  isAnon,
+  onSignIn,
+}: {
+  credits: number
+  isPro: boolean
+  loading: boolean
+  isAnon: boolean
+  onSignIn: () => void
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-3xl border border-border/50 bg-card/60 p-4 shadow-sm backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex items-center gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <WalletIcon className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">Credit balance</p>
+          <p className="text-2xl font-bold tabular-nums">
+            {loading ? (
+              <span className="inline-block h-7 w-24 animate-pulse rounded-md bg-muted" />
+            ) : (
+              <>
+                {credits.toLocaleString()}{' '}
+                <span className="text-sm font-medium text-muted-foreground">credits</span>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {loading ? (
+          <span className="h-7 w-24 animate-pulse rounded-full bg-muted" />
+        ) : isPro ? (
+          <Badge className="gap-1.5 bg-primary/10 px-3 py-1 text-primary [&>svg]:size-3.5">
+            <BadgeCheckIcon />
+            Pro plan
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="gap-1.5 px-3 py-1 text-muted-foreground">
+            {isAnon ? 'Not signed in' : 'Free plan'}
+          </Badge>
+        )}
+        {isAnon && !loading && (
+          <Button variant="outline" size="sm" onClick={onSignIn}>
+            Sign in
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* ── Plan cards ── */
+
+function PlanGrid(props: {
+  isPro: boolean
+  isAnon: boolean
+  signedIn: boolean
+  busy: Busy
+  amount: string
+  validAmount: boolean
+  parsedAmount: number
+  onAmountChange: (v: string) => void
+  onSubscribe: () => void
+  onBuy: (dollars: number) => void
+  onSignIn: () => void
+}) {
+  const { isPro, isAnon, busy, onSubscribe, onBuy, onSignIn } = props
+
+  return (
+    <section
+      aria-label="Plans"
+      className="grid items-stretch gap-4 sm:gap-5 md:grid-cols-3"
+    >
+      {/* Free */}
+      <PlanCard
+        tag="Free"
+        name="Standard"
+        price="$0"
+        period=""
+        tagline="A taste of Siora, every day."
+        accent="neutral"
+        highlighted={!isPro}
+        cta={
+          isAnon ? (
+            <Button className="w-full" variant="outline" onClick={onSignIn}>
+              Get started
+            </Button>
+          ) : isPro ? (
+            <StatusPill tone="muted" icon={<BadgeCheckIcon />}>
+              Included with Pro
+            </StatusPill>
+          ) : (
+            <StatusPill tone="success" icon={<BadgeCheckIcon />}>
+              Your current plan
+            </StatusPill>
+          )
+        }
+        bullets={[
+          `${FREE_DAILY_REQUESTS} free requests every day`,
+          `${FREE_MODEL_NAMES} on the free tier`,
+          'No card required',
+        ]}
+      />
+
+      {/* Pro */}
+      <PlanCard
+        tag="Pro"
+        name="Professional"
+        price={PRO_PRICE_LABEL}
+        period="/ month"
+        tagline={`${PRO_MONTHLY_CREDITS.toLocaleString()} credits every month, roll over forever.`}
+        accent="brand"
+        highlighted={isPro}
+        popular
+        cta={
+          isPro ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => (window.location.href = '/api/billing/portal')}
+            >
+              Manage subscription
+            </Button>
+          ) : (
+            <Button className="w-full" onClick={onSubscribe} disabled={busy === 'plan'}>
+              {busy === 'plan' ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Opening…
+                </>
+              ) : isAnon ? (
+                'Sign in to subscribe'
+              ) : (
+                'Subscribe to Pro'
+              )}
+            </Button>
+          )
+        }
+        bullets={[
+          `${PRO_MONTHLY_CREDITS.toLocaleString()} credits added every month`,
+          'Auto-renew, credits land automatically',
+          'Unused credits roll over, no cap',
+        ]}
+      />
+
+      {/* Pay as you go */}
+      <PlanCard
+        tag="Pay as you go"
+        name="Buy credits"
+        price="Any amount"
+        period=""
+        tagline="Top up whenever you need. Credits never expire."
+        accent="neutral"
+        highlighted={false}
+        cta={
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              {QUICK_AMOUNTS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => {
+                    props.onAmountChange(String(a))
+                    onBuy(a)
+                  }}
+                  disabled={busy === 'buy'}
+                  className="h-11 flex-1 rounded-xl border border-border/60 bg-background/60 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 active:bg-primary/10 disabled:opacity-50"
+                >
+                  {creditsForAmount(a).toLocaleString()}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={MIN_PURCHASE_USD}
+                step="1"
+                value={props.amount}
+                onChange={(e) => props.onAmountChange(e.target.value)}
+                placeholder="Custom amount"
+                aria-label="Custom credit amount"
+                className="h-11 text-base tabular-nums"
+              />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {props.validAmount
+                ? `${creditsForAmount(props.parsedAmount).toLocaleString()} credits`
+                : 'Pick an amount or enter your own'}
+            </p>
+
+            <Button
+              className="w-full"
+              disabled={busy === 'buy' || !props.validAmount}
+              onClick={() => onBuy(props.parsedAmount)}
+            >
+              {busy === 'buy' ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Opening…
+                </>
+              ) : isAnon ? (
+                'Sign in to buy'
+              ) : (
+                'Buy credits'
+              )}
+            </Button>
+          </div>
+        }
+        bullets={[
+          'Any amount',
+          'Credits never expire',
+          'Same models as Pro',
+        ]}
+      />
+    </section>
+  )
+}
 
 function PlanCard({
   tag,
   name,
   price,
+  period,
   tagline,
   accent,
   highlighted,
@@ -433,55 +424,62 @@ function PlanCard({
   tag: string
   name: string
   price: string
+  period: string
   tagline: string
-  accent: 'border' | 'brand'
+  accent: 'neutral' | 'brand'
   highlighted: boolean
   popular?: boolean
   cta: React.ReactNode
-  bullets: React.ReactNode[]
+  bullets: string[]
 }) {
   const isBrand = accent === 'brand'
+
   return (
     <div
-      className={`relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card/60 p-5 shadow-sm backdrop-blur-xl transition-all duration-300 hover:scale-[1.01] sm:p-6 ${
+      className={cn(
+        'relative flex flex-col rounded-3xl border bg-card/60 p-5 shadow-sm backdrop-blur-xl transition-colors sm:p-6',
         isBrand
-          ? 'border-[var(--lagoon)]/30 shadow-xl shadow-[var(--lagoon)]/5'
-          : 'border-[var(--line)]/40 hover:border-[var(--line)]/60'
-      } ${highlighted ? 'ring-1 ring-[var(--lagoon)]/20' : ''}`}
+          ? 'border-primary/30 shadow-lg shadow-primary/5'
+          : 'border-border/50',
+        highlighted && 'ring-1 ring-primary/20',
+      )}
     >
       {popular && (
-        <div className="absolute right-0 top-0 rounded-bl-2xl bg-[var(--lagoon-deep)] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white shadow-sm">
+        <span className="absolute top-0 right-0 rounded-bl-2xl bg-primary px-3 py-1 text-[10px] font-black tracking-wider text-primary-foreground uppercase">
           Most popular
-        </div>
-      )}
-      <div>
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider ${
-            isBrand ? 'text-[var(--lagoon-deep)]' : 'text-muted-foreground'
-          }`}
-        >
-          {tag}
         </span>
-        <h2 className="mt-1 text-xl font-black">{name}</h2>
-        <p className="mt-1 min-h-[32px] text-[11px] leading-relaxed text-muted-foreground">
-          {tagline}
-        </p>
-      </div>
-      <div className="py-1.5">
-        <span className="text-3xl font-black">{price}</span>
-        <span className="ml-1 text-xs text-muted-foreground">/ month</span>
-      </div>
-      <div className="mt-1">{cta}</div>
-      <div className="my-4 h-px bg-[var(--line)]/40" />
-      <ul className="flex flex-1 flex-col gap-2.5 text-xs text-muted-foreground">
-        {bullets.map((b, i) => (
-          <li key={i} className="flex items-center gap-2">
+      )}
+
+      <span
+        className={cn(
+          'text-[10px] font-bold tracking-wider uppercase',
+          isBrand ? 'text-primary' : 'text-muted-foreground',
+        )}
+      >
+        {tag}
+      </span>
+      <h2 className="mt-1 text-xl font-black">{name}</h2>
+      <p className="mt-1 text-xs leading-relaxed text-pretty text-muted-foreground">
+        {tagline}
+      </p>
+
+      <p className="mt-4 flex items-baseline gap-1">
+        <span className="text-3xl font-black tabular-nums">{price}</span>
+        {period && <span className="text-xs text-muted-foreground">{period}</span>}
+      </p>
+
+      <div className="mt-4">{cta}</div>
+
+      <ul className="mt-5 flex flex-col gap-2.5 border-t border-border/40 pt-4 text-xs text-muted-foreground">
+        {bullets.map((b) => (
+          <li key={b} className="flex items-start gap-2">
             <BadgeCheckIcon
-              className={`size-3.5 shrink-0 ${
-                isBrand ? 'text-[var(--lagoon-deep)]' : 'text-[var(--success)]'
-              }`}
+              className={cn(
+                'mt-px size-3.5 shrink-0',
+                isBrand ? 'text-primary' : 'text-success',
+              )}
             />
-            <span>{b}</span>
+            <span className="text-pretty">{b}</span>
           </li>
         ))}
       </ul>
@@ -489,35 +487,199 @@ function PlanCard({
   )
 }
 
-function ComparisonRow({
-  label,
-  free,
-  pro,
-  payg,
+function StatusPill({
+  tone,
+  icon,
+  children,
 }: {
-  label: string
-  free: string
-  pro: string
-  payg: string
+  tone: 'success' | 'muted'
+  icon: React.ReactNode
+  children: React.ReactNode
 }) {
   return (
-    <tr className="border-b border-[var(--line)]/20 last:border-0">
-      <td className="px-4 py-2.5 font-medium text-muted-foreground">{label}</td>
-      <td className="px-4 py-2.5 text-center text-muted-foreground">{free}</td>
-      <td className="px-4 py-2.5 text-center font-medium text-foreground">{pro}</td>
-      <td className="px-4 py-2.5 text-center text-muted-foreground">{payg}</td>
-    </tr>
+    <div
+      className={cn(
+        'flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold [&>svg]:size-3.5',
+        tone === 'success'
+          ? 'border-success/30 bg-success/10 text-success'
+          : 'border-border/50 text-muted-foreground',
+      )}
+    >
+      {icon}
+      {children}
+    </div>
   )
 }
 
-function Faq({ q, children }: { q: string; children: React.ReactNode }) {
+/* ── Comparison ── */
+
+function Comparison() {
   return (
-    <details className="group rounded-2xl border border-[var(--line)]/40 bg-card/40 transition-colors open:bg-card/60">
-      <summary className="flex cursor-pointer list-none select-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold">
-        {q}
-        <span className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
-      </summary>
-      <div className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground">{children}</div>
-    </details>
+    <section aria-labelledby="comparison-heading">
+      <h2
+        id="comparison-heading"
+        className="mb-4 text-center text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
+      >
+        What each plan includes
+      </h2>
+
+      {/* Mobile: one card per plan. A 3-column table at 390px can only be read
+          by scrolling sideways, which is the opposite of what it is for. */}
+      <div className="grid gap-3 md:hidden">
+        {PLAN_COLUMNS.map((col) => (
+          <div
+            key={col.key}
+            className="rounded-2xl border border-border/50 bg-card/40 p-4"
+          >
+            <h3
+              className={cn(
+                'text-xs font-bold',
+                col.key === 'pro' ? 'text-primary' : 'text-foreground',
+              )}
+            >
+              {col.label}
+            </h3>
+            <dl className="mt-3 space-y-2">
+              {COMPARISON_ROWS.map((row) => {
+                const value = row[col.key]
+                return (
+                  <div
+                    key={row.label}
+                    className="flex items-baseline justify-between gap-3 text-xs"
+                  >
+                    <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
+                    <dd
+                      className={cn(
+                        'min-w-0 text-right text-pretty',
+                        col.key === 'pro'
+                          ? 'font-medium text-foreground'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      {value ?? <MinusIcon className="ml-auto size-3" />}
+                    </dd>
+                  </div>
+                )
+              })}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: the table. */}
+      <div className="hidden overflow-hidden rounded-2xl border border-border/50 md:block">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border/40 bg-card/40">
+              <th className="px-4 py-3 text-left text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Feature
+              </th>
+              {PLAN_COLUMNS.map((col) => (
+                <th
+                  key={col.key}
+                  className={cn(
+                    'px-4 py-3 text-center text-[10px] font-bold tracking-wider uppercase',
+                    col.key === 'pro' ? 'text-primary' : 'text-muted-foreground',
+                  )}
+                >
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARISON_ROWS.map((row) => (
+              <tr key={row.label} className="border-b border-border/20 last:border-0">
+                <td className="px-4 py-2.5 font-medium text-muted-foreground">
+                  {row.label}
+                </td>
+                {PLAN_COLUMNS.map((col) => {
+                  const value = row[col.key]
+                  return (
+                    <td
+                      key={col.key}
+                      className={cn(
+                        'px-4 py-2.5 text-center',
+                        col.key === 'pro'
+                          ? 'font-medium text-foreground'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      {value ?? <MinusIcon className="mx-auto size-3" />}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-3 text-center text-[11px] text-pretty text-muted-foreground/80">
+        *Usage-based. You only pay for what you use, drawn from your credit balance.
+        Billing questions are handled by our{' '}
+        <Link
+          to="/refund"
+          className="underline underline-offset-2 transition-colors hover:text-foreground"
+        >
+          billing team
+        </Link>
+        .
+      </p>
+    </section>
+  )
+}
+
+/* ── FAQ ── */
+
+const FAQS = [
+  {
+    q: 'How do credits work?',
+    a: 'Every model call draws from your balance. Credits are the only currency, so there are no per-model prices to compare.',
+  },
+  {
+    q: 'Can I cancel anytime?',
+    a: 'Yes. Manage or cancel your subscription from the billing portal. You keep access until the end of your billing period.',
+  },
+  {
+    q: 'What happens to my credits if I upgrade to Pro?',
+    a: 'They stack. Buying credits and being on Pro are independent. Your balance is a single pool.',
+  },
+  {
+    q: 'Do credits expire?',
+    a: 'No. Credits you buy stay on your balance until you use them, and Pro credits roll over with no cap.',
+  },
+  {
+    q: 'What payment methods do you accept?',
+    a: 'Cards and more, through our billing partner at checkout.',
+  },
+] as const
+
+function FaqSection() {
+  return (
+    <section aria-labelledby="faq-heading" className="mx-auto w-full max-w-3xl">
+      <h2
+        id="faq-heading"
+        className="mb-4 text-center text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
+      >
+        Questions
+      </h2>
+      <div className="space-y-2">
+        {FAQS.map((item) => (
+          <details
+            key={item.q}
+            className="group rounded-2xl border border-border/50 bg-card/40 transition-colors open:bg-card/60"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold select-none">
+              {item.q}
+              <CheckIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-0 group-not-open:rotate-45" />
+            </summary>
+            <p className="px-4 pb-4 text-sm leading-relaxed text-pretty text-muted-foreground">
+              {item.a}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
   )
 }
