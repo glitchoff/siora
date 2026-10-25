@@ -173,6 +173,33 @@ export function useBilling() {
   return useUserStore((s) => s.billing)
 }
 
+/**
+ * Whether the viewer has an active Pro *subscription*.
+ *
+ * Distinct from model access. A positive credit balance also unlocks Pro
+ * models (see `getUserTier` on the server), but subscription-only features —
+ * unlimited uploads, higher limits — must not unlock from a leftover balance.
+ * Anything that costs infrastructure rather than tokens checks this.
+ */
+export function useIsSubscriber(): boolean {
+  const plan = useUserStore((s) => s.billing?.plan)
+  return !!plan && plan.status === 'active'
+}
+
+/**
+ * Whether the viewer can reach Pro-tier models.
+ *
+ * Mirrors the server's `getUserTier`: an active subscription OR any positive
+ * credit balance. Used by the model picker so the lock icons match what the
+ * server will actually allow, instead of showing Pro models as locked to
+ * someone who has the credits to run them.
+ */
+export function useCanUseProModels(): boolean {
+  const plan = useUserStore((s) => s.billing?.plan)
+  const credits = useUserStore((s) => s.billing?.credits ?? 0)
+  return (!!plan && plan.status === 'active') || credits > 0
+}
+
 export interface FeatureLimitEntry {
   used: number
   limit: number

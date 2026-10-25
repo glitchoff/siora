@@ -23,8 +23,8 @@ import {
   WalletIcon,
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
 import { Badge } from '#/components/ui/badge'
+import { CREDIT_PACKS } from '#/lib/billing/config'
 import { useBilling, useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useHapticMoment } from '#/lib/use-haptics'
@@ -33,13 +33,9 @@ import {
   COMPARISON_ROWS,
   FREE_DAILY_REQUESTS,
   FREE_MODEL_NAMES,
-  MIN_PURCHASE_LABEL,
-  MIN_PURCHASE_USD,
   PLAN_COLUMNS,
   PRO_MONTHLY_CREDITS,
   PRO_PRICE_LABEL,
-  QUICK_AMOUNTS,
-  creditsForAmount,
 } from '#/lib/pricing-content'
 
 export const Route = createFileRoute('/(app)/pricing')({
@@ -56,7 +52,6 @@ function PricingPage() {
 
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
-  const [amount, setAmount] = useState('')
 
   const isAnon = !!user?.anon
   const signedIn = !!user && !user.anon
@@ -64,9 +59,6 @@ function PricingPage() {
   const isPro = !!billing?.plan && billing.plan.status === 'active'
 
   const openAuth = useCallback(() => useAuthModal.getState().open(), [])
-
-  const parsedAmount = Number(amount)
-  const validAmount = Number.isFinite(parsedAmount) && parsedAmount >= MIN_PURCHASE_USD
 
   /** POST to a billing endpoint and follow the returned checkout URL. */
   const startCheckout = useCallback(
@@ -104,15 +96,10 @@ function PricingPage() {
   )
 
   const buy = useCallback(
-    (dollars: number) => {
-      if (!Number.isFinite(dollars) || dollars < MIN_PURCHASE_USD) {
-        haptic('nudge')
-        setError(`Minimum purchase is ${MIN_PURCHASE_LABEL}`)
-        return
-      }
-      void startCheckout('buy', '/api/billing/checkout', { amount: dollars })
+    (packKey: string) => {
+      void startCheckout('buy', '/api/billing/checkout', { packKey })
     },
-    [startCheckout, haptic],
+    [startCheckout],
   )
 
   const subscribe = useCallback(
@@ -147,10 +134,6 @@ function PricingPage() {
           isAnon={isAnon}
           signedIn={signedIn}
           busy={busy}
-          amount={amount}
-          validAmount={validAmount}
-          parsedAmount={parsedAmount}
-          onAmountChange={setAmount}
           onSubscribe={subscribe}
           onBuy={buy}
           onSignIn={openAuth}
@@ -169,8 +152,8 @@ function PricingPage() {
 function Header() {
   return (
     <header className="flex flex-col items-center gap-3 text-center">
-      <h1 className="text-balance bg-gradient-to-b from-foreground via-foreground to-muted-foreground bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
-        Simple pricing, pay as you go
+      <h1 className="text-balance text-3xl font-extrabold tracking-tight sm:text-4xl">
+        Simple pricing, no surprises
       </h1>
       <p className="max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
         One balance powers every model. Free to start. Add credits or
@@ -246,12 +229,8 @@ function PlanGrid(props: {
   isAnon: boolean
   signedIn: boolean
   busy: Busy
-  amount: string
-  validAmount: boolean
-  parsedAmount: number
-  onAmountChange: (v: string) => void
   onSubscribe: () => void
-  onBuy: (dollars: number) => void
+  onBuy: (packKey: string) => void
   onSignIn: () => void
 }) {
   const { isPro, isAnon, busy, onSubscribe, onBuy, onSignIn } = props
@@ -333,79 +312,117 @@ function PlanGrid(props: {
         ]}
       />
 
-      {/* Pay as you go */}
+      {/* Extra credits. Add-on for subscribers, not a way in. */}
       <PlanCard
-        tag="Pay as you go"
-        name="Buy credits"
-        price="Any amount"
+        tag="Top-up"
+        name="Extra credits"
+        price=""
         period=""
-        tagline="Top up whenever you need. Credits never expire."
+        tagline="Extra credits when the monthly grant runs out."
         accent="neutral"
         highlighted={false}
         cta={
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              {QUICK_AMOUNTS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => {
-                    props.onAmountChange(String(a))
-                    onBuy(a)
-                  }}
-                  disabled={busy === 'buy'}
-                  className="h-11 flex-1 rounded-xl border border-border/60 bg-background/60 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 active:bg-primary/10 disabled:opacity-50"
-                >
-                  {creditsForAmount(a).toLocaleString()}
-                </button>
-              ))}
-            </div>
-
-            <div className="relative">
-              <Input
-                type="number"
-                inputMode="decimal"
-                min={MIN_PURCHASE_USD}
-                step="1"
-                value={props.amount}
-                onChange={(e) => props.onAmountChange(e.target.value)}
-                placeholder="Custom amount"
-                aria-label="Custom credit amount"
-                className="h-11 text-base tabular-nums"
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              {props.validAmount
-                ? `${creditsForAmount(props.parsedAmount).toLocaleString()} credits`
-                : 'Pick an amount or enter your own'}
-            </p>
-
-            <Button
-              className="w-full"
-              disabled={busy === 'buy' || !props.validAmount}
-              onClick={() => onBuy(props.parsedAmount)}
-            >
-              {busy === 'buy' ? (
-                <>
-                  <Loader2Icon className="size-4 animate-spin" />
-                  Opening…
-                </>
-              ) : isAnon ? (
-                'Sign in to buy'
-              ) : (
-                'Buy credits'
-              )}
+          isAnon ? (
+            <Button className="w-full" variant="outline" onClick={onSignIn}>
+              Sign in to buy
             </Button>
-          </div>
+          ) : !isPro ? (
+            <div className="space-y-2">
+              <Button className="w-full" variant="outline" onClick={onSubscribe}>
+                Subscribe to Pro first
+              </Button>
+              <p className="text-center text-[11px] text-muted-foreground">
+                Extra credits are for Pro members
+              </p>
+            </div>
+          ) : (
+            <TopUpPicker busy={busy === 'buy'} onBuy={onBuy} />
+          )
         }
         bullets={[
-          'Any amount',
+          'Pro members only',
+          'Added on top of your monthly grant',
           'Credits never expire',
-          'Same models as Pro',
         ]}
       />
     </section>
+  )
+}
+
+/**
+ * Extra-credit picker.
+ *
+ * The choice is how many extra credits you need; the amount to pay follows
+ * from that. Rows lead with credits, and the button spells out both, so there
+ * is one number to read at the moment of paying.
+ */
+function TopUpPicker({
+  busy,
+  onBuy,
+}: {
+  busy: boolean
+  onBuy: (packKey: string) => void
+}) {
+  const [selected, setSelected] = useState(CREDIT_PACKS[0]?.key ?? '')
+  const pack = CREDIT_PACKS.find((p) => p.key === selected) ?? CREDIT_PACKS[0]
+
+  if (!pack) return null
+
+  return (
+    <div className="space-y-2.5">
+      <p className="text-[11px] font-medium text-muted-foreground">
+        Extra credits needed
+      </p>
+
+      <div role="radiogroup" aria-label="Extra credits" className="space-y-2">
+        {CREDIT_PACKS.map((p) => {
+          const active = p.key === pack.key
+          return (
+            <button
+              key={p.key}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setSelected(p.key)}
+              className={cn(
+                'flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border px-3 transition-colors',
+                active
+                  ? 'border-primary/50 bg-primary/10'
+                  : 'border-border/60 bg-background/60 hover:border-border hover:bg-muted/40',
+              )}
+            >
+              <span
+                className={cn(
+                  'text-sm font-bold tabular-nums',
+                  active ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {p.credits.toLocaleString()} credits
+              </span>
+              <span
+                className={cn(
+                  'text-xs tabular-nums',
+                  active ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                ${p.dollars.toFixed(2)}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <Button className="w-full" disabled={busy} onClick={() => onBuy(pack.key)}>
+        {busy ? (
+          <>
+            <Loader2Icon className="size-4 animate-spin" />
+            Opening…
+          </>
+        ) : (
+          `Buy ${pack.credits.toLocaleString()} for $${pack.dollars.toFixed(2)}`
+        )}
+      </Button>
+    </div>
   )
 }
 
@@ -463,10 +480,12 @@ function PlanCard({
         {tagline}
       </p>
 
-      <p className="mt-4 flex items-baseline gap-1">
-        <span className="text-3xl font-black tabular-nums">{price}</span>
-        {period && <span className="text-xs text-muted-foreground">{period}</span>}
-      </p>
+      {price && (
+        <p className="mt-4 flex items-baseline gap-1">
+          <span className="text-3xl font-black tabular-nums">{price}</span>
+          {period && <span className="text-xs text-muted-foreground">{period}</span>}
+        </p>
+      )}
 
       <div className="mt-4">{cta}</div>
 
@@ -638,20 +657,28 @@ const FAQS = [
     a: 'Every model call draws from your balance. Credits are the only currency, so there are no per-model prices to compare.',
   },
   {
+    q: 'Can I buy extra credits?',
+    a: 'Yes, if you are on Pro. Extra credits are an add-on for subscribers, not a separate plan. You buy them in fixed packs and they are added to your monthly grant.',
+  },
+  {
     q: 'Can I cancel anytime?',
     a: 'Yes. Manage or cancel your subscription from the billing portal. You keep access until the end of your billing period.',
   },
   {
-    q: 'What happens to my credits if I upgrade to Pro?',
-    a: 'They stack. Buying credits and being on Pro are independent. Your balance is a single pool.',
+    q: 'What happens to my credits if I subscribe to Pro?',
+    a: 'They stack. Extra credits you bought sit in the same pool as your monthly grant, so nothing is lost when you subscribe or top up.',
   },
   {
     q: 'Do credits expire?',
-    a: 'No. Credits you buy stay on your balance until you use them, and Pro credits roll over with no cap.',
+    a: 'No. Credits stay on your balance until you use them, and Pro credits roll over with no cap.',
   },
   {
     q: 'What payment methods do you accept?',
     a: 'Cards and more, through our billing partner at checkout.',
+  },
+  {
+    q: 'Can I get a refund?',
+    a: 'Credits are reserved against the full output ceiling before each call runs, which is why an unused balance can look large. If you were charged unexpectedly, contact us early and we will look at it with you.',
   },
 ] as const
 
@@ -680,6 +707,17 @@ function FaqSection() {
           </details>
         ))}
       </div>
+
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        Read the{' '}
+        <Link
+          to="/refund"
+          className="font-semibold text-foreground underline underline-offset-2 hover:text-primary"
+        >
+          refund policy
+        </Link>
+        .
+      </p>
     </section>
   )
 }

@@ -15,16 +15,14 @@
 import { freeModels } from "#/lib/ai/model.ts";
 import { freeDailyRequests } from "#/lib/ai/pricing.ts";
 import {
+	CREDIT_PACKS,
 	CREDITS_PER_USD,
 	MARKUP,
-	MIN_ARBITRARY_PURCHASE_USD,
 	PRO_PLAN,
 } from "#/lib/billing/config.ts";
 
 /** Markup as a display percentage: 1.07 -> "7". */
 export const MARKUP_PERCENT = Math.round((MARKUP - 1) * 100);
-
-export const MIN_PURCHASE_USD = MIN_ARBITRARY_PURCHASE_USD;
 
 export const PRO_PRICE_USD = PRO_PLAN.dollars;
 export const PRO_MONTHLY_CREDITS = PRO_PLAN.monthlyCredits;
@@ -44,7 +42,6 @@ export function creditsForAmount(dollars: number): number {
 
 export const PRO_PRICE_LABEL = `$${PRO_PRICE_USD.toFixed(2)}`;
 export const CREDITS_PER_USD_LABEL = `${CREDITS_PER_USD} credits = $1`;
-export const MIN_PURCHASE_LABEL = `$${MIN_PURCHASE_USD}`;
 
 /** One row of the plan comparison. `null` renders as an em dash. */
 export interface ComparisonRowData {
@@ -59,13 +56,13 @@ export const COMPARISON_ROWS: ComparisonRowData[] = [
 		label: "Price",
 		free: "Free",
 		pro: `${PRO_PRICE_LABEL} / mo`,
-		payg: "Any amount",
+		payg: `From $${CREDIT_PACKS[0].dollars.toFixed(2)}`,
 	},
 	{
 		label: "Requests",
 		free: `${FREE_DAILY_REQUESTS} / day`,
 		pro: `${PRO_MONTHLY_CREDITS.toLocaleString()} credits / mo`,
-		payg: "Unlimited*",
+		payg: "Added to your grant",
 	},
 	{
 		label: "Models",
@@ -73,8 +70,8 @@ export const COMPARISON_ROWS: ComparisonRowData[] = [
 		pro: "All models",
 		payg: "All models",
 	},
-	{ label: "Billing", free: null, pro: "Auto-renew", payg: "Pay per use" },
-	{ label: "Rollover", free: null, pro: "Uncapped", payg: null },
+	{ label: "Billing", free: null, pro: "Auto-renew", payg: "One-time" },
+	{ label: "Rollover", free: null, pro: "Uncapped", payg: "Never expire" },
 ];
 
 /** The plan columns, in display order. Drives both the table and the mobile
@@ -82,5 +79,5 @@ export const COMPARISON_ROWS: ComparisonRowData[] = [
 export const PLAN_COLUMNS = [
 	{ key: "free", label: "Free" },
 	{ key: "pro", label: "Pro" },
-	{ key: "payg", label: "Pay as you go" },
+	{ key: "payg", label: "Top-up" },
 ] as const;

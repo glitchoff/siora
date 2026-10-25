@@ -17,7 +17,7 @@ import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { toast } from 'sonner'
 import { useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
-import { useUserStore } from '#/lib/use-user'
+import { useIsSubscriber, useUserStore } from '#/lib/use-user'
 import { useChatStore } from '#/lib/stores/chat'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { goTo, goToThread } from '#/lib/router'
@@ -69,6 +69,8 @@ function AgentDetailPage() {
   const user = useUserStore((s) => s.user)
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   const isAnon = !user || user.anon
+  // Scheduled runs are an infra feature: subscription only, not credit-gated.
+  const isSubscriber = useIsSubscriber()
   const schedulable = mode.capabilities?.schedule?.schedulable === true
   const actions = mode.capabilities?.schedule?.actions ?? []
   const inputs = mode.capabilities?.inputs ?? []
@@ -168,12 +170,15 @@ function AgentDetailPage() {
             onClick={() => {
               if (isAnon) {
                 useAuthModal.getState().open()
+              } else if (!isSubscriber) {
+                toast.error('Scheduled chats are a Pro feature.')
               } else {
                 setEditing(null)
                 setScheduleOpen(true)
               }
             }}
             className="gap-1.5"
+            disabled={!isAnon && !isSubscriber}
           >
             <CalendarClock className="size-4" aria-hidden />
             Schedule

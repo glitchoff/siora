@@ -1,19 +1,20 @@
 /**
- * POST /api/billing/checkout — create a one-time PAYG credit checkout.
+ * POST /api/billing/checkout — create a one-time credit top-up checkout.
  *
- * Body: { amount: number } — the USD amount to buy, must be ≥ $5.
+ * Body: `{ packKey: string }` — one of `CREDIT_PACKS`.
  *
- * Credits = `amount × CREDITS_PER_USD`. Returns a Dodo checkout URL the client
- * redirects to; credits are granted on the payment webhook.
+ * Top-ups are an add-on for existing subscribers, not a way in. A user who is
+ * not on an active Pro plan is refused here, so nobody can buy credits and
+ * expect them to work without the plan that spends them.
+ *
+ * Every pack reuses the single `pay_what_you_want` Dodo product; the fixed
+ * amount is passed in the cart item, so no per-pack product ids are needed.
+ * Credits are granted on the payment webhook.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
 import { getSession } from '#/lib/auth.ts'
-import {
-  CREDIT_PACKS,
-  MIN_ARBITRARY_PURCHASE_USD,
-  creditsForUsd,
-} from '#/lib/billing/config.ts'
+import { getCreditPack } from '#/lib/billing/config.ts'
 
 export const Route = createFileRoute('/api/billing/checkout')({
   server: {
@@ -23,28 +24,32 @@ export const Route = createFileRoute('/api/billing/checkout')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        let amount: number
+        let packKey: string
         try {
-          const body = (await request.json()) as { amount?: unknown }
-          if (typeof body.amount !== 'number' || !Number.isFinite(body.amount)) {
-            return Response.json({ error: 'amount required' }, { status: 400 })
+          const body = (await request.json()) as { packKey?: unknown }
+          if (typeof body.packKey !== 'string') {
+            return Response.json({ error: 'packKey required' }, { status: 400 })
           }
-          amount = body.amount
+          packKey = body.packKey
         } catch {
           return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
         }
 
-        if (amount < MIN_ARBITRARY_PURCHASE_USD) {
-          return Response.json(
-            { error: `Minimum purchase is $${MIN_ARBITRARY_PURCHASE_USD}` },
-            { status: 400 },
-          )
+        const pack = getCreditPack(packKey)
+        if (!pack) {
+          return Response.json({ error: 'Unknown credit pack' }, { status: 400 })
         }
 
-        // The single dynamic-amount product.
-        const pack = CREDIT_PACKS[0]
-        const chargedUsd = Math.round(amount * 100) / 100 // round to cents
-        const credits = creditsForUsd(chargedUsd)
+        // Top-ups are for subscribers only. Checked server-side because the
+        // client can call this route directly.
+        const { getActivePlan } = await import('#/lib/billing/subscriptions.ts')
+        const plan = await getActivePlan(userId)
+        if (!plan) {
+          return Response.json(
+            { error: 'Top-ups are available to Pro subscribers only' },
+            { status: 403 },
+          )
+        }
 
         const { getDodo, appOrigin } = await import('#/lib/billing/dodo.ts')
         const dodo = await getDodo()
@@ -56,8 +61,8 @@ export const Route = createFileRoute('/api/billing/checkout')({
               {
                 product_id: pack.id,
                 quantity: 1,
-                // pay_what_you_want product: pass the amount in the cart item.
-                amount: Math.round(chargedUsd * 100),
+                // pay_what_you_want product: the fixed pack price goes here.
+                amount: Math.round(pack.dollars * 100),
               },
             ],
             customer: {
@@ -68,8 +73,9 @@ export const Route = createFileRoute('/api/billing/checkout')({
               user_id: userId,
               type: 'credit_purchase',
               pack_id: pack.id,
-              amount_usd: String(chargedUsd),
-              credits: String(credits),
+              pack_key: pack.key,
+              amount_usd: String(pack.dollars),
+              credits: String(pack.credits),
             },
             return_url: `${origin}/pricing?checkout=complete`,
           })
@@ -80,7 +86,7 @@ export const Route = createFileRoute('/api/billing/checkout')({
           return Response.json({
             sessionId: checkout.session_id,
             checkoutUrl: checkout.checkout_url,
-            credits,
+            credits: pack.credits,
           })
         } catch (err) {
           console.error('[billing/checkout] Dodo error:', err)

@@ -68,6 +68,19 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
         if (!body.trigger || !body.action) {
           return Response.json({ error: 'trigger and action are required' }, { status: 400 })
         }
+
+        // Scheduled runs are infrastructure: they wake up and call a model on
+        // your behalf while nobody is watching. Subscription only, so a credit
+        // balance cannot buy unattended compute. Existing schedules are left
+        // alone; this gates creation only.
+        const { hasSubscription } = await import('#/lib/billing/subscriptions.ts')
+        if (!(await hasSubscription(userId))) {
+          return Response.json(
+            { error: 'Scheduled chats are a Pro feature. Subscribe to create one.' },
+            { status: 403 },
+          )
+        }
+
         const { createSchedule } = await import('#/lib/schedules/service')
         const res = await createSchedule({
           userId,

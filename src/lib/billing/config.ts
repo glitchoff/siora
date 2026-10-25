@@ -13,7 +13,10 @@ export const CREDITS_PER_USD = 100
 export function creditsForUsd(dollars: number): number {
   return Math.round(dollars * CREDITS_PER_USD)
 }
-/** Markup over provider model cost applied to every billable call. */
+/** Markup over provider model cost applied to every billable call. This is a
+ *  cost-basis multiplier, not your margin: `SAFETY_BUFFER` is refunded at
+ *  settlement, and the money you actually make is the spread between what a
+ *  credit costs to produce and what you sell it for (see `CREDIT_PACKS`). */
 export const MARKUP = 1.07
 /**
  * Refundable safety buffer on top of the worst-case per-step reservation.
@@ -29,6 +32,7 @@ export const SAFETY_BUFFER = 1.1
 export const MAX_RESERVE_OUTPUT_TOKENS = 32768
 /** Free requests per day for signed-in users (each = one user request/turn). */
 export const FREE_DAILY_REQUESTS = 30
+
 
 /** Ledger entry types written by the credit engine. */
 export const LEDGER_TYPES = {
@@ -53,38 +57,102 @@ function envVar(name: string): string | undefined {
   return (process.env as Record<string, string | undefined>)[name]
 }
 
-/** Minimum arbitrary PAYG purchase (USD). Below this, only fixed packs. */
+/** Minimum arbitrary PAYG purchase (USD). Kept for the legacy dynamic path. */
 export const MIN_ARBITRARY_PURCHASE_USD = 5
 
 /**
- * One-time PAYG credit purchase. Single dynamic amount — the user enters any
- * USD amount ≥ MIN_ARBITRARY_PURCHASE_USD at checkout; credits are always
- * `amount × CREDITS_PER_USD`. Maps to one Dodo pay-what-you-want product
- * (env-driven, with a test fallback).
+ * Payment fees, carried by the buyer of a pack.
+ *
+ * A credit is sold at face value: 100 credits to the dollar, with the per
+ * request `MARKUP` as the only margin. But a pack sold at exactly face value
+ * loses the processor's cut on every sale, so the fee is added on top rather
+ * than absorbed. Dodo takes roughly 4% plus 30 cents.
+ *
+ * This is NOT a second markup on model cost. The model margin lives in
+ * `MARKUP` and is applied per request, inside the credit itself.
+ */
+export const PAYMENT_FEE_RATE = 0.04
+export const PAYMENT_FEE_FIXED_USD = 0.3
+
+/** What `credits` cost to produce, in USD, at the flat 100-to-the-dollar rate. */
+export function creditFaceValueUsd(credits: number): number {
+  return credits / CREDITS_PER_USD
+}
+
+/** USD price of `credits` when sold: face value plus the payment fee. */
+export function creditSellPriceUsd(credits: number): number {
+  const face = creditFaceValueUsd(credits)
+  return face + face * PAYMENT_FEE_RATE + PAYMENT_FEE_FIXED_USD
+}
+
+/**
+ * One-time credit top-up.
+ *
+ * Not a way in. Pro is the only entry point; these packs exist so an existing
+ * subscriber can buy more credits when the monthly grant runs out. Fixed
+ * amounts only, because a free-form field invites "I typed $3 and got 300
+ * credits", which is not a product.
+ *
+ * All packs reuse the single `pay_what_you_want` Dodo product: the amount is
+ * passed in the cart item, so no extra product ids are needed.
  */
 export interface CreditPack {
-  /** Stable client-facing key ("custom"). */
+  /** Stable client-facing key. */
   key: string
+  /** Dodo product id, shared by every pack. */
   id: string
   label: string
+  /** Credits granted. */
+  credits: number
+  /** USD charged: face value plus the payment fee, rounded up to cents. */
+  dollars: number
+}
+
+const TOPUP_PRODUCT_ID =
+  envVar('DODO_PRODUCT_CREDITS_CUSTOM') ?? 'pdt_credits_custom'
+
+function topupPack(key: string, credits: number, label: string): CreditPack {
+  const raw = creditSellPriceUsd(credits)
+  return {
+    key,
+    id: TOPUP_PRODUCT_ID,
+    label,
+    credits,
+    // Round up: never sell below the fee.
+    dollars: Math.ceil(raw * 100) / 100,
+  }
 }
 
 export const CREDIT_PACKS: CreditPack[] = [
-  {
-    key: 'custom',
-    id: envVar('DODO_PRODUCT_CREDITS_CUSTOM') ?? 'pdt_credits_custom',
-    label: 'Buy credits',
-  },
+  topupPack('topup-1k', 1_000, '1,000 credits'),
+  topupPack('topup-5k', 5_000, '5,000 credits'),
+  topupPack('topup-20k', 20_000, '20,000 credits'),
 ]
+
+/** Look a pack up by key, or undefined for anything else. */
+export function getCreditPack(key: string): CreditPack | undefined {
+  return CREDIT_PACKS.find((p) => p.key === key)
+}
 
 /**
  * The Pro subscription plan — reuses the existing siora-chat `PRO_MONTHLY`
- * Dodo product (no migration) at $9.99/month. Grants 1000 credits/month,
- * uncapped rollover, auto-renew. Product id env-driven (`DODO_PRODUCT_PRO_MONTHLY`),
- * falling back to the known pro product id.
+ * Dodo product (no migration) at $9.99/month. Uncapped rollover, auto-renew.
+ * Product id env-driven (`DODO_PRODUCT_PRO_MONTHLY`), falling back to the known
+ * pro product id.
+ *
+ * The price is fixed at $9.99 and the grant at 750 credits, which at the flat
+ * 100-to-the-dollar rate is $7.50 of face value. The rest covers the payment
+ * fee and leaves a margin, since there is no infra cost yet.
  */
+export const PRO_PRICE_USD = 9.99
+
+/** Credits a Pro month grants. 750 keeps the plan profitable after payment
+ *  fees: at $0.0107 of model cost per credit that is $8.03 against a $9.99
+ *  price, leaving about $1.27 net. */
+export const PRO_MONTHLY_CREDITS = 750
+
 export const PRO_PLAN = {
-  id: envVar('DODO_PRODUCT_PRO_MONTHLY') ?? '***REMOVED***',
-  dollars: 9.99,
-  monthlyCredits: 1000,
+	id: envVar('DODO_PRODUCT_PRO_MONTHLY') ?? '***REMOVED***',
+	dollars: PRO_PRICE_USD,
+	monthlyCredits: PRO_MONTHLY_CREDITS,
 } as const

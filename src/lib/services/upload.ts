@@ -17,7 +17,7 @@ import {
   validateUploadFile,
   normalizeMimeType,
 } from '#/lib/upload-config'
-import { getUserTier } from '#/lib/billing/subscriptions.ts'
+import { hasSubscription } from '#/lib/billing/subscriptions.ts'
 import { getSingleFeatureUsageToday } from '#/lib/services/feature-usage'
 
 export type UploadRequestResult =
@@ -28,12 +28,15 @@ export type UploadConfirmResult =
   | { ok: true; fileUrl: string; used: number; limit: number; allowed: boolean }
   | { ok: false; error: string; status: number }
 
-/** Free users are capped; Pro and PAYG-credit holders upload unlimited. */
+/** Free users are capped; Pro subscribers upload unlimited.
+ *
+ *  Subscription only, deliberately. Uploads cost storage and bandwidth, not
+ *  tokens, so a credit balance must not unlock them: someone who topped up once
+ *  and cancelled should not keep unlimited uploads forever. */
 const DAILY_LIMIT_UNLIMITED = -1
 
 async function resolveDailyLimit(userId: string): Promise<number> {
-  const tier = await getUserTier(userId)
-  return tier === 'pro' ? DAILY_LIMIT_UNLIMITED : FREE_UPLOAD_DAILY_LIMIT
+  return (await hasSubscription(userId)) ? DAILY_LIMIT_UNLIMITED : FREE_UPLOAD_DAILY_LIMIT
 }
 
 export async function requestUpload(

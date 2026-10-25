@@ -5,7 +5,7 @@
  * writes the choice to the chat store — no server round-trip, and the pick
  * survives a reload (the store rehydrates it after mount).
  */
-import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, LockIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -17,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { getModelBySlug, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
+import { canAccess } from '#/lib/ai/pricing.ts'
+import { useCanUseProModels } from '#/lib/use-user'
 import { useChatStore } from '#/lib/stores/chat'
 
 function formatPrice(value: number): string {
@@ -28,6 +30,10 @@ export function ModelPicker() {
   const selectedSlug = useChatStore(s => s.selectedModelSlug)
   const setSelectedModel = useChatStore(s => s.setSelectedModel)
   const selected = getModelBySlug(selectedSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
+  // Same rule the server applies in `getUserTier`: a subscription or any
+  // positive balance. Showing Pro models as locked to someone who has the
+  // credits to run them would be a lie.
+  const canUsePro = useCanUseProModels()
 
   if (!selected) return null
 
@@ -58,10 +64,14 @@ export function ModelPicker() {
           <DropdownMenuLabel>Model</DropdownMenuLabel>
           {publicModels.map(model => {
           const active = model.value === selected.value
+          const locked = !canAccess(model.tier, canUsePro ? 'pro' : 'free')
           return (
             <DropdownMenuItem
               key={model.value}
-              onClick={() => setSelectedModel(model.value)}
+              disabled={locked}
+              onClick={() => {
+                if (!locked) setSelectedModel(model.value)
+              }}
               className="flex-col items-start gap-1 py-2"
             >
               <div className="flex w-full items-center gap-2">
@@ -73,6 +83,7 @@ export function ModelPicker() {
                 />
                 <span className="flex-1 truncate font-medium">{model.label}</span>
                 {active ? <CheckIcon size={14} className="shrink-0" /> : null}
+                {locked ? <LockIcon size={13} className="shrink-0 opacity-60" /> : null}
               </div>
               <p className="text-[12px] leading-snug text-muted-foreground">
                 {model.description}

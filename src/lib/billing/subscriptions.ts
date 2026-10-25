@@ -228,16 +228,33 @@ export async function getActivePlan(
 }
 
 /**
- * The user's effective plan tier for gating: 'pro' when they hold an active
- * Pro subscription OR any credit balance (PAYG credits buy the same model
- * access). Everyone else is free. Guests must be short-circuited by the
- * caller — this helper always hits the DB.
+ * The user's effective plan tier for **model access**: 'pro' when they hold an
+ * active Pro subscription OR any credit balance. A balance is money in the
+ * account, and money buys the good models, so this stays generous on purpose.
+ *
+ * This is deliberately NOT the check for subscription-only features. Use
+ * `hasSubscription` for those. Guests must be short-circuited by the caller —
+ * this helper always hits the DB.
  */
 export async function getUserTier(userId: string): Promise<PlanTier> {
   const plan = await getActivePlan(userId)
   if (effectiveTier(resolvePlan(plan)) === 'pro') return 'pro'
   const balance = await getBalance(userId).catch(() => 0)
   return balance > 0 ? 'pro' : 'free'
+}
+
+/**
+ * Whether the user is a *subscriber*, as opposed to merely holding credits.
+ *
+ * Some things are not for sale per-call and should not unlock just because
+ * someone topped up once: unlimited uploads, higher limits, anything that costs
+ * infrastructure rather than tokens. Those check this.
+ *
+ * The credit balance does not count here. That is the whole point of the split.
+ */
+export async function hasSubscription(userId: string): Promise<boolean> {
+  const plan = await getActivePlan(userId)
+  return effectiveTier(resolvePlan(plan)) === 'pro'
 }
 
 /**
