@@ -57,13 +57,19 @@ export function useHaptics() {
  */
 export type HapticMoment = 'tap' | 'select' | 'success' | 'nudge' | 'error' | 'impact'
 
+/**
+ * Every moment is a single short pulse. The library's stock `success` /
+ * `warning` presets are two-pulse bursts (30+40ms, 40+40ms at high intensity)
+ * which read as a jarring double-buzz on the send button — the one place they
+ * fired most. A send should acknowledge, not announce.
+ */
 const MOMENTS: Record<HapticMoment, Parameters<HapticsContextValue['trigger']>[0]> = {
-  tap: 'light',
-  select: 'selection',
-  success: 'success',
-  nudge: 'nudge',
-  error: 'error',
-  impact: 'soft',
+  tap: [{ duration: 8, intensity: 0.3 }],
+  select: [{ duration: 10, intensity: 0.4 }],
+  success: [{ duration: 14, intensity: 0.5 }],
+  nudge: [{ duration: 20, intensity: 0.5 }],
+  error: [{ duration: 24, intensity: 0.7 }],
+  impact: [{ duration: 12, intensity: 0.4 }],
 }
 
 /** Fire a named haptic moment. Safe to call anywhere — a no-op where the

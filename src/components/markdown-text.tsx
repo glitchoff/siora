@@ -141,7 +141,7 @@ const defaultComponents = memoizeMarkdownComponents({
   p: ({ className, ...props }) => (
     <p
       className={cn(
-        "aui-md-p my-3 leading-relaxed first:mt-0 last:mb-0",
+        "aui-md-p my-3 leading-relaxed text-pretty first:mt-0 last:mb-0",
         className,
       )}
       {...props}

@@ -289,7 +289,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
       <div
         ref={scrollRef}
         aria-label="Messages"
-        className="thin-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)]"
+        className="thin-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)] [scrollbar-gutter:stable]"
       >
         {isLoading ? (
           <ChatSkeleton />
@@ -371,7 +371,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
         // on iOS). Zero on desktop, so nothing changes there.
         style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       >
-        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-2 pt-1 pb-3 sm:px-4 [--safe-min:0.75rem]">
+        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-1 pt-1 pb-3 sm:px-2 md:px-4 [--safe-min:0.75rem]">
           <ChatInput
             ref={textareaRef}
             input={input}

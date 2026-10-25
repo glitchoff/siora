@@ -358,7 +358,7 @@ export const ChatInput = memo(
                   size="icon"
                   onClick={(e) => {
                     e.preventDefault()
-                    void haptic('warning')
+                    void haptic('nudge')
                     stop()
                   }}
                   className="bg-foreground text-background shadow-sm transition-all hover:bg-foreground/80 cursor-pointer"
