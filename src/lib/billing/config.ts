@@ -61,15 +61,21 @@ function envVar(name: string): string | undefined {
 export const MIN_ARBITRARY_PURCHASE_USD = 5
 
 /**
+ * Selling margin on a credit pack.
+ *
+ * This is NOT the per-request `MARKUP`, which stays on model cost and is
+ * applied inside the credit itself. This is the cut taken when a pack is sold,
+ * on top of face value and the payment fee, so topping up is a real sale and
+ * not a pass-through at cost.
+ */
+export const SELL_MARGIN = 0.15
+
+/**
  * Payment fees, carried by the buyer of a pack.
  *
- * A credit is sold at face value: 100 credits to the dollar, with the per
- * request `MARKUP` as the only margin. But a pack sold at exactly face value
- * loses the processor's cut on every sale, so the fee is added on top rather
- * than absorbed. Dodo takes roughly 4% plus 30 cents.
- *
- * This is NOT a second markup on model cost. The model margin lives in
- * `MARKUP` and is applied per request, inside the credit itself.
+ * A pack sold at exactly face value loses the processor's cut on every sale, so
+ * the fee is added on top rather than absorbed. Dodo takes roughly 4% plus 30
+ * cents.
  */
 export const PAYMENT_FEE_RATE = 0.04
 export const PAYMENT_FEE_FIXED_USD = 0.3
@@ -79,10 +85,12 @@ export function creditFaceValueUsd(credits: number): number {
   return credits / CREDITS_PER_USD
 }
 
-/** USD price of `credits` when sold: face value plus the payment fee. */
+/** USD price of `credits` when sold: face value, the selling margin, and the
+ *  payment fee. */
 export function creditSellPriceUsd(credits: number): number {
   const face = creditFaceValueUsd(credits)
-  return face + face * PAYMENT_FEE_RATE + PAYMENT_FEE_FIXED_USD
+  const withMargin = face * (1 + SELL_MARGIN)
+  return withMargin + withMargin * PAYMENT_FEE_RATE + PAYMENT_FEE_FIXED_USD
 }
 
 /**

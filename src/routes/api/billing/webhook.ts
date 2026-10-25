@@ -11,6 +11,7 @@
  */
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
+import { creditsForUsd } from '#/lib/billing/config.ts'
 import { Webhook } from 'standardwebhooks'
 
 export const Route = createFileRoute('/api/billing/webhook')({
@@ -83,13 +84,14 @@ async function handlePaymentSucceeded(payment: Record<string, unknown>): Promise
     return
   }
 
-  // Credits are computed from the amount metadata set at checkout
-  // (`credits = amount_usd × CREDITS_PER_USD`), falling back to the payment's
-  // total_amount (smallest unit) when the checkout metadata is absent.
+  // Credits come from the checkout metadata, which is computed from the pack
+  // (`pack.credits`), so the webhook never re-derives them from the price and
+  // cannot drift from CREDITS_PER_USD. Only fall back to the payment total when
+  // the metadata is missing.
   const creditsFromMeta = Number(metadata.credits)
   const credits = Number.isFinite(creditsFromMeta) && creditsFromMeta > 0
     ? creditsFromMeta
-    : Math.round((Number(payment.total_amount) / 100) * 150)
+    : creditsForUsd(Number(payment.total_amount) / 100)
 
   const { fulfillCreditPurchase } = await import('#/lib/billing/purchases.ts')
   await fulfillCreditPurchase({
