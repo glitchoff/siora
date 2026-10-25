@@ -11,6 +11,7 @@
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, ChevronDown, ChevronUp, GitFork, Copy, Check, RotateCcw, FileTextIcon, FileCodeIcon, FileSpreadsheetIcon, FileAudioIcon, FileVideoIcon, FileArchiveIcon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useHapticMoment } from "#/lib/use-haptics";
 import type { UIMessage } from "ai";
 import {
   Message,
@@ -161,10 +162,17 @@ function MessageActionsRow({
   branchingInProgress,
 }: MessageItemProps & { textContent: string }) {
   const currentId = useChatStore((s) => s.currentId);
+  const haptic = useHapticMoment();
 
   return (
     <MessageActions>
-      <MessageAction tooltip="Copy message" onClick={() => onCopy(message.id, textContent)}>
+      <MessageAction
+        tooltip="Copy message"
+        onClick={() => {
+          haptic("tap");
+          onCopy(message.id, textContent);
+        }}
+      >
         {isCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </MessageAction>
 
@@ -365,7 +373,7 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
   return (
     <div
       id={`msg-${message.id}`}
-      className="w-full py-3 px-2 md:px-3 rounded-xl transition-all duration-300"
+      className="w-full min-w-0 px-1 py-3 sm:px-2 md:px-3 rounded-xl transition-all duration-300"
     >
       <Message from={message.role} className={hasToolPart ? "max-w-full" : undefined}>
         {isUser ? (

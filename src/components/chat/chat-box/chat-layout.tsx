@@ -15,6 +15,8 @@ import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
 import { useUploadStore } from "#/lib/stores/upload";
 import { useIsMobile } from "#/hooks/use-mobile";
+import { useKeyboardInset } from "#/lib/use-keyboard-inset";
+import { useHapticMoment } from "#/lib/use-haptics";
 import { useDraftStore } from "#/lib/stores/draft";
 import { MessageItem } from "./message-item";
 import { ChatSkeleton } from "./chat-skeleton";
@@ -34,6 +36,8 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
   const chatOutlineEnabled = useSettingsStore((s) => s.chatOutlineEnabled);
   const isMobile = useIsMobile();
+  const haptic = useHapticMoment();
+  const keyboardInset = useKeyboardInset();
   const currentMetadata = useChatStore((s) => s.currentMetadata);
 
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom({ initial: true });
@@ -285,7 +289,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
       <div
         ref={scrollRef}
         aria-label="Messages"
-        className="thin-scrollbar min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)]"
+        className="thin-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)]"
       >
         {isLoading ? (
           <ChatSkeleton />
@@ -293,7 +297,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
           <div
             key={chatId}
             ref={contentRef}
-            className="mx-auto flex w-full max-w-3xl flex-col px-2 pt-3 md:px-4"
+            className="mx-auto flex w-full max-w-3xl flex-col px-1 pt-3 sm:px-2 md:px-4"
           >
             <Virtualizer>
               {uniqueMessages.map((message, index) => {
@@ -345,12 +349,15 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
       {showScrollButton ? (
         <Button
-          onClick={() => scrollToBottom()}
+          onClick={() => {
+            haptic('tap')
+            scrollToBottom()
+          }}
           aria-label="Scroll to bottom"
           size="icon"
           variant="outline"
           type="button"
-          className="absolute bottom-28 left-1/2 z-10 size-7 -translate-x-1/2 rounded-full shadow-xs"
+          className="tap-44 absolute bottom-28 left-1/2 z-10 size-7 -translate-x-1/2 rounded-full shadow-xs"
         >
           <ArrowDown className="size-3.5" />
         </Button>
@@ -358,8 +365,13 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
 
       <SelectionQuoteToolbar containerRef={scrollContainerRef} onQuote={handleQuoteSelection} />
 
-      <div className="sticky bottom-0 z-20 shrink-0 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto w-full max-w-3xl px-4 pb-3 pt-1">
+      <div
+        className="sticky bottom-0 z-20 shrink-0 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80"
+        // Lifts the composer above the on-screen keyboard (dvh does not track it
+        // on iOS). Zero on desktop, so nothing changes there.
+        style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
+      >
+        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-2 pt-1 pb-3 sm:px-4 [--safe-min:0.75rem]">
           <ChatInput
             ref={textareaRef}
             input={input}

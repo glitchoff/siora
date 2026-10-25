@@ -47,7 +47,9 @@ function AppGroupLayout() {
     >
       <NavigationHandler />
       <AppSidebar />
-      <MobileSidebarTrigger />
+      {/* Non-chat routes have no header, so the trigger floats over the page.
+          Chat routes render it inside the header instead (below) — never both. */}
+      {isNewChat || !isChatRoute ? <MobileSidebarTrigger /> : null}
       <SidebarInset className={cn('min-h-0 flex-col', isChatRoute ? 'overflow-hidden' : 'overflow-y-auto')}>
         {!isNewChat && (
           <header
@@ -55,9 +57,15 @@ function AppGroupLayout() {
               // Frosted on mobile, where the header floats over scrolling
               // transcript content; desktop keeps the softer wash it always had.
               'sticky top-0 z-30 flex items-center border-b border-border/40 bg-background/70 backdrop-blur-md backdrop-saturate-150 md:bg-background/80 md:backdrop-blur',
-              isChatRoute ? 'h-11 pl-14 md:pl-0 md:h-auto md:block' : 'hidden',
+              // Clears the notch. `--safe-min: 0px` keeps the header exactly as
+              // tall as it was on devices with no inset.
+              'safe-t safe-x [--safe-min:0px]',
+              isChatRoute ? 'h-11 gap-1.5 pr-1 pl-1 md:pl-0 md:h-auto md:block' : 'hidden',
             )}
           >
+            {/* On mobile the menu trigger sits *in* the bar, so the title gets
+                the real remaining width instead of a `100vw - 8rem` guess. */}
+            <MobileSidebarTrigger className="static shrink-0" />
             <ChatTitleBar />
           </header>
         )}

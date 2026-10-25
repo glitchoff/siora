@@ -1,6 +1,8 @@
-const MAX_TITLE_LENGTH = 50
-
-/** Strips markdown noise from a generated/edited thread title for display. */
+/** Strips markdown noise from a generated/edited thread title for display.
+ *
+ * No length cap: every consumer renders the result inside a `truncate`
+ * (CSS ellipsis), which looks better than a hard cut mid-word and keeps the
+ * full title searchable. Callers that need a hard limit apply their own. */
 export function cleanTitle(value: string): string {
   return value
     .trim()
@@ -13,5 +15,4 @@ export function cleanTitle(value: string): string {
     .replace(/\s+["']|["']\s+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, MAX_TITLE_LENGTH)
 }

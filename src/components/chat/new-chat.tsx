@@ -18,6 +18,7 @@ import {
   KeyboardShortcutsDialog,
 } from "#/components/keyboard-shortcuts-dialog";
 import { useKeyboardShortcutsStore } from "#/lib/stores/keyboard-shortcuts";
+import { useKeyboardInset } from "#/lib/use-keyboard-inset";
 
 const STACK_ICONS_MAX = 4;
 
@@ -87,6 +88,7 @@ function HeaderCommandPill() {
 export function NewChat() {
   const user = useUserStore((s) => s.user);
   const isCreatingThread = useChatStore((s) => s.isCreatingThread);
+  const keyboardInset = useKeyboardInset();
 
   const [input, setInput] = useState(() => {
     // Deep-linked ?q= wins; otherwise restore the saved draft synchronously so
@@ -206,7 +208,7 @@ export function NewChat() {
       <div className="fixed inset-0 pointer-events-none" aria-hidden>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(var(--primary)/0.08),transparent_55%)]" />
       </div>
-      <main className="relative z-10 flex flex-1 flex-col px-4 md:px-6 md:justify-center">
+      <main className="safe-x relative z-10 flex flex-1 flex-col px-2 md:px-6 md:justify-center [--safe-min:0.5rem]">
         {/* Desktop: floats top-center over the greeting. Mobile: flows at the
             top of the page so it never overlaps the greeting. */}
         <div className="flex justify-center pt-2 md:absolute md:left-1/2 md:top-2.5 md:-translate-x-1/2 md:pt-0">
@@ -219,7 +221,10 @@ export function NewChat() {
           <Greeting name={user?.name} />
         </div>
 
-        <div className="order-3 md:order-2 w-full max-w-2xl mx-auto mt-auto md:mt-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-4 md:pt-5 md:pb-8">
+        <div
+          className="safe-b order-3 md:order-2 w-full max-w-2xl mx-auto mt-auto md:mt-0 pt-4 md:pt-5 md:pb-8 [--safe-min:0.5rem]"
+          style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
+        >
           <ChatInput
             ref={textareaRef}
             input={input}

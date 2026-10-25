@@ -300,13 +300,13 @@ export const ChatInput = memo(
                 autoFocus={autoFocus}
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
-                placeholder={placeholderTexts ? '' : placeholder}
-                className="w-full resize-none border-0 bg-transparent px-6 pt-4 pb-2 text-base text-foreground placeholder:font-serif placeholder:italic placeholder:text-[15px] placeholder:text-muted-foreground/80 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                placeholder={isLoading ? 'Loading conversation…' : placeholderTexts ? '' : placeholder}
+                className="w-full resize-none border-0 bg-transparent px-4 pt-4 pb-2 sm:px-6 text-base text-foreground placeholder:font-serif placeholder:italic placeholder:text-[15px] placeholder:text-muted-foreground/80 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 rows={1}
               />
               {/* Rotating placeholder overlay — sits on top of the empty textarea (Scira-style). */}
-              {placeholderTexts && !input && (
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-6 pt-4">
+              {placeholderTexts && !input && !isLoading && (
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-4 sm:px-6">
                   <Suspense
                     fallback={
                       <span className="font-serif italic text-[15px] text-muted-foreground/80">
@@ -358,7 +358,7 @@ export const ChatInput = memo(
                   size="icon"
                   onClick={(e) => {
                     e.preventDefault()
-                    void haptic('nudge')
+                    void haptic('warning')
                     stop()
                   }}
                   className="bg-foreground text-background shadow-sm transition-all hover:bg-foreground/80 cursor-pointer"
@@ -377,7 +377,7 @@ export const ChatInput = memo(
                   className={cn(inputTheme.button, inputTheme.buttonHover)}
                   aria-label="Send message"
                 >
-                  {isCreatingThread || isAwaitingUploads ? (
+                  {isCreatingThread || isAwaitingUploads || isLoading ? (
                     <span className="size-4 rounded-sm border-2 border-current border-t-transparent animate-spin" />
                   ) : (
                     <ArrowUp className="size-5" />

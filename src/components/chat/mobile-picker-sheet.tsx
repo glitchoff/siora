@@ -13,12 +13,14 @@ import { ModelSelector } from '#/components/chat/model-selector'
 import { SourcesPanel } from '#/components/chat/chat-tools-popover'
 import { useSourceStore } from '#/lib/stores/source'
 import { useChatStore } from '#/lib/stores/chat'
+import { useHapticMoment } from '#/lib/use-haptics'
 import { useUser } from '#/lib/use-user'
 import { getPublicModelBySlug } from '#/lib/ai/model'
 import { cn } from '#/lib/utils'
 
 export function MobilePickerSheet() {
   const [open, setOpen] = useState(false)
+  const haptic = useHapticMoment()
   const [tab, setTab] = useState<'sources' | 'models'>('sources')
   const sources = useSourceStore((s) => s.sources)
   const setSources = useSourceStore((s) => s.setSources)
@@ -29,7 +31,13 @@ export function MobilePickerSheet() {
   const model = getPublicModelBySlug(selectedModelSlug)
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        haptic('impact')
+        setOpen(next)
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -90,7 +98,10 @@ export function MobilePickerSheet() {
               <button
                 key={key}
                 type="button"
-                onClick={() => setTab(key)}
+                onClick={() => {
+                  if (key !== tab) haptic('select')
+                  setTab(key)
+                }}
                 className={cn(
                   'flex-1 truncate rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all cursor-pointer',
                   tab === key

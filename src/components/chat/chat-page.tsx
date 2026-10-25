@@ -9,6 +9,7 @@ import {
 	ResizablePanelGroup,
 } from "#/components/ui/resizable";
 import { useIsMobile } from "#/hooks/use-mobile";
+import { ChatSkeleton } from "#/components/chat/chat-box/chat-skeleton";
 import { goToNewChat } from "#/lib/router";
 import {
 	hydrateStoredPreferences,
@@ -41,6 +42,26 @@ const FilePreviewPane = lazy(() =>
 		default: m.FilePreviewPane,
 	})),
 );
+
+// Shown while the chat engine chunk downloads. Previously this was a bare
+// `<div className="flex-1" />`, so opening a thread on a cold cache flashed an
+// empty white pane. Reuses the transcript skeleton so the first paint already
+// looks like a conversation, with a real status line for screen readers.
+function ThreadLoading() {
+	return (
+		<div
+			className="flex min-h-0 flex-1 flex-col"
+			role="status"
+			aria-live="polite"
+			aria-busy="true"
+		>
+			<span className="sr-only">Loading conversation…</span>
+			<div className="min-h-0 flex-1 overflow-hidden">
+				<ChatSkeleton />
+			</div>
+		</div>
+	);
+}
 
 function ThreadErrorScreen() {
 	return (
@@ -192,7 +213,7 @@ export function ChatPage({ id }: { id: string }) {
 				className="min-h-0 flex-1"
 			>
 				<ResizablePanel id="chat" minSize={30} className="flex min-h-0">
-					<Suspense fallback={<div className="flex-1" />}>
+					<Suspense fallback={<ThreadLoading />}>
 						<ChatBox />
 					</Suspense>
 				</ResizablePanel>

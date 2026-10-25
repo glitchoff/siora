@@ -103,8 +103,8 @@ export function ChatTitleBar() {
 
   if (editing) {
     return (
-      <div className="flex h-11 min-w-0 max-w-full items-center px-2">
-        <div className={cn("inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-border/70 bg-popover shadow-sm", saving && "animate-pulse")}>
+      <div className="flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start md:px-2">
+        <div className={cn("inline-flex h-8 min-w-0 max-w-full flex-1 items-center overflow-hidden rounded-xl border border-border/70 bg-popover shadow-sm", saving && "animate-pulse")}>
           <input
             ref={inputRef}
             value={draft}
@@ -131,7 +131,7 @@ export function ChatTitleBar() {
   return (
     <div
       className={cn(
-        "flex h-11 min-w-0 max-w-full items-center px-2",
+        "flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start md:px-2",
         animating && "animate-in fade-in-0 zoom-in-95 duration-300",
       )}
     >
@@ -141,7 +141,7 @@ export function ChatTitleBar() {
             <button
               type="button"
               onDoubleClick={(e) => { e.preventDefault(); startEditing(); }}
-              className="inline-flex h-8 min-w-0 max-w-[min(20rem,calc(100vw-8rem))] items-center overflow-hidden rounded-xl border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer"
+              className="inline-flex h-8 min-w-0 max-w-full items-center justify-center overflow-hidden rounded-xl border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer md:max-w-[min(20rem,calc(100vw-8rem))] md:flex-none md:justify-start"
             >
               <span className={cn("truncate transition-all duration-300", animating && "text-primary")}>
                 {cleanTitle(currentTitle) || "Untitled chat"}
@@ -150,6 +150,9 @@ export function ChatTitleBar() {
             </button>
           }
         />
+        {/* Balances the menu trigger on the left so the title is optically
+            centred on mobile. Hidden on desktop, where the bar is left-aligned. */}
+        <div aria-hidden className="size-9 shrink-0 md:hidden" />
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuItem onClick={startEditing}>
             <Pencil className="size-3.5 mr-2" />

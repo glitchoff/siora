@@ -89,15 +89,15 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed' && !isMobile
 
   // Index of the active row (-1 when none, e.g. inside a thread). "New chat"
-  // is row 0; the pages follow. Rows are h-9 (36px) with a 4px gap, so the
-  // pill translates 40px per row.
+  // is row 0; the pages follow.
   const isNewChatActive = isActivePath(pathname, '/c/new')
   const pageIndex = NAV_ITEMS.findIndex((item) => isActivePath(pathname, item.to))
   const activeIndex = isNewChatActive ? 0 : pageIndex >= 0 ? pageIndex + 1 : -1
-  // Collapsed rows are 32px: the base `size-8!` is `!important` and beats the
-  // row-classes' `size-9` (tailwind-merge keeps both; importance decides). So
-  // the collapsed pitch is 36 (32 + 4 gap) while expanded is 40 (36 + 4).
-  const rowPitch = collapsed ? 36 : 40
+
+  // Row pitch for the sliding pill is driven entirely by CSS (--row-pitch on
+  // the menu below): 3rem for the mobile h-11 rows, 2.5rem for the md h-9 rows,
+  // 2.25rem collapsed. Keeping it in JS would need a matchMedia listener just
+  // to duplicate a breakpoint the stylesheet already knows.
 
   return (
     <Sidebar collapsible="icon" variant="floating">
@@ -144,14 +144,18 @@ export function AppSidebar() {
                     <div
                       aria-hidden
                       className={`absolute top-0 bg-gradient-to-b from-[var(--lagoon)]/15 to-[var(--lagoon)]/8 ring-1 ring-[var(--lagoon)]/25 shadow-[0_1px_0_var(--inset-glint)_inset] transition-transform duration-200 ease-out ${
-                        collapsed ? 'rounded-xl left-1/2 h-8 w-8' : 'rounded-lg inset-x-0 h-9'
+                        collapsed
+                          ? 'rounded-xl left-1/2 h-8 w-8'
+                          : 'rounded-lg inset-x-0 h-11 md:h-9'
                       }`}
                       style={{
-                        transform: `${collapsed ? 'translateX(-50%) ' : ''}translateY(${activeIndex * rowPitch}px)`,
+                        // Pitch is driven by CSS (--row-pitch) so the mobile
+                        // h-11 rows and the desktop h-9 rows each land right.
+                        transform: `${collapsed ? 'translateX(-50%) ' : ''}translateY(calc(${activeIndex} * var(--row-pitch, 2.5rem)))`,
                       }}
                     />
                   )}
-                  <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
+                  <SidebarMenu className="gap-1 [--row-pitch:3rem] md:[--row-pitch:2.5rem] group-data-[collapsible=icon]:[--row-pitch:2.25rem] group-data-[collapsible=icon]:items-center">
                     {/* "New chat" — a nav row like the pages, not a solid CTA. */}
                     <SidebarMenuItem>
                       <SidebarMenuButton

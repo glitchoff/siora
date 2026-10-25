@@ -482,6 +482,44 @@ a {
 
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
 
+/* Safe-area insets.
+   The viewport is `viewport-fit=cover`, so the layout runs under the notch and
+   the home indicator; every fixed/sticky edge has to pad itself back out. These
+   utilities are the only place `env(safe-area-inset-*)` is read, so a change
+   lands in one file instead of being re-typed at each call site.
+
+   `--safe-min` keeps the design's own spacing as a floor, so devices with no
+   insets (every desktop) render exactly as before instead of collapsing. */
+@utility safe-t {
+  padding-top: max(var(--safe-min, 0px), env(safe-area-inset-top, 0px));
+}
+
+@utility safe-b {
+  padding-bottom: max(var(--safe-min, 0px), env(safe-area-inset-bottom, 0px));
+}
+
+@utility safe-x {
+  padding-left: max(var(--safe-min, 0px), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--safe-min, 0px), env(safe-area-inset-right, 0px));
+}
+
+/* Minimum touch target. Expands the *hit* area to 44px without changing the
+   painted size: the element keeps its dimensions and an invisible ::after
+   swallows the taps. Use on icon buttons below 44px. */
+@utility tap-44 {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
 /* Lean scrollbar: 5px, transparent track, thumb fades in on hover and grows
    to 7px. Firefox takes the same values via scrollbar-width/scbar-color. */
 @utility thin-scrollbar {

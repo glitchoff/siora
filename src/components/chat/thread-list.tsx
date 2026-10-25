@@ -163,7 +163,7 @@ export function ThreadList() {
       <SidebarMenuButton
         onClick={() => openThread(thread)}
         isActive={currentId === thread.id}
-        className="h-9 gap-2 rounded-lg text-[14px] data-active:bg-[var(--lagoon)]/12 data-active:text-foreground"
+        className="h-11 gap-2 rounded-lg text-[14px] transition-colors active:bg-sidebar-hover data-active:bg-[var(--lagoon)]/12 data-active:text-foreground md:h-9"
       >
         {renamingId === thread.id ? (
           <input
