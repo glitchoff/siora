@@ -113,21 +113,25 @@ function AgentDetailPage() {
 
       {/* Hero */}
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <span
             aria-hidden
-            className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${mode.gradient} text-foreground`}
+            className={`flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br sm:size-14 ${mode.gradient} text-foreground`}
           >
-            <mode.icon className="size-7" />
+            <mode.icon className="size-6 sm:size-7" />
           </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{mode.name}</h1>
-              <Badge variant="secondary" className="rounded-full">
+          {/* min-w-0 + wrap: "Chess Reviewer" plus a category and a Scheduled
+              badge needs ~344px, and the text column is only ~216px at 320px. */}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">
+                {mode.name}
+              </h1>
+              <Badge variant="secondary" className="shrink-0 rounded-full">
                 {MODE_CATEGORY_LABEL[mode.category]}
               </Badge>
               {schedulable && (
-                <Badge variant="outline" className="rounded-full">
+                <Badge variant="outline" className="shrink-0 rounded-full">
                   <CalendarClock className="mr-1 size-3" aria-hidden />
                   Scheduled
                 </Badge>
@@ -165,10 +169,12 @@ function AgentDetailPage() {
       )}
 
       {/* Primary actions */}
-      <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Button onClick={startChat} className="gap-1.5">
+      {/* Full-width primary on mobile: "Chat as Chess Reviewer" plus Schedule
+          is ~300px of content in a 288px column at 320px. */}
+      <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <Button onClick={startChat} className="w-full gap-1.5 sm:w-auto">
           <Play className="size-4" aria-hidden />
-          Chat as {mode.name}
+          <span className="truncate">Chat as {mode.name}</span>
         </Button>
 
         {schedulable && (
@@ -188,7 +194,7 @@ function AgentDetailPage() {
                 setScheduleOpen(true)
               }
             }}
-            className="gap-1.5"
+            className="h-11 w-full gap-1.5 sm:h-9 sm:w-auto"
           >
             <CalendarClock className="size-4" aria-hidden />
             Schedule

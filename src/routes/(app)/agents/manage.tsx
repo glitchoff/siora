@@ -86,7 +86,7 @@ function ManageAgentsPage() {
         <div className="space-y-2">
           {modes.map((mode) => (
             <Card key={mode.id} className="py-0">
-              <CardContent className="flex items-center gap-3 py-3">
+              <CardContent className="flex items-center gap-2 py-3 sm:gap-3">
                 <span
                   aria-hidden
                   className={cn(
@@ -97,29 +97,35 @@ function ManageAgentsPage() {
                   <mode.icon className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="truncate text-sm font-semibold">{mode.name}</p>
-                    <Badge variant="secondary" className="rounded-full">
+                    <Badge variant="secondary" className="shrink-0 rounded-full">
                       {MODE_CATEGORY_LABEL[mode.category]}
                     </Badge>
                   </div>
                   <p className="truncate text-xs text-muted-foreground">{mode.tagline}</p>
                 </div>
+                {/* Chat and Remove are icon-only and destructive-adjacent, so
+                    both get a real 44px hit area on touch and the destructive
+                    one is separated by a divider — a 32px mis-tap here removes
+                    an agent. */}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => startChat(mode.id)}
                   aria-label={`Chat as ${mode.name}`}
+                  className="tap-44 size-11 shrink-0 sm:size-8"
                 >
                   <MessageSquare className="size-4" />
                 </Button>
+                <span aria-hidden className="h-5 w-px shrink-0 bg-border/60" />
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => remove(mode.id)}
                   disabled={removing === mode.id}
                   aria-label={`Remove ${mode.name}`}
-                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  className="tap-44 size-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:size-8"
                 >
                   {removing === mode.id ? (
                     <Loader2Icon className="size-4 animate-spin" aria-hidden />

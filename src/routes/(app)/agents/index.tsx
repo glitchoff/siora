@@ -118,7 +118,7 @@ function AgentsPage() {
               <button
                 key={m.id}
                 onClick={() => startChat(m.id, setSelectedMode)}
-                className="flex shrink-0 items-center gap-2 rounded-full border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
+                className="tap-44 flex h-11 shrink-0 items-center gap-2 rounded-full border border-border/70 bg-background px-3 text-xs text-foreground/80 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground sm:h-8"
               >
                 <span
                   aria-hidden
@@ -187,7 +187,7 @@ function AgentCard({
             <mode.icon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Link
                 to="/agents/$agentId"
                 params={{ agentId: mode.id }}
@@ -196,7 +196,7 @@ function AgentCard({
                 {mode.name}
               </Link>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <p className="truncate text-[12px] text-muted-foreground">{mode.tagline}</p>
               {mode.capabilities?.schedule?.schedulable && (
                 <Tooltip>
@@ -225,7 +225,7 @@ function AgentCard({
               variant={enabled ? 'default' : 'outline'}
               onClick={() => onToggle(mode.id, !enabled)}
               disabled={toggling}
-              className="shrink-0"
+              className="h-11 shrink-0 sm:h-8"
               aria-pressed={enabled}
             >
               {toggling ? <Loader2Icon size={14} className="animate-spin" aria-hidden /> : enabled ? 'Active' : 'Add'}
@@ -242,14 +242,17 @@ function AgentCard({
         {/* Actions: chat on the left; Setup only for schedulable agents
             (the title link already covers details for the rest). */}
         <div className="mt-auto flex items-center gap-2 pt-1">
-          <Button size="sm" className="shrink-0" onClick={onChat}>
+          <Button size="sm" className="h-11 shrink-0 sm:h-8" onClick={onChat}>
             Start chat
           </Button>
           {mode.capabilities?.schedule?.schedulable && (
             <Link
               to="/agents/$agentId"
               params={{ agentId: mode.id }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-auto shrink-0')}
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'sm' }),
+                'ml-auto h-11 shrink-0 sm:h-8',
+              )}
             >
               Setup
             </Link>
