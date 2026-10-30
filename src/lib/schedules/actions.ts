@@ -15,6 +15,8 @@
 import type { ScheduleAction } from '#/lib/schedules/service'
 import { getModeConfig } from '#/lib/modes/registry'
 import { retiredChessReviewHandler } from '#/lib/schedules/actions/chess-review'
+// Side-effect import: registers the `newspaper:newspaper_edition` handler.
+import '#/lib/schedules/actions/newspaper'
 
 /** One prepared agent turn to run (via the headless /start-scheduled entry). */
 export interface PreparedTurn {

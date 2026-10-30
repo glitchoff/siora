@@ -58,6 +58,30 @@ export function modeRequiredConnections(modeId: string | undefined): string[] {
   return modeCapabilities(modeId).connections ?? []
 }
 
+/**
+ * Skill ids bundled with a mode, or an empty array.
+ *
+ * These are unioned with the user's enabled skills (see `resolveModeSkills`)
+ * rather than replacing them, so disabling a skill in settings does not break
+ * an agent that ships with it.
+ */
+export function modeBundledSkills(modeId: string | undefined): string[] {
+  return modeCapabilities(modeId).skills ?? []
+}
+
+/**
+ * The skill ids a mode's requests may load: the user's enabled set plus the
+ * mode's bundled set. Deduplicated; order is user-first so ranking is stable.
+ */
+export function resolveModeSkills(
+  modeId: string | undefined,
+  userEnabled: string[],
+): string[] {
+  const bundled = modeBundledSkills(modeId)
+  if (bundled.length === 0) return userEnabled
+  return [...new Set([...userEnabled, ...bundled])]
+}
+
 /** True when a mode is schedulable (opt-in; default false). */
 export function modeIsSchedulable(modeId: string | undefined): boolean {
   return Boolean(modeCapabilities(modeId).schedule?.schedulable)

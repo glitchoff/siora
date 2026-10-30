@@ -34,6 +34,7 @@ import {
   modeHasFixedTools,
   modeAllowsMcp,
   modeDefaultModel,
+  resolveModeSkills,
 } from '#/lib/modes/resolve'
 import { getMode } from '#/lib/modes/registry'
 import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
@@ -243,10 +244,16 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // Memory tools are user-scoped writes; `getToolsForSources` omits them when no
   // userId is passed, which is exactly the guest case.
   const enabledSkillIds = userId ? await getEnabledSkillIds(userId) : undefined
+  // An agent may bundle skills it depends on (e.g. the newspaper agent's layout
+  // skill). Unioned with the user's enabled set, never replacing it — so
+  // turning a skill off in settings cannot break an agent that ships with it.
+  const skillIds = resolveModeSkills(modeId, enabledSkillIds ?? [])
   const enabledSkills =
-    enabledSkillIds
-      ?.map((id) => getSkill(id))
-      .filter((s): s is SkillDef => Boolean(s)) ?? undefined
+    skillIds.length > 0
+      ? skillIds
+          .map((id) => getSkill(id))
+          .filter((s): s is SkillDef => Boolean(s))
+      : undefined
 
   // Portrait injection (TICKET-055). Guests have no portrait; a signed-in user
   // with memory off resolves to `{ enabled: false, portrait: null }`. Failures

@@ -1,0 +1,52 @@
+{
+  "paper": "The Daily",
+  "edition": "Morning Edition",
+  "date": "Friday 30 October 2026",
+  "place": "Your city",
+  "lead": {
+    "headline": "Headline states the news, not the topic",
+    "standfirst": "One sentence under 25 words adding the why or the stakes. Never repeats the headline.",
+    "byline": "Staff",
+    "source": "Source name",
+    "url": "https://example.com/story",
+    "paragraphs": [
+      "Most important fact first. Two to four sentences.",
+      "Then the detail that matters.",
+      "Then background, for the reader who is still here."
+    ],
+    "pullQuote": "One line lifted verbatim from the body. Lead story only."
+  },
+  "sections": [
+    {
+      "title": "Business",
+      "stories": [
+        {
+          "headline": "Headline states the news",
+          "standfirst": "Under 25 words.",
+          "source": "Source name",
+          "url": "https://example.com/business",
+          "paragraphs": ["Inverted pyramid. Attribute in the sentence."]
+        }
+      ]
+    },
+    {
+      "title": "World",
+      "stories": [
+        {
+          "headline": "Another headline",
+          "standfirst": "Adds the stakes.",
+          "source": "Source name",
+          "url": "https://example.com/world",
+          "paragraphs": ["Paragraph one.", "Paragraph two."]
+        }
+      ]
+    }
+  ],
+  "weather": {
+    "place": "Your city",
+    "temperature": 11,
+    "conditions": "Overcast",
+    "high": 14,
+    "low": 7
+  }
+}

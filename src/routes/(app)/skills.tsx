@@ -5,6 +5,7 @@ import {
   CompassIcon,
   FileTextIcon,
   Loader2Icon,
+  NewspaperIcon,
   PaletteIcon,
   PenLineIcon,
   SearchIcon,
@@ -36,6 +37,7 @@ const CATEGORY_META: Record<
   planning: { label: 'Planning', icon: CompassIcon },
   analysis: { label: 'Analysis', icon: SearchIcon },
   academic: { label: 'Academic', icon: BookOpenIcon },
+  news: { label: 'News', icon: NewspaperIcon },
 }
 
 const CATEGORY_ORDER: SkillDef['category'][] = [
@@ -45,6 +47,7 @@ const CATEGORY_ORDER: SkillDef['category'][] = [
   'planning',
   'analysis',
   'academic',
+  'news',
 ]
 
 function SkillsPage() {

@@ -13,16 +13,19 @@ import type { ModeConfig } from './types'
 import { modeConfig as siora } from './siora/agent'
 import { modeConfig as chessTeacher } from './chess-teacher/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
+import { modeConfig as newspaper } from './newspaper/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
+import { buildNewspaperInstructions } from './newspaper/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
+import { resolveNewspaperTools } from './newspaper/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
 /** The capped roster shown in the composer picker. Keep ~5-6 (cost). */
-export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide']
+export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide', 'newspaper']
 
 export const DEFAULT_MODE_ID = 'siora'
 
@@ -30,15 +33,17 @@ const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   siora: buildSioraInstructions,
   'chess-teacher': buildChessTeacherInstructions,
   'movie-guide': buildMovieGuideInstructions,
+  newspaper: buildNewspaperInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   siora: resolveSioraTools,
   'chess-teacher': resolveChessTeacherTools,
   'movie-guide': resolveMovieGuideTools,
+  newspaper: resolveNewspaperTools,
 }
 
-const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide]
+const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide, newspaper]
 
 export function getModeConfig(id: string): ModeConfig | undefined {
   return MODE_CATALOG.find((m) => m.id === id)

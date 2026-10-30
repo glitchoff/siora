@@ -17,8 +17,16 @@ export interface SkillDef {
   description: string
   /** Source repo `owner/repo` — where the skill folder is fetched from. */
   repo: string
+  /**
+   * Repo-local source, relative to the project root (e.g.
+   * `src/skills/newspaper-broadsheet`). When set, the seeder zips this folder
+   * instead of cloning `repo` — for skills authored here that ship with an
+   * agent and have no upstream. `repo` is still required because it is part of
+   * the R2 key, so keep it a stable `owner/name` namespace.
+   */
+  sourceDir?: string
   /** Grouping shown in the /skills UI. */
-  category: 'documents' | 'design' | 'writing' | 'planning' | 'analysis' | 'academic'
+  category: 'documents' | 'design' | 'writing' | 'planning' | 'analysis' | 'academic' | 'news'
   /** Enabled by default for brand-new users (row-less). */
   core?: boolean
 }
@@ -264,6 +272,28 @@ export const SKILL_CATALOG: SkillDef[] = [
       'Search literature across sources, verify or manage citations, and build MeSH strategies or citation-impact audits. Use for evidence-backed literature search and citation management — not for drafting manuscript prose.',
     repo: 'yuan1z0825/nature-skills',
     category: 'academic',
+  },
+  // ── news ────────────────────────────────────────────────────────────────
+  // Authored here, not upstream: these ship with the newspaper agent (see
+  // `modes/newspaper/agent.ts` → `capabilities.skills`). `repo` is only the R2
+  // namespace; the seeder reads `sourceDir`.
+  {
+    skillId: 'newspaper-broadsheet',
+    description:
+      'Lay out a daily newspaper as a single printable HTML broadsheet — masthead, front page, sections, pull quotes, weather strip. Use when the user wants a newspaper, a front page, a morning edition, or news laid out as a page rather than a list.',
+    repo: 'siora-ai/skills',
+    sourceDir: 'src/skills/newspaper-broadsheet',
+    category: 'news',
+    core: true,
+  },
+  {
+    skillId: 'news-acquisition',
+    description:
+      "Find, triage and verify today's news from wire services, primary sources and reputable outlets. Use when the user wants today's news, a news briefing, or stories about a topic or place, or before writing any news article.",
+    repo: 'siora-ai/skills',
+    sourceDir: 'src/skills/news-acquisition',
+    category: 'news',
+    core: true,
   },
 ]
 

@@ -1,0 +1,18 @@
+import { buildToolsFromNames } from '#/lib/tools'
+import { modeConfig } from './agent'
+import type { ModeToolsResolver } from '../types'
+
+/**
+ * The Daily: web acquisition + weather + the sandbox it lays the page out in.
+ *
+ * Sealed from MCP apps (`allowMcp: false`) — the pipeline is fixed. The skill
+ * tools are included because the layout skill is bundled with this agent (see
+ * `capabilities.skills`); without them the model cannot read the templates.
+ */
+export const resolveNewspaperTools: ModeToolsResolver = async ({ userId, threadId }) => {
+  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+    userId,
+    threadId,
+  })
+  return { tools, toolsContext, closeSandbox }
+}

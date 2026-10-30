@@ -63,6 +63,13 @@ export interface ModeCapabilities {
   connections?: string[]
   /** Typed setup inputs collected at setup and stored on the binding/schedule. */
   inputs?: ModeInputSpec[]
+  /**
+   * Skill ids this agent ships with. They are unioned with the user's enabled
+   * skills for this mode's requests — never replacing them — so an agent that
+   * depends on a skill keeps working when the user turns that skill off. The
+   * skill still has to be seeded in R2.
+   */
+  skills?: string[]
   /** Scheduling capability — opt-in per agent (default false). */
   schedule?: {
     schedulable: boolean

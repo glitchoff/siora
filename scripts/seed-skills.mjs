@@ -83,12 +83,58 @@ async function findSkillDir(repoDir, skillId) {
   return path.dirname(matches[0])
 }
 
+/** Zip a skill folder root-first and upload it plus its SKILL.md sidecar. */
+async function packageAndUpload(skill, dir) {
+  const out = new JSZip()
+  const files = walk(dir)
+  for (const file of files) {
+    const rel = path.relative(dir, file).split(path.sep).join('/')
+    out.file(rel, fs.readFileSync(file))
+  }
+  const skillZip = await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  console.log(`  · packaged ${files.length} files (${skillZip.length} bytes)`)
+
+  const putRes = await s3.putObject(skillZipKey(skill), skillZip, 'application/zip')
+  if (!putRes.ok) fatal(`Upload ${skillZipKey(skill)} failed: HTTP ${putRes.status}`)
+  console.log(`  · uploaded ${skillZipKey(skill)}`)
+
+  // Bare SKILL.md sidecar so load_skill can return instructions instantly
+  // while the full folder is extracted into the sandbox in parallel.
+  const mdPath = path.join(dir, 'SKILL.md')
+  if (fs.existsSync(mdPath)) {
+    const mdRes = await s3.putObject(
+      skillMdKey(skill),
+      fs.readFileSync(mdPath, 'utf8'),
+      'text/markdown; charset=utf-8',
+    )
+    if (!mdRes.ok) fatal(`Upload ${skillMdKey(skill)} failed: HTTP ${mdRes.status}`)
+    console.log(`  · uploaded ${skillMdKey(skill)}`)
+  }
+
+  console.log('  · done')
+}
+
 async function seedSkill(skill) {
   console.log(`[seed-skills] → ${skill.skillId} (${skill.repo})`)
 
   if (onlySkill && skill.skillId !== onlySkill) return
   if (!force && (await s3.objectExists(skillZipKey(skill)))) {
     console.log(`  · already seeded, skipping (${skillZipKey(skill)})`)
+    return
+  }
+
+  // A repo-local skill (authored here, shipped with an agent) is zipped
+  // directly — there is no upstream to clone. `repo` still namespaces the R2 key.
+  if (skill.sourceDir) {
+    const localDir = path.resolve(skill.sourceDir)
+    if (!fs.existsSync(localDir)) fatal(`sourceDir not found: ${skill.sourceDir}`)
+    const md = path.join(localDir, 'SKILL.md')
+    if (!fs.existsSync(md)) fatal(`No SKILL.md in ${skill.sourceDir}`)
+    const fm = matter(fs.readFileSync(md, 'utf8')).data
+    if (String(fm.name ?? '').trim().toLowerCase() !== skill.skillId) {
+      fatal(`${skill.sourceDir}/SKILL.md has name '${fm.name}', expected '${skill.skillId}'`)
+    }
+    await packageAndUpload(skill, localDir)
     return
   }
 
@@ -101,34 +147,7 @@ async function seedSkill(skill) {
     const dir = await findSkillDir(tmp, skill.skillId)
     if (dir === null) fatal(`No SKILL.md with name '${skill.skillId}' found in ${skill.repo}`)
 
-    // Zip the skill folder with its contents at the root.
-    const out = new JSZip()
-    const files = walk(dir)
-    for (const file of files) {
-      const rel = path.relative(dir, file).split(path.sep).join('/')
-      out.file(rel, fs.readFileSync(file))
-    }
-    const skillZip = await out.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    console.log(`  · packaged ${files.length} files (${skillZip.length} bytes)`)
-
-    const putRes = await s3.putObject(skillZipKey(skill), skillZip, 'application/zip')
-    if (!putRes.ok) fatal(`Upload ${skillZipKey(skill)} failed: HTTP ${putRes.status}`)
-    console.log(`  · uploaded ${skillZipKey(skill)}`)
-
-    // Bare SKILL.md sidecar so load_skill can return instructions instantly
-    // while the full folder is extracted into the sandbox in parallel.
-    const mdPath = path.join(dir, 'SKILL.md')
-    if (fs.existsSync(mdPath)) {
-      const mdRes = await s3.putObject(
-        skillMdKey(skill),
-        fs.readFileSync(mdPath, 'utf8'),
-        'text/markdown; charset=utf-8',
-      )
-      if (!mdRes.ok) fatal(`Upload ${skillMdKey(skill)} failed: HTTP ${mdRes.status}`)
-      console.log(`  · uploaded ${skillMdKey(skill)}`)
-    }
-
-    console.log('  · done')
+    await packageAndUpload(skill, dir)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
