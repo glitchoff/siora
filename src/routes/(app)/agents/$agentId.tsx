@@ -229,7 +229,7 @@ function AgentDetailPage() {
       {/* Schedule editor dialog */}
       {schedulable && !isAnon && (
         <Dialog open={scheduleOpen} onOpenChange={(open) => setScheduleOpen(open)}>
-          <DialogContent showCloseButton={false} className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent showCloseButton={false} className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>{editing ? 'Edit schedule' : 'New schedule'}</DialogTitle>
               <DialogDescription>
@@ -361,18 +361,21 @@ function ScheduleCard({
   })
   return (
     <Card className={held ? 'border-destructive/50' : undefined}>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+      {/* Mobile: header stacked, actions on their own row. Desktop: side by
+          side. A plain `flex` here overflowed a 320px card — the four controls
+          need ~278px inside ~240px of card content. */}
+      <CardContent className="flex flex-col gap-3 py-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <p className="font-medium capitalize">{schedule.cadence}</p>
-            <span className="text-muted-foreground text-sm">{schedule.timeLocal}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">{schedule.timeLocal}</span>
             {held && (
-              <Badge variant="destructive" className="rounded-full">
+              <Badge variant="destructive" className="shrink-0 rounded-full">
                 Held
               </Badge>
             )}
             {!schedule.enabled && !held && (
-              <Badge variant="outline" className="rounded-full">
+              <Badge variant="outline" className="shrink-0 rounded-full">
                 Paused
               </Badge>
             )}
@@ -380,7 +383,7 @@ function ScheduleCard({
           <p className="mt-1 text-xs text-muted-foreground">
             Next run: {next} ({schedule.timezone})
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs break-words text-muted-foreground">
             Model: {schedule.model ? getPublicModelBySlug(schedule.model)?.label ?? schedule.model : 'agent default'}
           </p>
           {held && (
@@ -389,8 +392,8 @@ function ScheduleCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             <span>Active</span>
             <Switch
               checked={schedule.enabled}
@@ -398,11 +401,21 @@ function ScheduleCard({
               aria-label="Toggle schedule"
             />
           </div>
-          <Button variant="ghost" size="sm" onClick={onEdit}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-11 flex-1 gap-1.5 sm:flex-none md:h-8"
+            onClick={onEdit}
+          >
             <Pencil className="size-3.5" aria-hidden />
             Edit
           </Button>
-          <Button variant="ghost" size="sm" onClick={onDelete}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-11 flex-1 gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive sm:flex-none md:h-8"
+            onClick={onDelete}
+          >
             <Trash2 className="size-3.5" aria-hidden />
             Delete
           </Button>
@@ -573,7 +586,7 @@ function ScheduleEditor({
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label>Frequency</Label>
             <Select value={cadence} onValueChange={(v) => setCadence(v as 'daily' | 'weekly')}>

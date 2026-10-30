@@ -126,27 +126,30 @@ function ScheduleRowCard({
 
   return (
     <Card className={held ? 'border-destructive/50' : undefined}>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+      {/* Mobile: header stacked, actions on their own full-width row. Desktop:
+          header left, actions right. The old version let the four-control
+          action row overflow a 390px card and the badge row run off the edge. */}
+      <CardContent className="flex flex-col gap-3 py-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span
               aria-hidden
               className={`flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${mode?.gradient ?? ''} text-foreground`}
             >
               {mode?.icon ? <mode.icon className="size-4" /> : null}
             </span>
-            <p className="font-semibold">{mode?.name ?? schedule.agentId}</p>
-            <Badge variant="secondary" className="rounded-full capitalize">
+            <p className="min-w-0 truncate font-semibold">{mode?.name ?? schedule.agentId}</p>
+            <Badge variant="secondary" className="shrink-0 rounded-full capitalize">
               {schedule.cadence}
             </Badge>
-            <span className="text-muted-foreground text-sm">{schedule.timeLocal}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">{schedule.timeLocal}</span>
             {held && (
-              <Badge variant="destructive" className="rounded-full">
+              <Badge variant="destructive" className="shrink-0 rounded-full">
                 Held
               </Badge>
             )}
             {!schedule.enabled && !held && (
-              <Badge variant="outline" className="rounded-full">
+              <Badge variant="outline" className="shrink-0 rounded-full">
                 Paused
               </Badge>
             )}
@@ -155,8 +158,8 @@ function ScheduleRowCard({
             Next run: {next} ({schedule.timezone})
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             <span>Active</span>
             <Switch
               checked={schedule.enabled}
@@ -171,7 +174,7 @@ function ScheduleRowCard({
           <Button
             variant="outline"
             size="sm"
-            className="h-11 gap-1.5 md:h-8"
+            className="h-11 flex-1 gap-1.5 sm:flex-none md:h-8"
             disabled={running}
             onClick={async () => {
               setRunning(true)
@@ -193,19 +196,20 @@ function ScheduleRowCard({
             params={{ agentId: schedule.agentId }}
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'sm' }),
-              'inline-flex h-11 items-center gap-1.5 md:h-8',
+              'inline-flex h-11 flex-1 items-center justify-center gap-1.5 sm:flex-none md:h-8',
             )}
           >
             <Pencil className="size-3.5" aria-hidden />
             Edit
           </Link>
           {/* Separated from Edit: Delete is destructive and unrecoverable, so
-              it must not sit one 28px tap away from the safe action. */}
-          <span aria-hidden className="mx-1 h-5 w-px bg-border/60" />
+              it must not sit one mis-tap away from the safe action. The divider
+              is a desktop affordance — on mobile Delete gets its own row. */}
+          <span aria-hidden className="mx-1 hidden h-5 w-px bg-border/60 md:block" />
           <Button
             variant="ghost"
             size="sm"
-            className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive md:h-8"
+            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto md:h-8"
             onClick={async () => {
               if (window.confirm('Delete this schedule and its run history?')) {
                 const res = await agent.del(schedule.id)

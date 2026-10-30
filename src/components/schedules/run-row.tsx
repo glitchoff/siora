@@ -41,7 +41,10 @@ export function RunRow({
   const { Icon, className, label } = presentation(run.status)
   return (
     <Card className="py-0">
-      <CardContent className="flex items-center justify-between gap-3 py-3">
+      {/* Mobile: status on top, time + link beneath. Side-by-side squeezed the
+          status label to nothing at 320px (the timestamp plus a "View thread"
+          button already fill the row). */}
+      <CardContent className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Icon className={cn('size-4 shrink-0', className)} aria-hidden />
           <div className="min-w-0">
@@ -49,8 +52,8 @@ export function RunRow({
             {run.error && <p className="text-xs break-words text-muted-foreground">{run.error}</p>}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="text-right text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:shrink-0 sm:justify-end">
+          <div className="text-right text-xs text-muted-foreground sm:text-right">
             <p>{new Date(run.scheduledFor).toLocaleString()}</p>
             {run.creditsSpent != null && (
               <p>
@@ -62,7 +65,7 @@ export function RunRow({
             <Link
               to="/c/$id"
               params={{ id: run.threadId }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-11 sm:h-8')}
             >
               View thread
             </Link>
