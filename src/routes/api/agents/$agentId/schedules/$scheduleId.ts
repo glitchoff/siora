@@ -67,6 +67,52 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/$scheduleId
           : Response.json({ error: res.error }, { status: 400 })
       },
 
+      /**
+       * POST → run this schedule now, through the exact cron path.
+       *
+       * Without this the only way to test a schedule is to wait until
+       * tomorrow — which is how the TICKET-064 refire loop survived a
+       * "verified live" claim. `runScheduleNow` bills and holds identically
+       * to a cron run, so there is no second execution path to drift.
+       */
+      POST: async ({ request, params }: ServerRouteContext) => {
+        const { getSession } = await import('#/lib/auth')
+        const session = await getSession(request.headers)
+        const userId = session?.user?.id
+        if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
+
+        // Same infra gate as creating one: a manual run spends credits and
+        // calls a model, so it is not a way around the subscription rule.
+        const { hasSubscription } = await import('#/lib/billing/subscriptions.ts')
+        if (!(await hasSubscription(userId))) {
+          return Response.json(
+            { error: 'Scheduled chats are a Pro feature. Subscribe to run one.' },
+            { status: 403 },
+          )
+        }
+
+        // Respect the per-user daily cap — the cap is what makes a flat
+        // 1-credit run safe, and a "run now" button must not bypass it.
+        const { countRunsToday, MAX_RUNS_PER_USER_DAY } = await import('#/lib/schedules/service')
+        if ((await countRunsToday(userId)) >= MAX_RUNS_PER_USER_DAY) {
+          return Response.json(
+            { error: `Daily limit reached (${MAX_RUNS_PER_USER_DAY} runs). Try again tomorrow.` },
+            { status: 429 },
+          )
+        }
+
+        const { runScheduleNow } = await import('#/lib/schedules/run')
+        try {
+          const status = await runScheduleNow(userId, params.scheduleId ?? '')
+          return Response.json({ status })
+        } catch (error) {
+          return Response.json(
+            { error: error instanceof Error ? error.message : 'Run failed' },
+            { status: 400 },
+          )
+        }
+      },
+
       DELETE: async ({ request, params }: ServerRouteContext) => {
         const { getSession } = await import('#/lib/auth')
         const session = await getSession(request.headers)

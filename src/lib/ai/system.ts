@@ -15,6 +15,7 @@ import { citationRules } from './rules/citations'
 import { markdownRules } from './rules/markdown'
 import { generalBehavior } from './rules/behavior'
 import { commonToolsSection } from './rules/tools'
+import { userProfileSection } from './rules/profile'
 
 const sourceSections: Record<Source, string> = {
   web: `
@@ -143,14 +144,8 @@ export function buildSystemPrompt(
   // sections so the model treats it as background knowledge about the user,
   // not as an instruction set. Backticks/newlines are stripped so a portrait
   // line can never break out of the block.
-  const portrait = user?.portrait?.trim()
-  if (portrait) {
-    const safe = portrait.replace(/[`]/g, "'").replace(/\r/g, "")
-    sections.push(`## USER PROFILE
-What you already know about this user (their own words, remembered across chats). Use it to personalise answers without restating it back at them.
-
-${safe}`)
-  }
+  const profile = userProfileSection(user)
+  if (profile) sections.push(profile)
 
   if (active.size > 0) {
     sections.push(commonToolsSection)

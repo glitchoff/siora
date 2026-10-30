@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 import {
-  ArrowLeft, ArrowUpRight, CalendarClock, Loader2Icon, Clock, AlertTriangle, CheckCircle2, XCircle, History, Pencil, Trash2, Play,
+  ArrowLeft, ArrowUpRight, CalendarClock, Loader2Icon, History, Pencil, Trash2, Play,
 } from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
 import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
@@ -16,7 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { toast } from 'sonner'
-import { useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
+import { useAgentSchedules, type ScheduleRowView } from '#/lib/use-schedules'
+import { RunRow } from '#/components/schedules/run-row'
 import { useBilling, useIsSubscriber, useUserStore } from '#/lib/use-user'
 import { accessPlanFromBilling, canAccess } from '#/lib/ai/pricing'
 import { publicModels, getPublicModelBySlug } from '#/lib/ai/model'
@@ -67,22 +68,25 @@ function AgentDetailPage() {
   // Re-resolve the full config on the client (loader only carries serializable
   // strings) — `getModeConfig` is pure data, safe in the client bundle.
   const mode = getModeConfig(agentId)
-  if (!mode) return null
+  // Every hook must run before this early return — bailing out first made the
+  // hook order conditional on whether the agent exists (useHookAtTopLevel).
   const user = useUserStore((s) => s.user)
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
-  const isAnon = !user || user.anon
   // Scheduled runs are an infra feature: subscription only, not credit-gated.
   const isSubscriber = useIsSubscriber()
-  const schedulable = mode.capabilities?.schedule?.schedulable === true
-  const actions = mode.capabilities?.schedule?.actions ?? []
-  const inputs = mode.capabilities?.inputs ?? []
+  const isAnon = !user || user.anon
+  const schedulable = mode?.capabilities?.schedule?.schedulable === true
+  const actions = mode?.capabilities?.schedule?.actions ?? []
+  const inputs = mode?.capabilities?.inputs ?? []
 
-  const { data, create, update, del } = useAgentSchedules(mode.id)
+  const { data, create, update, del } = useAgentSchedules(agentId)
 
   // null = schedule dialog closed; a ScheduleRowView = editing that schedule.
   const [editing, setEditing] = useState<ScheduleRowView | null>(null)
   // The dialog stays closed for anon users; the "Schedule" button offers sign-in.
   const [scheduleOpen, setScheduleOpen] = useState(false)
+
+  if (!mode) return null
 
   const startChat = () => {
     setSelectedMode(mode.id)
@@ -148,8 +152,9 @@ function AgentDetailPage() {
             {mode.suggestions.map((s) => (
               <button
                 key={s}
+                type="button"
                 onClick={() => tryPrompt(s)}
-                className="group flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground"
+                className="tap-44 group flex h-11 items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-3 text-xs text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground md:h-8"
               >
                 <span className="truncate">{s}</span>
                 <ArrowUpRight className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />
@@ -170,20 +175,28 @@ function AgentDetailPage() {
           <Button
             variant="outline"
             onClick={() => {
+              // One gate, one path. The button is never disabled: a disabled
+              // control explains nothing, and "sign in" and "subscribe" need
+              // different destinations. The server enforces the same rule
+              // (hasSubscription), so this is only the friendly surface.
               if (isAnon) {
                 useAuthModal.getState().open()
               } else if (!isSubscriber) {
-                toast.error('Scheduled chats are a Pro feature.')
+                goTo('/pricing')
               } else {
                 setEditing(null)
                 setScheduleOpen(true)
               }
             }}
             className="gap-1.5"
-            disabled={!isAnon && !isSubscriber}
           >
             <CalendarClock className="size-4" aria-hidden />
             Schedule
+            {!isAnon && !isSubscriber && (
+              <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Pro
+              </span>
+            )}
           </Button>
         )}
       </div>
@@ -393,51 +406,6 @@ function ScheduleCard({
             <Trash2 className="size-3.5" aria-hidden />
             Delete
           </Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function RunRow({ run }: { run: ScheduleRunView }) {
-  const Icon =
-    run.status === 'done'
-      ? CheckCircle2
-      : run.status === 'failed' || run.status === 'error'
-        ? XCircle
-        : run.status === 'skipped'
-          ? AlertTriangle
-          : Clock
-  const color =
-    run.status === 'done'
-      ? 'text-emerald-600'
-      : run.status === 'failed' || run.status === 'error'
-        ? 'text-destructive'
-        : 'text-muted-foreground'
-  return (
-    <Card className="py-0">
-      <CardContent className="flex items-center justify-between gap-3 py-3">
-        <div className="flex items-center gap-2.5">
-          <Icon className={`size-4 ${color}`} aria-hidden />
-          <div>
-            <p className="text-sm capitalize">{run.status}</p>
-            {run.error && <p className="text-xs text-muted-foreground">{run.error}</p>}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right text-xs text-muted-foreground">
-            <p>{new Date(run.scheduledFor).toLocaleString()}</p>
-            {run.creditsSpent != null && <p>{run.creditsSpent} credit</p>}
-          </div>
-          {run.threadId && (
-            <Link
-              to="/c/$id"
-              params={{ id: run.threadId }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-            >
-              View thread
-            </Link>
-          )}
         </div>
       </CardContent>
     </Card>

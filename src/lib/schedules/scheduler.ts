@@ -161,7 +161,14 @@ export async function rescheduleAll(now = new Date()): Promise<number> {
   return updated
 }
 
-/** Insert a ledger row idempotently (unique schedule_id + scheduled_for). */
+/**
+ * Insert a ledger row idempotently (unique schedule_id + scheduled_for).
+ *
+ * Returns **true only when a row was actually written**. The consumer relies
+ * on this to detect a Queue redelivery: `onConflictDoNothing` writes zero rows
+ * on a duplicate, and a bare `return true` made that check dead code
+ * (TICKET-065). `RETURNING` is what makes the distinction observable.
+ */
 export async function insertRun(
   scheduleId: string,
   scheduledFor: Date,
@@ -172,7 +179,7 @@ export async function insertRun(
 ): Promise<boolean> {
   const db = await getDb()
   try {
-    await db
+    const rows = await db
       .insert(scheduledAgentRuns)
       .values({
         scheduleId,
@@ -185,7 +192,8 @@ export async function insertRun(
       .onConflictDoNothing({
         target: [scheduledAgentRuns.scheduleId, scheduledAgentRuns.scheduledFor],
       })
-    return true
+      .returning()
+    return rows.length > 0
   } catch {
     return false
   }

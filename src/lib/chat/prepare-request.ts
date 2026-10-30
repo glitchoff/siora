@@ -57,6 +57,12 @@ export type ParsedChatBody = {
   sources?: Source[]
   /** Active mode/agent id (see `#/lib/modes/registry`). */
   modeId?: string
+  /**
+   * Set by the DO's `/start-scheduled` route only. Switches the agent to its
+   * unattended persona — nobody can answer a follow-up question in a
+   * scheduled run (TICKET-067).
+   */
+  isScheduled?: boolean
 }
 
 export type PreparedChatRequest = {
@@ -86,6 +92,8 @@ export type PreparedChatRequest = {
    * memory disabled, and for users with no portrait yet.
    */
   portrait: string | null
+  /** True for a headless scheduled run — renders the unattended persona. */
+  isScheduled: boolean
   /** Close every MCP client opened during this request. */
   closeMcpClients: () => Promise<void>
   /** Close the sandbox session opened during this request. */
@@ -324,6 +332,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     toolsContext,
     mcpConnectors,
     portrait,
+    // A scheduled run is identified by the internal header, not by a body
+    // field a client could set — a client must never be able to make its own
+    // chat look unattended.
+    isScheduled: Boolean(internalUserId) && body.isScheduled === true,
     closeMcpClients,
     closeSandbox,
   }

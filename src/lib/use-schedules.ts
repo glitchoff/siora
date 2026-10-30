@@ -128,6 +128,21 @@ export function useAgentSchedules(agentId: string) {
       ),
     del: (scheduleId: string) =>
       mutate('DELETE', `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`),
+    /**
+     * Run a schedule immediately through the cron path (POST on the row).
+     * Slow by nature — a run is a full model turn — so callers show a
+     * spinner and `refresh()` picks up the new ledger row afterwards.
+     */
+    runNow: async (scheduleId: string): Promise<{ ok: boolean; error?: string }> => {
+      const res = await fetch(
+        `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`,
+        { method: 'POST' },
+      )
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) return { ok: false, error: data.error ?? 'Run failed' }
+      refresh()
+      return { ok: true }
+    },
   }
 }
 

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CalendarClock, Loader2Icon, Trash2, Pencil, AlertTriangle, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarClock, Loader2Icon, Trash2, Pencil, Play } from 'lucide-react'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
@@ -7,7 +8,8 @@ import { Switch } from '#/components/ui/switch'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 import { getModeConfig } from '#/lib/modes/catalog'
-import { useAllSchedules, useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
+import { useAllSchedules, useAgentSchedules, type ScheduleRowView } from '#/lib/use-schedules'
+import { RunRow } from '#/components/schedules/run-row'
 import { useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 
@@ -91,7 +93,7 @@ function SchedulesPage() {
               </h2>
               <div className="space-y-2">
                 {data.runs.map((r) => (
-                  <RunRow key={r.id} run={r} />
+                  <RunRow key={r.id} run={r} showThreadLink />
                 ))}
               </div>
             </section>
@@ -120,6 +122,7 @@ function ScheduleRowCard({
   })
   // Per-agent mutator for this schedule's agent (create/edit/delete share it).
   const agent = useAgentSchedules(schedule.agentId)
+  const [running, setRunning] = useState(false)
 
   return (
     <Card className={held ? 'border-destructive/50' : undefined}>
@@ -165,17 +168,44 @@ function ScheduleRowCard({
               aria-label="Toggle schedule"
             />
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 gap-1.5 md:h-8"
+            disabled={running}
+            onClick={async () => {
+              setRunning(true)
+              const res = await agent.runNow(schedule.id)
+              setRunning(false)
+              if (res.ok) toast.success('Run started — refresh in a moment to see it')
+              else toast.error(res.error ?? 'Could not run schedule')
+            }}
+          >
+            {running ? (
+              <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
+            ) : (
+              <Play className="size-3.5" aria-hidden />
+            )}
+            Run now
+          </Button>
           <Link
             to="/agents/$agentId"
             params={{ agentId: schedule.agentId }}
-            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'inline-flex items-center gap-1.5')}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              'inline-flex h-11 items-center gap-1.5 md:h-8',
+            )}
           >
             <Pencil className="size-3.5" aria-hidden />
             Edit
           </Link>
+          {/* Separated from Edit: Delete is destructive and unrecoverable, so
+              it must not sit one 28px tap away from the safe action. */}
+          <span aria-hidden className="mx-1 h-5 w-px bg-border/60" />
           <Button
             variant="ghost"
             size="sm"
+            className="h-11 text-destructive hover:bg-destructive/10 hover:text-destructive md:h-8"
             onClick={async () => {
               if (window.confirm('Delete this schedule and its run history?')) {
                 const res = await agent.del(schedule.id)
@@ -189,40 +219,6 @@ function ScheduleRowCard({
             <Trash2 className="size-3.5" aria-hidden />
             Delete
           </Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function RunRow({ run }: { run: ScheduleRunView }) {
-  const Icon =
-    run.status === 'done'
-      ? CheckCircle2
-      : run.status === 'failed' || run.status === 'error'
-        ? XCircle
-        : run.status === 'skipped'
-          ? AlertTriangle
-          : Clock
-  const color =
-    run.status === 'done'
-      ? 'text-emerald-600'
-      : run.status === 'failed' || run.status === 'error'
-        ? 'text-destructive'
-        : 'text-muted-foreground'
-  return (
-    <Card className="py-0">
-      <CardContent className="flex items-center justify-between gap-3 py-3">
-        <div className="flex items-center gap-2.5">
-          <Icon className={`size-4 ${color}`} aria-hidden />
-          <div>
-            <p className="text-sm capitalize">{run.status}</p>
-            {run.error && <p className="text-xs text-muted-foreground">{run.error}</p>}
-          </div>
-        </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <p>{new Date(run.scheduledFor).toLocaleString()}</p>
-          {run.creditsSpent != null && <p>{run.creditsSpent} credit</p>}
         </div>
       </CardContent>
     </Card>

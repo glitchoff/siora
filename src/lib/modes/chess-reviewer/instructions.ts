@@ -1,5 +1,6 @@
 import { citationRules } from '#/lib/ai/rules/citations'
 import { markdownRules } from '#/lib/ai/rules/markdown'
+import { userProfileSection } from '#/lib/ai/rules/profile'
 import type { ModeInstructionsBuilder } from '../types'
 
 const persona = `
@@ -45,11 +46,12 @@ Usage tips:
 - Never report engine scores you didn't get from the tools.
 `.trim()
 
-export const buildChessReviewerInstructions: ModeInstructionsBuilder = () => {
+export const buildChessReviewerInstructions: ModeInstructionsBuilder = ({ user }) => {
   return [
     persona,
+    userProfileSection(user),
     toolGuide,
     citationRules,
     markdownRules,
-  ].join("\n\n")
+  ].filter(Boolean).join("\n\n")
 }

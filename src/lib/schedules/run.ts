@@ -12,6 +12,7 @@ import { insertRun, holdSchedule } from './scheduler'
 import { resolveAction } from './actions'
 import { reserveScheduledFee, refundScheduledFee } from './billing'
 import type { ScheduleAction } from './service'
+import { getModeConfig } from '#/lib/modes/catalog'
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
   try {
@@ -46,6 +47,132 @@ async function dispatchRun(m: ScheduledRunMessage): Promise<string> {
   }
   const data = (await res.json().catch(() => ({}))) as { status?: string }
   return data.status ?? 'done'
+}
+
+/**
+ * The "when is it?" preamble every scheduled turn carries (TICKET-066).
+ *
+ * A scheduled run has no user to say "today", and the turn text is only the
+ * action + inputs, so the model otherwise has no anchor and will happily use
+ * yesterday's information. Resolved in the schedule's own zone — the Worker
+ * clock is UTC. Placed at the TOP of the turn: a note after a long PGN block
+ * is easy for the model to lose.
+ */
+export function scheduledDateContext(scheduledFor: Date, timezone?: string): string {
+  const fmt = (opts: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: timezone, ...opts }).format(scheduledFor)
+    } catch {
+      return new Intl.DateTimeFormat('en-GB', opts).format(scheduledFor)
+    }
+  }
+  const date = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time = fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const zone = timezone ?? 'UTC'
+  return (
+    `Context: this is a scheduled run. The current local date and time is ${date} at ${time} (${zone}). ` +
+    'Treat this as "now" — do not assume any other date.\n\n'
+  )
+}
+
+/**
+ * The unattended output shape for a scheduled run (TICKET-067 §3).
+ *
+ * The interactive persona is a conversation: it asks what the user wants next
+ * and stops. Nobody answers a scheduled run, so that closing question is dead
+ * weight and the whole message reads as unfinished. This appends a fixed,
+ * self-contained shape instead — same persona, different rendering.
+ *
+ * Returns `''` when the agent declares no `schedule.persona`, so an agent that
+ * only supports custom prompts keeps its chat voice.
+ */
+export function scheduledPersonaSection(agentId: string): string {
+  const persona = getModeConfig(agentId)?.capabilities?.schedule?.persona
+  if (!persona) return ''
+
+  const sections = persona.sections?.length
+    ? `\n\nStructure the reply with these sections, in this order, using these exact headings:\n${persona.sections
+        .map((s: string) => `- ${s}`)
+        .join('\n')}`
+    : ''
+
+  return `## SCHEDULED RUN
+This is ${persona.summary}. It runs unattended — nobody is watching, and nobody can answer a question.
+
+- Do NOT ask the user anything, and do not offer to go deeper. There is no follow-up.
+- Be self-contained: state everything needed to understand the result without the conversation that would normally surround it.
+- Lead with the outcome. If there is nothing worth reporting, say so in one line instead of padding.
+- Be concise. This is a digest, not an essay.${sections}`
+}
+
+/**
+ * A compact "what did we say last time?" block for a run that does NOT keep
+ * its history (TICKET-067 §2).
+ *
+ * With `keepHistory` on, the persistent thread already carries the previous
+ * reviews and this is unnecessary. With it off, every run starts cold — so a
+ * nightly coach can never say "the same endgame leak recurred", which is most
+ * of the value of a recurring agent. Reading the last completed run's
+ * conclusion back in is the cheap half of memory.
+ *
+ * Deliberately a *summary*, not the transcript: a whole previous review is
+ * large, and its mid-section detail is not what the next run needs.
+ */
+export async function previousRunContext(
+  scheduleId: string,
+  userId: string,
+): Promise<string> {
+  try {
+    const { listRuns } = await import('./service')
+    const runs = await listRuns(userId, { limit: 10 })
+    const prev = runs.find((r) => r.scheduleId === scheduleId && r.status === 'done' && r.threadId)
+    if (!prev?.threadId) return ''
+
+    const { listMessages } = await import('#/lib/db/messages')
+    const msgs = await listMessages(prev.threadId)
+    const assistant = [...msgs].reverse().find((m) => m.role === 'assistant')
+    if (!assistant) return ''
+
+    const text = extractText(assistant).trim()
+    if (!text) return ''
+
+    // Head and tail: the conclusion is what a coach builds on, and the tail
+    // holds the "one thing to improve" that the next run should check.
+    const condensed =
+      text.length <= PREV_MAX_CHARS
+        ? text
+        : `${text.slice(0, PREV_MAX_CHARS / 2).trim()}\n…\n${text.slice(-PREV_MAX_CHARS / 2).trim()}`
+
+    return `## PREVIOUS RUN
+Your last completed run for this agent was on ${prev.scheduledFor.toISOString().slice(0, 10)}. Build on it — say what changed, and whether the same issues recurred. Do not simply repeat it.
+
+${condensed}`
+  } catch {
+    // Memory of a prior run is a nicety; never fail the run for it.
+    return ''
+  }
+}
+
+/** ~1.5k chars ≈ 400 tokens — enough for a conclusion, cheap per run. */
+const PREV_MAX_CHARS = 1500
+
+/** Best-effort plain text out of a stored assistant message. */
+function extractText(message: { content?: unknown; parts?: unknown }): string {
+  const parts = (message as { parts?: { type?: string; text?: string }[] }).parts
+  if (Array.isArray(parts)) {
+    return parts
+      .filter((p) => p?.type === 'text' && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+  }
+  const content = message.content
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    return content
+      .map((c: { text?: string } | string) => (typeof c === 'string' ? c : (c?.text ?? '')))
+      .join('\n')
+  }
+  return ''
 }
 
 /** Run one scheduled schedule; returns a ledger status for the caller. */
@@ -83,6 +210,16 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
     return 'skipped'
   }
 
+  // With `keepHistory` off every run starts cold, so fold in the conclusion of
+  // the last completed run. With it on the persistent thread already carries
+  // that context and re-injecting it would duplicate it (TICKET-067 §2).
+  const priorContext = m.keepHistory
+    ? ''
+    : await previousRunContext(m.scheduleId, m.userId)
+  const preamble = [scheduledDateContext(new Date(m.scheduledFor), m.timezone), priorContext]
+    .filter(Boolean)
+    .join('\n\n')
+
   // Dispatch one headless turn per chunk. Memory-on shares the persistent
   // thread; memory-off isolates chunks in fresh threads. TICKET-053.
   for (const turn of turns) {
@@ -96,7 +233,11 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
       ...m,
       threadId: chunkThreadId,
       isNew,
-      action: { type: 'prompt', prompt: turn.content } as ScheduleAction,
+      action: {
+        type: 'prompt',
+        // Every turn carries the run's date, so "today" means today.
+        prompt: preamble + turn.content,
+      } as ScheduleAction,
     })
     if (outcome !== 'done') {
       await refundScheduledFee(m.userId, m.threadId)

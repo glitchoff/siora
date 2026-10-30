@@ -25,6 +25,8 @@ import { RequestBilling, BillingInsufficientError } from "#/lib/billing/orchestr
 import { getUserTier } from "#/lib/billing/subscriptions.ts"
 import { buildSystemPrompt } from "#/lib/ai/system"
 import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve"
+import { DEFAULT_MODE_ID } from "#/lib/modes/catalog"
+import { scheduledPersonaSection } from "#/lib/schedules/run"
 import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
 import { registerElicitationChannel, listPendingElicitations, submitElicitationResponse, unregisterElicitationChannel } from "#/lib/mcp/elicitation.ts"
@@ -435,6 +437,9 @@ export class ChatGeneration {
         title: body.title ?? "Scheduled run",
         isNew: body.isNew ?? true,
         sources: [],
+        // Switches the agent to its unattended persona. Honoured only when the
+        // internal userId header is present (see prepare-request).
+        isScheduled: true,
       }),
     })
 
@@ -587,10 +592,19 @@ export class ChatGeneration {
       // paths get it (TICKET-055).
       const userContext = { portrait }
       const modePrompt = buildModeSystemPrompt(modeId, { sources, user: userContext })
-      const systemPrompt =
+      const basePrompt =
         modePrompt && !modeAllowsMcp(modeId)
           ? modePrompt
           : buildSystemPrompt(sources, userContext, mcpConnectors)
+      // Unattended runs get the agent's scheduled shape appended: no closing
+      // question, fixed sections (TICKET-067). Empty for agents that declare
+      // none, so an interactive-only agent keeps its chat voice.
+      const scheduledSection = prepared.isScheduled
+        ? scheduledPersonaSection(modeId ?? DEFAULT_MODE_ID)
+        : ""
+      const systemPrompt = scheduledSection
+        ? `${basePrompt}\n\n${scheduledSection}`
+        : basePrompt
 
       const {
         fullMessages,

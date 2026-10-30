@@ -30,6 +30,13 @@ export const modeConfig: ModeConfig = {
     schedule: {
       schedulable: true,
       actions: ['chess_review'],
+      // Unattended output shape (TICKET-067). The chat persona is a
+      // conversation and ends by asking what to look at next — nobody answers
+      // a 08:00 run. Same persona, rendered as a self-contained digest.
+      persona: {
+        summary: 'a scheduled review of the games you played since your local midnight',
+        sections: ['Summary', 'Games', 'Turning points', 'One thing to improve'],
+      },
     },
   },
   tools: [

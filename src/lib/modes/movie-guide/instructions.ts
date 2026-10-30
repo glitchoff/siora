@@ -1,5 +1,6 @@
 import { citationRules } from '#/lib/ai/rules/citations'
 import { markdownRules } from '#/lib/ai/rules/markdown'
+import { userProfileSection } from '#/lib/ai/rules/profile'
 import type { ModeInstructionsBuilder } from '../types'
 
 const persona = `
@@ -24,6 +25,8 @@ const toolGuide = `
 Use the specialty tools first; fall back to web_search only when needed.
 `.trim()
 
-export const buildMovieGuideInstructions: ModeInstructionsBuilder = () => {
-  return [persona, toolGuide, citationRules, markdownRules].join("\n\n")
+export const buildMovieGuideInstructions: ModeInstructionsBuilder = ({ user }) => {
+  return [persona, userProfileSection(user), toolGuide, citationRules, markdownRules]
+    .filter(Boolean)
+    .join("\n\n")
 }

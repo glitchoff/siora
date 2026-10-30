@@ -68,6 +68,19 @@ export interface ModeCapabilities {
     schedulable: boolean
     /** Specialized schedule-action types; `prompt` is always supported. */
     actions?: ModeActionType[]
+    /**
+     * Unattended output shape. A scheduled run has nobody to answer a
+     * follow-up question, so the interactive persona ("ask what they want to
+     * explore next") produces a message that reads as half-finished. When
+     * present, the run renders this instead of the chat persona.
+     * `sections` is the heading list the review must follow, in order.
+     */
+    persona?: {
+      /** What this run is, in one line — e.g. "a daily review of today's games". */
+      summary: string
+      /** Fixed sections the output must contain, in order. */
+      sections?: string[]
+    }
   }
   /** Execution shape. `council` is deferred (type only, unused for now). */
   execution?: 'single' | 'council'
