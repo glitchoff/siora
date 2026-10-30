@@ -104,7 +104,7 @@ export function MessageAnalyticsModal({
                 render={
                   <button
                     type="button"
-                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent/65 hover:text-foreground cursor-pointer focus-visible:outline-none"
+                    className="tap-44 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent/65 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                     aria-label="View generation analytics"
                   >
                     <Info className="size-3.5" />

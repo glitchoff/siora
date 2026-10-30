@@ -520,6 +520,23 @@ a {
   }
 }
 
+/* Reduced motion — safety net for the long tail of CSS transitions and
+   keyframe animations (tw-animate-css, animate-pulse/spin, enter/exit
+   utilities). JS-driven motion is NOT covered here: anything using
+   `motion/react` or a manual rAF loop must opt out itself. Iterations are
+   capped at 1 so a looping animation stops instead of becoming an instant
+   loop. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Lean scrollbar: 5px, transparent track, thumb fades in on hover and grows
    to 7px. Firefox takes the same values via scrollbar-width/scbar-color. */
 @utility thin-scrollbar {

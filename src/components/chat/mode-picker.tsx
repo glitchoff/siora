@@ -43,7 +43,7 @@ export function ModePicker() {
           <button
             type="button"
             data-onboarding-mode-picker
-            className="flex h-8 min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-[background-color,border-color,transform] duration-150 hover:border-[var(--lagoon)]/40 hover:bg-[var(--lagoon)]/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lagoon)]/50 sm:gap-2 sm:px-3.5"
+            className="tap-44 flex h-8 min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-[background-color,border-color,transform] duration-150 hover:border-[var(--lagoon)]/40 hover:bg-[var(--lagoon)]/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:gap-2 sm:px-3.5"
           />
         }
       >

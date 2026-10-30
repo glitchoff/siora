@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react"
 import type { ElementType } from "react"
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import type { AnimatePresenceProps, MotionProps, Transition } from "motion/react"
 
 import { cn } from "cn"
@@ -125,6 +125,13 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
   ) => {
     const [currentTextIndex, setCurrentTextIndex] = useState(0)
 
+    // Under `prefers-reduced-motion` the rotating placeholder degrades to a
+    // static line: no auto-rotation, no per-word spring, no slide. The CSS
+    // duration guard cannot fix a spring — collapsing its duration makes it
+    // jump, not disappear.
+    const reducedMotion = useReducedMotion()
+    const stillTransition = { duration: 0 }
+
     // Splitting the text into animation segments
     const elements = useMemo(() => {
       const currentText = texts[currentTextIndex]
@@ -234,13 +241,22 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
           return prop
         }
 
+        if (reducedMotion) {
+          // Same resting state, no travel.
+          return {
+            initial: false as MotionProps["initial"],
+            animate: getProp(animate) as MotionProps["animate"],
+            exit: getProp(animate) as MotionProps["exit"],
+          }
+        }
+
         return {
           initial: getProp(initial) as MotionProps["initial"],
           animate: getProp(animate) as MotionProps["animate"],
           exit: getProp(exit) as MotionProps["exit"],
         }
       },
-      [initial, animate, exit]
+      [initial, animate, exit, reducedMotion]
     )
 
     // Expose all navigation functions via ref
@@ -255,12 +271,14 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
       [next, previous, jumpTo, reset]
     )
 
-    // Auto-rotate text
+    // Auto-rotate text. Reduced motion keeps the first phrase as a static
+    // placeholder — a line that reflows every 3s is exactly the distraction
+    // the preference is asking us to remove.
     useEffect(() => {
-      if (!auto) return
+      if (!auto || reducedMotion) return
       const intervalId = setInterval(next, rotationInterval)
       return () => clearInterval(intervalId)
-    }, [next, rotationInterval, auto])
+    }, [next, rotationInterval, auto, reducedMotion])
 
     // Custom motion component to render the text as a custom HTML tag provided via prop
     const MotionComponent = useMemo(() => motion.create(as ?? "p"), [as])
@@ -268,8 +286,8 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
     return (
       <MotionComponent
         className={cn("flex flex-wrap whitespace-pre-wrap", mainClassName)}
-        transition={transition}
-        layout
+        transition={reducedMotion ? stillTransition : transition}
+        layout={!reducedMotion}
         {...props}
       >
         <span className="sr-only">{texts[currentTextIndex]}</span>
@@ -285,7 +303,7 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
               splitBy === "lines" && "flex-col w-full"
             )}
             aria-hidden
-            layout
+            layout={!reducedMotion}
           >
             {(splitBy === "characters"
               ? (elements as WordObject[])
@@ -314,7 +332,7 @@ const TextRotate = forwardRef<TextRotateRef, TextRotateProps>(
                         <motion.span
                           {...animationProps}
                           key={charIndex}
-                          transition={{
+                          transition={reducedMotion ? stillTransition : {
                             ...transition,
                             delay: getStaggerDelay(
                               previousCharsCount + charIndex,

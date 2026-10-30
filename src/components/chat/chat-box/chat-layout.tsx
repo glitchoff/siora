@@ -297,7 +297,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
           <div
             key={chatId}
             ref={contentRef}
-            className="mx-auto flex w-full max-w-3xl flex-col px-1 pt-3 sm:px-2 md:px-4"
+            className="mx-auto flex w-full max-w-3xl flex-col px-1 pt-3 sm:px-2 md:px-4 [--chat-gutter:0.25rem]"
           >
             <Virtualizer>
               {uniqueMessages.map((message, index) => {
@@ -371,7 +371,11 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
         // on iOS). Zero on desktop, so nothing changes there.
         style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
       >
-        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-1 pt-1 pb-3 sm:px-2 md:px-4 [--safe-min:0.75rem]">
+        {/* Same width and gutters as the transcript column above, so the
+            composer card lines up with the messages on every breakpoint. The
+            horizontal safe-area minimum is the transcript gutter, not a second
+            padding — otherwise the composer sits ~8px further in on phones. */}
+        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-1 pt-1 pb-3 sm:px-2 md:px-4 [--safe-min:var(--chat-gutter,0.25rem)]">
           <ChatInput
             ref={textareaRef}
             input={input}

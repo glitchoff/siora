@@ -509,7 +509,7 @@ export function ModelSelector({
                   }}
                   onMouseEnter={() => setFocusedIndex(index)}
                   className={cn(
-                    'group/item flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-all duration-150 select-none border',
+                    'group/item flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-all duration-150 select-none border outline-none focus-visible:ring-2 focus-visible:ring-ring/45',
                     locked
                       ? 'opacity-40 grayscale bg-muted/15 border-dashed border-border/30 cursor-not-allowed'
                       : exhausted

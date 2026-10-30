@@ -42,7 +42,7 @@ export function MobilePickerSheet() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Model and sources"
-        className="flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-all duration-200 hover:bg-muted/80 active:scale-95 focus-visible:outline-none"
+        className="tap-44 flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-all duration-200 hover:bg-muted/80 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
         <span className="flex size-5 shrink-0 items-center justify-center rounded bg-background/80">
           {model?.providerId ? (

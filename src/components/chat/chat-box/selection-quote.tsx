@@ -119,7 +119,7 @@ export function SelectionQuoteToolbar({
   const top = Math.max(sel.rect.top - 46, 8);
 
   const btn =
-    "grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground cursor-pointer";
+    "tap-44 grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
 
   return (
     <div

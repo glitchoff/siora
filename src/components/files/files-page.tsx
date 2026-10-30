@@ -451,7 +451,7 @@ export default function FilesPage() {
               type="button"
               onClick={() => setTypeFilter(null)}
               className={cn(
-                'flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all',
+                'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all md:h-7',
                 typeFilter === null
                   ? 'border-primary/30 bg-primary/10 text-foreground'
                   : 'border-border/60 bg-card text-muted-foreground hover:text-foreground',
@@ -468,7 +468,7 @@ export default function FilesPage() {
                   type="button"
                   onClick={() => setTypeFilter(typeFilter === key ? null : key)}
                   className={cn(
-                    'flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all',
+                    'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all md:h-7',
                     typeFilter === key
                       ? 'border-primary/30 bg-primary/10 text-foreground'
                       : 'border-border/60 bg-card text-muted-foreground hover:text-foreground',

@@ -340,7 +340,7 @@ useEffect(() => {
             <button
               type="button"
               aria-label="Upload files and images"
-              className="flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none"
+              className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             />
           }
         >
@@ -377,7 +377,7 @@ useEffect(() => {
                       data-onboarding-tools
                       aria-label="Tools and sources"
                       onClick={() => setActivePanel(isMobile ? null : 'sources')}
-                      className="flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none"
+                      className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                     />
                   }
                 >
