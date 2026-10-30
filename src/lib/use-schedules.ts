@@ -192,6 +192,58 @@ export function useAllSchedules() {
 }
 
 /**
+ * Edit / delete / run a generic (agent-less) schedule. Mirrors the agent-bound
+ * mutators in `useAgentSchedules`, but hits the agent-free routes.
+ */
+export async function updateGenericSchedule(
+  scheduleId: string,
+  body: {
+    trigger?: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
+    prompt?: string
+    model?: string
+    keepHistory?: boolean
+    enabled?: boolean
+  },
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch(`/api/schedules/${encodeURIComponent(scheduleId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  return res.ok ? { ok: true } : { ok: false, error: data.error ?? 'Could not update schedule' }
+}
+
+export async function deleteGenericSchedule(
+  scheduleId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch(`/api/schedules/${encodeURIComponent(scheduleId)}`, { method: 'DELETE' })
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  return res.ok ? { ok: true } : { ok: false, error: data.error ?? 'Could not delete schedule' }
+}
+
+/**
+ * Run any schedule now. Generic schedules have no agent to route through, so
+ * this goes to the agent-free route; agent ones keep their existing path.
+ */
+export async function runScheduleNow(
+  scheduleId: string,
+  agentId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch(
+    `/api/agents/${encodeURIComponent(agentId)}/schedules/${encodeURIComponent(scheduleId)}`,
+    { method: 'POST' },
+  )
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  return res.ok ? { ok: true } : { ok: false, error: data.error ?? 'Run failed' }
+}
+
+/** True when a schedule row is an agent-less prompt schedule. */
+export function isGenericSchedule(schedule: { action: unknown }): boolean {
+  return (schedule.action as { generic?: boolean } | null)?.generic === true
+}
+
+/**
  * Create an agent-less scheduled prompt from `/schedules`.
  *
  * Separate from `useAgentSchedules.create` because there is no agent: the

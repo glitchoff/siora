@@ -24,7 +24,7 @@ import { Route as appAppsRouteRouteImport } from './routes/(app)/apps/route'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
 import { Route as appPricingRouteImport } from './routes/(app)/pricing'
-import { Route as appSchedulesRouteImport } from './routes/(app)/schedules'
+import { Route as appSchedulesRouteRouteImport } from './routes/(app)/schedules/route'
 import { Route as appSettingsRouteImport } from './routes/(app)/settings'
 import { Route as appSkillsRouteImport } from './routes/(app)/skills'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -49,6 +49,8 @@ import { Route as appAgentsManageRouteImport } from './routes/(app)/agents/manag
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
+import { Route as appSchedulesIndexRouteImport } from './routes/(app)/schedules/index'
+import { Route as appSchedulesNewRouteImport } from './routes/(app)/schedules/new'
 import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/index'
 import { Route as AdminDesignToolGroupRouteImport } from './routes/admin/design/tool-group'
 import { Route as ApiAdminBlogRouteImport } from './routes/api/admin/blog'
@@ -70,6 +72,7 @@ import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-reso
 import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
 import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
+import { Route as ApiSchedulesScheduleIdRouteImport } from './routes/api/schedules/$scheduleId'
 import { Route as ApiSchedulesCreateRouteImport } from './routes/api/schedules/create'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
 import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
@@ -173,7 +176,7 @@ const appPricingRoute = appPricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => appRouteRoute,
 } as any)
-const appSchedulesRoute = appSchedulesRouteImport.update({
+const appSchedulesRouteRoute = appSchedulesRouteRouteImport.update({
   id: '/schedules',
   path: '/schedules',
   getParentRoute: () => appRouteRoute,
@@ -298,6 +301,16 @@ const appCIndexRoute = appCIndexRouteImport.update({
   path: '/c/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSchedulesIndexRoute = appSchedulesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appSchedulesRouteRoute,
+} as any)
+const appSchedulesNewRoute = appSchedulesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appSchedulesRouteRoute,
+} as any)
 const AdminDesignIndexRoute = AdminDesignIndexRouteImport.update({
   id: '/design/',
   path: '/design/',
@@ -402,6 +415,11 @@ const ApiMessagesFeedbackRoute = ApiMessagesFeedbackRouteImport.update({
   id: '/api/messages/feedback',
   path: '/api/messages/feedback',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSchedulesScheduleIdRoute = ApiSchedulesScheduleIdRouteImport.update({
+  id: '/$scheduleId',
+  path: '/$scheduleId',
+  getParentRoute: () => ApiSchedulesRoute,
 } as any)
 const ApiSchedulesCreateRoute = ApiSchedulesCreateRouteImport.update({
   id: '/create',
@@ -563,10 +581,10 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/agents': typeof appAgentsRouteRouteWithChildren
   '/apps': typeof appAppsRouteRouteWithChildren
+  '/schedules': typeof appSchedulesRouteRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
-  '/schedules': typeof appSchedulesRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -588,6 +606,7 @@ export interface FileRoutesByFullPath {
   '/agents/$agentId': typeof appAgentsAgentIdRoute
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/schedules/new': typeof appSchedulesNewRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -608,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -617,6 +637,7 @@ export interface FileRoutesByFullPath {
   '/agents/': typeof appAgentsIndexRoute
   '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
+  '/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
@@ -652,7 +673,6 @@ export interface FileRoutesByTo {
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
   '/pricing': typeof appPricingRoute
-  '/schedules': typeof appSchedulesRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -674,6 +694,7 @@ export interface FileRoutesByTo {
   '/agents/$agentId': typeof appAgentsAgentIdRoute
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/schedules/new': typeof appSchedulesNewRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -694,6 +715,7 @@ export interface FileRoutesByTo {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -703,6 +725,7 @@ export interface FileRoutesByTo {
   '/agents': typeof appAgentsIndexRoute
   '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
+  '/schedules': typeof appSchedulesIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
@@ -741,10 +764,10 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/(app)/agents': typeof appAgentsRouteRouteWithChildren
   '/(app)/apps': typeof appAppsRouteRouteWithChildren
+  '/(app)/schedules': typeof appSchedulesRouteRouteWithChildren
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
   '/(app)/pricing': typeof appPricingRoute
-  '/(app)/schedules': typeof appSchedulesRoute
   '/(app)/settings': typeof appSettingsRoute
   '/(app)/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -766,6 +789,7 @@ export interface FileRoutesById {
   '/(app)/agents/$agentId': typeof appAgentsAgentIdRoute
   '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
+  '/(app)/schedules/new': typeof appSchedulesNewRoute
   '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -786,6 +810,7 @@ export interface FileRoutesById {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
@@ -795,6 +820,7 @@ export interface FileRoutesById {
   '/(app)/agents/': typeof appAgentsIndexRoute
   '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
+  '/(app)/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
@@ -833,10 +859,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/agents'
     | '/apps'
+    | '/schedules'
     | '/chats'
     | '/files'
     | '/pricing'
-    | '/schedules'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -858,6 +884,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
+    | '/schedules/new'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -878,6 +905,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -887,6 +915,7 @@ export interface FileRouteTypes {
     | '/agents/'
     | '/apps/'
     | '/c/'
+    | '/schedules/'
     | '/admin/design/'
     | '/api/threads/'
     | '/api/admin/play/$key'
@@ -922,7 +951,6 @@ export interface FileRouteTypes {
     | '/chats'
     | '/files'
     | '/pricing'
-    | '/schedules'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -944,6 +972,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
+    | '/schedules/new'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -964,6 +993,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -973,6 +1003,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/apps'
     | '/c'
+    | '/schedules'
     | '/admin/design'
     | '/api/threads'
     | '/api/admin/play/$key'
@@ -1010,10 +1041,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/(app)/agents'
     | '/(app)/apps'
+    | '/(app)/schedules'
     | '/(app)/chats'
     | '/(app)/files'
     | '/(app)/pricing'
-    | '/(app)/schedules'
     | '/(app)/settings'
     | '/(app)/skills'
     | '/admin/blog'
@@ -1035,6 +1066,7 @@ export interface FileRouteTypes {
     | '/(app)/agents/$agentId'
     | '/(app)/agents/manage'
     | '/(app)/apps/$slug'
+    | '/(app)/schedules/new'
     | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1055,6 +1087,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
@@ -1064,6 +1097,7 @@ export interface FileRouteTypes {
     | '/(app)/agents/'
     | '/(app)/apps/'
     | '/(app)/c/'
+    | '/(app)/schedules/'
     | '/admin/design/'
     | '/api/threads/'
     | '/api/admin/play/$key'
@@ -1248,7 +1282,7 @@ declare module '@tanstack/react-router' {
       id: '/(app)/schedules'
       path: '/schedules'
       fullPath: '/schedules'
-      preLoaderRoute: typeof appSchedulesRouteImport
+      preLoaderRoute: typeof appSchedulesRouteRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/settings': {
@@ -1419,6 +1453,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appCIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/schedules/': {
+      id: '/(app)/schedules/'
+      path: '/'
+      fullPath: '/schedules/'
+      preLoaderRoute: typeof appSchedulesIndexRouteImport
+      parentRoute: typeof appSchedulesRouteRoute
+    }
+    '/(app)/schedules/new': {
+      id: '/(app)/schedules/new'
+      path: '/new'
+      fullPath: '/schedules/new'
+      preLoaderRoute: typeof appSchedulesNewRouteImport
+      parentRoute: typeof appSchedulesRouteRoute
+    }
     '/admin/design/': {
       id: '/admin/design/'
       path: '/design'
@@ -1565,6 +1613,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/messages/feedback'
       preLoaderRoute: typeof ApiMessagesFeedbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/schedules/$scheduleId': {
+      id: '/api/schedules/$scheduleId'
+      path: '/$scheduleId'
+      fullPath: '/api/schedules/$scheduleId'
+      preLoaderRoute: typeof ApiSchedulesScheduleIdRouteImport
+      parentRoute: typeof ApiSchedulesRoute
     }
     '/api/schedules/create': {
       id: '/api/schedules/create'
@@ -1795,13 +1850,26 @@ const appAppsRouteRouteWithChildren = appAppsRouteRoute._addFileChildren(
   appAppsRouteRouteChildren,
 )
 
+interface appSchedulesRouteRouteChildren {
+  appSchedulesNewRoute: typeof appSchedulesNewRoute
+  appSchedulesIndexRoute: typeof appSchedulesIndexRoute
+}
+
+const appSchedulesRouteRouteChildren: appSchedulesRouteRouteChildren = {
+  appSchedulesNewRoute: appSchedulesNewRoute,
+  appSchedulesIndexRoute: appSchedulesIndexRoute,
+}
+
+const appSchedulesRouteRouteWithChildren =
+  appSchedulesRouteRoute._addFileChildren(appSchedulesRouteRouteChildren)
+
 interface appRouteRouteChildren {
   appAgentsRouteRoute: typeof appAgentsRouteRouteWithChildren
   appAppsRouteRoute: typeof appAppsRouteRouteWithChildren
+  appSchedulesRouteRoute: typeof appSchedulesRouteRouteWithChildren
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
   appPricingRoute: typeof appPricingRoute
-  appSchedulesRoute: typeof appSchedulesRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
   appCIndexRoute: typeof appCIndexRoute
@@ -1811,10 +1879,10 @@ interface appRouteRouteChildren {
 const appRouteRouteChildren: appRouteRouteChildren = {
   appAgentsRouteRoute: appAgentsRouteRouteWithChildren,
   appAppsRouteRoute: appAppsRouteRouteWithChildren,
+  appSchedulesRouteRoute: appSchedulesRouteRouteWithChildren,
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
   appPricingRoute: appPricingRoute,
-  appSchedulesRoute: appSchedulesRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
   appCIndexRoute: appCIndexRoute,
@@ -1894,10 +1962,12 @@ const ApiChatRouteWithChildren =
   ApiChatRoute._addFileChildren(ApiChatRouteChildren)
 
 interface ApiSchedulesRouteChildren {
+  ApiSchedulesScheduleIdRoute: typeof ApiSchedulesScheduleIdRoute
   ApiSchedulesCreateRoute: typeof ApiSchedulesCreateRoute
 }
 
 const ApiSchedulesRouteChildren: ApiSchedulesRouteChildren = {
+  ApiSchedulesScheduleIdRoute: ApiSchedulesScheduleIdRoute,
   ApiSchedulesCreateRoute: ApiSchedulesCreateRoute,
 }
 

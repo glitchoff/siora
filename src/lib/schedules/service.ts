@@ -170,12 +170,15 @@ export function validateModel(model: string | undefined): string | null {
 
 /** Title for a schedule's persistent thread, e.g. "Chess Teacher · Daily review". */
 export function threadTitleFor(agentId: string, action: ScheduleAction): string {
-  // A generic (agent-less) schedule is named after its own prompt — "Siora ·
-  // Prompt" says nothing about what the thread contains.
+  // A generic schedule still runs as its agent (Siora) — the thread title keeps
+  // the agent prefix so the thread is identifiable, with the prompt after it.
   if (isGenericPromptAction(action)) {
     const firstLine = action.prompt.trim().split('\n')[0] ?? ''
+    const mode = getModeConfig(agentId)
+    const agent = mode?.name ?? agentId
     if (firstLine) {
-      return firstLine.length > 60 ? `${firstLine.slice(0, 57)}…` : firstLine
+      const short = firstLine.length > 50 ? `${firstLine.slice(0, 47)}…` : firstLine
+      return `${agent} · ${short}`
     }
   }
   const mode = getModeConfig(agentId)

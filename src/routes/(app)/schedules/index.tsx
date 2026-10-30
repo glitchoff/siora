@@ -5,27 +5,22 @@ import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 import { Switch } from '#/components/ui/switch'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
-import { Textarea } from '#/components/ui/textarea'
-import { publicModels } from '#/lib/ai/model'
-import { accessPlanFromBilling, canAccess } from '#/lib/ai/pricing'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 import { getModeConfig } from '#/lib/modes/catalog'
 import {
   useAllSchedules,
   useAgentSchedules,
-  createGenericSchedule,
+  deleteGenericSchedule,
+  isGenericSchedule,
+  updateGenericSchedule,
   type ScheduleRowView,
 } from '#/lib/use-schedules'
 import { RunRow } from '#/components/schedules/run-row'
-import { useBilling, useUserStore } from '#/lib/use-user'
+import { useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 
-export const Route = createFileRoute('/(app)/schedules')({
+export const Route = createFileRoute('/(app)/schedules/')({
   component: SchedulesPage,
 })
 
@@ -33,7 +28,6 @@ function SchedulesPage() {
   const user = useUserStore((s) => s.user)
   const isAnon = !user || user.anon
   const { data, loading, refresh } = useAllSchedules()
-  const [createOpen, setCreateOpen] = useState(false)
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -45,33 +39,16 @@ function SchedulesPage() {
           </p>
         </div>
         {!isAnon && (
-          <Button className="h-11 shrink-0 gap-1.5 sm:h-9" onClick={() => setCreateOpen(true)}>
+          <Link
+            to="/schedules/new"
+            search={{ id: undefined }}
+            className={cn(buttonVariants(), 'h-11 shrink-0 gap-1.5 sm:h-9')}
+          >
             <Plus className="size-4" aria-hidden />
             New schedule
-          </Button>
+          </Link>
         )}
       </header>
-
-      {!isAnon && (
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>New schedule</DialogTitle>
-              <DialogDescription>
-                A prompt that runs on a recurring schedule. It runs as Siora with your
-                sources — no agent needed.
-              </DialogDescription>
-            </DialogHeader>
-            <GenericScheduleForm
-              defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
-              onCreated={() => {
-                setCreateOpen(false)
-                refresh()
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
 
       {isAnon ? (
         <Card>
@@ -144,19 +121,20 @@ function SchedulesPage() {
   )
 }
 
-/** A generic schedule is titled by its prompt; an agent one by its agent. */
-function scheduleTitle(
-  schedule: ScheduleRowView,
-  mode: ReturnType<typeof getModeConfig>,
-): string {
-  const generic = (schedule.action as { generic?: boolean } | null)?.generic === true
-  if (generic) {
-    const prompt = (schedule.action as { prompt?: string } | null)?.prompt?.trim() ?? ''
-    const firstLine = prompt.split('\n')[0] ?? ''
-    if (firstLine) return firstLine
-    return 'Scheduled prompt'
-  }
-  return mode?.name ?? schedule.agentId
+/**
+ * The row's title is always the agent that runs it — Siora for a generic
+ * schedule. The prompt belongs beside it as a subtitle, not as a replacement:
+ * a row titled only by its prompt loses the fact that Siora is what runs it.
+ */
+function scheduleTitle(mode: ReturnType<typeof getModeConfig>, agentId: string): string {
+  return mode?.name ?? agentId
+}
+
+/** The prompt of a generic schedule, or null for an agent-bound one. */
+function genericPrompt(schedule: ScheduleRowView): string | null {
+  const action = schedule.action as { generic?: boolean; prompt?: string } | null
+  if (action?.generic !== true) return null
+  return action.prompt?.trim() || null
 }
 
 function ScheduleRowCard({
@@ -178,6 +156,9 @@ function ScheduleRowCard({
   // Per-agent mutator for this schedule's agent (create/edit/delete share it).
   const agent = useAgentSchedules(schedule.agentId)
   const [running, setRunning] = useState(false)
+  // A generic schedule has no agent page to edit it from and no agent route to
+  // mutate it through, so every action below branches on this.
+  const generic = isGenericSchedule(schedule)
 
   return (
     <Card className={held ? 'border-destructive/50' : undefined}>
@@ -193,7 +174,7 @@ function ScheduleRowCard({
             >
               {mode?.icon ? <mode.icon className="size-4" /> : null}
             </span>
-            <p className="min-w-0 truncate font-semibold">{scheduleTitle(schedule, mode)}</p>
+            <p className="min-w-0 truncate font-semibold">{scheduleTitle(mode, schedule.agentId)}</p>
             <Badge variant="secondary" className="shrink-0 rounded-full capitalize">
               {schedule.cadence}
             </Badge>
@@ -212,6 +193,11 @@ function ScheduleRowCard({
           <p className="mt-1 text-xs text-muted-foreground">
             Next run: {next} ({schedule.timezone})
           </p>
+          {genericPrompt(schedule) && (
+            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground/80">
+              “{genericPrompt(schedule)}”
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
           <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -219,7 +205,9 @@ function ScheduleRowCard({
             <Switch
               checked={schedule.enabled}
               onCheckedChange={async (on) => {
-                const res = await agent.update(schedule.id, { enabled: on })
+                const res = generic
+                  ? await updateGenericSchedule(schedule.id, { enabled: on })
+                  : await agent.update(schedule.id, { enabled: on })
                 if (res.ok) onChanged()
                 else toast.error(res.error ?? 'Could not update schedule')
               }}
@@ -247,8 +235,9 @@ function ScheduleRowCard({
             Run now
           </Button>
           <Link
-            to="/agents/$agentId"
-            params={{ agentId: schedule.agentId }}
+            to={generic ? '/schedules/new' : '/agents/$agentId'}
+            params={generic ? {} : { agentId: schedule.agentId }}
+            search={generic ? { id: schedule.id } : undefined}
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'sm' }),
               'inline-flex h-11 flex-1 items-center justify-center gap-1.5 sm:flex-none md:h-8',
@@ -267,7 +256,9 @@ function ScheduleRowCard({
             className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto md:h-8"
             onClick={async () => {
               if (window.confirm('Delete this schedule and its run history?')) {
-                const res = await agent.del(schedule.id)
+                const res = generic
+                  ? await deleteGenericSchedule(schedule.id)
+                  : await agent.del(schedule.id)
                 if (res.ok) {
                   toast.success('Schedule deleted')
                   onChanged()
@@ -281,160 +272,5 @@ function ScheduleRowCard({
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-/**
- * Agent-less schedule form: a prompt, a cadence, a time and a model.
- *
- * This is the generic front door the `/schedules` page was missing — before it,
- * the only way to schedule anything was to find an agent that declared itself
- * schedulable, which meant one prompt per agent and nothing else.
- */
-function GenericScheduleForm({
-  defaultTimezone,
-  onCreated,
-}: {
-  defaultTimezone: string
-  onCreated: () => void
-}) {
-  const billing = useBilling()
-  // Same rule the server applies: subscription OR positive balance.
-  const accessPlan = accessPlanFromBilling(billing)
-  const usableModels = publicModels.filter((m) => canAccess(m.tier, accessPlan))
-
-  const [prompt, setPrompt] = useState('')
-  const [cadence, setCadence] = useState<'daily' | 'weekly'>('daily')
-  const [weekday, setWeekday] = useState(1)
-  const [timeLocal, setTimeLocal] = useState('08:00')
-  const [timezone, setTimezone] = useState(defaultTimezone)
-  const [model, setModel] = useState(usableModels[0]?.value ?? '')
-  const [keepHistory, setKeepHistory] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-
-  async function submit() {
-    if (!prompt.trim()) {
-      toast.error('Write the prompt this schedule should run.')
-      return
-    }
-    setSubmitting(true)
-    const res = await createGenericSchedule({
-      trigger: { cadence, timeLocal, weekday: cadence === 'weekly' ? weekday : undefined, timezone },
-      prompt,
-      model,
-      keepHistory,
-    })
-    setSubmitting(false)
-    if (res.ok) {
-      toast.success('Schedule created')
-      onCreated()
-    } else {
-      toast.error(res.error ?? 'Could not create schedule')
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <Label htmlFor="generic-prompt">Prompt</Label>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          What should run each time. It has no memory of the conversation, so be specific.
-        </p>
-        <Textarea
-          id="generic-prompt"
-          className="mt-1"
-          rows={4}
-          placeholder="e.g. Summarise the AI news from the last 24 hours and list the three items that matter most."
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="generic-model">Model</Label>
-        <Select value={model} onValueChange={(v) => setModel(v ?? '')}>
-          <SelectTrigger id="generic-model" className="mt-1 w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {usableModels.map((m) => (
-              <SelectItem key={m.value} value={m.value}>
-                {m.label}
-                {m.tier === 'pro' ? ' · Pro' : ''}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <Label>Frequency</Label>
-          <Select value={cadence} onValueChange={(v) => setCadence(v as 'daily' | 'weekly')}>
-            <SelectTrigger className="mt-1 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="daily">Daily</SelectItem>
-              <SelectItem value="weekly">Weekly</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label>Time</Label>
-          <Input
-            type="time"
-            className="mt-1"
-            value={timeLocal}
-            onChange={(e) => setTimeLocal(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {cadence === 'weekly' && (
-        <div>
-          <Label>Day of week</Label>
-          <Select value={String(weekday)} onValueChange={(v) => setWeekday(Number(v))}>
-            <SelectTrigger className="mt-1 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
-                (d, i) => (
-                  <SelectItem key={d} value={String(i)}>
-                    {d}
-                  </SelectItem>
-                ),
-              )}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      <div>
-        <Label>Timezone</Label>
-        <Input className="mt-1" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
-      </div>
-
-      <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">
-        <div>
-          <p className="text-sm font-medium">Keep run history</p>
-          <p className="text-xs text-muted-foreground">
-            Reuse one thread across runs so each run can build on the last.
-          </p>
-        </div>
-        <Switch checked={keepHistory} onCheckedChange={setKeepHistory} aria-label="Keep run history" />
-      </div>
-
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        <Button variant="ghost" className="h-11 sm:h-9" onClick={onCreated}>
-          Cancel
-        </Button>
-        <Button className="h-11 sm:h-9" onClick={submit} disabled={submitting}>
-          {submitting ? <Loader2Icon size={14} className="animate-spin" aria-hidden /> : null}
-          Create schedule
-        </Button>
-      </div>
-    </div>
   )
 }
