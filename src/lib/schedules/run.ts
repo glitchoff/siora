@@ -65,7 +65,12 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
   }
 
   // Handler owns deterministic work (fetch → skip-if-empty → chunk).
-  const { skip, skipReason, turns } = await handler({ userId: m.userId, action, inputs: m.inputs })
+  const { skip, skipReason, turns } = await handler({
+    userId: m.userId,
+    action,
+    inputs: m.inputs,
+    timezone: m.timezone,
+  })
   if (skip) {
     await insertRun(m.scheduleId, new Date(m.scheduledFor), 'skipped', skipReason ?? 'nothing to do')
     return 'skipped' // no surcharge, no model calls
@@ -126,6 +131,7 @@ export async function runScheduleNow(userId: string, scheduleId: string): Promis
     inputs: s.inputs,
     model: s.model,
     keepHistory: s.keepHistory,
+    timezone: s.timezone,
     isNew: s.threadId ? !(await threadExists(s.threadId)) : true,
   }
   return runSchedule(m)

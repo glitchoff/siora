@@ -10,6 +10,7 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { agentSchedules, scheduledAgentRuns } from '#/db/schema.ts'
 import { getModeConfig } from '#/lib/modes/registry'
+import { publicModels } from '#/lib/ai/model'
 import { modeRequiredConnections, modeScheduleActions } from '#/lib/modes/resolve'
 import { resolveAuthHeader } from '#/lib/mcp/oauth.ts'
 import { createThread } from '#/lib/db/threads'
@@ -132,8 +133,19 @@ export function validateAction(agentId: string, action: ScheduleAction): string 
   return null
 }
 
-/** Human-readable label for an action, used in the persistent thread title. */
-export function actionLabel(action: ScheduleAction): string {
+/**
+ * Validate the model a schedule runs with. A slug that no longer exists (or is
+ * internal) would make every run fail at dispatch, so reject it at save time.
+ * Empty means "use the agent's own model" — resolved at run time.
+ */
+export function validateModel(model: string | undefined): string | null {
+  if (!model) return null
+  const found = publicModels.find((m) => m.value === model)
+  if (!found) return `Unknown or unavailable model: ${model}`
+  return null
+}
+
+/** Human-readable label for an action, used in the persistent thread title. */export function actionLabel(action: ScheduleAction): string {
   if (action.type === 'prompt') return 'Prompt'
   // e.g. chess_review → 'Chess review'; unknown → the raw type.
   return action.type.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -205,6 +217,8 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
 
   const err = validateAction(input.agentId, input.action)
   if (err) return { ok: false, error: err }
+  const modelErr = validateModel(input.model)
+  if (modelErr) return { ok: false, error: modelErr }
 
   const required = modeRequiredConnections(input.agentId)
   if (required.length > 0) {
@@ -268,6 +282,10 @@ export async function updateSchedule(
     const err = validateAction(existing.agentId, patch.action)
     if (err) return { ok: false, error: err }
   }
+  if (patch.model !== undefined) {
+    const modelErr = validateModel(patch.model)
+    if (modelErr) return { ok: false, error: modelErr }
+  }
   const required = modeRequiredConnections(existing.agentId)
   if (required.length > 0) {
     const connectionId = patch.connectionId ?? existing.connectionId
@@ -277,7 +295,11 @@ export async function updateSchedule(
   }
 
   const trigger = patch.trigger
-  const nextRunAt = trigger ? computeNextRunAt(trigger) : existing.nextRunAt
+  // Same slack as the sweep: editing the trigger must not resolve back to the
+  // instant that just ran (see `rescheduleAll` in scheduler.ts).
+  const nextRunAt = trigger
+    ? computeNextRunAt(trigger, new Date(Date.now() + 5 * 60_000))
+    : existing.nextRunAt
 
   // Memory flip: turning ON mints a persistent thread; turning OFF drops it
   // (the thread row stays for history, but runs no longer reuse it).

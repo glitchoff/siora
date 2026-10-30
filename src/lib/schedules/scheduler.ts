@@ -17,7 +17,6 @@ import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { agentSchedules, scheduledAgentRuns, threads as threadsTable } from '#/db/schema.ts'
 import { computeNextRunAt, MAX_RUNS_PER_USER_DAY } from '#/lib/schedules/service'
-import type { ScheduleTrigger } from '#/lib/schedules/service'
 import { countRunsToday } from '#/lib/schedules/service'
 
 export interface ScheduledRunMessage {
@@ -31,6 +30,8 @@ export interface ScheduledRunMessage {
   model: string | null
   /** Memory on/off — true reuses one persistent thread (TICKET-053). */
   keepHistory: boolean
+  /** IANA zone of the schedule — handlers must not trust the Worker clock. */
+  timezone: string
   /** First run into this thread (create it + set title); else append + load history. */
   isNew: boolean
 }
@@ -44,12 +45,13 @@ export interface ScheduledRunMessage {
 export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunMessage[]> {
   const db = await getDb()
 
+  // Claim: advance `next_run_at` on the rows we are about to run, and return
+  // those rows. Advancing (rather than setting it to `now`) is what stops a
+  // second sweep from claiming the same row — the new value is a future
+  // instant, so `next_run_at <= now` no longer matches it.
   const due = await db
     .update(agentSchedules)
-    .set({
-      lastRunAt: now,
-      nextRunAt: sql`${agentSchedules.nextRunAt}`,
-    })
+    .set({ lastRunAt: now, nextRunAt: sql`${agentSchedules.nextRunAt} + interval '1 hour'` })
     .where(
       and(
         eq(agentSchedules.enabled, true),
@@ -58,6 +60,10 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
     )
     .returning()
 
+  // Exact rescheduling happens after the run finishes (see `rescheduleAll` in
+  // server.ts). The hourly bump above only covers a run that never reports
+  // back — a crashed queue message would otherwise re-fire every tick.
+
   const messages: ScheduledRunMessage[] = []
   const runsByUser = new Map<string, number>()
 
@@ -65,26 +71,16 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
     const userId = s.userId
     const usedToday = runsByUser.get(userId) ?? (await countRunsToday(userId, now))
     runsByUser.set(userId, usedToday + 1)
+    // Over cap — skip this run, leave the schedule enabled and put it back a
+    // day so it doesn't burn a "skipped" ledger row every tick.
     if (usedToday >= MAX_RUNS_PER_USER_DAY) {
-      // Over cap — skip this run and leave the schedule enabled; the next
-      // tick will recompute next_run_at. Mark it skipped in the ledger.
       await insertRun(s.id, now, 'skipped', 'per-user daily run cap reached')
+      await db
+        .update(agentSchedules)
+        .set({ nextRunAt: new Date(now.getTime() + 24 * 3_600_000) })
+        .where(eq(agentSchedules.id, s.id))
       continue
     }
-    // Recompute the next run time and persist it so this schedule doesn't
-    // re-fire every tick within the same hour.
-    const trigger: ScheduleTrigger = {
-      cadence: s.cadence as 'daily' | 'weekly',
-      timeLocal: s.timeLocal,
-      weekday: s.weekday ?? undefined,
-      timezone: s.timezone,
-    }
-    const nextRunAt = computeNextRunAt(trigger, now)
-    await db
-      .update(agentSchedules)
-      .set({ nextRunAt, lastRunAt: now })
-      .where(eq(agentSchedules.id, s.id))
-
     // Thread: memory-on schedules reuse their persistent thread_id on every
     // run; memory-off schedules get a fresh per-run thread (no accumulated
     // context). TICKET-053. For memory-on, the first run creates the thread
@@ -112,10 +108,57 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
       inputs: (s.inputs ?? null) as Record<string, unknown> | null,
       model: s.model,
       keepHistory,
+      timezone: s.timezone,
       isNew,
     })
   }
   return messages
+}
+
+/**
+ * Recompute `next_run_at` for every enabled schedule from `now`.
+ *
+ * `computeNextRunAt` is wall-clock anchored: it resolves the user's next
+ * local HH:MM. Called right after a run at ~08:00 local, it can resolve to
+ * *that same instant* and store it unchanged — the schedule then fires again
+ * on the next tick, forever. Every caller must pass a `from` at least a few
+ * minutes past the run, so the search window can only reach tomorrow.
+ */
+const NEXT_RUN_SLACK_MS = 5 * 60_000
+
+/** Reschedule every enabled schedule (the sweep calls this after a run). */
+export async function rescheduleAll(now = new Date()): Promise<number> {
+  const db = await getDb()
+  const rows = await db
+    .select({
+      id: agentSchedules.id,
+      cadence: agentSchedules.cadence,
+      timeLocal: agentSchedules.timeLocal,
+      weekday: agentSchedules.weekday,
+      timezone: agentSchedules.timezone,
+    })
+    .from(agentSchedules)
+    .where(eq(agentSchedules.enabled, true))
+
+  const from = new Date(now.getTime() + NEXT_RUN_SLACK_MS)
+  let updated = 0
+  for (const row of rows) {
+    const nextRunAt = computeNextRunAt(
+      {
+        cadence: row.cadence as 'daily' | 'weekly',
+        timeLocal: row.timeLocal,
+        weekday: row.weekday ?? undefined,
+        timezone: row.timezone,
+      },
+      from,
+    )
+    await db
+      .update(agentSchedules)
+      .set({ nextRunAt })
+      .where(eq(agentSchedules.id, row.id))
+    updated++
+  }
+  return updated
 }
 
 /** Insert a ledger row idempotently (unique schedule_id + scheduled_for). */

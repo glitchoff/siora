@@ -33,6 +33,20 @@ export interface ResolvedPlan {
 const TIER_RANK: Record<string, number> = { free: 0, pro: 1 }
 
 /**
+ * The plan tier a model-access check should run as, mirroring the server's
+ * `getUserTier`: an active subscription **or** any positive credit balance
+ * unlocks Pro models. Used anywhere the client has to pre-filter a model list
+ * (the schedule editor) so the list matches what the server will accept.
+ */
+export function accessPlanFromBilling(billing: {
+  plan?: { status?: string | null } | null
+  credits?: number | null
+} | null | undefined): PlanTier {
+  const active = billing?.plan?.status === 'active'
+  return active || (billing?.credits ?? 0) > 0 ? 'pro' : 'free'
+}
+
+/**
  * True when `plan` can use a model/feature gated at `required`. Pro unlocks
  * Pro-tier models; free users get free-tier models only. A future `max` model
  * tier resolves to the top rank of the shipped plans (pro) — no Max plan yet.

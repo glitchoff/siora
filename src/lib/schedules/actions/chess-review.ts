@@ -25,11 +25,51 @@ interface ChessReviewParams {
   prompt?: string
 }
 
-/** Start of the user's local day, as a unix-seconds cutoff for `since`. */
-function dayStartUnix(now = new Date()): number {
-  const start = new Date(now)
-  start.setHours(0, 0, 0, 0)
-  return Math.floor(start.getTime() / 1000)
+/**
+ * Start of "today" in the schedule's own timezone, as a unix-seconds cutoff.
+ *
+ * The consumer runs in a Worker whose clock is UTC, so `setHours(0,0,0,0)`
+ * would cut at UTC midnight — for a user in UTC-8 that is 16:00 the previous
+ * afternoon, and an evening review would skip the games played that evening.
+ * Falls back to the runtime's local day if the zone is missing/invalid.
+ */
+function dayStartUnix(now = new Date(), timeZone?: string): number {
+  if (!timeZone) {
+    const start = new Date(now)
+    start.setHours(0, 0, 0, 0)
+    return Math.floor(start.getTime() / 1000)
+  }
+  try {
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    const parts = Object.fromEntries(
+      fmt.formatToParts(now).map((p) => [p.type, p.value]),
+    ) as Record<string, string>
+    // The zone's wall clock, expressed as if it were UTC.
+    const wall = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second),
+    )
+    const offsetMs = wall - now.getTime() // zone offset (east positive)
+    const localMidnightWall = wall - (Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000
+    return Math.floor((localMidnightWall - offsetMs) / 1000)
+  } catch {
+    const start = new Date(now)
+    start.setHours(0, 0, 0, 0)
+    return Math.floor(start.getTime() / 1000)
+  }
 }
 
 /** Turn text for one chunk of games. */
@@ -49,7 +89,7 @@ function buildReviewTurn(
   ].join('\n')
 }
 
-export const chessReviewHandler: ActionHandler = async ({ inputs }) => {
+export const chessReviewHandler: ActionHandler = async ({ inputs, timezone }) => {
   const params = (inputs ?? {}) as ChessReviewParams
   const platform = params.platform
   const username = params.username
@@ -66,7 +106,7 @@ export const chessReviewHandler: ActionHandler = async ({ inputs }) => {
 
   // Fetch games since the start of today (deterministic date window, not
   // in-model filtering). Bound the fetch so a busy day can't explode cost.
-  const since = dayStartUnix()
+  const since = dayStartUnix(new Date(), timezone)
   const result =
     platform === 'lichess'
       ? await fetchLichessGames(username, 50)

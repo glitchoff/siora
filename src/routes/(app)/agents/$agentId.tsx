@@ -17,7 +17,9 @@ import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { toast } from 'sonner'
 import { useAgentSchedules, type ScheduleRowView, type ScheduleRunView } from '#/lib/use-schedules'
-import { useIsSubscriber, useUserStore } from '#/lib/use-user'
+import { useBilling, useIsSubscriber, useUserStore } from '#/lib/use-user'
+import { accessPlanFromBilling, canAccess } from '#/lib/ai/pricing'
+import { publicModels, getPublicModelBySlug } from '#/lib/ai/model'
 import { useChatStore } from '#/lib/stores/chat'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { goTo, goToThread } from '#/lib/router'
@@ -223,6 +225,7 @@ function AgentDetailPage() {
             </DialogHeader>
             <ScheduleEditor
               modeName={mode.name}
+              defaultModel={mode.model}
               actions={actions}
               inputs={inputs}
               schedule={editing?.id ? editing : null}
@@ -364,6 +367,9 @@ function ScheduleCard({
           <p className="mt-1 text-xs text-muted-foreground">
             Next run: {next} ({schedule.timezone})
           </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Model: {schedule.model ? getPublicModelBySlug(schedule.model)?.label ?? schedule.model : 'agent default'}
+          </p>
           {held && (
             <p className="mt-1 text-xs text-destructive">
               This schedule paused itself after a failed run. Toggle it back on to resume.
@@ -440,6 +446,7 @@ function RunRow({ run }: { run: ScheduleRunView }) {
 
 function ScheduleEditor({
   modeName,
+  defaultModel,
   actions,
   inputs,
   schedule,
@@ -448,6 +455,8 @@ function ScheduleEditor({
   onCancel,
 }: {
   modeName: string
+  /** The agent's own model — the default when the schedule has none yet. */
+  defaultModel?: string
   actions: string[]
   inputs: { key: string; label: string; description?: string; options?: string[]; required?: boolean }[]
   schedule: ScheduleRowView | null
@@ -455,15 +464,33 @@ function ScheduleEditor({
   onSubmit: (body: {
     trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
     action: { type: string; prompt?: string; params?: Record<string, unknown> }
+    model: string
     inputs?: Record<string, unknown>
     keepHistory?: boolean
   }) => Promise<void>
   onCancel: () => void
 }) {
+  const billing = useBilling()
+  // Mirrors the server's model-access rule (subscription OR positive balance),
+  // so the list only offers models the run will actually be allowed to use.
+  const accessPlan = accessPlanFromBilling(billing)
+  const usableModels = publicModels.filter((m) => canAccess(m.tier, accessPlan))
+
   const [cadence, setCadence] = useState<'daily' | 'weekly'>(schedule?.cadence ?? 'daily')
   const [weekday, setWeekday] = useState(schedule?.weekday ?? 0)
   const [timeLocal, setTimeLocal] = useState(schedule?.timeLocal ?? '08:00')
   const [timezone, setTimezone] = useState(schedule?.timezone ?? defaultTimezone)
+  // A scheduled run has no user at run time to pick a model (ask.md A-6), so
+  // the model is chosen here and stored on the schedule. Falls back to the
+  // agent's own model, then to the first model the user can actually access.
+  // An existing schedule can hold a model the user has since lost access to
+  // (cancelled + spent the balance), so it is only adopted if still usable —
+  // otherwise the picker would render blank and silently save it back.
+  const [model, setModel] = useState(() => {
+    const stored = schedule?.model
+    if (stored && usableModels.some((m) => m.value === stored)) return stored
+    return defaultModel ?? usableModels[0]?.value ?? ''
+  })
   const [actionType, setActionType] = useState(schedule?.action?.type ?? actions[0] ?? 'prompt')
   const [prompt, setPrompt] = useState(schedule?.action?.prompt ?? '')
   const [keepHistory, setKeepHistory] = useState(schedule?.keepHistory ?? false)
@@ -489,6 +516,8 @@ function ScheduleEditor({
           actionType === 'prompt'
             ? { type: 'prompt', prompt: prompt || `Run ${modeName}` }
             : { type: actionType },
+        // Always sent: the run resolves this model, never the chat default.
+        model,
         // Always include select-with-options inputs, defaulting to their first
         // option when untouched — so a schedule created before an input spec
         // existed still stores a deterministic value (e.g. platform).
@@ -555,6 +584,26 @@ function ScheduleEditor({
             ))}
           </div>
         )}
+
+        <div>
+          <Label htmlFor="schedule-model">Model</Label>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Used for every run. Scheduled runs always cost 1 credit plus the model's usage.
+          </p>
+          <Select value={model} onValueChange={(v) => setModel(v ?? '')}>
+            <SelectTrigger id="schedule-model" className="mt-1 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {usableModels.map((m) => (
+                <SelectItem key={m.value} value={m.value}>
+                  {m.label}
+                  {m.tier === 'pro' ? ' · Pro' : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>

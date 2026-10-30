@@ -8,7 +8,7 @@
 import handler from "@tanstack/react-start/server-entry";
 import { ChatGeneration } from "#/lib/chat/chat-generation.ts";
 import { Sandbox } from "#/lib/sandbox/cf-sandbox.ts";
-import { claimDueSchedules, insertRun, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
+import { claimDueSchedules, insertRun, rescheduleAll, type ScheduledRunMessage } from "#/lib/schedules/scheduler.ts";
 import { runSchedule } from "#/lib/schedules/run.ts";
 import { getBindings } from "#/lib/bindings.ts";
 
@@ -47,15 +47,24 @@ export default {
     console.log("[scheduled] cron tick", controller.cron);
     try {
       const messages = await claimDueSchedules();
+      // Exact next-run for every enabled schedule. Deliberately runs even when
+      // nothing was due and even if the enqueue below fails: `computeNextRunAt`
+      // is wall-clock anchored, so rescheduling inside the claim can resolve
+      // back to the instant that just ran. Doing it here, every tick, is what
+      // converges a schedule whose queue message never reported back.
+      const rescheduled = await rescheduleAll();
       if (messages.length === 0) return;
       const env = await getBindings();
       const queue = env.SCHEDULED_AGENTS_QUEUE;
       if (!queue) {
-        console.error("[scheduled] SCHEDULED_AGENTS_QUEUE binding missing");
+        // The claim already advanced these rows by an hour, so they are not
+        // lost — but the runs will not happen. Loud, because this is a
+        // misconfiguration, not a transient failure.
+        console.error("[scheduled] SCHEDULED_AGENTS_QUEUE binding missing — claimed runs dropped");
         return;
       }
       await queue.sendBatch(messages.map((m) => ({ body: m })));
-      console.log("[scheduled] enqueued", messages.length);
+      console.log("[scheduled] enqueued", messages.length, "rescheduled", rescheduled);
     } catch (error) {
       console.error("[scheduled] sweep failed", error);
     }

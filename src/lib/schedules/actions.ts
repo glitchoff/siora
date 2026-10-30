@@ -34,7 +34,13 @@ export interface ActionHandlerResult {
 }
 
 export type ActionHandler = (
-  ctx: { userId: string; action: ScheduleAction; inputs: Record<string, unknown> | null },
+  ctx: {
+    userId: string
+    action: ScheduleAction
+    inputs: Record<string, unknown> | null
+    /** IANA zone of the schedule — handlers must not trust the Worker clock. */
+    timezone?: string
+  },
 ) => Promise<ActionHandlerResult>
 
 const registry = new Map<string, ActionHandler>()
