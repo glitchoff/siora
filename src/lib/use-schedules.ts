@@ -190,3 +190,26 @@ export function useAllSchedules() {
 
   return { data, loading, error, refresh }
 }
+
+/**
+ * Create an agent-less scheduled prompt from `/schedules`.
+ *
+ * Separate from `useAgentSchedules.create` because there is no agent: the
+ * request goes to `/api/schedules/create` and the schedule runs in the default
+ * mode with the user's own sources.
+ */
+export async function createGenericSchedule(input: {
+  trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
+  prompt: string
+  model?: string
+  keepHistory?: boolean
+}): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch('/api/schedules/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  if (!res.ok) return { ok: false, error: data.error ?? 'Could not create schedule' }
+  return { ok: true }
+}

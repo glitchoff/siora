@@ -14,7 +14,7 @@
  */
 import type { ScheduleAction } from '#/lib/schedules/service'
 import { getModeConfig } from '#/lib/modes/registry'
-import { chessReviewHandler } from '#/lib/schedules/actions/chess-review'
+import { retiredChessReviewHandler } from '#/lib/schedules/actions/chess-review'
 
 /** One prepared agent turn to run (via the headless /start-scheduled entry). */
 export interface PreparedTurn {
@@ -71,4 +71,6 @@ export function agentSupportsAction(agentId: string, action: ScheduleAction): bo
 }
 
 // Register built-in specialized action handlers.
-registerAction('chess-reviewer', 'chess_review', chessReviewHandler)
+// Tombstone: the Chess Reviewer agent was removed, but schedules that still
+// point at this action must skip cleanly rather than fail-and-hold.
+registerAction('chess-reviewer', 'chess_review', retiredChessReviewHandler)

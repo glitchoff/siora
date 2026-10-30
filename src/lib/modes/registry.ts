@@ -12,38 +12,33 @@
 import type { ModeConfig } from './types'
 import { modeConfig as siora } from './siora/agent'
 import { modeConfig as chessTeacher } from './chess-teacher/agent'
-import { modeConfig as chessReviewer } from './chess-reviewer/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
-import { buildChessReviewerInstructions } from './chess-reviewer/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
-import { resolveChessReviewerTools } from './chess-reviewer/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
 /** The capped roster shown in the composer picker. Keep ~5-6 (cost). */
-export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'chess-reviewer', 'movie-guide']
+export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide']
 
 export const DEFAULT_MODE_ID = 'siora'
 
 const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   siora: buildSioraInstructions,
   'chess-teacher': buildChessTeacherInstructions,
-  'chess-reviewer': buildChessReviewerInstructions,
   'movie-guide': buildMovieGuideInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   siora: resolveSioraTools,
   'chess-teacher': resolveChessTeacherTools,
-  'chess-reviewer': resolveChessReviewerTools,
   'movie-guide': resolveMovieGuideTools,
 }
 
-const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, chessReviewer, movieGuide]
+const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide]
 
 export function getModeConfig(id: string): ModeConfig | undefined {
   return MODE_CATALOG.find((m) => m.id === id)
@@ -61,11 +56,13 @@ export function getMode(id: string): ModeConfig | undefined {
 /** Modes shown in the picker — the capped roster in catalogue order. */
 export function getActiveModes(): ModeConfig[] {
   return ACTIVE_MODES.map((id) => getModeConfig(id)).filter(
-    (m): m is ModeConfig => m !== undefined,
+    // `hidden` agents stay resolvable by id (old threads/schedules) but are
+    // never offered in the picker.
+    (m): m is ModeConfig => m !== undefined && !m.hidden,
   )
 }
 
 /** Modes shown on the /agents catalogue — excludes the implicit main mode. */
 export function getPublicModes(): ModeConfig[] {
-  return MODE_CATALOG.filter((m) => !m.main)
+  return MODE_CATALOG.filter((m) => !m.main && !m.hidden)
 }

@@ -253,6 +253,13 @@
       "when": 1792330828069,
       "tag": "0036_jazzy_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1792400000000,
+      "tag": "0037_generic_schedules",
+      "breakpoints": true
     }
   ]
 }

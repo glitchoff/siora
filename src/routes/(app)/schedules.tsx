@@ -1,16 +1,28 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { CalendarClock, Loader2Icon, Trash2, Pencil, Play } from 'lucide-react'
+import { CalendarClock, Loader2Icon, Trash2, Pencil, Play, Plus } from 'lucide-react'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 import { Switch } from '#/components/ui/switch'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import { Textarea } from '#/components/ui/textarea'
+import { publicModels } from '#/lib/ai/model'
+import { accessPlanFromBilling, canAccess } from '#/lib/ai/pricing'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 import { getModeConfig } from '#/lib/modes/catalog'
-import { useAllSchedules, useAgentSchedules, type ScheduleRowView } from '#/lib/use-schedules'
+import {
+  useAllSchedules,
+  useAgentSchedules,
+  createGenericSchedule,
+  type ScheduleRowView,
+} from '#/lib/use-schedules'
 import { RunRow } from '#/components/schedules/run-row'
-import { useUserStore } from '#/lib/use-user'
+import { useBilling, useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 
 export const Route = createFileRoute('/(app)/schedules')({
@@ -21,17 +33,45 @@ function SchedulesPage() {
   const user = useUserStore((s) => s.user)
   const isAnon = !user || user.anon
   const { data, loading, refresh } = useAllSchedules()
+  const [createOpen, setCreateOpen] = useState(false)
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight">Schedules</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Recurring runs across your agents. Each agent can have one schedule.
+            Recurring runs across your agents, plus any prompt you want to run on its own.
           </p>
         </div>
+        {!isAnon && (
+          <Button className="h-11 shrink-0 gap-1.5 sm:h-9" onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" aria-hidden />
+            New schedule
+          </Button>
+        )}
       </header>
+
+      {!isAnon && (
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>New schedule</DialogTitle>
+              <DialogDescription>
+                A prompt that runs on a recurring schedule. It runs as Siora with your
+                sources — no agent needed.
+              </DialogDescription>
+            </DialogHeader>
+            <GenericScheduleForm
+              defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+              onCreated={() => {
+                setCreateOpen(false)
+                refresh()
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
 
       {isAnon ? (
         <Card>
@@ -104,6 +144,21 @@ function SchedulesPage() {
   )
 }
 
+/** A generic schedule is titled by its prompt; an agent one by its agent. */
+function scheduleTitle(
+  schedule: ScheduleRowView,
+  mode: ReturnType<typeof getModeConfig>,
+): string {
+  const generic = (schedule.action as { generic?: boolean } | null)?.generic === true
+  if (generic) {
+    const prompt = (schedule.action as { prompt?: string } | null)?.prompt?.trim() ?? ''
+    const firstLine = prompt.split('\n')[0] ?? ''
+    if (firstLine) return firstLine
+    return 'Scheduled prompt'
+  }
+  return mode?.name ?? schedule.agentId
+}
+
 function ScheduleRowCard({
   schedule,
   onChanged,
@@ -138,7 +193,7 @@ function ScheduleRowCard({
             >
               {mode?.icon ? <mode.icon className="size-4" /> : null}
             </span>
-            <p className="min-w-0 truncate font-semibold">{mode?.name ?? schedule.agentId}</p>
+            <p className="min-w-0 truncate font-semibold">{scheduleTitle(schedule, mode)}</p>
             <Badge variant="secondary" className="shrink-0 rounded-full capitalize">
               {schedule.cadence}
             </Badge>
@@ -226,5 +281,160 @@ function ScheduleRowCard({
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * Agent-less schedule form: a prompt, a cadence, a time and a model.
+ *
+ * This is the generic front door the `/schedules` page was missing — before it,
+ * the only way to schedule anything was to find an agent that declared itself
+ * schedulable, which meant one prompt per agent and nothing else.
+ */
+function GenericScheduleForm({
+  defaultTimezone,
+  onCreated,
+}: {
+  defaultTimezone: string
+  onCreated: () => void
+}) {
+  const billing = useBilling()
+  // Same rule the server applies: subscription OR positive balance.
+  const accessPlan = accessPlanFromBilling(billing)
+  const usableModels = publicModels.filter((m) => canAccess(m.tier, accessPlan))
+
+  const [prompt, setPrompt] = useState('')
+  const [cadence, setCadence] = useState<'daily' | 'weekly'>('daily')
+  const [weekday, setWeekday] = useState(1)
+  const [timeLocal, setTimeLocal] = useState('08:00')
+  const [timezone, setTimezone] = useState(defaultTimezone)
+  const [model, setModel] = useState(usableModels[0]?.value ?? '')
+  const [keepHistory, setKeepHistory] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  async function submit() {
+    if (!prompt.trim()) {
+      toast.error('Write the prompt this schedule should run.')
+      return
+    }
+    setSubmitting(true)
+    const res = await createGenericSchedule({
+      trigger: { cadence, timeLocal, weekday: cadence === 'weekly' ? weekday : undefined, timezone },
+      prompt,
+      model,
+      keepHistory,
+    })
+    setSubmitting(false)
+    if (res.ok) {
+      toast.success('Schedule created')
+      onCreated()
+    } else {
+      toast.error(res.error ?? 'Could not create schedule')
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label htmlFor="generic-prompt">Prompt</Label>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          What should run each time. It has no memory of the conversation, so be specific.
+        </p>
+        <Textarea
+          id="generic-prompt"
+          className="mt-1"
+          rows={4}
+          placeholder="e.g. Summarise the AI news from the last 24 hours and list the three items that matter most."
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="generic-model">Model</Label>
+        <Select value={model} onValueChange={(v) => setModel(v ?? '')}>
+          <SelectTrigger id="generic-model" className="mt-1 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {usableModels.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+                {m.tier === 'pro' ? ' · Pro' : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <Label>Frequency</Label>
+          <Select value={cadence} onValueChange={(v) => setCadence(v as 'daily' | 'weekly')}>
+            <SelectTrigger className="mt-1 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="daily">Daily</SelectItem>
+              <SelectItem value="weekly">Weekly</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Time</Label>
+          <Input
+            type="time"
+            className="mt-1"
+            value={timeLocal}
+            onChange={(e) => setTimeLocal(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {cadence === 'weekly' && (
+        <div>
+          <Label>Day of week</Label>
+          <Select value={String(weekday)} onValueChange={(v) => setWeekday(Number(v))}>
+            <SelectTrigger className="mt-1 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
+                (d, i) => (
+                  <SelectItem key={d} value={String(i)}>
+                    {d}
+                  </SelectItem>
+                ),
+              )}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
+      <div>
+        <Label>Timezone</Label>
+        <Input className="mt-1" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
+      </div>
+
+      <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">
+        <div>
+          <p className="text-sm font-medium">Keep run history</p>
+          <p className="text-xs text-muted-foreground">
+            Reuse one thread across runs so each run can build on the last.
+          </p>
+        </div>
+        <Switch checked={keepHistory} onCheckedChange={setKeepHistory} aria-label="Keep run history" />
+      </div>
+
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <Button variant="ghost" className="h-11 sm:h-9" onClick={onCreated}>
+          Cancel
+        </Button>
+        <Button className="h-11 sm:h-9" onClick={submit} disabled={submitting}>
+          {submitting ? <Loader2Icon size={14} className="animate-spin" aria-hidden /> : null}
+          Create schedule
+        </Button>
+      </div>
+    </div>
   )
 }

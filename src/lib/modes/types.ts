@@ -107,6 +107,13 @@ export interface ModeConfig {
   allowMcp?: boolean
   /** Hidden from the picker/catalogue — the implicit default on /c/*. */
   main?: boolean
+  /**
+   * Hidden from the picker, catalogue and `getActiveModes`, but still fully
+   * resolvable by id. Use for an agent that is being retired or is not ready
+   * to show: existing threads and schedules keep working, nothing new can
+   * start one. Unlike `main`, it does not mean "the default mode".
+   */
+  hidden?: boolean
   /** Starter prompts shown on the catalogue. */
   suggestions: string[]
   /** Custom system-prompt builder. Falls back to the standard prompt. */

@@ -688,7 +688,11 @@ export const agentSchedules = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
   },
   t => [
-    uniqueIndex("agent_schedules_user_agent_uidx").on(t.userId, t.agentId),
+    // One schedule per (user, agent) — but NOT for generic agent-less
+    // schedules, which run in the default mode and may be many.
+    uniqueIndex("agent_schedules_user_agent_uidx")
+      .on(t.userId, t.agentId)
+      .where(sql`("action"->>'generic')::boolean IS NOT TRUE`),
     index("agent_schedules_enabled_next_run_idx").on(t.enabled, t.nextRunAt),
   ],
 );

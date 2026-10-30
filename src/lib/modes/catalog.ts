@@ -9,12 +9,11 @@
 import type { ModeConfig } from './types'
 import { modeConfig as siora } from './siora/agent'
 import { modeConfig as chessTeacher } from './chess-teacher/agent'
-import { modeConfig as chessReviewer } from './chess-reviewer/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 
-const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, chessReviewer, movieGuide]
+const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide]
 
-export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'chess-reviewer', 'movie-guide']
+export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide']
 
 export const DEFAULT_MODE_ID = 'siora'
 
@@ -25,13 +24,15 @@ export function getModeConfig(id: string): ModeConfig | undefined {
 /** Modes shown in the picker — the capped roster in catalogue order. */
 export function getActiveModes(): ModeConfig[] {
   return ACTIVE_MODES.map((id) => getModeConfig(id)).filter(
-    (m): m is ModeConfig => m !== undefined,
+    // `hidden` agents stay resolvable by id (old threads/schedules) but are
+    // never offered in the picker.
+    (m): m is ModeConfig => m !== undefined && !m.hidden,
   )
 }
 
 /** Modes shown on the /agents catalogue — excludes the implicit main mode. */
 export function getPublicModes(): ModeConfig[] {
-  return MODE_CATALOG.filter((m) => !m.main)
+  return MODE_CATALOG.filter((m) => !m.main && !m.hidden)
 }
 
 /** All agents in catalogue order (main mode included). */

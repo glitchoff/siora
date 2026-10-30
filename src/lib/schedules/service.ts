@@ -24,6 +24,12 @@ export type ScheduleCadence = 'daily' | 'weekly'
 export interface ScheduleActionPrompt {
   type: 'prompt'
   prompt: string
+  /**
+   * True for an agent-less schedule created from `/schedules`: it runs in the
+   * default mode (Siora) with the user's own sources, and several may exist.
+   * Also the marker the partial unique index reads, so it must be persisted.
+   */
+  generic?: boolean
 }
 export interface ScheduleActionSpecialized {
   type: ModeActionType
@@ -33,6 +39,17 @@ export interface ScheduleActionSpecialized {
   prompt?: string
 }
 export type ScheduleAction = ScheduleActionPrompt | ScheduleActionSpecialized
+
+/**
+ * True for an agent-less scheduled prompt. A type guard rather than an inline
+ * `action.generic` check: `generic` only exists on the prompt variant, so the
+ * union does not narrow on it.
+ */
+export function isGenericPromptAction(
+  action: ScheduleAction | null | undefined,
+): action is ScheduleActionPrompt & { generic: true } {
+  return action?.type === 'prompt' && (action as ScheduleActionPrompt).generic === true
+}
 
 export interface ScheduleTrigger {
   cadence: ScheduleCadence
@@ -153,6 +170,14 @@ export function validateModel(model: string | undefined): string | null {
 
 /** Title for a schedule's persistent thread, e.g. "Chess Teacher · Daily review". */
 export function threadTitleFor(agentId: string, action: ScheduleAction): string {
+  // A generic (agent-less) schedule is named after its own prompt — "Siora ·
+  // Prompt" says nothing about what the thread contains.
+  if (isGenericPromptAction(action)) {
+    const firstLine = action.prompt.trim().split('\n')[0] ?? ''
+    if (firstLine) {
+      return firstLine.length > 60 ? `${firstLine.slice(0, 57)}…` : firstLine
+    }
+  }
   const mode = getModeConfig(agentId)
   return `${mode?.name ?? agentId} · ${actionLabel(action)}`
 }
@@ -212,15 +237,23 @@ export async function getSchedule(userId: string, id: string): Promise<ScheduleR
  * one-per-(user,agent) rule and the daily-run cap, then inserts.
  */
 export async function createSchedule(input: ScheduleInput): Promise<Result<ScheduleRow>> {
-  const mode = getModeConfig(input.agentId)
-  if (!mode) return { ok: false, error: `Unknown agent: ${input.agentId}` }
+  const isGeneric = isGenericPromptAction(input.action)
 
-  const err = validateAction(input.agentId, input.action)
+  // A generic schedule has no agent behind it: it runs in the default mode
+  // with the user's own sources. Everything agent-specific (the persona, the
+  // connection gate, the one-per-agent rule) is skipped for it.
+  const mode = getModeConfig(input.agentId)
+  if (!mode && !isGeneric) return { ok: false, error: `Unknown agent: ${input.agentId}` }
+  if (isGeneric && !input.action.prompt?.trim()) {
+    return { ok: false, error: 'A scheduled prompt is required' }
+  }
+
+  const err = isGeneric ? null : validateAction(input.agentId, input.action)
   if (err) return { ok: false, error: err }
   const modelErr = validateModel(input.model)
   if (modelErr) return { ok: false, error: modelErr }
 
-  const required = modeRequiredConnections(input.agentId)
+  const required = isGeneric ? [] : modeRequiredConnections(input.agentId)
   if (required.length > 0) {
     if (!input.connectionId) return { ok: false, error: `Agent ${input.agentId} requires a connection` }
     if (!(await connectionHealthy(input.userId, input.connectionId))) {
@@ -229,13 +262,15 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
   }
 
   const db = await getDb()
-  const existing = await db
-    .select({ id: agentSchedules.id })
-    .from(agentSchedules)
-    .where(and(eq(agentSchedules.userId, input.userId), eq(agentSchedules.agentId, input.agentId)))
-    .limit(1)
-  if (existing.length > 0) {
-    return { ok: false, error: `Agent ${input.agentId} already has a schedule` }
+  if (!isGeneric) {
+    const existing = await db
+      .select({ id: agentSchedules.id })
+      .from(agentSchedules)
+      .where(and(eq(agentSchedules.userId, input.userId), eq(agentSchedules.agentId, input.agentId)))
+      .limit(1)
+    if (existing.length > 0) {
+      return { ok: false, error: `Agent ${input.agentId} already has a schedule` }
+    }
   }
 
   const nextRunAt = computeNextRunAt(input.trigger)
@@ -279,7 +314,8 @@ export async function updateSchedule(
   if (!existing) return { ok: false, error: 'Schedule not found' }
 
   if (patch.action) {
-    const err = validateAction(existing.agentId, patch.action)
+    const generic = isGenericPromptAction(patch.action)
+    const err = generic ? null : validateAction(existing.agentId, patch.action)
     if (err) return { ok: false, error: err }
   }
   if (patch.model !== undefined) {

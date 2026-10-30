@@ -70,6 +70,7 @@ import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-reso
 import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
 import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
+import { Route as ApiSchedulesCreateRouteImport } from './routes/api/schedules/create'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
 import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
 import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/create'
@@ -402,6 +403,11 @@ const ApiMessagesFeedbackRoute = ApiMessagesFeedbackRouteImport.update({
   path: '/api/messages/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSchedulesCreateRoute = ApiSchedulesCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => ApiSchedulesRoute,
+} as any)
 const ApiThreadsIndexRoute = ApiThreadsIndexRouteImport.update({
   id: '/api/threads/',
   path: '/api/threads/',
@@ -572,7 +578,7 @@ export interface FileRoutesByFullPath {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/api/schedules': typeof ApiSchedulesRoute
+  '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -602,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
@@ -657,7 +664,7 @@ export interface FileRoutesByTo {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/api/schedules': typeof ApiSchedulesRoute
+  '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -687,6 +694,7 @@ export interface FileRoutesByTo {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
@@ -748,7 +756,7 @@ export interface FileRoutesById {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/api/schedules': typeof ApiSchedulesRoute
+  '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
@@ -778,6 +786,7 @@ export interface FileRoutesById {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
@@ -869,6 +878,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
     | '/api/upload/confirm'
@@ -954,6 +964,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
     | '/api/upload/confirm'
@@ -1044,6 +1055,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/schedules/create'
     | '/api/threads/$id'
     | '/api/threads/create'
     | '/api/upload/confirm'
@@ -1091,7 +1103,7 @@ export interface RootRouteChildren {
   ApiAgentsRoute: typeof ApiAgentsRouteWithChildren
   ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiMeRoute: typeof ApiMeRoute
-  ApiSchedulesRoute: typeof ApiSchedulesRoute
+  ApiSchedulesRoute: typeof ApiSchedulesRouteWithChildren
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   OgSplatRoute: typeof OgSplatRoute
@@ -1554,6 +1566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMessagesFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/schedules/create': {
+      id: '/api/schedules/create'
+      path: '/create'
+      fullPath: '/api/schedules/create'
+      preLoaderRoute: typeof ApiSchedulesCreateRouteImport
+      parentRoute: typeof ApiSchedulesRoute
+    }
     '/api/threads/': {
       id: '/api/threads/'
       path: '/api/threads'
@@ -1874,6 +1893,18 @@ const ApiChatRouteChildren: ApiChatRouteChildren = {
 const ApiChatRouteWithChildren =
   ApiChatRoute._addFileChildren(ApiChatRouteChildren)
 
+interface ApiSchedulesRouteChildren {
+  ApiSchedulesCreateRoute: typeof ApiSchedulesCreateRoute
+}
+
+const ApiSchedulesRouteChildren: ApiSchedulesRouteChildren = {
+  ApiSchedulesCreateRoute: ApiSchedulesCreateRoute,
+}
+
+const ApiSchedulesRouteWithChildren = ApiSchedulesRoute._addFileChildren(
+  ApiSchedulesRouteChildren,
+)
+
 interface ApiUploadRouteChildren {
   ApiUploadConfirmRoute: typeof ApiUploadConfirmRoute
 }
@@ -1973,7 +2004,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentsRoute: ApiAgentsRouteWithChildren,
   ApiChatRoute: ApiChatRouteWithChildren,
   ApiMeRoute: ApiMeRoute,
-  ApiSchedulesRoute: ApiSchedulesRoute,
+  ApiSchedulesRoute: ApiSchedulesRouteWithChildren,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   OgSplatRoute: OgSplatRoute,
