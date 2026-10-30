@@ -34,13 +34,17 @@ export interface NewspaperInputs {
 /** Split a comma-separated field into trimmed, non-empty, de-duplicated values. */
 function splitList(value: unknown): string[] {
   if (typeof value !== 'string') return []
-  const seen = new Set<string>()
+  // Case-insensitive de-dup, keeping the first spelling seen ("World" over
+  // "world"). The previous version built this set and then discarded it,
+  // re-deriving with a case-sensitive one — so "World, world" became two beats.
+  const seen = new Map<string, string>()
   for (const part of value.split(',')) {
     const v = part.trim()
-    if (v && !seen.has(v.toLowerCase())) seen.add(v.toLowerCase())
+    if (!v) continue
+    const key = v.toLowerCase()
+    if (!seen.has(key)) seen.set(key, v)
   }
-  // Re-derive from the original casing so "Technology" stays capitalised.
-  return [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, MAX_BEATS)
+  return [...seen.values()].slice(0, MAX_BEATS)
 }
 
 interface Candidate {
