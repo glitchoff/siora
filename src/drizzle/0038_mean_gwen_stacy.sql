@@ -1,0 +1,2 @@
+DROP INDEX "agent_schedules_user_agent_uidx";--> statement-breakpoint
+CREATE UNIQUE INDEX "agent_schedules_user_agent_uidx" ON "agent_schedules" USING btree ("user_id","agent_id") WHERE ("action"->>'generic')::boolean IS NOT TRUE;
