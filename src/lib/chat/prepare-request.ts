@@ -23,6 +23,15 @@ import { getSession } from '#/lib/auth.ts'
  * boundary. Never set it from client-facing routes.
  */
 export const INTERNAL_USER_ID_HEADER = 'x-siora-internal-user-id'
+/**
+ * ISO-3166 alpha-2 country for this request, forwarded by the edge.
+ *
+ * `request.cf.country` exists only on the original Worker request; the DO
+ * rebuilds a synthetic `Request` from `request.headers`, which drops `cf`
+ * entirely. So the country is captured at the edge and carried as a header,
+ * same shape as the internal userId.
+ */
+export const COUNTRY_HEADER = 'x-siora-country'
 
 import type { SioraModel } from '#/lib/ai/model.ts'
 import { resolveReasoningEffort, getModelBySlug, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
@@ -119,6 +128,8 @@ async function resolveModeTools(
     threadId?: string | null
     enabledSkills?: unknown[]
     memoryEnabled?: boolean
+    /** ISO-3166 alpha-2 from the edge — regional default for web_search. */
+    country?: string
   },
 ): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }> {
   const mode = getMode(modeId)
@@ -136,6 +147,7 @@ async function resolveModeTools(
     // schedule writes. No stream (headless/anon) means writes auto-decline.
     streamId: opts.threadId ?? null,
     memoryEnabled: opts.memoryEnabled,
+    country: opts.country,
   })
 }
 
@@ -176,6 +188,9 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // an internal-only header (set by the DO's /start-scheduled route, which is
   // only reachable by internal subrequest — not from the public internet).
   const internalUserId = req.headers.get(INTERNAL_USER_ID_HEADER)
+  // Country for regional search results. Set by the edge from `request.cf`;
+  // absent on a DO subrequest that predates the header, hence optional.
+  const requestCountry = req.headers.get(COUNTRY_HEADER)?.trim().toUpperCase() || undefined
   const session = internalUserId ? null : await getSession(req.headers)
   const userId = internalUserId ?? session?.user?.id ?? null
   const isAnon = userId === null
@@ -280,6 +295,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         threadId,
         enabledSkills,
         memoryEnabled,
+        country: requestCountry,
       })
     : await getToolsForSources(
         sources ?? [],
@@ -287,6 +303,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         threadId ?? null,
         enabledSkills,
         memoryEnabled,
+        requestCountry,
       )
 
   // MCP connectors: lazy-init + per-request cache (serverless). Only a

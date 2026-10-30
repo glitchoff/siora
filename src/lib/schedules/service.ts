@@ -59,6 +59,11 @@ export interface ScheduleTrigger {
   weekday?: number
   /** IANA timezone. */
   timezone: string
+  /**
+   * ISO-3166 alpha-2 country for the schedule's context. Omitted means "not
+   * set" — handlers fall back to their own default.
+   */
+  country?: string
 }
 
 export interface ScheduleInput {
@@ -84,6 +89,7 @@ export interface ScheduleRow {
   timeLocal: string
   weekday: number | null
   timezone: string
+  country: string | null
   inputs: Record<string, unknown> | null
   action: ScheduleAction | null
   connectionId: string | null
@@ -293,6 +299,7 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
       timeLocal: input.trigger.timeLocal,
       weekday: input.trigger.weekday ?? null,
       timezone: input.trigger.timezone,
+      country: input.trigger.country ?? null,
       inputs: input.inputs ? JSON.parse(JSON.stringify(input.inputs)) : null,
       action: JSON.parse(JSON.stringify(input.action)),
       connectionId: input.connectionId ?? null,
@@ -367,6 +374,7 @@ export async function updateSchedule(
       timeLocal: trigger?.timeLocal ?? existing.timeLocal,
       weekday: trigger?.weekday ?? existing.weekday,
       timezone: trigger?.timezone ?? existing.timezone,
+      country: trigger?.country ?? existing.country,
       action: patch.action ? JSON.parse(JSON.stringify(patch.action)) : existing.action,
       inputs: patch.inputs ? JSON.parse(JSON.stringify(patch.inputs)) : existing.inputs,
       connectionId: patch.connectionId ?? existing.connectionId,

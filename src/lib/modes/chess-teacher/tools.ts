@@ -7,10 +7,11 @@ import type { ModeToolsResolver } from '../types'
  * Sealed from MCP apps (allowMcp: false). Schedulable — attaches the
  * self-scoped `manage_schedule` tool.
  */
-export const resolveChessTeacherTools: ModeToolsResolver = async ({ userId, threadId, agentId, streamId }) => {
+export const resolveChessTeacherTools: ModeToolsResolver = async ({ userId, threadId, agentId, streamId, country }) => {
   let built = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
+    country,
   })
   if (modeConfig.capabilities?.schedule?.schedulable) {
     built = attachScheduleTool(built, {

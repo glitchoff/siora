@@ -15,8 +15,7 @@
 import type { ScheduleAction } from '#/lib/schedules/service'
 import { getModeConfig } from '#/lib/modes/registry'
 import { retiredChessReviewHandler } from '#/lib/schedules/actions/chess-review'
-// Side-effect import: registers the `newspaper:newspaper_edition` handler.
-import '#/lib/schedules/actions/newspaper'
+import { newspaperEditionHandler } from '#/lib/schedules/actions/newspaper'
 
 /** One prepared agent turn to run (via the headless /start-scheduled entry). */
 export interface PreparedTurn {
@@ -42,6 +41,8 @@ export type ActionHandler = (
     inputs: Record<string, unknown> | null
     /** IANA zone of the schedule — handlers must not trust the Worker clock. */
     timezone?: string
+    /** ISO-3166 alpha-2 from the schedule's context, if set. */
+    country?: string | null
   },
 ) => Promise<ActionHandlerResult>
 
@@ -76,3 +77,4 @@ export function agentSupportsAction(agentId: string, action: ScheduleAction): bo
 // Tombstone: the Chess Reviewer agent was removed, but schedules that still
 // point at this action must skip cleanly rather than fail-and-hold.
 registerAction('chess-reviewer', 'chess_review', retiredChessReviewHandler)
+registerAction('newspaper', 'newspaper_edition', newspaperEditionHandler)

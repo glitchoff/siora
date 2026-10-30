@@ -260,6 +260,13 @@
       "when": 1793352405611,
       "tag": "0038_mean_gwen_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793355034075,
+      "tag": "0039_absent_boom_boom",
+      "breakpoints": true
     }
   ]
 }

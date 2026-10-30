@@ -39,7 +39,11 @@ interface WebSearchOutput {
   complete?: boolean
 }
 
-async function searchExa(query: string, maxResults: number): Promise<SearchResult[] | null> {
+async function searchExa(
+  query: string,
+  maxResults: number,
+  location: string,
+): Promise<SearchResult[] | null> {
   const b = await getBindings()
   const apiKey = b.EXA_API_TOKEN
   if (!apiKey) return null
@@ -54,6 +58,8 @@ async function searchExa(query: string, maxResults: number): Promise<SearchResul
         query,
         numResults: maxResults,
         type: 'auto',
+        // Exa expects a lowercase country code; it ignores anything unknown.
+        userLocation: location.toLowerCase(),
       }),
     })
     if (!res.ok) return null
@@ -108,7 +114,7 @@ async function runSearch(
       } catch { /* fall through */ }
     }
   } else if (engine === 'exa') {
-    results = await searchExa(query, maxResults)
+    results = await searchExa(query, maxResults, location)
   }
 
   if (results && results.length > 0) {
@@ -127,6 +133,9 @@ export const webSearchTool = tool({
     'Search the web for information. Returns ranked results with titles, URLs, and snippets. ' +
     "Accepts up to 3 queries in one call — use them for distinct angles of one question (e.g. ['X review', 'X price', 'X alternatives']). " +
     "Write natural-language queries with temporal context when freshness matters (e.g. 'best laptops 2026').",
+  // Supplied by `buildTools` from the request's country. A plain object, not
+  // `.optional()` — the AI SDK's contextSchema type rejects an optional root.
+  contextSchema: z.object({ country: z.string().optional() }),
   inputSchema: z.object({
     queries: z
       .array(z.string())
@@ -139,7 +148,9 @@ export const webSearchTool = tool({
     location: z
       .string()
       .optional()
-      .describe("Country code for regional results (e.g. 'IN', 'US', 'GB'). Omit to use the user's detected country."),
+      .describe(
+        "Country code for regional results (e.g. 'IN', 'US', 'GB'). Omit to use the user's detected country.",
+      ),
     language: z.string().optional().default('en'),
   }),
   toModelOutput: ({ output }) => {
@@ -153,9 +164,16 @@ export const webSearchTool = tool({
       value: lines.length > 0 ? lines.join('\n') : 'No results found.',
     }
   },
-  execute: async ({ queries, maxResults, location, language }) => {
+  execute: async ({ queries, maxResults, location, language }, { context }: { context?: unknown }) => {
+    // Precedence: what the model asked for, then the country detected at the
+    // edge, then a last-resort default. The old code went straight to 'US',
+    // which is why a user in India got US-ranked results.
+    const ctxCountry = (context as { country?: string } | undefined)?.country
+    const resolvedLocation = (location ?? ctxCountry ?? 'US').toUpperCase()
     const settled = await Promise.all(
-      queries.map((query) => runSearch(query, maxResults ?? 8, location ?? 'US', language ?? 'en')),
+      queries.map((query) =>
+        runSearch(query, maxResults ?? 8, resolvedLocation, language ?? 'en'),
+      ),
     )
     const results = settled.flatMap((s) => s.results)
     return {

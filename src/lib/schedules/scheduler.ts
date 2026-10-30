@@ -32,6 +32,8 @@ export interface ScheduledRunMessage {
   keepHistory: boolean
   /** IANA zone of the schedule — handlers must not trust the Worker clock. */
   timezone: string
+  /** ISO-3166 alpha-2 from the schedule's context, if set. */
+  country?: string | null
   /** First run into this thread (create it + set title); else append + load history. */
   isNew: boolean
 }

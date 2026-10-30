@@ -8,7 +8,7 @@
  */
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
-import { prepareChatRequest } from '#/lib/chat/prepare-request.ts'
+import { prepareChatRequest, COUNTRY_HEADER } from '#/lib/chat/prepare-request.ts'
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
   try {
@@ -38,11 +38,17 @@ export const Route = createFileRoute('/api/chat')({
         }
 
         // The DO re-validates via prepareChatRequest on the synthetic request;
-        // headers carry the session cookie for auth.
+        // headers carry the session cookie for auth. `request.cf` does NOT
+        // survive that hop — the synthetic Request is built from headers only —
+        // so the country is captured here and forwarded explicitly.
+        const headers = new Headers(request.headers)
+        const cfCountry = (request.cf as IncomingRequestCfProperties | undefined)?.country
+        if (cfCountry) headers.set(COUNTRY_HEADER, cfCountry)
+
         const doStub = binding.get(binding.idFromName(threadId))
         const doRequest = new Request('https://chat-generate.internal/start', {
           method: 'POST',
-          headers: request.headers,
+          headers,
           body: JSON.stringify(prepared.body),
         })
 

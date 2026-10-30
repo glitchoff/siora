@@ -16,8 +16,12 @@
  * costs a call each. The handler supplies titles, URLs and snippets; the
  * agent's skill (`news-acquisition`) owns triage and verification.
  */
+// Type-only: importing `registerAction` here would be circular — actions.ts
+// imports this module to register it, so the value binding would still be in
+// the temporal dead zone and the worker would fail to boot. Export the handler
+// and let actions.ts register it, same as chess-review.ts.
 import type { ActionHandler } from '../actions'
-import { registerAction } from '../actions'
+import { resolveCountry } from '#/lib/modes/countries'
 
 /** How many search results per beat. Enough to choose from, not to drown in. */
 const RESULTS_PER_BEAT = 6
@@ -26,9 +30,13 @@ const MAX_BEATS = 6
 
 export interface NewspaperInputs {
   paper?: string
+  /** ISO-3166 alpha-2, or the `auto` sentinel. */
+  country?: string
   place?: string
   beats?: string
   sections?: string
+  /** Standing instructions from the form — applied to every edition. */
+  instructions?: string
 }
 
 /** Split a comma-separated field into trimmed, non-empty, de-duplicated values. */
@@ -57,12 +65,23 @@ interface Candidate {
 /**
  * Search one beat. Uses the same `web_search` implementation the chat tool
  * wraps, minus the model-facing formatting — this runs before any model.
+ *
+ * `location` is the country code the setup form stored: `web_search` threads it
+ * to TinyFish for regional ranking. It is passed explicitly rather than left to
+ * the tool's default, which is a hardcoded `'US'`. Note the query also names the
+ * place — regional ranking alone does not make a local paper local.
  */
-async function searchBeat(beat: string, dateLabel: string): Promise<Candidate[]> {
+async function searchBeat(
+  beat: string,
+  dateLabel: string,
+  location: string,
+  place: string,
+): Promise<Candidate[]> {
   try {
     const { webSearchTool } = await import('#/lib/tools/web/web-search')
+    const query = place ? `${beat} news ${place} ${dateLabel}` : `${beat} news ${dateLabel}`
     const result = (await webSearchTool.execute?.(
-      { queries: [`${beat} news ${dateLabel}`], maxResults: RESULTS_PER_BEAT, language: 'en' },
+      { queries: [query], maxResults: RESULTS_PER_BEAT, location, language: 'en' },
       {} as never,
     )) as { results?: { title?: string; url?: string; snippet?: string }[] } | undefined
 
@@ -80,7 +99,7 @@ async function searchBeat(beat: string, dateLabel: string): Promise<Candidate[]>
   }
 }
 
-export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, timezone }) => {
+export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, timezone, country: ctxCountry }) => {
   const cfg = (inputs ?? {}) as NewspaperInputs
   const beats = splitList(cfg.beats)
   const paper = cfg.paper?.trim() || 'The Daily'
@@ -110,7 +129,13 @@ export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, t
     }
   }
 
-  const candidates = (await Promise.all(beats.map((b) => searchBeat(b, shortDate)))).flat()
+  // Precedence: the schedule's own context (set at setup from the detected
+  // country), then the form's value, then a default. `resolveCountry` also
+  // turns a pre-detection "auto" row into something concrete.
+  const country = resolveCountry(cfg.country, ctxCountry || 'US')
+  const candidates = (
+    await Promise.all(beats.map((b) => searchBeat(b, shortDate, country, place)))
+  ).flat()
 
   if (candidates.length === 0) {
     return {
@@ -137,8 +162,10 @@ export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, t
     .join('\n\n')
 
   const sections = splitList(cfg.sections)
-  // Both action variants can carry a free-text instruction.
-  const prompt = (action.prompt ?? '').trim()
+  // Both action variants can carry a free-text instruction; the form's
+  // standing instructions are separate and apply to every edition.
+  const standing = (cfg.instructions ?? '').trim()
+  const prompt = [standing, (action.prompt ?? '').trim()].filter(Boolean).join('\n')
 
   return {
     skip: false,
@@ -147,7 +174,7 @@ export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, t
         chunkIndex: 0,
         content: [
           `Produce today's edition of ${paper}${place ? ` for ${place}` : ''}.`,
-          `Dateline: ${dateLabel}.`,
+          `Dateline: ${dateLabel}. Country: ${country}.`,
           sections.length > 0
             ? `Lay it out with these sections, in this order: ${sections.join(', ')}.`
             : `Lay it out with the beats below as sections.`,
@@ -166,5 +193,3 @@ export const newspaperEditionHandler: ActionHandler = async ({ action, inputs, t
     ],
   }
 }
-
-registerAction('newspaper', 'newspaper_edition', newspaperEditionHandler)

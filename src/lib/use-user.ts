@@ -37,11 +37,17 @@ interface UserState {
   recentAgents: string[]
   /** True once the user's agents have been hydrated (from /api/me). */
   agentsLoaded: boolean
+  /**
+   * ISO-3166 alpha-2 detected from the connection at the edge. Used to pre-fill
+   * agent setup forms (the "detect automatically" country option).
+   */
+  country: string | null
   loading: boolean
   error: string | null
   setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
   /** Replace the enabled set (e.g. after a toggle). Cleared for anon. */
   setAgents: (enabled: string[], recent?: string[]) => void
+  setCountry: (country: string | null) => void
 }
 
 export const useUserStore = create<UserState>((set) => ({
@@ -51,11 +57,13 @@ export const useUserStore = create<UserState>((set) => ({
   enabledAgents: [],
   recentAgents: [],
   agentsLoaded: false,
+  country: null,
   loading: true,
   error: null,
   setUser: (user, featureUsage = {}, billing = null) =>
     set({ user, featureUsage, billing, loading: false, error: null }),
   setAgents: (enabled, recent) => set({ enabledAgents: enabled, recentAgents: recent ?? [], agentsLoaded: true }),
+  setCountry: (country) => set({ country }),
 }))
 
 let started = false
@@ -94,9 +102,13 @@ export async function fetchUser(attempt = 1) {
       mcp?: { servers: McpServerInfo[] }
       agents?: { enabled?: string[]; recent?: string[] }
       billing?: UserBilling | null
+      /** ISO-3166 alpha-2 detected at the edge; null locally. */
+      country?: string | null
     }
     useUserStore.getState().setUser(data.user, data.featureUsage ?? {}, data.billing ?? null)
     useUserStore.getState().setAgents(data.agents?.enabled ?? [], data.agents?.recent ?? [])
+    // Detected from the connection at the edge; null locally and in tests.
+    useUserStore.getState().setCountry(data.country ?? null)
 
     // Seed the MCP store from the same request, so connected apps are already
     // populated without the MCP store making its own /api/mcp/servers call.

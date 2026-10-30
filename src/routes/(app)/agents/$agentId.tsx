@@ -4,10 +4,15 @@ import {
   ArrowLeft, ArrowUpRight, CalendarClock, Loader2Icon, History, Pencil, Trash2, Play,
 } from 'lucide-react'
 import { getModeConfig } from '#/lib/modes/catalog'
-import { MODE_CATEGORY_LABEL } from '#/lib/modes/types'
+import { MODE_CATEGORY_LABEL, type ModeInputSpec } from '#/lib/modes/types'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
+import {
+  ModeInputsForm,
+  missingRequired,
+  withDefaults,
+} from '#/components/agents/mode-inputs-form'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '#/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -71,6 +76,9 @@ function AgentDetailPage() {
   // Every hook must run before this early return — bailing out first made the
   // hook order conditional on whether the agent exists (useHookAtTopLevel).
   const user = useUserStore((s) => s.user)
+  // Country detected at the edge on sign-in; offered as the "auto" option's
+  // real value so the form can show what it would pick.
+  const detectedCountry = useUserStore((s) => s.country)
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   // Scheduled runs are an infra feature: subscription only, not credit-gated.
   const isSubscriber = useIsSubscriber()
@@ -249,6 +257,7 @@ function AgentDetailPage() {
               inputs={inputs}
               schedule={editing?.id ? editing : null}
               defaultTimezone={data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+              detectedCountry={detectedCountry ?? undefined}
               onSubmit={async (body) => {
                 const res = editing?.id
                   ? await update(editing.id, body)
@@ -438,6 +447,7 @@ function ScheduleEditor({
   inputs,
   schedule,
   defaultTimezone,
+  detectedCountry,
   onSubmit,
   onCancel,
 }: {
@@ -445,11 +455,21 @@ function ScheduleEditor({
   /** The agent's own model — the default when the schedule has none yet. */
   defaultModel?: string
   actions: string[]
-  inputs: { key: string; label: string; description?: string; options?: string[]; required?: boolean }[]
+  // The real spec type — a hand-rolled subset silently dropped `kind` and
+  // `autoDetect`, so the newspaper's form rendered as generic text inputs.
+  inputs: ModeInputSpec[]
   schedule: ScheduleRowView | null
   defaultTimezone: string
+  /** Detected country, shown on the "detect automatically" option. */
+  detectedCountry?: string
   onSubmit: (body: {
-    trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }
+    trigger: {
+      cadence: 'daily' | 'weekly'
+      timeLocal: string
+      weekday?: number
+      timezone: string
+      country?: string
+    }
     action: { type: string; prompt?: string; params?: Record<string, unknown> }
     model: string
     inputs?: Record<string, unknown>
@@ -490,7 +510,7 @@ function ScheduleEditor({
 
   async function handleSubmit() {
     // Require every input marked `required` to have a value before submitting.
-    const missing = inputs.filter((i) => i.required && !(fieldValues[i.key] ?? '').trim())
+    const missing = missingRequired(inputs, fieldValues)
     if (missing.length > 0) {
       toast.error(`Please fill in: ${missing.map((m) => m.label).join(', ')}`)
       return
@@ -508,15 +528,7 @@ function ScheduleEditor({
         // Always include select-with-options inputs, defaulting to their first
         // option when untouched — so a schedule created before an input spec
         // existed still stores a deterministic value (e.g. platform).
-        inputs:
-          inputs.length > 0
-            ? Object.fromEntries(
-                inputs.map((i) => [
-                  i.key,
-                  (fieldValues[i.key] ?? '').trim() || (i.options?.[0] ?? ''),
-                ]),
-              )
-            : undefined,
+        inputs: inputs.length > 0 ? withDefaults(inputs, fieldValues) : undefined,
         keepHistory,
       })
     } finally {
@@ -534,41 +546,14 @@ function ScheduleEditor({
       </CardHeader>
       <CardContent className="space-y-5">
         {inputs.length > 0 && (
-          <div className="space-y-3">
-            <Label>Setup inputs</Label>
-            {inputs.map((i) => (
-              <div key={i.key}>
-                <Label htmlFor={`input-${i.key}`} className="text-xs text-muted-foreground">
-                  {i.label}
-                  {i.required ? ' *' : ''}
-                </Label>
-                {i.options && i.options.length > 0 ? (
-                  <Select
-                    value={fieldValues[i.key] ?? i.options[0]}
-                    onValueChange={(v) => setFieldValues((prev) => ({ ...prev, [i.key]: v ?? '' }))}
-                  >
-                    <SelectTrigger id={`input-${i.key}`} className="mt-1 w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {i.options.map((o) => (
-                        <SelectItem key={o} value={o}>
-                          {o}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <Input
-                    id={`input-${i.key}`}
-                    className="mt-1"
-                    placeholder={i.description}
-                    value={fieldValues[i.key] ?? ''}
-                    onChange={(e) => setFieldValues((v) => ({ ...v, [i.key]: e.target.value }))}
-                  />
-                )}
-              </div>
-            ))}
+          <div className="space-y-2">
+            <Label>Setup</Label>
+            <ModeInputsForm
+              specs={inputs}
+              values={fieldValues}
+              onChange={setFieldValues}
+              detectedCountry={detectedCountry}
+            />
           </div>
         )}
 

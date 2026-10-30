@@ -197,6 +197,7 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
     action,
     inputs: m.inputs,
     timezone: m.timezone,
+    country: m.country,
   })
   if (skip) {
     await insertRun(m.scheduleId, new Date(m.scheduledFor), 'skipped', skipReason ?? 'nothing to do')
@@ -273,6 +274,7 @@ export async function runScheduleNow(userId: string, scheduleId: string): Promis
     model: s.model,
     keepHistory: s.keepHistory,
     timezone: s.timezone,
+    country: s.country,
     isNew: s.threadId ? !(await threadExists(s.threadId)) : true,
   }
   return runSchedule(m)

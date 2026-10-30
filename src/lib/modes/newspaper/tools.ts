@@ -9,10 +9,11 @@ import type { ModeToolsResolver } from '../types'
  * tools are included because the layout skill is bundled with this agent (see
  * `capabilities.skills`); without them the model cannot read the templates.
  */
-export const resolveNewspaperTools: ModeToolsResolver = async ({ userId, threadId }) => {
+export const resolveNewspaperTools: ModeToolsResolver = async ({ userId, threadId, country }) => {
   const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
+    country,
   })
   return { tools, toolsContext, closeSandbox }
 }

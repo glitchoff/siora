@@ -207,6 +207,8 @@ export async function getToolsForSources(
   threadId?: string | null,
   enabledSkills?: SkillDef[],
   memoryEnabled?: boolean,
+  /** ISO-3166 alpha-2 from the edge; `web_search`'s regional default. */
+  country?: string,
 ): Promise<BuiltTools> {
   return buildTools(getActiveToolNames(sources), {
     userId,
@@ -214,6 +216,7 @@ export async function getToolsForSources(
     sources,
     enabledSkills,
     memoryEnabled,
+    country,
   })
 }
 
@@ -230,10 +233,11 @@ export async function buildToolsFromNames(
     sources?: Source[]
     enabledSkills?: SkillDef[]
     memoryEnabled?: boolean
+    country?: string
   } = {},
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills, memoryEnabled } = opts
-  return buildTools(names, { userId, threadId, sources, enabledSkills, memoryEnabled })
+  const { userId, threadId, sources = [], enabledSkills, memoryEnabled, country } = opts
+  return buildTools(names, { userId, threadId, sources, enabledSkills, memoryEnabled, country })
 }
 
 /**
@@ -264,9 +268,11 @@ async function buildTools(
     enabledSkills?: SkillDef[]
     /** `false` omits the memory tools entirely (user turned memory off). */
     memoryEnabled?: boolean
+    /** ISO-3166 alpha-2 for regional search results. */
+    country?: string
   },
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills, memoryEnabled = true } = opts
+  const { userId, threadId, sources = [], enabledSkills, memoryEnabled = true, country } = opts
   const tools: ToolSet = {}
   const toolsContext: Record<string, unknown> = {}
   for (const name of [...commonTools, ...names]) {
@@ -277,6 +283,9 @@ async function buildTools(
     if (feature && userId) tools[name] = withFeatureTracking(t, userId, feature)
     else tools[name] = t
   }
+  // Regional search default. Without this the tool falls back to a hardcoded
+  // 'US', so a user in India gets US-ranked results.
+  if (tools.web_search) toolsContext.web_search = { country }
   if (userId && memoryEnabled) {
     tools.add_memory = TOOL_REGISTRY.add_memory
     tools.delete_memory = TOOL_REGISTRY.delete_memory

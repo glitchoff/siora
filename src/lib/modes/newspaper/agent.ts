@@ -1,5 +1,6 @@
 import type { ModeConfig } from '../types'
 import { Newspaper } from 'lucide-react'
+import { COUNTRIES } from '../countries'
 
 export const modeConfig: ModeConfig = {
   id: 'newspaper',
@@ -32,40 +33,63 @@ export const modeConfig: ModeConfig = {
     // it is bundled rather than left to the user's settings.
     skills: ['newspaper-broadsheet', 'news-acquisition'],
     // Explicit setup form — rendered on the agent page and again in the
-    // schedule editor, so a scheduled edition is configured, not guessed.
+    // schedule editor. These are the choices a newspaper actually needs, in
+    // the order an editor would make them: what it is called, where it is
+    // published, what it covers, how it is laid out, and standing instructions.
     inputs: [
       {
         key: 'paper',
-        label: 'Paper name',
-        description: 'The masthead. Leave blank for “The Daily”.',
+        label: 'Masthead',
+        description: 'The paper’s name, as it appears at the top. Defaults to “The Daily”.',
+        kind: 'text',
+      },
+      {
+        key: 'country',
+        label: 'Country',
+        description: 'Detected from your connection. Used to weight search results.',
+        kind: 'select',
+        autoDetect: true,
+        options: COUNTRIES.map((c) => c.name),
       },
       {
         key: 'place',
         label: 'Edition place',
-        description: 'City or region for the dateline and weather.',
+        description: 'City or region for the dateline and the weather strip.',
         required: true,
+        kind: 'text',
       },
       {
         key: 'beats',
         label: 'Beats',
-        description: 'Topics to cover, most important first. Comma-separated.',
+        description: 'Topics to cover. Pick as many as you like — six is a full paper.',
+        required: true,
+        kind: 'multi',
         options: [
           'World',
+          'Politics',
           'Business',
           'Technology',
           'Science',
-          'Politics',
+          'Health',
+          'Climate',
           'Culture',
           'Sport',
           'Local',
         ],
-        required: true,
       },
       {
         key: 'sections',
-        label: 'Sections',
-        description: 'Pages to lay out, in order. Defaults to the beats above.',
-        options: ['Front Page', 'World', 'Business', 'Technology', 'Culture', 'Sport', 'Weather'],
+        label: 'Pages',
+        description: 'Order of the paper. Defaults to your beats, in the order picked.',
+        kind: 'multi',
+        options: ['Front Page', 'World', 'Politics', 'Business', 'Technology', 'Science', 'Health', 'Climate', 'Culture', 'Sport', 'Weather'],
+      },
+      {
+        key: 'instructions',
+        label: 'Standing instructions',
+        description:
+          'Anything the editor should always do — tone, what to skip, sources to prefer. Applied to every edition.',
+        kind: 'textarea',
       },
     ],
     schedule: {

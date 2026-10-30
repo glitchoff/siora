@@ -664,6 +664,14 @@ export const agentSchedules = pgTable(
     weekday: smallint("weekday"),
     /** IANA timezone (default UTC). */
     timezone: text("timezone").notNull(),
+    /**
+     * ISO-3166 alpha-2 country for this schedule's context — what the agent
+     * considers "local". Detected from the user's connection at setup and
+     * overridable; stored here rather than resolved per run because a
+     * scheduled run has no request object. Nullable: rows created before this
+     * existed, and agents that do not care.
+     */
+    country: text("country"),
     /** Non-secret setup inputs (e.g. { username: '...' }). */
     inputs: jsonb("inputs"),
     /** The schedule action: { type: 'prompt', prompt } or a specialized type. */

@@ -8,6 +8,11 @@ export const Route = createFileRoute('/api/me')({
     handlers: {
       GET: async ({ request }) => {
         const { getSession } = await import('#/lib/auth')
+        // Detected at the edge from the connection. Only available on the
+        // original request — never on a DO subrequest — so this is the one
+        // place the client can learn it. Null locally (no `cf`).
+        const country =
+          ((request as { cf?: { country?: string } }).cf?.country ?? null) || null
 
         try {
           const session = await getSession(request.headers)
@@ -68,6 +73,7 @@ export const Route = createFileRoute('/api/me')({
               featureUsage,
               mcp: { servers },
               settings: { skills: enabledSkills },
+              country,
               agents: { enabled: enabledAgents, recent: recentAgents },
               billing: { credits, plan },
             })
@@ -87,6 +93,7 @@ export const Route = createFileRoute('/api/me')({
             createdAt: now,
             updatedAt: now,
           },
+          country,
           mcp: { servers: [] },
         })
       },

@@ -36,6 +36,8 @@ export type ModeToolsResolver = (opts: {
   streamId?: string | null
   /** `false` omits memory tools (user turned memory off). */
   memoryEnabled?: boolean
+  /** ISO-3166 alpha-2 from the edge — the regional default for web_search. */
+  country?: string
 }) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
 
 /** A typed setup input an agent requires before it is usable (e.g. a chess username). */
@@ -49,6 +51,23 @@ export interface ModeInputSpec {
   /** Constrain the value (free text by default). */
   options?: string[]
   required?: boolean
+  /**
+   * Widget to render. Defaults to `select` when `options` is set and `text`
+   * otherwise, which is what every existing agent gets — so this stays
+   * backward-compatible.
+   *
+   * - `text`     single-line input
+   * - `textarea` multi-line (instructions, notes)
+   * - `select`   single choice from `options`
+   * - `multi`    several choices from `options`, stored comma-separated
+   */
+  kind?: 'text' | 'textarea' | 'select' | 'multi'
+  /**
+   * Offer a "detect automatically" choice first. Only meaningful for a `select`
+   * whose options are region codes; the resolver fills it in at run time when
+   * the stored value is the sentinel.
+   */
+  autoDetect?: boolean
 }
 
 /** Specialized schedule-action type an agent supports. `prompt` is implicit. */
