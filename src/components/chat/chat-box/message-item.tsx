@@ -41,7 +41,6 @@ import {
 	ToolPartAppWrapper,
 	ToolPartContent,
 } from "#/components/ai-elements/tool-part";
-import { TaskCard } from "#/components/ai-elements/tool-renderers-sandbox";
 import { ChatImageGallery } from "#/components/chat/chat-images";
 import { MessageAnalyticsModal } from "#/components/chat/message-analytics-modal";
 import { MessageFeedbackDialog } from "#/components/chat/message-feedback-dialog";
@@ -338,32 +337,6 @@ function isStatefulToolPart(type: string | undefined): boolean {
 	);
 }
 
-/**
- * A persisted background-task result. A real thread message (assistant role,
- * `task-result` part), so it keeps its place in history across reloads.
- */
-function TaskResultPart({ part }: { part: any }) {
-	const threadId = useChatStore((s) => s.currentId);
-	const status = part?.status;
-	return (
-		<TaskCard
-			taskId={String(part?.taskId ?? "")}
-			label={String(part?.label ?? part?.taskId ?? "Task")}
-			status={
-				status === "succeeded" ||
-				status === "failed" ||
-				status === "cancelled" ||
-				status === "timed_out" ||
-				status === "lost"
-					? status
-					: "running"
-			}
-			tail={part?.tail}
-			threadId={threadId}
-		/>
-	);
-}
-
 /** Renders a non-user (assistant) segment: text, attachment, tool card, or gallery. */
 function AssistantSegment({
 	segment,
@@ -424,12 +397,6 @@ function AssistantSegment({
 				</div>
 			</MessageContent>
 		);
-	}
-
-	if (part.type === "task-result") {
-		// A background task finished and wrote itself into the thread. Rendered as
-		// the same card the live tool part uses, so history and live agree.
-		return <TaskResultPart part={part} />;
 	}
 
 	if (isToolPart(part)) {

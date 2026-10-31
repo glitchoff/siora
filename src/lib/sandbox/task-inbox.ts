@@ -25,6 +25,7 @@ export interface TaskResult {
 	tail: string;
 	/** Thread the task belongs to; the inbox is per-thread. */
 	threadId: string;
+	startedAt: number;
 	completedAt: number;
 }
 
@@ -88,8 +89,11 @@ export function isTerminalStatus(
  * Persisted as an ordinary `assistant` message — a task result is thread
  * content, not prompt content, so `system` would be the wrong level (that is
  * instructions to the model, not something that happened in the conversation).
- * The `task-result` part type is what the renderer keys on to draw the card
- * instead of a chat bubble.
+ *
+ * The part is a **tool part** (`tool-sandbox_task`) rather than a bespoke type
+ * so it joins the same grouped timeline as the call that started it: a task
+ * that completes later reads as the deferred tail of the work, not as a new
+ * message interrupting the conversation.
  */
 export function taskResultMessage(result: TaskResult): {
 	id: string;
@@ -101,16 +105,25 @@ export function taskResultMessage(result: TaskResult): {
 		id: crypto.randomUUID(),
 		role: "assistant",
 		parts: [
-			{ type: "text", text: formatTaskResult(result) },
 			{
-				type: "task-result",
-				taskId: result.taskId,
-				label: result.label,
-				status: result.status,
-				exitCode: result.exitCode,
-				tail: result.tail,
-				completedAt: result.completedAt,
+				type: "tool-sandbox_task",
+				toolCallId: `task-${result.taskId}`,
+				toolName: "sandbox_task",
+				state: "output-available",
+				input: { action: "status", taskId: result.taskId },
+				output: {
+					taskId: result.taskId,
+					label: result.label,
+					status: result.status,
+					exitCode: result.exitCode,
+					tail: result.tail,
+					elapsedSec: Math.max(
+						0,
+						Math.round((result.completedAt - result.startedAt) / 1000),
+					),
+				},
 			},
+			{ type: "text", text: formatTaskResult(result) },
 		],
 		metadata: { taskId: result.taskId, kind: "task-result" },
 	};

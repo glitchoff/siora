@@ -619,6 +619,7 @@ export class Sandbox extends DurableObject<AppBindings> {
 			exitCode: row.exitCode,
 			tail,
 			threadId: row.threadId,
+			startedAt: row.startedAt,
 			completedAt: row.endedAt ?? Date.now(),
 		};
 
