@@ -50,7 +50,7 @@ const STATUS_STYLE: Record<TaskStatus, string> = {
 	lost: "bg-muted text-muted-foreground",
 };
 
-function asStatus(value: unknown): TaskStatus {
+export function asTaskStatus(value: unknown): TaskStatus {
 	return value === "succeeded" ||
 		value === "failed" ||
 		value === "cancelled" ||
@@ -221,7 +221,7 @@ export function TaskCard({
  * Disabled (not hidden) at the concurrency limit: a button that vanishes when
  * it would not work teaches the user nothing.
  */
-function PromoteToBackground({
+export function PromoteToBackground({
 	command,
 	threadId,
 }: {
@@ -298,125 +298,6 @@ function PromoteToBackground({
 		</div>
 	);
 }
-
-registerToolRenderer("sandbox_bash", ({ part }) => {
-	const o = out(part);
-	const taskId = o?.taskId as string | undefined;
-	// Read above the early return — a hook after a conditional return changes
-	// hook order between renders.
-	const threadId = useChatStore((s) => s.currentId);
-	if (taskId) {
-		const input = part.input as
-			| { command?: unknown; label?: unknown }
-			| undefined;
-		const command = input?.command?.toString() ?? "";
-		return (
-			<TaskCard
-				taskId={taskId}
-				label={
-					input?.label?.toString() ??
-					command.split("\n")[0].slice(0, 80) ??
-					"Task"
-				}
-				command={command}
-				status={asStatus(o?.status)}
-				startedAt={o?.startedAt as number | undefined}
-				threadId={threadId}
-			/>
-		);
-	}
-
-	// A foreground run that took a while is the case the promote button exists
-	// for: the model waited, the user can see it was slow, and re-running it
-	// detached is better than asking the model to try again.
-	if (part.state !== "output-available") return null;
-	const input = part.input as { command?: unknown } | undefined;
-	const command = input?.command?.toString() ?? "";
-	if (!command) return null;
-	return <PromoteToBackground command={command} threadId={threadId} />;
-});
-
-/** `sandbox_task` — status / cancel / list. */
-registerToolRenderer("sandbox_task", ({ part }) => {
-	const o = out(part);
-	const input = part.input as
-		| { action?: unknown; taskId?: unknown }
-		| undefined;
-	const action = input?.action?.toString();
-	const threadId = useChatStore((s) => s.currentId);
-	const loading = isLoading(part);
-
-	if (loading) {
-		return (
-			<Artifact className="not-prose my-3">
-				<ArtifactHeader>
-					<div className="flex items-center gap-2">
-						<Loader2 className="size-4 animate-spin text-muted-foreground" />
-						<ArtifactTitle>Task {action ?? ""}</ArtifactTitle>
-					</div>
-				</ArtifactHeader>
-			</Artifact>
-		);
-	}
-
-	// `list` renders as a compact row of statuses.
-	if (action === "list") {
-		const tasks = Array.isArray(o?.tasks)
-			? (o.tasks as Array<Record<string, unknown>>)
-			: [];
-		if (tasks.length === 0) {
-			return (
-				<div className="my-2 text-xs text-muted-foreground">
-					No background tasks.
-				</div>
-			);
-		}
-		return (
-			<div className="my-2 flex flex-col gap-1">
-				{tasks.map((t) => {
-					const status = asStatus(t.status);
-					return (
-						<div
-							key={String(t.taskId)}
-							className="flex min-w-0 items-center gap-2 rounded-md border border-[var(--line)] px-2 py-1.5 text-xs"
-						>
-							<Terminal className="size-3.5 shrink-0 text-muted-foreground" />
-							<span className="min-w-0 flex-1 truncate">
-								{String(t.label ?? t.taskId)}
-							</span>
-							<span
-								className={cn(
-									"shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-									STATUS_STYLE[status],
-								)}
-							>
-								{STATUS_LABEL[status]}
-							</span>
-							<span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-								{formatElapsed(Number(t.elapsedSec ?? 0))}
-							</span>
-						</div>
-					);
-				})}
-			</div>
-		);
-	}
-
-	const taskId = (o?.taskId as string | undefined) ?? input?.taskId?.toString();
-	if (!taskId) return null;
-
-	return (
-		<TaskCard
-			taskId={taskId}
-			label={(o?.label as string | undefined) ?? taskId}
-			status={asStatus(o?.status)}
-			startedAt={o?.startedAt as number | undefined}
-			elapsedSec={o?.elapsedSec as number | undefined}
-			tail={o?.tail as string | undefined}
-			threadId={threadId}
-		/>
-	);
-});
 
 registerToolRenderer("sandbox_present_files", ({ part }) => {
 	const o = out(part) as {

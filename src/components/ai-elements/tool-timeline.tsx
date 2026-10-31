@@ -30,6 +30,7 @@ import {
 	Trophy,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useChatStore } from "#/lib/stores/chat";
 import { cn } from "#/lib/utils";
 import {
 	ChainOfThought,
@@ -47,6 +48,11 @@ import {
 	getQueryPills,
 } from "./tool-part-utils";
 import { AnimeCardGrid, AnimeDetailCard } from "./tool-renderers-entertainment";
+import {
+	asTaskStatus,
+	PromoteToBackground,
+	TaskCard,
+} from "./tool-renderers-sandbox";
 import {
 	groupError,
 	groupTimelineParts,
@@ -285,11 +291,40 @@ function StreamingWriteBox({ text, path }: { text: string; path: string }) {
 }
 
 function SandboxStepContent({ part }: { part: TimelinePart }) {
+	const threadId = useChatStore((s) => s.currentId);
 	const data = extractToolPartData(part);
 	if (!data) return null;
 	const input = data.input as Record<string, unknown>;
 	const output = data.output as Record<string, unknown> | undefined;
 	const loading = !isPartDone(part);
+
+	// A background task renders as a task card: status, elapsed, log, cancel.
+	// `sandbox_bash` with background:true returns a taskId, and a persisted
+	// task result arrives as a sandbox_task part — both are the same card.
+	const taskId =
+		data.toolName === "sandbox_task"
+			? String(output?.taskId ?? input?.taskId ?? "")
+			: data.toolName === "sandbox_bash" && output?.taskId
+				? String(output.taskId)
+				: "";
+	if (taskId) {
+		const command =
+			data.toolName === "sandbox_bash"
+				? String(input?.command ?? "")
+				: undefined;
+		return (
+			<TaskCard
+				taskId={taskId}
+				label={String(output?.label ?? command?.split("\n")[0] ?? "Task")}
+				command={command}
+				status={asTaskStatus(output?.status)}
+				startedAt={output?.startedAt as number | undefined}
+				elapsedSec={output?.elapsedSec as number | undefined}
+				tail={output?.tail as string | undefined}
+				threadId={threadId}
+			/>
+		);
+	}
 
 	if (data.toolName === "sandbox_bash") {
 		const command: string = String(input?.command ?? "");
@@ -308,6 +343,10 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
 					<div className="text-muted-foreground text-xs">
 						exit code {exitCode}
 					</div>
+				)}
+				{/* The model waited; the user can see it was slow. Promote it. */}
+				{!loading && command && (
+					<PromoteToBackground command={command} threadId={threadId} />
 				)}
 			</div>
 		);
