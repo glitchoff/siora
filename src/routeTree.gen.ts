@@ -93,6 +93,7 @@ import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers
 import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
 import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
 import { Route as ApiSandboxTasksCancelRouteImport } from './routes/api/sandbox.tasks.cancel'
+import { Route as ApiSandboxTasksStartRouteImport } from './routes/api/sandbox.tasks.start'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
 import { Route as ApiAdminUsersUserIdRunSchedulesRouteImport } from './routes/api/admin/users/$userId/run-schedules'
@@ -524,6 +525,11 @@ const ApiSandboxTasksCancelRoute = ApiSandboxTasksCancelRouteImport.update({
   path: '/api/sandbox/tasks/cancel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSandboxTasksStartRoute = ApiSandboxTasksStartRouteImport.update({
+  id: '/api/sandbox/tasks/start',
+  path: '/api/sandbox/tasks/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
   id: '/branch',
   path: '/branch',
@@ -657,6 +663,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
+  '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id/': typeof appCIdIndexRoute
@@ -746,6 +753,7 @@ export interface FileRoutesByTo {
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
+  '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/c/$id': typeof appCIdIndexRoute
@@ -842,6 +850,7 @@ export interface FileRoutesById {
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
+  '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
@@ -938,6 +947,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
+    | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id/'
@@ -1027,6 +1037,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
+    | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/c/$id'
@@ -1122,6 +1133,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
+    | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
     | '/(app)/c/$id/'
@@ -1181,6 +1193,7 @@ export interface RootRouteChildren {
   ApiMcpServersIdRoute: typeof ApiMcpServersIdRouteWithChildren
   ApiMcpServersBatchRoute: typeof ApiMcpServersBatchRoute
   ApiSandboxTasksCancelRoute: typeof ApiSandboxTasksCancelRoute
+  ApiSandboxTasksStartRoute: typeof ApiSandboxTasksStartRoute
   ApiMcpServersIndexRoute: typeof ApiMcpServersIndexRoute
 }
 
@@ -1774,6 +1787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSandboxTasksCancelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sandbox/tasks/start': {
+      id: '/api/sandbox/tasks/start'
+      path: '/api/sandbox/tasks/start'
+      fullPath: '/api/sandbox/tasks/start'
+      preLoaderRoute: typeof ApiSandboxTasksStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/threads/$id/branch': {
       id: '/api/threads/$id/branch'
       path: '/branch'
@@ -2126,8 +2146,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpServersIdRoute: ApiMcpServersIdRouteWithChildren,
   ApiMcpServersBatchRoute: ApiMcpServersBatchRoute,
   ApiSandboxTasksCancelRoute: ApiSandboxTasksCancelRoute,
+  ApiSandboxTasksStartRoute: ApiSandboxTasksStartRoute,
   ApiMcpServersIndexRoute: ApiMcpServersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

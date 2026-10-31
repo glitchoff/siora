@@ -67,7 +67,7 @@ function formatElapsed(sec: number): string {
 	return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
-function TaskCard({
+export function TaskCard({
 	taskId,
 	label,
 	command,
@@ -214,33 +214,126 @@ function TaskCard({
  * `sandbox_bash` with `background: true` returns a taskId instead of output.
  * It renders as a task card rather than a shell transcript.
  */
+/**
+ * "Run in background" — promotes a command the model ran in the foreground
+ * into a queued task. Rendered under a finished `sandbox_bash` card.
+ *
+ * Disabled (not hidden) at the concurrency limit: a button that vanishes when
+ * it would not work teaches the user nothing.
+ */
+function PromoteToBackground({
+	command,
+	threadId,
+}: {
+	command: string;
+	threadId?: string | null;
+}) {
+	const [state, setState] = useState<"idle" | "starting" | "started" | "error">(
+		"idle",
+	);
+	const [message, setMessage] = useState<string | null>(null);
+
+	if (state === "started") {
+		return (
+			<div className="my-2 text-xs text-muted-foreground">
+				Running in the background — the result will appear in the thread when it
+				finishes.
+			</div>
+		);
+	}
+
+	const start = async () => {
+		if (!threadId || state === "starting") return;
+		setState("starting");
+		setMessage(null);
+		try {
+			const res = await fetch("/api/sandbox/tasks/start", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ threadId, command }),
+			});
+			const data = (await res.json().catch(() => ({}))) as {
+				error?: string;
+				taskId?: string;
+			};
+			if (!res.ok || data.error) {
+				setState("error");
+				setMessage(data.error ?? "Could not start the task");
+				return;
+			}
+			setState("started");
+			if (data.taskId) {
+				useTaskStore.getState().apply({
+					taskId: data.taskId,
+					status: "running",
+				});
+			}
+		} catch (err) {
+			setState("error");
+			setMessage(
+				err instanceof Error ? err.message : "Could not start the task",
+			);
+		}
+	};
+
+	return (
+		<div className="my-2 flex flex-wrap items-center gap-2">
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={!threadId || state === "starting"}
+				onClick={start}
+				className="tap-44 h-11 gap-1.5 px-2.5 text-[0.8rem] md:h-8"
+			>
+				{state === "starting" ? (
+					<Loader2 className="size-3.5 animate-spin" />
+				) : (
+					<Terminal className="size-3.5" />
+				)}
+				Run in background
+			</Button>
+			{message && (
+				<span className="text-[11px] text-destructive">{message}</span>
+			)}
+		</div>
+	);
+}
+
 registerToolRenderer("sandbox_bash", ({ part }) => {
 	const o = out(part);
 	const taskId = o?.taskId as string | undefined;
 	// Read above the early return — a hook after a conditional return changes
 	// hook order between renders.
 	const threadId = useChatStore((s) => s.currentId);
-	if (!taskId) return null; // foreground call — the default bash renderer handles it
+	if (taskId) {
+		const input = part.input as
+			| { command?: unknown; label?: unknown }
+			| undefined;
+		const command = input?.command?.toString() ?? "";
+		return (
+			<TaskCard
+				taskId={taskId}
+				label={
+					input?.label?.toString() ??
+					command.split("\n")[0].slice(0, 80) ??
+					"Task"
+				}
+				command={command}
+				status={asStatus(o?.status)}
+				startedAt={o?.startedAt as number | undefined}
+				threadId={threadId}
+			/>
+		);
+	}
 
-	const input = part.input as
-		| { command?: unknown; label?: unknown }
-		| undefined;
+	// A foreground run that took a while is the case the promote button exists
+	// for: the model waited, the user can see it was slow, and re-running it
+	// detached is better than asking the model to try again.
+	if (part.state !== "output-available") return null;
+	const input = part.input as { command?: unknown } | undefined;
 	const command = input?.command?.toString() ?? "";
-
-	return (
-		<TaskCard
-			taskId={taskId}
-			label={
-				input?.label?.toString() ??
-				command.split("\n")[0].slice(0, 80) ??
-				"Task"
-			}
-			command={command}
-			status={asStatus(o?.status)}
-			startedAt={o?.startedAt as number | undefined}
-			threadId={threadId}
-		/>
-	);
+	if (!command) return null;
+	return <PromoteToBackground command={command} threadId={threadId} />;
 });
 
 /** `sandbox_task` — status / cancel / list. */

@@ -90,7 +90,7 @@ export class SandboxSession {
 	}
 
 	async taskCancel(taskId: string): Promise<SandboxRpcResult> {
-		return (await this.stub()).taskCancel({ taskId });
+		return (await this.stub()).taskCancel({ taskId, userId: this.userId });
 	}
 
 	async taskList(): Promise<SandboxRpcResult> {
@@ -137,6 +137,9 @@ export type SandboxRpcStub = {
 		taskId: string;
 		tailLines?: number;
 	}) => Promise<SandboxRpcResult>;
-	taskCancel: (p: { taskId: string }) => Promise<SandboxRpcResult>;
+	taskCancel: (p: {
+		taskId: string;
+		userId: string;
+	}) => Promise<SandboxRpcResult>;
 	taskList: (p?: Record<string, never>) => Promise<SandboxRpcResult>;
 };

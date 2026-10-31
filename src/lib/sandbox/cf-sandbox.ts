@@ -805,9 +805,21 @@ export class Sandbox extends DurableObject<AppBindings> {
 		};
 	}
 
-	async taskCancel({ taskId }: { taskId: string }): Promise<SandboxRpcResult> {
+	async taskCancel({
+		taskId,
+		userId,
+	}: {
+		taskId: string;
+		userId: string;
+	}): Promise<SandboxRpcResult> {
 		const stored = await this.taskRow(taskId);
 		if (!stored) return { error: `Unknown taskId: ${taskId}` };
+		// The DO is keyed by threadId, which already scopes most callers, but a
+		// task id is guessable and the row carries its owner — assert it rather
+		// than trust the key.
+		if (stored.userId !== userId) {
+			return { error: `Unknown taskId: ${taskId}` };
+		}
 
 		const row = await this.reconcile(stored);
 		if (row.status !== "running") {

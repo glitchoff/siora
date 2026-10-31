@@ -81,3 +81,37 @@ export function isTerminalStatus(
 		status === "lost"
 	);
 }
+
+/**
+ * The message a finished task writes into the thread.
+ *
+ * Persisted as an ordinary `assistant` message — a task result is thread
+ * content, not prompt content, so `system` would be the wrong level (that is
+ * instructions to the model, not something that happened in the conversation).
+ * The `task-result` part type is what the renderer keys on to draw the card
+ * instead of a chat bubble.
+ */
+export function taskResultMessage(result: TaskResult): {
+	id: string;
+	role: "assistant";
+	parts: Array<{ type: string; [k: string]: unknown }>;
+	metadata: Record<string, unknown>;
+} {
+	return {
+		id: crypto.randomUUID(),
+		role: "assistant",
+		parts: [
+			{ type: "text", text: formatTaskResult(result) },
+			{
+				type: "task-result",
+				taskId: result.taskId,
+				label: result.label,
+				status: result.status,
+				exitCode: result.exitCode,
+				tail: result.tail,
+				completedAt: result.completedAt,
+			},
+		],
+		metadata: { taskId: result.taskId, kind: "task-result" },
+	};
+}
