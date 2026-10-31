@@ -85,20 +85,63 @@ export const sandboxBashTool = tool({
     "Use this to execute scripts, compile and run code, process data, or perform any shell operation. " +
     "Try installing dependencies with pip3, npm, or apt if needed — most common packages are pre-installed. " +
     "Returns stdout, stderr, and exitCode. Non-zero exitCode means failure — always check it. " +
-    "Output is capped at ~4k tokens — for long output, redirect to a file and page through it with sandbox_view.",
+    "Commands are capped at 60 seconds; a longer command is killed. " +
+    "Output is capped at ~4k tokens — for long output, redirect to a file and page through it with sandbox_view. " +
+    "Set background: true for work over ~30s that does not block your next step — " +
+    "it returns a taskId immediately and the result arrives later as a task message.",
   inputSchema: z.object({
     command: z
       .string()
       .describe(
         "The bash command to run, e.g. 'python3 script.py' or 'pip install pandas && python3 analysis.py'",
       ),
+    background: z
+      .boolean()
+      .optional()
+      .describe(
+        "Run detached and return a taskId immediately instead of waiting. Use for work " +
+          "that will take longer than ~30 seconds and does not block your next step: builds, " +
+          "test suites, scrapes of many URLs, long installs. Do NOT use it for quick commands, " +
+          "or for work whose result you need to decide what to do next — waiting is simpler " +
+          "and you get the output directly.",
+      ),
   }),
   contextSchema: sandboxContextSchema,
-  execute: async ({ command }, { context }: ExecuteOptions) => {
+  execute: async ({ command, background }, { context }: ExecuteOptions) => {
     const ctx = getCtx(context)
     const session = getSession(context)
-    slog.info('sandboxBashTool:start', { threadId: ctx.threadId, cmd: command.slice(0, 120) })
+    slog.info('sandboxBashTool:start', {
+      threadId: ctx.threadId,
+      cmd: command.slice(0, 120),
+      background: !!background,
+    })
     await ensureInit(session)
+
+    if (background) {
+      try {
+        const started = await session.taskStart(command)
+        if (started.error) throw new Error(started.error as string)
+        slog.info('sandboxBashTool:task-started', {
+          threadId: ctx.threadId,
+          taskId: started.taskId,
+        })
+        return {
+          taskId: started.taskId as string,
+          status: 'running' as const,
+          startedAt: started.startedAt as number,
+          timeoutSec: started.timeoutSec as number,
+          note:
+            'Running in the background. You do NOT have its output yet — do not claim it ' +
+            'succeeded or failed. Its result will arrive as a task message; use sandbox_task ' +
+            'with action "status" to check on it sooner.',
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        slog.error('sandboxBashTool:task-error', { threadId: ctx.threadId, msg })
+        throw new Error(`[sandbox_bash] ${msg}`)
+      }
+    }
+
     try {
       const result = await session.bash(command)
       if (result.error && result.exitCode === undefined) throw new Error(result.error as string)
@@ -119,6 +162,58 @@ export const sandboxBashTool = tool({
       const msg = err instanceof Error ? err.message : String(err)
       slog.error('sandboxBashTool:error', { threadId: ctx.threadId, msg })
       throw new Error(`[sandbox_bash] ${msg}`)
+    }
+  },
+})
+
+export const sandboxTaskTool = tool({
+  description:
+    "Manage background tasks started with sandbox_bash({ background: true }). " +
+    "list — every task in this thread with id, label, status and elapsed time. " +
+    "status — one task's status, exit code and log tail; use this when you need the " +
+    "output now rather than waiting for the result message. " +
+    "cancel — stop a running task, killing its whole process group.",
+  inputSchema: z.object({
+    action: z
+      .enum(['list', 'status', 'cancel'])
+      .describe(
+        'list — all tasks in this thread. ' +
+          'status — one task’s status, exit code and log tail. ' +
+          'cancel — stop a running task and kill its process group.',
+      ),
+    taskId: z
+      .string()
+      .optional()
+      .describe('Required for status and cancel. Omit for list.'),
+  }),
+  contextSchema: sandboxContextSchema,
+  execute: async ({ action, taskId }, { context }: ExecuteOptions) => {
+    const ctx = getCtx(context)
+    const session = getSession(context)
+    slog.info('sandboxTaskTool:start', { threadId: ctx.threadId, action, taskId })
+    await ensureInit(session)
+
+    if (action !== 'list' && !taskId) {
+      throw new Error(`[sandbox_task] taskId is required for action "${action}"`)
+    }
+
+    try {
+      if (action === 'list') {
+        const res = await session.taskList()
+        return res
+      }
+      if (action === 'status') {
+        const res = await session.taskStatus(taskId as string)
+        if (res.error) throw new Error(res.error as string)
+        return { ...res, tail: truncateOutput((res.tail as string) ?? '') }
+      }
+      const res = await session.taskCancel(taskId as string)
+      if (res.error) throw new Error(res.error as string)
+      return res
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      slog.error('sandboxTaskTool:error', { threadId: ctx.threadId, action, taskId, msg })
+      throw new Error(`[sandbox_task] ${msg}`)
     }
   },
 })

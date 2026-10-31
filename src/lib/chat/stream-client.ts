@@ -40,6 +40,18 @@ export interface StreamHandlers {
   onElicitation?: (id: string, request: ElicitationRequest) => void
   /** A pending MCP elicitation was cancelled server-side (timeout/abort). */
   onElicitationClose?: (id: string) => void
+  /**
+   * A background task changed state. Fires the moment the Sandbox DO reports
+   * it, so the task card updates without waiting for the model to poll.
+   */
+  onTask?: (data: {
+    taskId: string
+    status: "running" | "succeeded" | "failed" | "cancelled" | "timed_out" | "lost"
+    label?: string
+    exitCode?: number | null
+    elapsedSec?: number
+    tail?: string
+  }) => void
 }
 
 export interface StreamHandle {
@@ -434,6 +446,9 @@ export function connectChatStream(
           break
         case "chat:elicitation-close":
           handlers.onElicitationClose?.(payload.data.id)
+          break
+        case "chat:task":
+          handlers.onTask?.(payload.data)
           break
         case "chat:done":
         case "chat:ready":

@@ -7,15 +7,15 @@
  * `.memory/tickets/TICKET-055-portrait-injection.md`.
  */
 import {
-  sourceConfig,
   getActiveToolNames,
   type Source,
+  sourceConfig,
 } from '#/lib/tools/group-config'
+import { generalBehavior } from './rules/behavior'
 import { citationRules } from './rules/citations'
 import { markdownRules } from './rules/markdown'
-import { generalBehavior } from './rules/behavior'
-import { commonToolsSection } from './rules/tools'
 import { userProfileSection } from './rules/profile'
+import { commonToolsSection } from './rules/tools'
 
 const sourceSections: Record<Source, string> = {
   web: `
@@ -93,6 +93,12 @@ Node.js 24, Python 3, git, curl. Python/Node packages are minimal — check with
 
 ### SKILLS
 Specialized instruction packs can be loaded on demand. When the task touches documents (pdf/docx/pptx/xlsx), design or frontend, data visualization, a writing style/mode, teaching, or planning — or the user names a specific skill or mode — call \`sandbox_search_skill\` first to find the right skillId, then \`sandbox_load_skill\` and follow the SKILL.md it returns. Scripts from loaded skills live under \`/workspace/.skills/<skillId>/\`.
+
+### BACKGROUND TASKS
+\`sandbox_bash\` is capped at 60 seconds. For work that takes longer, pass \`background: true\`: it returns a taskId immediately, keeps running, and its result arrives later as a task message you can act on. Up to 3 tasks may run at once; a 4th returns an error naming the running ones.
+- **Never claim a background task succeeded.** After \`background: true\` you have a taskId and nothing else. Do not write "the build succeeded", "tests pass", or anything implying you know the outcome — the result arrives later.
+- **Do not background work your next step depends on.** If you would have to sit idle waiting for it, run it in the foreground and get the output directly.
+- Use \`sandbox_task\` with action \`status\` to read a task's output before it reports, or \`cancel\` to stop one.
 
 ### NOTES
 - Install missing deps with pip3, npm, or apt.

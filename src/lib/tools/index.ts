@@ -47,6 +47,7 @@ export { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
 export { manageScheduleTool } from './schedules/manage-schedule'
 export {
   sandboxBashTool,
+  sandboxTaskTool,
   sandboxCreateFileTool,
   sandboxStrReplaceTool,
   sandboxViewTool,
@@ -86,6 +87,7 @@ import { getChessGamesTool } from './chess/games'
 import { getChessPlayerTool } from './chess/player'
 import {
   sandboxBashTool,
+  sandboxTaskTool,
   sandboxCreateFileTool,
   sandboxStrReplaceTool,
   sandboxViewTool,
@@ -152,6 +154,7 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   delete_memory: deleteMemoryTool,
   // sandbox (authed users only)
   sandbox_bash: sandboxBashTool,
+  sandbox_task: sandboxTaskTool,
   sandbox_create_file: sandboxCreateFileTool,
   sandbox_str_replace: sandboxStrReplaceTool,
   sandbox_view: sandboxViewTool,

@@ -6,66 +6,137 @@
  * WebSocket, no requestId multiplexer, no reconnect/backoff, and no
  * SANDBOX_WORKER_URL. Each call is a direct RPC to the stub.
  */
-import { getBindings } from '#/lib/bindings'
-import type { SandboxRpcResult } from './cf-sandbox'
+import { getBindings } from "#/lib/bindings";
+import type { SandboxRpcResult } from "./cf-sandbox";
 
 export class SandboxSession {
-  constructor(
-    private readonly userId: string,
-    private readonly threadId: string,
-  ) {}
+	constructor(
+		private readonly userId: string,
+		private readonly threadId: string,
+	) {}
 
-  private async stub(): Promise<SandboxRpcStub> {
-    const env = await getBindings()
-    const ns = env.SANDBOX as DurableObjectNamespace | undefined
-    if (!ns) throw new Error('SANDBOX binding not configured')
-    const id = ns.idFromName(this.threadId)
-    return ns.get(id) as unknown as SandboxRpcStub
-  }
+	private async stub(): Promise<SandboxRpcStub> {
+		const env = await getBindings();
+		const ns = env.SANDBOX as DurableObjectNamespace | undefined;
+		if (!ns) throw new Error("SANDBOX binding not configured");
+		const id = ns.idFromName(this.threadId);
+		return ns.get(id) as unknown as SandboxRpcStub;
+	}
 
-  async init(): Promise<SandboxRpcResult> {
-    void import('#/lib/services/feature-usage').then(({ recordFeatureUse }) =>
-      recordFeatureUse(this.userId, 'sandbox_session'),
-    )
-    return (await this.stub()).init({ userId: this.userId, threadId: this.threadId })
-  }
+	async init(): Promise<SandboxRpcResult> {
+		void import("#/lib/services/feature-usage").then(({ recordFeatureUse }) =>
+			recordFeatureUse(this.userId, "sandbox_session"),
+		);
+		return (await this.stub()).init({
+			userId: this.userId,
+			threadId: this.threadId,
+		});
+	}
 
-  async bash(command: string): Promise<SandboxRpcResult> {
-    return (await this.stub()).bash({ command })
-  }
+	async bash(command: string): Promise<SandboxRpcResult> {
+		return (await this.stub()).bash({ command });
+	}
 
-  async createFile(path: string, content: string): Promise<SandboxRpcResult> {
-    return (await this.stub()).createFile({ path, content })
-  }
+	async createFile(path: string, content: string): Promise<SandboxRpcResult> {
+		return (await this.stub()).createFile({ path, content });
+	}
 
-  async strReplace(path: string, target: string, replacement: string): Promise<SandboxRpcResult> {
-    return (await this.stub()).strReplace({ path, target, replacement })
-  }
+	async strReplace(
+		path: string,
+		target: string,
+		replacement: string,
+	): Promise<SandboxRpcResult> {
+		return (await this.stub()).strReplace({ path, target, replacement });
+	}
 
-  async view(path: string, startLine?: number, endLine?: number): Promise<SandboxRpcResult> {
-    return (await this.stub()).view({ path, startLine, endLine })
-  }
+	async view(
+		path: string,
+		startLine?: number,
+		endLine?: number,
+	): Promise<SandboxRpcResult> {
+		return (await this.stub()).view({ path, startLine, endLine });
+	}
 
-  async presentFiles(path: string): Promise<SandboxRpcResult> {
-    return (await this.stub()).presentFiles({ path, userId: this.userId, threadId: this.threadId })
-  }
+	async presentFiles(path: string): Promise<SandboxRpcResult> {
+		return (await this.stub()).presentFiles({
+			path,
+			userId: this.userId,
+			threadId: this.threadId,
+		});
+	}
 
-  async loadSkill(skillId: string): Promise<SandboxRpcResult> {
-    return (await this.stub()).loadSkill({ skillId })
-  }
+	async loadSkill(skillId: string): Promise<SandboxRpcResult> {
+		return (await this.stub()).loadSkill({ skillId });
+	}
 
-  /** Nothing to close for DO-RPC — kept for API parity with the old client. */
-  async close(): Promise<void> {
-    return
-  }
+	async taskStart(
+		command: string,
+		opts: { label?: string; timeoutSec?: number } = {},
+	): Promise<SandboxRpcResult> {
+		return (await this.stub()).taskStart({
+			command,
+			label: opts.label,
+			timeoutSec: opts.timeoutSec,
+			userId: this.userId,
+			threadId: this.threadId,
+		});
+	}
+
+	async taskStatus(
+		taskId: string,
+		tailLines?: number,
+	): Promise<SandboxRpcResult> {
+		return (await this.stub()).taskStatus({ taskId, tailLines });
+	}
+
+	async taskCancel(taskId: string): Promise<SandboxRpcResult> {
+		return (await this.stub()).taskCancel({ taskId });
+	}
+
+	async taskList(): Promise<SandboxRpcResult> {
+		return (await this.stub()).taskList();
+	}
+
+	/** Nothing to close for DO-RPC — kept for API parity with the old client. */
+	async close(): Promise<void> {
+		return;
+	}
 }
 
 export type SandboxRpcStub = {
-  init: (p: { userId: string; threadId: string }) => Promise<SandboxRpcResult>
-  bash: (p: { command: string }) => Promise<SandboxRpcResult>
-  createFile: (p: { path: string; content: string }) => Promise<SandboxRpcResult>
-  strReplace: (p: { path: string; target: string; replacement: string }) => Promise<SandboxRpcResult>
-  view: (p: { path: string; startLine?: number; endLine?: number }) => Promise<SandboxRpcResult>
-  presentFiles: (p: { path: string; userId: string; threadId: string }) => Promise<SandboxRpcResult>
-  loadSkill: (p: { skillId: string }) => Promise<SandboxRpcResult>
-}
+	init: (p: { userId: string; threadId: string }) => Promise<SandboxRpcResult>;
+	bash: (p: { command: string }) => Promise<SandboxRpcResult>;
+	createFile: (p: {
+		path: string;
+		content: string;
+	}) => Promise<SandboxRpcResult>;
+	strReplace: (p: {
+		path: string;
+		target: string;
+		replacement: string;
+	}) => Promise<SandboxRpcResult>;
+	view: (p: {
+		path: string;
+		startLine?: number;
+		endLine?: number;
+	}) => Promise<SandboxRpcResult>;
+	presentFiles: (p: {
+		path: string;
+		userId: string;
+		threadId: string;
+	}) => Promise<SandboxRpcResult>;
+	loadSkill: (p: { skillId: string }) => Promise<SandboxRpcResult>;
+	taskStart: (p: {
+		command: string;
+		label?: string;
+		timeoutSec?: number;
+		userId: string;
+		threadId: string;
+	}) => Promise<SandboxRpcResult>;
+	taskStatus: (p: {
+		taskId: string;
+		tailLines?: number;
+	}) => Promise<SandboxRpcResult>;
+	taskCancel: (p: { taskId: string }) => Promise<SandboxRpcResult>;
+	taskList: (p?: Record<string, never>) => Promise<SandboxRpcResult>;
+};

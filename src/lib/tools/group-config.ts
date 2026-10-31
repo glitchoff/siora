@@ -99,6 +99,7 @@ export const sourceConfig: Record<Source, SourceConfig> = {
       'Execute code and run scripts in an isolated Linux environment',
     tools: [
       'sandbox_bash',
+      'sandbox_task',
       'sandbox_create_file',
       'sandbox_str_replace',
       'sandbox_view',

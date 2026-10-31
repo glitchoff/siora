@@ -17,6 +17,7 @@ import type { UIMessage } from "ai";
 import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
+import { useTaskStore } from "#/lib/stores/tasks";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
@@ -168,6 +169,12 @@ export function useChatController() {
             if (idx === -1) return prev;
             return prev.filter((e) => e.id !== id);
           });
+        },
+        onTask: (task) => {
+          // No `currentId` guard on the store write: the task belongs to this
+          // thread, and the card reads by taskId. Switching back must not lose
+          // a transition that landed while the user was elsewhere.
+          useTaskStore.getState().apply(task);
         },
         // Replay came back empty: the generation finished and the DO
         // reclaimed its storage — pull the persisted assistant from the DB.

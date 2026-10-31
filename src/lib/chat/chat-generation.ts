@@ -16,21 +16,27 @@
  * Chunks are persisted to SQLite (`chunks` key) so a reconnecting client
  * replays every token from the start even across DO hibernation.
  */
-import { setDoEnv, type AppBindings } from "#/lib/bindings.ts"
-import { prepareChatRequest, INTERNAL_USER_ID_HEADER } from "#/lib/chat/prepare-request.ts"
-import { prepareConversation } from "#/lib/chat/persist-conversation.ts"
-import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
-import { createGenerationState, buildModelCallbacks } from "#/lib/chat/model-hooks.ts"
-import { RequestBilling, BillingInsufficientError } from "#/lib/billing/orchestrator.ts"
-import { getUserTier } from "#/lib/billing/subscriptions.ts"
+
 import { buildSystemPrompt } from "#/lib/ai/system"
-import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve"
-import { DEFAULT_MODE_ID } from "#/lib/modes/catalog"
-import { scheduledPersonaSection } from "#/lib/schedules/run"
-import { createLogger } from "#/lib/logger"
 import { getSession } from "#/lib/auth.ts"
-import { registerElicitationChannel, listPendingElicitations, submitElicitationResponse, unregisterElicitationChannel } from "#/lib/mcp/elicitation.ts"
+import { BillingInsufficientError, RequestBilling } from "#/lib/billing/orchestrator.ts"
+import { getUserTier } from "#/lib/billing/subscriptions.ts"
+import { type AppBindings, setDoEnv } from "#/lib/bindings.ts"
+import { formatMessagesForModel } from "#/lib/chat/format-messages.ts"
+import { buildModelCallbacks, createGenerationState } from "#/lib/chat/model-hooks.ts"
+import { prepareConversation } from "#/lib/chat/persist-conversation.ts"
+import { INTERNAL_USER_ID_HEADER, prepareChatRequest } from "#/lib/chat/prepare-request.ts"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
+import { createLogger } from "#/lib/logger"
+import { listPendingElicitations, registerElicitationChannel, submitElicitationResponse, unregisterElicitationChannel } from "#/lib/mcp/elicitation.ts"
+import { DEFAULT_MODE_ID } from "#/lib/modes/catalog"
+import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve"
+import {
+  formatTaskResult,
+  TASK_INBOX_PREFIX,
+  type TaskResult,
+} from "#/lib/sandbox/task-inbox"
+import { scheduledPersonaSection } from "#/lib/schedules/run"
 
 const SSE_HEADERS = {
   "content-type": "text/event-stream",
@@ -46,6 +52,12 @@ const STORAGE_CHUNKS = "chunks"
 const STORAGE_STATUS = "status"
 const STORAGE_USER_ID = "userId"
 const STORAGE_THREAD_ID = "threadId"
+
+/**
+ * Model steps per turn. Steps forced by an injected background-task result are
+ * subtracted before this is checked — see `stopWhen` in `runGeneration`.
+ */
+const MAX_STEPS = 20
 
 /** Build the user turn for a scheduled run from its action + inputs. */
 function buildScheduledPrompt(
@@ -101,7 +113,102 @@ export class ChatGeneration {
     if (url.pathname === "/stream" && request.method === "GET") {
       return this.handleStream(request)
     }
+    if (url.pathname === "/task-result" && request.method === "POST") {
+      return this.handleTaskResult(request)
+    }
     return new Response("Not found", { status: 404 })
+  }
+
+  /**
+   * POST /task-result — a background task finished (called by the Sandbox DO).
+   *
+   * If a turn is running, park the result in the inbox: the generation loop
+   * drains it at the next step boundary and the model reacts in the same turn.
+   * If no turn is running, start one with the result as its input — the task
+   * would otherwise complete into silence.
+   *
+   * Idempotent on taskId: a retried call must not inject the result twice.
+   */
+  private async handleTaskResult(request: Request): Promise<Response> {
+    let body: TaskResult
+    try {
+      body = (await request.json()) as TaskResult
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400 })
+    }
+    if (!body?.taskId || !body?.threadId) {
+      return new Response(JSON.stringify({ error: "Missing taskId or threadId" }), { status: 400 })
+    }
+
+    const key = `${TASK_INBOX_PREFIX}${body.taskId}`
+    const already = await this.state.storage.get<TaskResult>(key)
+    if (already) {
+      return new Response(JSON.stringify({ ok: true, duplicate: true }), { status: 200 })
+    }
+    await this.state.storage.put(key, body)
+
+    // Push the state change to every attached client first — the card should
+    // flip to Done the moment the task ends, not when the model's next step
+    // happens to drain the inbox.
+    this.broadcast({
+      type: "chat:task",
+      data: {
+        taskId: body.taskId,
+        status: body.status,
+        label: body.label,
+        exitCode: body.exitCode,
+        tail: body.tail,
+      },
+    } as ChatSocketPayload)
+
+    const status = await this.state.storage.get<string>(STORAGE_STATUS)
+    if (status === "running") {
+      // The drain picks it up. Nothing else to do.
+      return new Response(JSON.stringify({ ok: true, delivered: "inbox" }), { status: 200 })
+    }
+
+    // No turn running — open one. This is a fresh turn, so it costs what any
+    // turn costs; it is the price of a result the user is not there to read.
+    const userId = await this.state.storage.get<string>(STORAGE_USER_ID)
+    const text = formatTaskResult(body)
+    const synthetic = new Request("https://chat-generate.internal/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        threadId: body.threadId,
+        userId,
+        messages: [{ role: "user", content: text }],
+        // Not a user-authored message: the model should treat it as an event
+        // that arrived, not as a new instruction from the person.
+        internal: true,
+      }),
+    })
+
+    this.closeAfterDrain = false
+    await this.state.storage.put(STORAGE_CHUNKS, [])
+    await this.state.storage.put(STORAGE_STATUS, "running")
+    const promise = this.runGeneration(synthetic, body.threadId)
+    this.state.waitUntil(promise)
+
+    return new Response(JSON.stringify({ ok: true, delivered: "turn" }), { status: 200 })
+  }
+
+  /**
+   * Drain the inbox. Called from `prepareStep`, so results are spliced in
+   * between steps rather than mid-step — the model sees them at a point where
+   * it can act on them.
+   *
+   * Returns the formatted results and removes them from storage.
+   */
+  private async drainTaskInbox(): Promise<string[]> {
+    const entries = await this.state.storage.list<TaskResult>({
+      prefix: TASK_INBOX_PREFIX,
+    })
+    if (entries.size === 0) return []
+
+    const results = [...entries.values()].sort((a, b) => a.completedAt - b.completedAt)
+    await Promise.all([...entries.keys()].map((k) => this.state.storage.delete(k)))
+    return results.map(formatTaskResult)
   }
 
   private async handleWebSocket(request: Request): Promise<Response> {
@@ -654,7 +761,6 @@ export class ChatGeneration {
         pruneMessages,
         streamText,
         toUIMessageStream,
-        isStepCount,
       } = await import("ai")
 
       const modelMessages = pruneMessages({
@@ -665,6 +771,10 @@ export class ChatGeneration {
       })
 
       const genState = createGenerationState()
+
+      // Steps forced by an injected background-task result, exempt from the
+      // step budget (see `stopWhen` below).
+      let injectedSteps = 0
 
       // Shared id for both the streamed assistant message and the DB row — if
       // they diverge, the replayed message and the persisted one duplicate.
@@ -700,9 +810,33 @@ export class ChatGeneration {
           : {}),
         temperature: model.defaults.temperature,
         maxOutputTokens: model.defaults.maxTokens,
+        // Background-task results are injected between steps. A step forced by
+        // an injected result is not the model choosing to keep going, so it is
+        // exempt from the 20-step budget — otherwise a turn that would have
+        // taken 18 steps dies at 22 for receiving a result it asked for.
+        //
+        // The exemption is bounded by the task limits (3 concurrent, 300s
+        // each), not by this counter.
         stopWhen: (options: any) =>
-          this.abortController?.signal.aborted ? true : isStepCount(20)(options),
+          this.abortController?.signal.aborted
+            ? true
+            : (options?.steps?.length ?? 0) - injectedSteps >= MAX_STEPS,
         abortSignal: this.abortController.signal,
+        prepareStep: async ({ messages }) => {
+          const drained = await this.drainTaskInbox()
+          if (drained.length === 0) return {}
+          injectedSteps += drained.length
+          log.info("task results injected", { threadId, count: drained.length })
+          return {
+            messages: [
+              ...messages,
+              {
+                role: "user" as const,
+                content: [{ type: "text" as const, text: drained.join("\n\n---\n\n") }],
+              },
+            ],
+          }
+        },
         ...(Object.keys(tools).length > 0 ? { tools, toolsContext: toolsContext as any } : {}),
         onStepStart: async (event: any) => {
           if (!billing) return // guest

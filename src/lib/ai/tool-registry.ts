@@ -106,6 +106,7 @@ export const GROUPABLE_TOOLS = new Set([
   "grep_search",
   "load_mcp_tool",
   "sandbox_bash",
+  "sandbox_task",
   "sandbox_create_file",
   "sandbox_str_replace",
   "sandbox_view",

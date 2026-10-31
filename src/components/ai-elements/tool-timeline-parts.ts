@@ -58,6 +58,7 @@ const KIND_BY_TOOL: Record<string, TimelineKind> = {
   fear_greed_index: "crypto",
   crypto_ohlc: "crypto",
   sandbox_bash: "sandbox",
+  sandbox_task: "sandbox",
   sandbox_create_file: "sandbox",
   sandbox_str_replace: "sandbox",
   sandbox_view: "sandbox",
