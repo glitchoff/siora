@@ -343,14 +343,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
 
     // ── Existing thread: uncached ─────────────────────────────────────
+    // Keep a just-parked pendingMessage: `chat-page.tsx` re-calls
+    // `switchToThread(id)` with no options right after `tryPrompt` parks one,
+    // and the thread has no DB row or cache entry yet, so this is the branch it
+    // lands in. Clearing here silently dropped every agent suggestion.
     set({
       isThreadLoading: true,
       currentMessages: [],
       currentId: id,
-      currentTitle: title ?? '',
+      currentTitle: title ?? get().currentTitle,
       currentMetadata: null,
       view: 'chat',
-      pendingMessage: null,
+      pendingMessage: pendingMessage ?? get().pendingMessage ?? null,
     })
 
     try {
