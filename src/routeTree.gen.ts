@@ -80,6 +80,8 @@ import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/creat
 import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
+import { Route as appAgentsAgentIdScheduleRouteImport } from './routes/(app)/agents/$agentId/schedule'
+import { Route as appAgentsAgentIdSetupRouteImport } from './routes/(app)/agents/$agentId/setup'
 import { Route as appCIdIndexRouteImport } from './routes/(app)/c/$id/index'
 import { Route as ApiAdminPlayKeyRouteImport } from './routes/api/admin/play/$key'
 import { Route as ApiAdminPlaygroundDecisionRouteImport } from './routes/api/admin/playground/decision'
@@ -458,6 +460,17 @@ const ApiUserSettingsRoute = ApiUserSettingsRouteImport.update({
   path: '/api/user/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appAgentsAgentIdScheduleRoute =
+  appAgentsAgentIdScheduleRouteImport.update({
+    id: '/schedule',
+    path: '/schedule',
+    getParentRoute: () => appAgentsAgentIdRoute,
+  } as any)
+const appAgentsAgentIdSetupRoute = appAgentsAgentIdSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => appAgentsAgentIdRoute,
+} as any)
 const appCIdIndexRoute = appCIdIndexRouteImport.update({
   id: '/c/$id/',
   path: '/c/$id/',
@@ -615,7 +628,7 @@ export interface FileRoutesByFullPath {
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
-  '/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/schedules/new': typeof appSchedulesNewRoute
@@ -652,6 +665,8 @@ export interface FileRoutesByFullPath {
   '/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/agents/$agentId/schedule': typeof appAgentsAgentIdScheduleRoute
+  '/agents/$agentId/setup': typeof appAgentsAgentIdSetupRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
@@ -705,7 +720,7 @@ export interface FileRoutesByTo {
   '/og/$': typeof OgSplatRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
-  '/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/schedules/new': typeof appSchedulesNewRoute
@@ -742,6 +757,8 @@ export interface FileRoutesByTo {
   '/schedules': typeof appSchedulesIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
+  '/agents/$agentId/schedule': typeof appAgentsAgentIdScheduleRoute
+  '/agents/$agentId/setup': typeof appAgentsAgentIdSetupRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
@@ -802,7 +819,7 @@ export interface FileRoutesById {
   '/og/$': typeof OgSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
-  '/(app)/agents/$agentId': typeof appAgentsAgentIdRoute
+  '/(app)/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
   '/(app)/schedules/new': typeof appSchedulesNewRoute
@@ -839,6 +856,8 @@ export interface FileRoutesById {
   '/(app)/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
+  '/(app)/agents/$agentId/schedule': typeof appAgentsAgentIdScheduleRoute
+  '/(app)/agents/$agentId/setup': typeof appAgentsAgentIdSetupRoute
   '/api/admin/play/$key': typeof ApiAdminPlayKeyRoute
   '/api/admin/playground/decision': typeof ApiAdminPlaygroundDecisionRoute
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
@@ -936,6 +955,8 @@ export interface FileRouteTypes {
     | '/schedules/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/agents/$agentId/schedule'
+    | '/agents/$agentId/setup'
     | '/api/admin/play/$key'
     | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
@@ -1026,6 +1047,8 @@ export interface FileRouteTypes {
     | '/schedules'
     | '/admin/design'
     | '/api/threads'
+    | '/agents/$agentId/schedule'
+    | '/agents/$agentId/setup'
     | '/api/admin/play/$key'
     | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
@@ -1122,6 +1145,8 @@ export interface FileRouteTypes {
     | '/(app)/schedules/'
     | '/admin/design/'
     | '/api/threads/'
+    | '/(app)/agents/$agentId/schedule'
+    | '/(app)/agents/$agentId/setup'
     | '/api/admin/play/$key'
     | '/api/admin/playground/decision'
     | '/api/admin/playground/embed'
@@ -1696,6 +1721,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUserSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/agents/$agentId/schedule': {
+      id: '/(app)/agents/$agentId/schedule'
+      path: '/schedule'
+      fullPath: '/agents/$agentId/schedule'
+      preLoaderRoute: typeof appAgentsAgentIdScheduleRouteImport
+      parentRoute: typeof appAgentsAgentIdRoute
+    }
+    '/(app)/agents/$agentId/setup': {
+      id: '/(app)/agents/$agentId/setup'
+      path: '/setup'
+      fullPath: '/agents/$agentId/setup'
+      preLoaderRoute: typeof appAgentsAgentIdSetupRouteImport
+      parentRoute: typeof appAgentsAgentIdRoute
+    }
     '/(app)/c/$id/': {
       id: '/(app)/c/$id/'
       path: '/c/$id'
@@ -1860,14 +1899,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface appAgentsAgentIdRouteChildren {
+  appAgentsAgentIdScheduleRoute: typeof appAgentsAgentIdScheduleRoute
+  appAgentsAgentIdSetupRoute: typeof appAgentsAgentIdSetupRoute
+}
+
+const appAgentsAgentIdRouteChildren: appAgentsAgentIdRouteChildren = {
+  appAgentsAgentIdScheduleRoute: appAgentsAgentIdScheduleRoute,
+  appAgentsAgentIdSetupRoute: appAgentsAgentIdSetupRoute,
+}
+
+const appAgentsAgentIdRouteWithChildren =
+  appAgentsAgentIdRoute._addFileChildren(appAgentsAgentIdRouteChildren)
+
 interface appAgentsRouteRouteChildren {
-  appAgentsAgentIdRoute: typeof appAgentsAgentIdRoute
+  appAgentsAgentIdRoute: typeof appAgentsAgentIdRouteWithChildren
   appAgentsManageRoute: typeof appAgentsManageRoute
   appAgentsIndexRoute: typeof appAgentsIndexRoute
 }
 
 const appAgentsRouteRouteChildren: appAgentsRouteRouteChildren = {
-  appAgentsAgentIdRoute: appAgentsAgentIdRoute,
+  appAgentsAgentIdRoute: appAgentsAgentIdRouteWithChildren,
   appAgentsManageRoute: appAgentsManageRoute,
   appAgentsIndexRoute: appAgentsIndexRoute,
 }
