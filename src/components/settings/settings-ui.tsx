@@ -10,14 +10,20 @@ export function SettingsHeader({
 }) {
   return (
     <div>
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="text-lg font-medium tracking-tight text-foreground">{title}</h2>
       {description && (
-        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       )}
     </div>
   )
 }
 
+/**
+ * One grouping per setting. Deliberately quiet: a muted surface and a hairline,
+ * no shadow. Callers used to add their own borders inside this one, which is
+ * how the page ended up with a card in a card in a card — anything nested in
+ * here should be a plain row or a muted block, not another bordered card.
+ */
 export function SettingsCard({
   title,
   description,
@@ -32,24 +38,24 @@ export function SettingsCard({
   contentClassName?: string
 }) {
   return (
-    <div
+    <section
       className={cn(
-        'flex flex-col gap-4 rounded-2xl border border-[var(--line)]/40 bg-[var(--surface)]/65 p-4 sm:p-5',
+        'flex flex-col gap-4 rounded-xl border border-border bg-card p-5',
         className,
       )}
     >
       {(title || description) && (
         <div>
           {title && (
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold">{title}</h3>
+            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">{title}</h3>
           )}
           {description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           )}
         </div>
       )}
       <div className={contentClassName ?? 'flex flex-col gap-4'}>{children}</div>
-    </div>
+    </section>
   )
 }
 
@@ -70,9 +76,7 @@ export function SettingsRow({
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
           {label && (
-            <span className="truncate text-xs font-medium text-muted-foreground">
-              {label}
-            </span>
+            <span className="truncate text-sm text-foreground">{label}</span>
           )}
         </div>
       )}

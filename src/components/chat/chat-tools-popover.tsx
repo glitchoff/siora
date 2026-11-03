@@ -125,7 +125,7 @@ function SourceCheckboxList({
               key={source}
               type="button"
               onClick={openAuthModal}
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm opacity-50 transition-all cursor-pointer group hover:opacity-80"
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm opacity-50 transition-colors cursor-pointer group hover:opacity-80"
             >
               <span className="flex size-5 shrink-0 items-center justify-center">
                 <Icon className="size-4 text-muted-foreground" />
@@ -147,7 +147,7 @@ function SourceCheckboxList({
             disabled={!canToggle}
             onClick={() => canToggle && onChange(isSelected ? sources.filter((s) => s !== source) : [...sources, source])}
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-all cursor-pointer group',
+              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer group',
               !canToggle && 'cursor-default',
               isSelected
                 ? 'bg-primary/10 text-primary font-medium'
@@ -160,7 +160,7 @@ function SourceCheckboxList({
             <span className="text-[13px] font-medium leading-none flex-1">{config.label}</span>
             <div
               className={cn(
-                'flex size-4 items-center justify-center rounded border border-muted-foreground/30 transition-all',
+                'flex size-4 items-center justify-center rounded border border-muted-foreground/30 transition-colors',
                 isSelected
                   ? 'bg-primary border-primary text-primary-foreground'
                   : 'group-hover:border-muted-foreground/50 bg-transparent',
@@ -211,11 +211,11 @@ function ConnectionsPanel() {
   return (
     <div className="flex flex-col h-full min-h-[150px]">
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-border/40 mb-1">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+        <span className="text-xs font-medium text-muted-foreground">
           Connections
         </span>
         {enabledCount > 0 && (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             {enabledCount}
           </span>
         )}
@@ -230,7 +230,7 @@ function ConnectionsPanel() {
           <button
             type="button"
             onClick={openAuthModal}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 cursor-pointer"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 cursor-pointer"
           >
             Sign in <ArrowRight className="size-3" />
           </button>
@@ -260,7 +260,7 @@ function ConnectionsPanel() {
                     {server.name}
                   </span>
                   {pending ? (
-                    <span className="shrink-0 rounded-full border border-amber-500/40 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                    <span className="shrink-0 text-xs text-warning">
                       Pending
                     </span>
                   ) : (
@@ -281,7 +281,7 @@ function ConnectionsPanel() {
         <div className="border-t border-border/40 mt-auto pt-2">
           <button
             onClick={() => goTo('/apps')}
-            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer font-medium"
+            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer font-medium"
           >
             <Settings className="size-3.5" /> Manage connections
           </button>
@@ -340,7 +340,7 @@ useEffect(() => {
             <button
               type="button"
               aria-label="Upload files and images"
-              className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             />
           }
         >
@@ -377,7 +377,7 @@ useEffect(() => {
                       data-onboarding-tools
                       aria-label="Tools and sources"
                       onClick={() => setActivePanel(isMobile ? null : 'sources')}
-                      className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-all hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                      className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                     />
                   }
                 >
@@ -400,7 +400,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={() => setActivePanel('sources')}
-                      className="flex h-7 min-w-7 mr-2 shrink-0 cursor-pointer select-none items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60 bg-muted/70 px-1.5 shadow-sm backdrop-blur transition-all duration-200 hover:bg-muted active:scale-95"
+                      className="flex h-7 min-w-7 mr-2 shrink-0 cursor-pointer select-none items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60 bg-muted/70 px-1.5 shadow-sm backdrop-blur transition-colors duration-200 hover:bg-muted active:scale-95"
                     />
                   }
                 >
@@ -413,7 +413,7 @@ useEffect(() => {
                         return <Shown className="size-3.5 text-muted-foreground" />
                       })()}
                       {sources.length > 1 && (
-                        <span className="text-[10px] font-bold tabular-nums text-foreground">
+                        <span className="text-xs font-medium tabular-nums text-foreground">
                           +{sources.length - 1}
                         </span>
                       )}
@@ -447,7 +447,7 @@ useEffect(() => {
           <div className="w-full flex flex-col gap-0.5 min-h-[150px] max-h-[360px] overflow-hidden">
             {activePanel === null ? (
               <>
-                <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+                <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
                   Capture
                 </p>
                 <button
@@ -455,7 +455,7 @@ useEffect(() => {
                     fileInputRef.current?.click()
                     setToolsOpen(false)
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-all hover:bg-muted cursor-pointer"
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
                 >
                   <span className="flex size-5 shrink-0 items-center justify-center text-foreground">
                     <ImageIcon className="size-4" />
@@ -466,7 +466,7 @@ useEffect(() => {
                 <div className="my-1 border-t border-border/40" />
                 <button
                   onClick={() => setActivePanel('apps')}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all hover:bg-muted cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
@@ -478,7 +478,7 @@ useEffect(() => {
                 </button>
                 <button
                   onClick={() => setActivePanel('sources')}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all hover:bg-muted cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
@@ -491,7 +491,7 @@ useEffect(() => {
                 {reasoningVariants.length > 0 && (
                   <button
                     onClick={() => setActivePanel('variants')}
-                    className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all hover:bg-muted cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
@@ -499,7 +499,7 @@ useEffect(() => {
                       </span>
                       <span className="text-sm font-medium text-[13px]">Reasoning</span>
                     </div>
-                    <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-muted-foreground/20 bg-muted/50 text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {currentVariant?.label ?? 'Default'}
                     </span>
                   </button>
@@ -514,7 +514,7 @@ useEffect(() => {
                   >
                     <ArrowLeft className="size-4 text-muted-foreground" />
                   </button>
-                  <span className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Sources
                   </span>
                 </div>
@@ -531,7 +531,7 @@ useEffect(() => {
                   >
                     <ArrowLeft className="size-4 text-muted-foreground" />
                   </button>
-                  <span className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Reasoning effort
                   </span>
                 </div>
@@ -552,7 +552,7 @@ useEffect(() => {
                   >
                     <ArrowLeft className="size-4 text-muted-foreground" />
                   </button>
-                  <span className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Connections
                   </span>
                 </div>
@@ -563,7 +563,7 @@ useEffect(() => {
         ) : (
           <>
             <div className="w-64 flex flex-col gap-0.5 rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-fit">
-              <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+              <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
                 Capture
               </p>
               <button
@@ -571,7 +571,7 @@ useEffect(() => {
                   fileInputRef.current?.click()
                   setToolsOpen(false)
                 }}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-all hover:bg-muted cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
               >
                 <span className="flex size-5 shrink-0 items-center justify-center text-foreground">
                   <ImageIcon className="size-4" />
@@ -583,7 +583,7 @@ useEffect(() => {
               <button
                 onClick={() => setActivePanel('apps')}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all cursor-pointer',
+                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
                   activePanel === 'apps' ? 'bg-muted' : 'hover:bg-muted',
                 )}
               >
@@ -598,7 +598,7 @@ useEffect(() => {
               <button
                 onClick={() => setActivePanel('sources')}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all cursor-pointer',
+                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
                   activePanel === 'sources' ? 'bg-muted' : 'hover:bg-muted',
                 )}
               >
@@ -614,7 +614,7 @@ useEffect(() => {
                 <button
                   onClick={() => setActivePanel('variants')}
                   className={cn(
-                    'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-all cursor-pointer',
+                    'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
                     activePanel === 'variants' ? 'bg-muted' : 'hover:bg-muted',
                   )}
                 >
@@ -624,7 +624,7 @@ useEffect(() => {
                     </span>
                     <span className="text-sm font-medium text-[13px]">Reasoning</span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-muted-foreground/20 bg-muted/50 text-muted-foreground">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {currentVariant?.label ?? 'Default'}
                   </span>
                 </button>
@@ -633,13 +633,13 @@ useEffect(() => {
 
             {activePanel === 'sources' && (
               <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 border-b border-border/40 mb-1 shrink-0">
+                <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground border-b border-border/40 mb-1 shrink-0">
                   Sources
                 </p>
                 <div className="flex-1 overflow-y-auto min-h-0">
                   <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
                   <div className="border-t border-border/40 mt-2 pt-2">
-                    <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/40">
+                    <p className="px-2.5 pb-1 text-xs text-muted-foreground">
                       Coming soon
                     </p>
                     {comingSoonList.map((s) => (
@@ -671,7 +671,7 @@ useEffect(() => {
 
             {activePanel === 'variants' && (
               <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <p className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 border-b border-border/40 shrink-0">
+                <p className="px-2.5 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground border-b border-border/40 shrink-0">
                   Reasoning effort
                 </p>
                 <ReasoningVariantsPanel
@@ -702,7 +702,7 @@ export function SourcesPanel({
     <div className="flex-1 overflow-y-auto min-h-0">
       <SourceCheckboxList sources={sources} onChange={onChange} isAnon={isAnon} />
       <div className="border-t border-border/40 mt-2 pt-2">
-        <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/40">
+        <p className="px-2.5 pb-1 text-xs text-muted-foreground">
           Coming soon
         </p>
         {comingSoonList.map((s) => (

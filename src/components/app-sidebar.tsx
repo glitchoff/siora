@@ -1,13 +1,14 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   BotIcon,
+  CalendarClockIcon,
   FilesIcon,
   MessagesSquareIcon,
   PencilIcon,
   PuzzleIcon,
   ScrollTextIcon,
-  CalendarClockIcon,
-} from '@animateicons/react/lucide'
+  ZapIcon,
+} from 'lucide-react'
 import { lazy, Suspense, useCallback } from 'react'
 import {
   Sidebar,
@@ -28,10 +29,8 @@ import { SioraMark } from '#/components/siora-mark'
 import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
 import { sidebarRowClasses } from '#/components/sidebar/row-classes'
-import { ClickIcon } from '#/components/sidebar/click-icon'
 import { isFeatureEnabled } from '#/lib/feature-flags'
 import { useBilling, useUser } from '#/lib/use-user'
-import { ZapIcon } from 'lucide-react'
 
 // The thread list fetches + renders the user's full conversation history below
 // the fold in the sidebar. It's not needed for the composer/chat to paint, so
@@ -40,11 +39,13 @@ const ThreadList = lazy(() =>
   import('#/components/chat/thread-list').then((m) => ({ default: m.ThreadList })),
 )
 
+/* Static blocks, not a pulse: the list is not live yet, so nothing should
+   breathe. */
 const ThreadListSkeleton = () => (
-  <div className="space-y-1.5 px-3 py-2">
-    <div className="h-8 rounded-md bg-muted/40 animate-pulse" />
-    <div className="h-8 rounded-md bg-muted/30 animate-pulse" />
-    <div className="h-8 rounded-md bg-muted/40 animate-pulse" />
+  <div className="space-y-2 px-3 py-2" aria-hidden>
+    <div className="h-8 rounded-lg bg-muted/40" />
+    <div className="h-8 rounded-lg bg-muted/30" />
+    <div className="h-8 rounded-lg bg-muted/40" />
   </div>
 )
 
@@ -92,15 +93,10 @@ export function AppSidebar() {
   // Each row paints its own active tint via `data-active` (see row-classes),
   // so there is no separate sliding indicator to keep in sync.
   const isNewChatActive = isActivePath(pathname, '/c/new')
-  const pageIndex = NAV_ITEMS.findIndex((item) => isActivePath(pathname, item.to))
 
   return (
     <Sidebar collapsible="icon" variant="floating">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(120%_100%_at_50%_0%,color-mix(in_oklab,var(--lagoon)_10%,transparent),transparent_70%)]"
-      />
-      <SidebarHeader className="relative">
+      <SidebarHeader>
         <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           {collapsed ? (
             <button
@@ -108,62 +104,64 @@ export function AppSidebar() {
               onClick={toggleSidebar}
               aria-label="Open sidebar"
               title="Open sidebar"
-              className="flex items-center gap-2 px-2 py-1 text-foreground transition-transform hover:scale-105 active:scale-95 motion-reduce:transform-none"
+              className="flex items-center gap-2 px-2 py-2 text-foreground transition-colors duration-150 hover:text-[var(--lagoon-deep)] focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none active:opacity-70"
             >
               <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
             </button>
           ) : (
-            <Link to="/c/$id" params={{ id: "new" }} onClick={closeMobile} className="flex items-center gap-2 px-2 py-1">
+            <Link
+              to={NEW_CHAT_HREF.to}
+              params={NEW_CHAT_HREF.params}
+              onClick={closeMobile}
+              className="flex items-center gap-2 px-2 py-2"
+            >
               <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
-              <span className="truncate text-base font-semibold tracking-tight text-foreground">Siora AI</span>
+              <span className="truncate text-base font-medium tracking-tight text-foreground">
+                Siora AI
+              </span>
             </Link>
           )}
-          <div className="flex items-center gap-0.5 group-data-[collapsible=icon]:hidden">
+          <div className="flex items-center gap-1 group-data-[collapsible=icon]:hidden">
             <ThemeMenu />
             <SidebarTrigger />
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarSeparator className="mt-1.5" />
-
       <SidebarContent>
         <SidebarGroup className="py-2">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              <li>
-                  <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
-                    {/* "New chat" — a nav row like the pages, not a solid CTA. */}
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        render={<Link to={NEW_CHAT_HREF.to} params={NEW_CHAT_HREF.params} onClick={closeMobile} />}
-                        tooltip="New chat"
-                        isActive={isNewChatActive}
-                        className={sidebarRowClasses}
-                      >
-                        <ClickIcon icon={PencilIcon} size={17} duration={0.6} />
-                        <span>New chat</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    {NAV_ITEMS.map((item) => (
-                      <SidebarMenuItem key={item.to}>
-                        <SidebarMenuButton
-                          render={<Link to={item.to} onClick={closeMobile} />}
-                          tooltip={item.label}
-                          isActive={pageIndex >= 0 && NAV_ITEMS[pageIndex] === item}
-                          className={sidebarRowClasses}
-                        >
-                          <ClickIcon icon={item.icon} size={17} duration={0.6} />
-                          <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </li>
-              <SidebarSeparator className="mt-2" />
+            <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
+              {/* "New chat" — a nav row like the pages, not a solid CTA. */}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link to={NEW_CHAT_HREF.to} params={NEW_CHAT_HREF.params} onClick={closeMobile} />}
+                  tooltip="New chat"
+                  isActive={isNewChatActive}
+                  className={sidebarRowClasses}
+                >
+                  <PencilIcon size={16} />
+                  <span>New chat</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {NAV_ITEMS.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton
+                    render={<Link to={item.to} onClick={closeMobile} />}
+                    tooltip={item.label}
+                    isActive={isActivePath(pathname, item.to)}
+                    className={sidebarRowClasses}
+                  >
+                    <item.icon size={16} />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <SidebarSeparator className="mx-2" />
 
         <Suspense fallback={<ThreadListSkeleton />}>
           <ThreadList />
@@ -172,14 +170,15 @@ export function AppSidebar() {
 
       <SidebarSeparator />
       <SidebarFooter>
-        <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
+        <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
           {showUpgrade && (
             <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
               <SidebarMenuButton
                 render={<Link to="/pricing" onClick={closeMobile} />}
-                className="h-9 gap-2.5 rounded-xl border border-[var(--lagoon)]/25 bg-[var(--lagoon)]/10 px-2.5 text-[13px] font-semibold text-[var(--lagoon-deep)] transition-all hover:bg-[var(--lagoon)]/15"
+                tooltip={billingLabel}
+                className="h-9 gap-2 rounded-lg px-2.5 text-[13px] font-normal text-muted-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-foreground"
               >
-                <ZapIcon className="size-4" />
+                <ZapIcon size={16} className="shrink-0" />
                 <span>{billingLabel}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

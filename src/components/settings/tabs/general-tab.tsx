@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
-import { BrainIcon, CheckIcon, LayersIcon, MapPinIcon, TimerIcon, TimerOffIcon } from 'lucide-react'
+import { BrainIcon, CheckIcon, Loader2Icon, MapPinIcon, TimerIcon, TimerOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '#/components/ui/switch'
 import { Button } from '#/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from '#/components/ui/select'
 import { useSettingsStore, type ToolGroupStyle } from '#/lib/stores/settings'
 import { useUser } from '#/lib/use-user'
-import { cn } from 'cn'
 import { SettingsHeader, SettingsCard, SettingsRow } from '#/components/settings/settings-ui'
 import { ToolGroupPreview, TOOL_GROUP_STYLES } from './tool-group-preview'
 
@@ -94,33 +99,27 @@ export function GeneralTab() {
       />
 
       <SettingsCard
-        title="Location & Weather"
-        description="Enable to show local weather on your dashboard"
+        title="Location & weather"
+        description="Show local weather on your dashboard"
       >
         <div className="flex flex-col gap-2">
           <Button
             onClick={handleEnableLocation}
             disabled={locLoading}
-            className={cn(
-              'w-fit justify-center gap-2 rounded-xl border font-medium shadow-sm transition-all duration-300',
-              locationEnabled
-                ? 'border-primary/20 bg-primary/10 text-primary hover:bg-primary/20'
-                : 'border-transparent bg-primary text-primary-foreground hover:bg-primary/95',
-            )}
+            variant={locationEnabled ? 'outline' : 'default'}
+            className="w-fit gap-2"
           >
             {locLoading ? (
-              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              <Loader2Icon className="size-4 shrink-0 animate-spin" />
             ) : locationEnabled ? (
               <CheckIcon className="size-4 shrink-0" />
             ) : (
               <MapPinIcon className="size-4 shrink-0" />
             )}
-            <span>{locationEnabled ? 'Location Enabled' : 'Enable Location'}</span>
+            <span>{locationEnabled ? 'Location enabled' : 'Enable location'}</span>
           </Button>
           {locationEnabled && locationName && (
-            <p className="mt-1 text-xs font-semibold text-primary">
-              Acquired Location: {locationName}
-            </p>
+            <p className="text-xs text-muted-foreground">{locationName}</p>
           )}
         </div>
       </SettingsCard>
@@ -144,8 +143,8 @@ export function GeneralTab() {
       )}
 
       <SettingsCard
-        title="Reasoning Timer"
-        description="Show or hide the elapsed time displayed during reasoning and tool steps"
+        title="Reasoning timer"
+        description="Show the elapsed time while reasoning and running tool steps"
       >
         <SettingsRow
           icon={hideReasoningTimer ? TimerOffIcon : TimerIcon}
@@ -162,42 +161,42 @@ export function GeneralTab() {
       </SettingsCard>
 
       <SettingsCard
-        title="Tool Steps"
+        title="Tool steps"
         description="How grouped tool activity is displayed in chat"
       >
-        <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-2">
-            {TOOL_GROUP_STYLES.map((style) => {
-              const active = style.id === toolGroupStyle
-              return (
-                <button
-                  key={style.id}
-                  type="button"
-                  onClick={() => {
-                    setToolGroupStyle(style.id)
-                    toast.success(`Tool steps: ${style.label}`)
-                  }}
-                  className={cn(
-                    'flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors',
-                    active
-                      ? 'border-primary/30 bg-primary/5'
-                      : 'border-border/60 hover:border-border hover:bg-muted/30',
-                  )}
-                >
-                  <span className="flex w-full items-center gap-1.5">
-                    <span className="font-medium text-sm">{style.label}</span>
-                    {active && <CheckIcon className="ml-auto size-3.5 shrink-0 text-primary" />}
+        <div className="flex flex-col gap-4">
+          {/* A select, not four bordered tiles: this is one choice, and the
+              preview below already shows what it means. */}
+          <Select
+            value={toolGroupStyle}
+            onValueChange={(v) => {
+              setToolGroupStyle(v as ToolGroupStyle)
+              const label = TOOL_GROUP_STYLES.find((s) => s.id === v)?.label ?? v
+              toast.success(`Tool steps: ${label}`)
+            }}
+          >
+            <SelectTrigger className="w-full max-w-xs">
+              <span>
+                {TOOL_GROUP_STYLES.find((s) => s.id === toolGroupStyle)?.label ?? toolGroupStyle}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {TOOL_GROUP_STYLES.find((s) => s.id === toolGroupStyle)?.blurb}
+                </span>
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              {TOOL_GROUP_STYLES.map((style) => (
+                <SelectItem key={style.id} value={style.id}>
+                  <span className="flex items-baseline gap-2">
+                    <span>{style.label}</span>
+                    <span className="text-xs text-muted-foreground">{style.blurb}</span>
                   </span>
-                  <span className="text-muted-foreground text-xs">{style.blurb}</span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-muted-foreground text-xs">
-              <LayersIcon className="size-3.5" />
-              Preview
-            </p>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <div className="rounded-lg bg-muted/40 p-3">
+            <p className="mb-2 text-xs text-muted-foreground">Preview</p>
             <ToolGroupPreview style={toolGroupStyle as ToolGroupStyle} />
           </div>
         </div>

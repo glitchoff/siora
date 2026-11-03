@@ -1,22 +1,25 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Loader2Icon, LogOutIcon, ShieldCheckIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useUser, useUserStore, fetchUser } from '#/lib/use-user'
 import { authClient } from '#/lib/auth-client'
 import { useAuthModal } from '#/lib/stores/auth-modal'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { SettingsHeader, SettingsCard } from '#/components/settings/settings-ui'
 
+/* Quiet text, not a pill: state is carried by the icon and one word. Colour
+   only marks the case that needs attention. */
 function VerifiedBadge({ verified }: { verified: boolean }) {
   return verified ? (
-    <span className="inline-flex items-center gap-0.5 rounded-full border border-success/20 bg-success/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-success shadow-sm">
-      <ShieldCheckIcon className="size-3" />
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <ShieldCheckIcon className="size-3.5" />
       Verified
     </span>
   ) : (
-    <span className="inline-flex items-center gap-0.5 rounded-full border border-warning/20 bg-warning/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-warning shadow-sm">
-      Pending
+    <span className="inline-flex items-center gap-1 text-xs text-warning">
+      <ShieldCheckIcon className="size-3.5" />
+      Not verified
     </span>
   )
 }
@@ -28,8 +31,8 @@ export function AccountTab() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-20">
-        <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
-        <p className="text-xs text-muted-foreground">Loading account details...</p>
+        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Loading account</p>
       </div>
     )
   }
@@ -40,7 +43,7 @@ export function AccountTab() {
         <p className="text-sm text-foreground/85">
           You're browsing as a guest. Sign in to manage your account.
         </p>
-        <Button onClick={() => useAuthModal.getState().open()}>Sign In</Button>
+        <Button onClick={() => useAuthModal.getState().open()}>Sign in</Button>
       </div>
     )
   }
@@ -71,69 +74,63 @@ export function AccountTab() {
     <div className="flex flex-col gap-6">
       <SettingsHeader
         title="Account"
-        description="Manage your personal profile and account details."
+        description="Your profile, plan and sign-in"
       />
 
       <SettingsCard
-        title="Personal Profile"
-        description="Your registered account identifier and credentials"
-        contentClassName="grid grid-cols-1 gap-3 sm:gap-4 text-xs md:grid-cols-2"
+        title="Profile"
+        contentClassName="grid grid-cols-1 gap-4 md:grid-cols-2"
       >
-        <div className="flex flex-col gap-1 rounded-xl border border-[var(--line)]/40 bg-background/50 p-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Full Name
-          </span>
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Name</span>
+          <div className="flex min-w-0 items-center gap-2">
             {user.image ? (
-              <img src={user.image} alt="" className="size-6 rounded-full object-cover" />
+              <img src={user.image} alt="" className="size-6 shrink-0 rounded-full object-cover" />
             ) : (
-              <span className="flex size-6 items-center justify-center rounded-full bg-[var(--lagoon)]/15 text-xs font-bold text-[var(--lagoon-deep)]">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
                 {name.charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="truncate text-sm font-semibold text-foreground">{name}</span>
+            <span className="truncate text-sm text-foreground">{name}</span>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-xl border border-[var(--line)]/40 bg-background/50 p-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Email Address
-          </span>
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="truncate text-sm font-semibold text-foreground">{user.email}</span>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Email</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm text-foreground">{user.email}</span>
             <VerifiedBadge verified={user.emailVerified} />
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-xl border border-[var(--line)]/40 bg-background/50 p-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Member Since
-          </span>
-          <span className="text-sm font-semibold text-foreground">{memberSince}</span>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Member since</span>
+          <span className="text-sm text-foreground">{memberSince}</span>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-xl border border-[var(--line)]/40 bg-background/50 p-3 md:col-span-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Account ID
-          </span>
-          <span className="select-all truncate font-mono text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 md:col-span-2">
+          <span className="text-xs text-muted-foreground">Account ID</span>
+          <span className="truncate font-mono text-xs text-muted-foreground select-all">
             {user.id}
           </span>
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Current Plan" description="Your active subscription tier">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)]/40 bg-background/50 p-3 sm:p-4">
-          <Badge variant="secondary" className="uppercase">free tier</Badge>
-          <span className="text-xs text-muted-foreground">
-            Standard tier with base limit rates.
-          </span>
+      <SettingsCard title="Plan">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm text-foreground">Free</span>
+          <Link
+            to="/pricing"
+            className="text-sm font-medium text-[var(--lagoon-deep)] transition-colors hover:underline"
+          >
+            Compare plans
+          </Link>
         </div>
       </SettingsCard>
 
       <Button
         variant="outline"
-        className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="w-fit gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
         disabled={signingOut}
         onClick={() => void handleSignOut()}
       >

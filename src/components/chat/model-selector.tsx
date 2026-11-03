@@ -337,7 +337,7 @@ export function ModelSelector({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/40 focus:outline-none focus:ring-1.5 focus:ring-ring/25 focus:border-primary/45 placeholder:text-muted-foreground/50 transition-all duration-150"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-muted/40 border border-border/40 focus:outline-none focus:ring-1.5 focus:ring-ring/25 focus:border-primary/45 placeholder:text-muted-foreground/50 transition-colors duration-150"
             />
           </div>
         </div>
@@ -358,7 +358,7 @@ export function ModelSelector({
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    'px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring/45',
+                    'px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring/45',
                     active
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/45 hover:text-foreground',
@@ -374,7 +374,7 @@ export function ModelSelector({
             type="button"
             onClick={() => setShowProviders(!showProviders)}
             className={cn(
-              'p-1.5 rounded-lg text-muted-foreground/75 hover:bg-muted/75 hover:text-foreground transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring/45',
+              'p-1.5 rounded-lg text-muted-foreground/75 hover:bg-muted/75 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring/45',
               showProviders && 'bg-muted text-foreground',
             )}
             title="Filter by Provider"
@@ -385,7 +385,7 @@ export function ModelSelector({
           {showProviders && (
             <div
               ref={dropdownRef}
-              className="absolute right-3 top-10 w-48 rounded-xl border border-border bg-popover shadow-xl p-1 z-50 animate-in fade-in-50 slide-in-from-top-1 duration-150"
+              className="absolute right-3 top-10 w-48 rounded-xl border border-border bg-popover shadow-md p-1 z-50 animate-in fade-in-50 slide-in-from-top-1 duration-150"
             >
               <button
                 type="button"
@@ -441,7 +441,7 @@ export function ModelSelector({
           className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-2 py-1 min-h-0 space-y-0.5 thin-scrollbar"
         >
           {userPlan === 'free' && activeTab === 'all' && searchQuery === '' && selectedProvider === 'all' && (
-            <div className="m-1 p-3 flex items-center justify-between rounded-xl bg-muted/30 border border-border/40 hover:bg-muted/45 transition-all duration-150">
+            <div className="m-1 p-3 flex items-center justify-between rounded-xl bg-muted/30 border border-border/40 hover:bg-muted/45 transition-colors duration-150">
               <div className="flex items-center gap-3">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-inner">
                   <Crown className="size-4 text-primary" />
@@ -458,7 +458,7 @@ export function ModelSelector({
               <button
                 type="button"
                 onClick={isAnon ? openAuthModal : handleUpgrade}
-                className="px-3.5 py-1 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-sm hover:scale-102 active:scale-98 transition-all cursor-pointer"
+                className="px-3.5 py-1 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-sm hover:scale-102 active:scale-98 transition-colors cursor-pointer"
               >
                 {isAnon ? 'Sign in' : 'Upgrade'}
               </button>
@@ -509,7 +509,7 @@ export function ModelSelector({
                   }}
                   onMouseEnter={() => setFocusedIndex(index)}
                   className={cn(
-                    'group/item flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-all duration-150 select-none border outline-none focus-visible:ring-2 focus-visible:ring-ring/45',
+                    'group/item flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-colors duration-150 select-none border outline-none focus-visible:ring-2 focus-visible:ring-ring/45',
                     locked
                       ? 'opacity-40 grayscale bg-muted/15 border-dashed border-border/30 cursor-not-allowed'
                       : exhausted
@@ -682,7 +682,7 @@ export function ModelSelector({
         type="button"
         data-onboarding-model-selector
         className={cn(
-          'group flex h-8 items-center justify-between gap-1.5 rounded-lg bg-muted/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border/20 px-2 text-xs font-semibold transition-all duration-150 select-none max-w-[120px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[220px] w-auto shrink-0 outline-none focus-visible:ring-1.5 focus-visible:ring-ring/45 cursor-pointer shadow-sm',
+          'group flex h-8 items-center justify-between gap-1.5 rounded-lg bg-muted/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border/20 px-2 text-xs font-semibold transition-colors duration-150 select-none max-w-[120px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[220px] w-auto shrink-0 outline-none focus-visible:ring-1.5 focus-visible:ring-ring/45 cursor-pointer shadow-sm',
           open && 'bg-muted text-foreground border-border/40',
           props.className,
         )}
@@ -731,7 +731,7 @@ export function ModelSelector({
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={<TriggerButton />} />
           <PopoverContent
-            className="w-[390px] h-[350px] p-0 font-sans rounded-2xl bg-popover/95 border border-border/50 shadow-2xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200"
+            className="w-[390px] h-[350px] p-0 font-sans rounded-2xl bg-popover border border-border shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200"
             align="end"
             side="top"
             sideOffset={8}

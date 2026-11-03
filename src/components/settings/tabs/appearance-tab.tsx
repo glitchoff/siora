@@ -33,7 +33,7 @@ export function AppearanceTab() {
         description="Theme, text size, and chat reading preferences."
       />
 
-      <SettingsCard title="Theme" description="Select a theme to apply directly">
+      <SettingsCard title="Theme" description="Applied immediately">
         <Select
           value={theme}
           onValueChange={(v) => {
@@ -41,13 +41,13 @@ export function AppearanceTab() {
             toast.success(`Theme updated to ${THEMES.find(t => t.name === v)?.label}`)
           }}
         >
-          <SelectTrigger className="w-full max-w-xs rounded-xl">
+          <SelectTrigger className="w-full max-w-xs">
             <span className="flex items-center gap-2.5">
               <ThemeSwatch swatch={current.swatch} />
               <span>{current.label}</span>
             </span>
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent>
             {THEMES.map(t => (
               <SelectItem key={t.name} value={t.name}>
                 <span className="flex items-center gap-2.5">
@@ -60,18 +60,18 @@ export function AppearanceTab() {
         </Select>
       </SettingsCard>
 
-      <SettingsCard title="Typography" description="Select your preferred font size">
+      <SettingsCard title="Font size" description="Applies to chat and settings text">
         <Select
           value={fontSize}
           onValueChange={(v) => {
             setFontSize(v as FontSize)
-            toast.success(`Font style set to ${v}`)
+            toast.success(`Font size set to ${v}`)
           }}
         >
-          <SelectTrigger className="w-full max-w-xs rounded-xl">
+          <SelectTrigger className="w-full max-w-xs">
             <span>{fontSize}</span>
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent>
             {FONT_SIZES.map(size => (
               <SelectItem key={size} value={size}>{size}</SelectItem>
             ))}
@@ -82,13 +82,11 @@ export function AppearanceTab() {
       <SettingsCard
         title={
           <>
-            Chat Outline
-            <span className="inline-flex items-center rounded bg-warning/15 px-1.5 py-0.25 text-[9px] font-medium text-warning">
-              Beta
-            </span>
+            Chat outline
+            <span className="text-xs font-normal text-muted-foreground">Beta</span>
           </>
         }
-        description="Show a dot rail on the right edge to jump between user messages"
+        description="A dot rail on the right edge to jump between your messages"
       >
         <SettingsRow label={chatOutlineEnabled ? 'Enabled' : 'Disabled'}>
           <Switch

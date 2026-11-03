@@ -31,6 +31,8 @@ import {
   AttachmentGroup,
 } from '#/components/ui/attachment'
 import { ModePicker } from '#/components/chat/mode-picker'
+import { CouncilModelPicker } from '#/components/chat/council-model-picker'
+import { isCouncilMode } from '#/lib/modes/catalog'
 import { useUploadStore } from '#/lib/stores/upload'
 import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
 import { useImagePaste } from '#/lib/use-image-paste'
@@ -58,9 +60,16 @@ const ModelSelector = lazy(() =>
 )
 const TextRotate = lazy(() => import('#/components/ui/text-rotate'))
 
-// Skeleton shown while a lazy composer control downloads.
+// Skeleton shown while a lazy composer control downloads. Static, not a pulse:
+// nothing is live yet, and a pulsing row is the loudest thing in the composer.
 function ToolbarFallback({ width = 'h-8 w-8' }: { width?: string }) {
-  return <div className={`${width} shrink-0 rounded-lg bg-muted/50 animate-pulse`} aria-hidden />
+  return <div className={`${width} shrink-0 rounded-lg bg-muted/50`} aria-hidden />
+}
+
+const inputTheme = {
+  border: 'border-border',
+  button: 'bg-primary text-primary-foreground',
+  buttonHover: 'hover:bg-primary/90',
 }
 
 interface ChatInputProps {
@@ -80,12 +89,6 @@ interface ChatInputProps {
   autoUploadFiles?: boolean
   fileOnly?: boolean
   autoFocus?: boolean
-}
-
-const inputTheme = {
-  border: 'border-border/80',
-  button: 'bg-primary text-primary-foreground',
-  buttonHover: 'hover:bg-primary/90',
 }
 
 export const ChatInput = memo(
@@ -115,6 +118,8 @@ export const ChatInput = memo(
     const isMobile = useIsMobile()
     const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
     const setSelectedModelSlug = useChatStore((s) => s.setSelectedModel)
+    const selectedModeId = useChatStore((s) => s.selectedModeId)
+    const councilActive = isCouncilMode(selectedModeId)
 
     const { uploads, isUploading, addFile, removeUpload, uploadFile } = useUploadStore()
     const { textareaRef: localTextareaRef, autoResize } = useAutoResize()
@@ -301,15 +306,15 @@ export const ChatInput = memo(
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
                 placeholder={isLoading ? 'Loading conversation…' : placeholderTexts ? '' : placeholder}
-                className="w-full resize-none border-0 bg-transparent px-4 pt-4 pb-2 sm:px-6 text-base text-foreground placeholder:font-serif placeholder:italic placeholder:text-[15px] placeholder:text-muted-foreground/80 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="w-full resize-none border-0 bg-transparent px-3 pt-3 pb-1.5 text-base text-foreground placeholder:text-[15px] placeholder:text-muted-foreground outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 rows={1}
               />
               {/* Rotating placeholder overlay — sits on top of the empty textarea (Scira-style). */}
               {placeholderTexts && !input && !isLoading && (
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-4 sm:px-6">
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-3">
                   <Suspense
                     fallback={
-                      <span className="font-serif italic text-[15px] text-muted-foreground/80">
+                      <span className="text-[15px] text-muted-foreground">
                         {placeholderTexts[0]}
                       </span>
                     }
@@ -321,7 +326,7 @@ export const ChatInput = memo(
                       staggerDuration={0.04}
                       staggerFrom="first"
                       transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-                      mainClassName="font-serif italic text-[15px] leading-normal text-muted-foreground/80"
+                      mainClassName="text-[15px] leading-normal text-muted-foreground"
                     />
                   </Suspense>
                 </div>
@@ -334,6 +339,7 @@ export const ChatInput = memo(
                 <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
               </Suspense>
               <ModePicker />
+              {councilActive && <CouncilModelPicker />}
             </>
           }
           toolbarRight={
@@ -361,11 +367,11 @@ export const ChatInput = memo(
                     void haptic('nudge')
                     stop()
                   }}
-                  className="bg-foreground text-background shadow-sm transition-all hover:bg-foreground/80 cursor-pointer"
+                  className="bg-foreground text-background transition-colors hover:bg-foreground/80 cursor-pointer"
                   aria-label="Stop generating"
                   title="Stop generating"
                 >
-                  <span className="size-3 rounded-[2px] bg-current animate-pulse" />
+                  <span className="size-3 rounded-[2px] bg-current" />
                 </Button>
               ) : (
                 <Button

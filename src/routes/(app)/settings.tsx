@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMemo, useRef, useState, useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronRightIcon,
   LogOutIcon,
@@ -39,7 +39,9 @@ const TAB_LABELS: Record<SettingsTab, string> = TABS.reduce(
 
 const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = [
   { tab: 'general', label: 'Location & weather', keywords: 'location weather gps dashboard city enable' },
+  { tab: 'general', label: 'Memory', keywords: 'memory remember preferences personal details across chats' },
   { tab: 'general', label: 'Reasoning timer', keywords: 'timer elapsed time reasoning thinking tool steps hide show' },
+  { tab: 'general', label: 'Tool steps', keywords: 'tool steps pills rail inline card grouping display' },
   { tab: 'appearance', label: 'Theme', keywords: 'theme dark light mode color scheme' },
   { tab: 'appearance', label: 'Font size', keywords: 'font size text typography bigger smaller' },
   { tab: 'appearance', label: 'Chat outline', keywords: 'outline dot rail jump between user messages beta' },
@@ -52,9 +54,9 @@ function searchSettings(query: string) {
   const q = query.toLowerCase().trim()
   if (!q) return []
   const words = q.split(/\s+/)
-  return SETTINGS_INDEX.filter(item => {
+  return SETTINGS_INDEX.filter((item) => {
     const hay = `${item.label} ${item.keywords}`.toLowerCase()
-    return words.every(w => hay.includes(w))
+    return words.every((w) => hay.includes(w))
   }).slice(0, 8)
 }
 
@@ -93,7 +95,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
   return (
     <div ref={wrapRef} className="relative">
       <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
           onChange={(e) => {
@@ -109,26 +111,27 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
               setOpen(false)
             } else if (e.key === 'ArrowDown') {
               e.preventDefault()
-              setActive(i => Math.min(i + 1, results.length - 1))
+              setActive((i) => Math.min(i + 1, results.length - 1))
             } else if (e.key === 'ArrowUp') {
               e.preventDefault()
-              setActive(i => Math.max(i - 1, 0))
+              setActive((i) => Math.max(i - 1, 0))
             }
           }}
-          placeholder="Search settings..."
-          className="h-9 w-full rounded-xl border-[var(--line)]/60 pl-9 pr-8 text-xs"
+          placeholder="Search settings"
+          className="h-9 w-full rounded-lg pr-9 pl-9 text-sm"
           aria-label="Search settings"
         />
         {query && (
           <button
+            type="button"
             onClick={() => {
               updateQuery('')
               setOpen(false)
             }}
             aria-label="Clear search"
-            className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+            className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <XIcon className="size-3.5" />
+            <XIcon className="size-4" />
           </button>
         )}
       </div>
@@ -137,35 +140,32 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
         <div
           role="listbox"
           aria-label="Search results"
-          className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[var(--line)]/60 bg-popover py-1 shadow-xl"
+          className="absolute top-full right-0 left-0 z-30 mt-2 max-h-72 overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-md"
         >
           {results.length === 0 ? (
-            <p className="px-3 py-3 text-center text-xs text-muted-foreground">
+            <p className="px-3 py-3 text-center text-sm text-muted-foreground">
               No settings match “{query.trim()}”
             </p>
           ) : (
             results.map((r, i) => {
-              const TabIcon = TABS.find(t => t.id === r.tab)?.icon
+              const TabIcon = TABS.find((t) => t.id === r.tab)?.icon
               return (
                 <button
                   key={`${r.tab}-${r.label}`}
+                  type="button"
                   role="option"
                   aria-selected={i === active}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => jumpTo(r.tab)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors',
-                    i === active ? 'bg-muted/60' : 'hover:bg-muted/40',
+                    'flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus-visible:outline-none',
+                    i === active ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >
-                  {TabIcon && <TabIcon className="size-3.5 shrink-0 text-muted-foreground" />}
-                  <span className="flex-1 truncate text-xs font-medium text-foreground">
-                    {r.label}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
-                    {TAB_LABELS[r.tab]}
-                  </span>
-                  <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground/50" />
+                  {TabIcon && <TabIcon className="size-4 shrink-0 text-muted-foreground" />}
+                  <span className="flex-1 truncate text-sm text-foreground">{r.label}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{TAB_LABELS[r.tab]}</span>
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/60" />
                 </button>
               )
             })
@@ -178,53 +178,57 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
 
 function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general')
-
-  const handleTabChange = (tab: SettingsTab) => {
-    setActiveTab(tab)
-  }
-
   const { user } = useUser()
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-background p-4 sm:p-6 md:flex-row md:overflow-hidden md:gap-6">
-      {/* Desktop sidebar navigation */}
-      <div className="hidden w-64 shrink-0 flex-col gap-4 md:flex">
-        <SettingsSearch onJump={handleTabChange} />
-        <nav
-          aria-label="Settings sections"
-          className="flex flex-col gap-1 rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/45 p-2 shadow-lg"
-        >
-          {TABS.map(tab => {
-            const Icon = tab.icon
-            const active = activeTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 outline-none',
-                  active
-                    ? 'bg-[var(--lagoon)]/10 text-[var(--lagoon-deep)] shadow-sm'
-                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-                )}
-              >
-                <Icon className="size-4 shrink-0" />
-                <span>{tab.label}</span>
-                {active && <ChevronRightIcon className="ml-auto size-3.5 text-[var(--lagoon-deep)]" />}
-              </button>
-            )
-          })}
-        </nav>
-        <AccountMiniCard user={user} className="mt-auto" />
-      </div>
+    <div className="flex h-full min-h-0 flex-col md:flex-row">
+      {/* Section rail. A list, not a card — the same 2px left rule the app
+          sidebar uses marks the current section, so the two read as one
+          instrument. Below md it becomes a scrollable strip above the pane. */}
+      <aside className="shrink-0 border-b border-border md:w-52 md:border-r md:border-b-0">
+        <div className="flex flex-col gap-4 p-4 md:h-full md:overflow-y-auto">
+          <div className="hidden md:block">
+            <SettingsSearch onJump={setActiveTab} />
+          </div>
 
-      {/* Right content pane */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/30 p-4 shadow-lg sm:p-6">
-        {activeTab === 'general' && <GeneralTab />}
-        {activeTab === 'appearance' && <AppearanceTab />}
-        {activeTab === 'integrations' && <IntegrationsTab />}
-        {activeTab === 'account' && <AccountTab />}
+          <nav
+            aria-label="Settings sections"
+            className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mx-0 md:flex-col md:overflow-visible md:px-0"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon
+              const active = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-9 md:w-full',
+                    active
+                      ? 'bg-[var(--lagoon)]/10 font-medium text-foreground shadow-[inset_2px_0_0_0_var(--lagoon)]'
+                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          <AccountMiniCard user={user} className="mt-auto hidden md:block" />
+        </div>
+      </aside>
+
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 sm:p-6 md:p-8">
+          {activeTab === 'general' && <GeneralTab />}
+          {activeTab === 'appearance' && <AppearanceTab />}
+          {activeTab === 'integrations' && <IntegrationsTab />}
+          {activeTab === 'account' && <AccountTab />}
+        </div>
       </div>
     </div>
   )
@@ -241,30 +245,31 @@ function AccountMiniCard({
   if (loading || !user) return null
   const name = user.name || user.email || 'Account'
   return (
-    <div className={cn('flex flex-col gap-4 rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/45 p-4 shadow-lg', className)}>
-      <div className="flex items-center gap-3.5">
-        {user.image ? (
-          <img src={user.image} alt="" className="size-11 rounded-full object-cover" />
-        ) : (
-          <span className="flex size-11 items-center justify-center rounded-full bg-[var(--lagoon)]/15 text-lg font-bold text-[var(--lagoon-deep)] shadow-inner">
-            {name.charAt(0).toUpperCase()}
-          </span>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold leading-snug">{name}</span>
+    <div className={cn('flex items-center gap-3 border-t border-border pt-4', className)}>
+      {user.image ? (
+        <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm text-foreground">{name}</span>
+        {user.email && (
           <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-        </div>
-        {user.anon ? (
-          <button
-            onClick={() => useAuthModal.getState().open()}
-            className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            Sign In
-          </button>
-        ) : (
-          <LogOutIcon className="size-4 shrink-0 text-muted-foreground" />
         )}
       </div>
+      {user.anon ? (
+        <button
+          type="button"
+          onClick={() => useAuthModal.getState().open()}
+          className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[var(--lagoon-deep)] transition-colors hover:bg-[var(--lagoon)]/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          Sign in
+        </button>
+      ) : (
+        <LogOutIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      )}
     </div>
   )
 }

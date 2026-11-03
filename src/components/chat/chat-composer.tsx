@@ -22,9 +22,17 @@ interface ChatComposerProps {
 }
 
 /**
- * Presentational layout shell for the chat input area (ported from siora-chat).
- * Provides the border-beam, rounded box, border, shadow, backdrop-blur and the
- * toolbar separator without owning any logic.
+ * Presentational layout shell for the chat input area.
+ *
+ * Quiet on purpose. The composer is the one thing on screen you look at every
+ * turn, so it gets a plain card surface and a hairline — not a glow. The
+ * border-beam is kept because it marks *where you type* and disappears while a
+ * reply streams, which is information, not decoration; its strength is turned
+ * down so it reads as a focus cue rather than an effect.
+ *
+ * The toolbar is one row with the textarea above it, so the control count never
+ * changes the box's height — a taller composer on mobile is the fastest way to
+ * lose the transcript.
  */
 export function ChatComposer({
   attachments,
@@ -36,18 +44,27 @@ export function ChatComposer({
   beamTheme = 'dark',
 }: ChatComposerProps) {
   return (
-    <BorderBeam colorVariant="ocean" theme={beamTheme} active={beamActive} strength={0.85} className="w-full">
+    <BorderBeam
+      colorVariant="ocean"
+      theme={beamTheme}
+      active={beamActive}
+      strength={0.5}
+      className="w-full"
+    >
       <div
         className={cn(
-          'rounded-xl border border-[color-mix(in_oklab,var(--sea-ink-soft)_18%,transparent)] bg-card/90 shadow-xl backdrop-blur-xl outline-none transition-all duration-300',
+          'rounded-xl border border-border bg-card transition-colors duration-150',
+          'focus-within:border-[var(--lagoon)]/45',
           className,
         )}
       >
         {attachments}
         {form}
-        <div className="flex items-center justify-between px-3 pb-2 gap-1.5">
-          <div className="flex items-center gap-0.5 min-w-0">{toolbarLeft}</div>
-          <div className="flex items-center gap-1">{toolbarRight}</div>
+        <div className="flex items-center justify-between gap-2 px-2 pb-2">
+          {/* `min-w-0` on both sides: on a 320px phone the left group (+, mode,
+              council) must shrink before it pushes send off the row. */}
+          <div className="flex min-w-0 items-center gap-1 overflow-hidden">{toolbarLeft}</div>
+          <div className="flex shrink-0 items-center gap-1">{toolbarRight}</div>
         </div>
       </div>
     </BorderBeam>

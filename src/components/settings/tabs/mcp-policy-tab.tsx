@@ -116,12 +116,12 @@ export function McpPolicyTab() {
   return (
     <div className="flex flex-col gap-6">
       <SettingsHeader
-        title="MCP tool policies"
-        description="When the model calls an MCP tool, its approval policy decides whether it runs automatically (Always), is blocked (Deny), or asks you first (no policy)."
+        title="Tool policies"
+        description="Decides whether an MCP tool runs without asking, is blocked, or asks you first"
       />
 
       <SettingsCard title="Add policy">
-        <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto_auto]">
+        <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto_auto] sm:items-end">
           <div>
             <Label className="mb-1 block text-xs">Connector</Label>
             <Select value={formServer} onValueChange={(v) => setFormServer(v ?? '')}>
@@ -155,8 +155,9 @@ export function McpPolicyTab() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-end">
+          <div>
             <Button
+              className="w-full sm:w-auto"
               disabled={saving || !formServer || !formTool.trim()}
               onClick={() => void addPolicy()}
             >
@@ -174,24 +175,22 @@ export function McpPolicyTab() {
         ) : policies.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
             <ShieldCheckIcon className="size-6" />
-            No policies yet. Tools without a policy ask you for approval each time.
+            No policies yet. Tools without a policy ask for approval each time.
           </div>
         ) : (
           <div className="space-y-2">
             {policies.map(policy => (
               <div
                 key={policy.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)]/40 bg-background/50 px-4 py-3"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{policy.toolName}</span>
+                    <span className="font-mono text-sm text-foreground">{policy.toolName}</span>
                     <span
                       className={cn(
-                        'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                        policy.action === 'always'
-                          ? 'bg-success/10 text-success'
-                          : 'bg-destructive/10 text-destructive',
+                        'text-xs',
+                        policy.action === 'always' ? 'text-success' : 'text-destructive',
                       )}
                     >
                       {policy.action === 'always' ? 'Always allow' : 'Always deny'}
