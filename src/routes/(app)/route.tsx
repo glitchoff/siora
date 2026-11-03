@@ -7,6 +7,7 @@ import { NavigationHandler } from '#/components/navigation-handler'
 import { KeyboardShortcuts } from '#/components/keyboard-shortcuts'
 import { CommandBar } from '#/components/chat/composer-commands'
 import { ChatTitleBar } from '#/components/chat/chat-title-bar'
+import { HeaderAccount } from '#/components/chat/header-account'
 import { useUser } from '#/lib/use-user'
 
 export const Route = createFileRoute('/(app)')({
@@ -60,13 +61,19 @@ function AppGroupLayout() {
               // Clears the notch. `--safe-min: 0px` keeps the header exactly as
               // tall as it was on devices with no inset.
               'safe-t safe-x [--safe-min:0px]',
-              isChatRoute ? 'h-11 gap-1.5 pr-1 pl-1 md:pl-0 md:h-auto md:block' : 'hidden',
+              isChatRoute ? 'h-11 gap-1 pr-1 pl-1' : 'hidden',
             )}
           >
-            {/* On mobile the menu trigger sits *in* the bar, so the title gets
-                the real remaining width instead of a `100vw - 8rem` guess. */}
+            {/* The trigger sits *in* the bar, so the title starts on the same
+                left edge as the button at every route. */}
             <MobileSidebarTrigger className="static shrink-0" />
             <ChatTitleBar />
+            {/* On mobile the account lives in the sidebar footer, which is
+                behind the sheet. This is the same control, so the menu is the
+                one users already know. Desktop keeps it in the sidebar. */}
+            <div className="shrink-0 pr-1 md:hidden">
+              <HeaderAccount />
+            </div>
           </header>
         )}
         <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'flex min-h-0 flex-1 flex-col pt-14 md:pt-0')}>

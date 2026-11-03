@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useChatStore } from "#/lib/stores/chat";
-import { cn } from "#/lib/utils";
 import { messageCache } from "#/lib/message-cache";
-import { useDebounce } from "#/lib/use-debounce";
 import { ChevronDown, Download, Loader2, Pencil, Settings, Trash2, TriangleAlert } from "lucide-react";
 import {
   DropdownMenu,
@@ -29,6 +27,11 @@ import { toast } from "sonner";
 import { cleanTitle } from "#/lib/clean-title";
 import { Link } from "@tanstack/react-router";
 
+/**
+ * Thread title, and the menu behind it. The title is plain text: when the
+ * generated title arrives it simply becomes the new title. The only motion is
+ * the menu itself opening.
+ */
 export function ChatTitleBar() {
   const currentId = useChatStore((s) => s.currentId);
   const currentTitle = useChatStore((s) => s.currentTitle);
@@ -37,14 +40,11 @@ export function ChatTitleBar() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(currentTitle);
-  const [animating, setAnimating] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const currentMessages = useChatStore((s) => s.currentMessages);
   const inputRef = useRef<HTMLInputElement>(null);
-  const prevTitleRef = useRef<string>(currentTitle);
-  const debouncedTitle = useDebounce(currentTitle, 100);
 
   const exportMessages = useMemo(() => {
     if (currentId) {
@@ -53,15 +53,6 @@ export function ChatTitleBar() {
     }
     return currentMessages;
   }, [currentId, currentMessages]);
-
-  useEffect(() => {
-    if (debouncedTitle && debouncedTitle !== prevTitleRef.current && !editing) {
-      prevTitleRef.current = debouncedTitle;
-      setAnimating(true);
-      const t = window.setTimeout(() => setAnimating(false), 1000);
-      return () => window.clearTimeout(t);
-    }
-  }, [debouncedTitle, editing]);
 
   useEffect(() => {
     if (editing) inputRef.current?.focus();
@@ -74,10 +65,8 @@ export function ChatTitleBar() {
     const ok = currentId && currentTitle !== "" ? await renameThread(currentId, trimmed) : true;
     if (ok) {
       setEditing(false);
-      setAnimating(true);
-      window.setTimeout(() => setAnimating(false), 1000);
     } else {
-      toast.error("Failed to rename");
+      toast.error("Could not rename chat");
       setDraft(currentTitle);
     }
     setSaving(false);
@@ -92,7 +81,7 @@ export function ChatTitleBar() {
     if (ok) {
       toast.success("Chat deleted");
     } else {
-      toast.error("Failed to delete");
+      toast.error("Could not delete chat");
     }
   }, [currentId, deleteThread, deleting]);
 
@@ -103,76 +92,68 @@ export function ChatTitleBar() {
 
   if (editing) {
     return (
-      <div className="flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start md:px-2">
-        <div className={cn("inline-flex h-8 min-w-0 max-w-full flex-1 items-center overflow-hidden rounded-xl border border-border/70 bg-popover shadow-sm", saving && "animate-pulse")}>
-          <input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => { if (!saving) commit(); }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") { e.preventDefault(); if (!saving) commit(); }
-              if (e.key === "Escape" && !saving) { setDraft(currentTitle); setEditing(false); }
-            }}
-            maxLength={50}
-            disabled={saving}
-            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] font-medium text-foreground outline-none disabled:opacity-50"
-          />
-          {saving && (
-            <div className="pr-2.5">
-              <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-            </div>
-          )}
-        </div>
+      <div className="flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start">
+        <div aria-hidden className="size-8 shrink-0 md:hidden" />
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => { if (!saving) commit(); }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); if (!saving) commit(); }
+            if (e.key === "Escape" && !saving) { setDraft(currentTitle); setEditing(false); }
+          }}
+          maxLength={50}
+          disabled={saving}
+          aria-label="Chat title"
+          className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-popover px-2 text-[13px] font-medium text-foreground outline-none transition-colors focus-visible:border-ring disabled:opacity-60"
+        />
+        {saving ? <Loader2 className="mr-1 size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden /> : null}
+        <div aria-hidden className="size-8 shrink-0 md:hidden" />
       </div>
     );
   }
 
   return (
-    <div
-      className={cn(
-        "flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start md:px-2",
-        animating && "animate-in fade-in-0 zoom-in-95 duration-300",
-      )}
-    >
+    <div className="flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <button
               type="button"
               onDoubleClick={(e) => { e.preventDefault(); startEditing(); }}
-              className="inline-flex h-8 min-w-0 max-w-full items-center justify-center overflow-hidden rounded-xl border border-transparent px-2 text-[13px] font-medium text-foreground transition-all hover:border-border/70 hover:bg-muted/80 hover:shadow-sm cursor-pointer md:max-w-[min(20rem,calc(100vw-8rem))] md:flex-none md:justify-start"
+              className="inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center rounded-lg px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={cn("truncate transition-all duration-300", animating && "text-primary")}>
-                {cleanTitle(currentTitle) || "Untitled chat"}
-              </span>
-              <ChevronDown className="ml-1.5 size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{cleanTitle(currentTitle) || "Untitled chat"}</span>
+              <ChevronDown className="ml-1 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           }
         />
-        {/* Balances the menu trigger on the left so the title is optically
-            centred on mobile. Hidden on desktop, where the bar is left-aligned. */}
-        <div aria-hidden className="size-9 shrink-0 md:hidden" />
-        <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuContent align="start" className="w-44">
           <DropdownMenuItem onClick={startEditing}>
-            <Pencil className="size-3.5 mr-2" />
+            <Pencil className="size-3.5" />
             Rename
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
-            <Download className="size-3.5 mr-2" />
+            <Download className="size-3.5" />
             Export chat
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link to="/settings" />}>
-            <Settings className="size-3.5 mr-2" />
+            <Settings className="size-3.5" />
             Settings
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setShowDeleteDialog(true)} variant="destructive">
-            <Trash2 className="size-3.5 mr-2" />
+            <Trash2 className="size-3.5" />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Balances the 32px account button on the right so the title is
+          optically centred on mobile. Desktop is left-aligned beside the
+          trigger, so it is hidden there. */}
+      <div aria-hidden className="size-8 shrink-0 md:hidden" />
 
       <ChatExportDialog
         messages={exportMessages}
@@ -185,7 +166,7 @@ export function ChatTitleBar() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia>
-              <TriangleAlert className="text-destructive" />
+              <TriangleAlert className="size-4 text-destructive" />
             </AlertDialogMedia>
             <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -201,7 +182,7 @@ export function ChatTitleBar() {
               onClick={handleDeleteConfirm}
               disabled={deleting}
             >
-              {deleting ? "Deleting..." : "Delete"}
+              {deleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
