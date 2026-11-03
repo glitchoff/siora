@@ -46,8 +46,13 @@ export interface BillingContext {
 export class RequestBilling {
   private readonly ctx: BillingContext
   private readonly free: boolean
-  /** Reserve amounts per step, in the order steps started. Settled FIFO. */
-  private reserves: number[] = []
+  /**
+   * Reserve amounts per step, in the order steps started. Settled FIFO — but
+   * each entry remembers WHICH model it was reserved for, because a council
+   * turn runs several models at once and a reservation must be settled and
+   * refunded against the price it was taken at, not the request's default.
+   */
+  private reserves: { credits: number; model: SioraModel }[] = []
   private totalActual = 0
   private totalRefunds = 0
 
@@ -87,10 +92,17 @@ export class RequestBilling {
    * Called on each `onStepStart` (billed requests only). Reserves the
    * worst-case credit cost of the step and returns the reserved amount.
    * Throws when the balance can't cover it (the step must not run).
+   *
+   * `model` defaults to the request's model. Pass it explicitly when a turn
+   * runs more than one model (a council) — the reserve is priced at that
+   * model's rates and settled at the same ones.
    */
-  async reserveStep(stepMessages: TokenEstimateMessage[]): Promise<number> {
+  async reserveStep(
+    stepMessages: TokenEstimateMessage[],
+    model: SioraModel = this.ctx.model,
+  ): Promise<number> {
     if (this.free) return 0
-    const { model, userId, threadId } = this.ctx
+    const { userId, threadId } = this.ctx
     const estInput = estimateInputTokens(stepMessages)
     const reserve = reserveForStep(model.pricing, model.defaults.maxTokens, estInput)
 
@@ -104,7 +116,7 @@ export class RequestBilling {
       modelId: model.value,
       metadata: { reserved: reserve, estInput },
     })
-    this.reserves.push(reserve)
+    this.reserves.push({ credits: reserve, model })
     return reserve
   }
 
@@ -112,21 +124,27 @@ export class RequestBilling {
    * Called on each `onStepFinish` (billed requests only). Settles the step
    * against actual provider usage, records the actual debit, and refunds the
    * overage (cache savings + unused safety buffer).
+   *
+   * `model` must be the same model whose `reserveStep` this settles. When it is
+   * omitted the oldest outstanding reservation is used — correct for the
+   * single-model path, where steps always finish in the order they started.
    */
-  async settleStep(usage: StepUsage): Promise<void> {
+  async settleStep(usage: StepUsage, model?: SioraModel): Promise<void> {
     if (this.free) return
-    const { model, userId, threadId } = this.ctx
-    const actual = creditsForStep(model.pricing, usage)
+    const { userId, threadId } = this.ctx
+    const entry = this.takeReserve(model)
+    const settledModel = entry?.model ?? model ?? this.ctx.model
+    const actual = creditsForStep(settledModel.pricing, usage)
 
     // Informational audit row recording the TRUE provider cost of this step.
     await recordActualDebit(userId!, actual, {
       threadId,
-      modelId: model.value,
+      modelId: settledModel.value,
       metadata: { usage },
     })
     this.totalActual += actual
 
-    const reserved = this.reserves.shift() ?? 0
+    const reserved = entry?.credits ?? 0
     // Single settlement delta (ancient siora settleCredits semantics): apply
     // `reserved - actual` to the balance. Positive → refund overage; negative
     // → debit the excess (actual exceeded reserve, e.g. a model out-runs the
@@ -135,7 +153,7 @@ export class RequestBilling {
     if (diff > 0) {
       await refundCredits(userId!, diff, {
         threadId,
-        modelId: model.value,
+        modelId: settledModel.value,
         metadata: { overage: diff, reserved, actual },
       })
       this.totalRefunds += diff
@@ -144,10 +162,23 @@ export class RequestBilling {
         type: LEDGER_TYPES.SETTLE_CORRECTION,
         description: `Debited ${(-diff).toFixed(4)} credits (actual exceeded reserve)`,
         threadId,
-        modelId: model.value,
+        modelId: settledModel.value,
         metadata: { excess: -diff, reserved, actual },
       })
     }
+  }
+
+  /**
+   * Pops the reservation to settle. With an explicit `model`, the OLDEST
+   * outstanding reservation for that model — required for a council, where
+   * several models reserve concurrently and finish in any order. Without one,
+   * the oldest reservation overall, which is the single-model FIFO path.
+   */
+  private takeReserve(model?: SioraModel): { credits: number; model: SioraModel } | undefined {
+    if (!model) return this.reserves.shift()
+    const index = this.reserves.findIndex((r) => r.model.value === model.value)
+    if (index === -1) return undefined
+    return this.reserves.splice(index, 1)[0]
   }
 
   /**
@@ -156,21 +187,29 @@ export class RequestBilling {
    * step — abort, provider error, stream error, insufficient credits on a
    * later step. Without this, a step that reserved but never produced usage
    * strands its credits on the user's balance.
+   *
+   * Refunds are grouped per model so each ledger row names the model it was
+   * reserved against — a council can strand reserves from several at once.
    */
   async settleAll(): Promise<void> {
     if (this.free) return
-    const { model, userId, threadId } = this.ctx
-    let stranded = 0
+    const { userId, threadId } = this.ctx
+    const strandedByModel = new Map<string, { credits: number; model: SioraModel }>()
     while (this.reserves.length > 0) {
-      stranded += this.reserves.shift() ?? 0
+      const entry = this.reserves.shift()!
+      const prev = strandedByModel.get(entry.model.value)
+      if (prev) prev.credits += entry.credits
+      else strandedByModel.set(entry.model.value, { ...entry })
     }
-    if (stranded <= 0) return
-    await refundCredits(userId!, stranded, {
-      threadId,
-      modelId: model.value,
-      metadata: { stranded, reason: 'aborted-step', reserved: stranded, actual: 0 },
-    })
-    this.totalRefunds += stranded
+    for (const { credits, model } of strandedByModel.values()) {
+      if (credits <= 0) continue
+      await refundCredits(userId!, credits, {
+        threadId,
+        modelId: model.value,
+        metadata: { stranded: credits, reason: 'aborted-step', reserved: credits, actual: 0 },
+      })
+      this.totalRefunds += credits
+    }
   }
 }
 
