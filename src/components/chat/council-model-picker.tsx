@@ -12,15 +12,21 @@
  */
 import { CheckIcon, UsersIcon } from 'lucide-react'
 import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '#/components/ui/drawer'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { publicModels, type SioraModel } from '#/lib/ai/model'
+import { useIsMobile } from '#/hooks/use-mobile'
 import { useChatStore } from '#/lib/stores/chat'
 import { COUNCIL_MAX, COUNCIL_MIN } from '#/lib/modes/model-council/synthesis'
 
@@ -29,7 +35,7 @@ import { COUNCIL_MAX, COUNCIL_MIN } from '#/lib/modes/model-council/synthesis'
  *  The server enforces the same gate (`prepare-request.ts`). */
 const CANDIDATES: SioraModel[] = publicModels.filter((m) => (m.tier ?? 'free') === 'free')
 
-export function CouncilModelPicker() {
+export function CouncilModelPicker({ floating = false }: { floating?: boolean }) {
   const councilModels = useChatStore((s) => s.councilModels)
   const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
   const toggleCouncilModel = useChatStore((s) => s.toggleCouncilModel)
@@ -43,23 +49,79 @@ export function CouncilModelPicker() {
       : CANDIDATES.slice(0, COUNCIL_MIN).map((m) => m.value)
 
   const atMax = members.length >= COUNCIL_MAX
+  const isMobile = useIsMobile()
 
+  const trigger = (
+    <button
+      type="button"
+      className={
+        floating
+          ? // Matches the scroll-to-bottom pill: centred above the composer,
+            // outlined, sized to its content so the member count is readable.
+            'tap-44 flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs text-foreground shadow-xs transition-colors hover:bg-muted'
+          : 'tap-44 flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+      }
+      aria-label={`${members.length} models in the council`}
+    >
+      <UsersIcon size={floating ? 13 : 14} className="shrink-0" aria-hidden />
+      <span className="tabular-nums">
+        {members.length} <span className={floating ? '' : 'text-muted-foreground'}>models</span>
+      </span>
+    </button>
+  )
+
+  /* The member list, shared by both containers. */
+  const list = (
+    <>
+      {CANDIDATES.map((m) => {
+        const on = members.includes(m.value)
+        const disabled = !on && atMax
+        return (
+          <button
+            key={m.value}
+            type="button"
+            disabled={disabled}
+            onClick={() => toggleCouncilModel(m.value, { min: COUNCIL_MIN, max: COUNCIL_MAX })}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent"
+          >
+            <span className="flex-1 truncate">{m.label}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{m.provider}</span>
+            {on ? <CheckIcon size={14} className="shrink-0" /> : null}
+          </button>
+        )
+      })}
+      <p className="mt-1 px-2.5 py-1.5 text-xs leading-relaxed text-muted-foreground">
+        Every member answers the full question, so a council costs roughly{' '}
+        {members.length + 1}× a single reply.
+      </p>
+      <p className="px-2.5 pb-1.5 text-xs text-muted-foreground">
+        Synthesizer: <span className="text-foreground">{selectedModelSlug}</span>
+      </p>
+    </>
+  )
+
+  /* Mobile: a sheet rising above the composer. A dropdown here lands over the
+     transcript and fights the on-screen keyboard; the model picker already
+     uses this shape, so the two read the same. */
+  if (isMobile) {
+    return (
+      <Drawer>
+        <DrawerTrigger render={trigger} />
+        <DrawerContent className="flex max-h-[70dvh] flex-col rounded-t-2xl bg-popover p-0">
+          <DrawerHeader className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+            <DrawerTitle className="text-sm font-medium">Council members</DrawerTitle>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {members.length} of {COUNCIL_MAX}
+            </span>
+          </DrawerHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-1.5">{list}</div>
+        </DrawerContent>
+      </Drawer>
+    )
+  }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className="tap-44 flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            aria-label={`${members.length} models in the council`}
-          />
-        }
-      >
-        <UsersIcon size={14} className="shrink-0" aria-hidden />
-        <span className="tabular-nums">
-          {members.length} <span className="text-muted-foreground">models</span>
-        </span>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
@@ -68,31 +130,8 @@ export function CouncilModelPicker() {
               {COUNCIL_MIN}–{COUNCIL_MAX}
             </span>
           </DropdownMenuLabel>
-          {CANDIDATES.map((m) => {
-            const on = members.includes(m.value)
-            const disabled = !on && atMax
-            return (
-              <DropdownMenuItem
-                key={m.value}
-                disabled={disabled}
-                onClick={() => toggleCouncilModel(m.value, { min: COUNCIL_MIN, max: COUNCIL_MAX })}
-                className="gap-2"
-              >
-                <span className="flex-1 truncate">{m.label}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{m.provider}</span>
-                {on ? <CheckIcon size={14} className="shrink-0" /> : null}
-              </DropdownMenuItem>
-            )
-          })}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <p className="px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
-          Every member answers the full question, so a council costs roughly{' '}
-          {members.length + 1}× a single reply. The model in the composer is the synthesizer.
-        </p>
-        <p className="px-2 pb-1.5 text-xs text-muted-foreground">
-          Synthesizer: <span className="text-foreground">{selectedModelSlug}</span>
-        </p>
+        <div className="px-1 pb-1">{list}</div>
       </DropdownMenuContent>
     </DropdownMenu>
   )

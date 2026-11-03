@@ -30,14 +30,13 @@ import {
   AttachmentAction,
   AttachmentGroup,
 } from '#/components/ui/attachment'
-import { CouncilModelPicker } from '#/components/chat/council-model-picker'
-import { isCouncilMode } from '#/lib/modes/catalog'
 import { useUploadStore } from '#/lib/stores/upload'
 import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
 import { useImagePaste } from '#/lib/use-image-paste'
 import { useAutoResize } from '#/lib/use-auto-resize'
 import { useHaptics } from '#/lib/use-haptics'
 import { useIsMobile } from '#/hooks/use-mobile'
+import { ModePicker } from '#/components/chat/mode-picker'
 import { useChatStore } from '#/lib/stores/chat'
 import { useUser } from '#/lib/use-user'
 import { useTheme } from '#/components/theme-provider'
@@ -117,8 +116,6 @@ export const ChatInput = memo(
     const isMobile = useIsMobile()
     const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
     const setSelectedModelSlug = useChatStore((s) => s.setSelectedModel)
-    const selectedModeId = useChatStore((s) => s.selectedModeId)
-    const councilActive = isCouncilMode(selectedModeId)
 
     const { uploads, isUploading, addFile, removeUpload, uploadFile } = useUploadStore()
     const { textareaRef: localTextareaRef, autoResize } = useAutoResize()
@@ -337,6 +334,9 @@ export const ChatInput = memo(
               <Suspense fallback={<ToolbarFallback />}>
                 <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
               </Suspense>
+              {/* Mobile has room now that the mode lives here alone: `+` then
+                  the mode pill, and the right side keeps model + send. */}
+              {isMobile && <ModePicker />}
             </>
           }
           toolbarRight={
@@ -350,13 +350,11 @@ export const ChatInput = memo(
                   <Suspense fallback={<ToolbarFallback />}>
                     <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
                   </Suspense>
-                  {councilActive ? (
-                    <CouncilModelPicker />
-                  ) : (
-                    <Suspense fallback={<ToolbarFallback width="h-8 w-[6.5rem]" />}>
-                      <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
-                    </Suspense>
-                  )}
+                  {/* The council picker floats above the composer
+                      (chat-layout), so the toolbar keeps the model selector. */}
+                  <Suspense fallback={<ToolbarFallback width="h-8 w-[6.5rem]" />}>
+                    <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
+                  </Suspense>
                 </>
               )}
               {isRunning && stop ? (

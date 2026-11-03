@@ -11,6 +11,8 @@ import { Button } from "#/components/ui/button";
 import { MessageHandoff } from "#/components/ai-elements/message";
 import { ChatInput } from "#/components/chat/chat-input";
 import { ChatOutline } from "#/components/chat/chat-outline";
+import { CouncilModelPicker } from "#/components/chat/council-model-picker";
+import { isCouncilMode } from "#/lib/modes/catalog";
 import { useSettingsStore } from "#/lib/stores/settings";
 import { useChatStore } from "#/lib/stores/chat";
 import { useUploadStore } from "#/lib/stores/upload";
@@ -39,6 +41,8 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
   const haptic = useHapticMoment();
   const keyboardInset = useKeyboardInset();
   const currentMetadata = useChatStore((s) => s.currentMetadata);
+  const selectedModeId = useChatStore((s) => s.selectedModeId);
+  const councilActive = isCouncilMode(selectedModeId);
 
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom({ initial: true });
 
@@ -361,6 +365,17 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
         >
           <ArrowDown className="size-3.5" />
         </Button>
+      ) : null}
+
+      {/* Council picker: floats above the composer, beside the scroll button,
+          and hides while the user has scrolled up — the same condition that
+          reveals the scroll button. It is a "you are at the bottom, here is
+          the council" affordance, not a permanent overlay. It also disappears
+          while a reply streams: the members are fixed once the turn starts. */}
+      {councilActive && !isRunning && !showScrollButton ? (
+        <div className="absolute bottom-28 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+          <CouncilModelPicker floating />
+        </div>
       ) : null}
 
       <SelectionQuoteToolbar containerRef={scrollContainerRef} onQuote={handleQuoteSelection} />
