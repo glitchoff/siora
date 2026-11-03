@@ -1,6 +1,5 @@
 {
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["scripts/probe-mcp.ts", "scripts/build-catalogue.ts", "scripts/catalogue-source.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",
