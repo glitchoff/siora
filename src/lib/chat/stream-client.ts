@@ -18,6 +18,7 @@
 import { parsePartialJson, type UIMessage, type UIMessageChunk } from "ai"
 import type { ElicitationRequest } from "@ai-sdk/mcp"
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts"
+import type { LiveTaskStatus } from "#/lib/stores/tasks"
 
 export type ChatStreamStatus = "ready" | "submitted" | "streaming" | "error"
 
@@ -46,7 +47,7 @@ export interface StreamHandlers {
    */
   onTask?: (data: {
     taskId: string
-    status: "running" | "succeeded" | "failed" | "cancelled" | "timed_out" | "lost"
+    status: LiveTaskStatus
     label?: string
     exitCode?: number | null
     elapsedSec?: number

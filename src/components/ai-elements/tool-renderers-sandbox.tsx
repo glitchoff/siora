@@ -94,6 +94,16 @@ export function TaskCard({
 	const effectiveLabel = live?.label ?? label;
 	const effectiveElapsed = live?.elapsedSec ?? elapsedSec;
 
+	// A terminal status in *either* source is the truth for every card on this
+	// taskId. The store is fed by WS frames; the part is fed by the thread. A
+	// card that missed the frame (reload, sibling card, result landed first)
+	// would otherwise keep offering Cancel on a finished task.
+	useEffect(() => {
+		if (status === "running") return;
+		if (live?.status === status) return;
+		useTaskStore.getState().apply({ taskId, status });
+	}, [live?.status, status, taskId]);
+
 	// Ticks locally while running — no server polling needed for a clock.
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
@@ -105,6 +115,12 @@ export function TaskCard({
 	const [cancelling, setCancelling] = useState(false);
 	const [showLog, setShowLog] = useState(false);
 
+	// The store can hold a *newer* status than this card's part, so a stale
+	// "still running" here would offer Cancel on a finished task.
+	useEffect(() => {
+		if (cancelling && effectiveStatus !== "running") setCancelling(false);
+	}, [cancelling, effectiveStatus]);
+
 	const liveElapsed =
 		effectiveStatus === "running" && startedAt
 			? (now - startedAt) / 1000
@@ -114,11 +130,24 @@ export function TaskCard({
 		if (!threadId || cancelling) return;
 		setCancelling(true);
 		try {
-			await fetch("/api/sandbox/tasks/cancel", {
+			const res = await fetch("/api/sandbox/tasks/cancel", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ threadId, taskId }),
 			});
+			// The DO is the authority on whether the task was still running. A
+			// stale Cancel returns `cancelled: false` with the real status — apply
+			// it so the card corrects itself instead of reverting to Running.
+			const data = (await res.json().catch(() => ({}))) as {
+				cancelled?: boolean;
+				status?: unknown;
+			};
+			if (data.status) {
+				useTaskStore.getState().apply({
+					taskId,
+					status: asTaskStatus(data.status),
+				});
+			}
 		} catch {
 			// The card will reconcile on the next result; nothing useful to say here.
 		} finally {
@@ -232,12 +261,24 @@ export function PromoteToBackground({
 		"idle",
 	);
 	const [message, setMessage] = useState<string | null>(null);
+	const [taskId, setTaskId] = useState<string | null>(null);
 
-	if (state === "started") {
+	// A task already exists for this exact command — starting a second one is a
+	// duplicate, so report the first instead of offering to run it again. The
+	// label is the command's first line (set here, and by the card from the
+	// part/WS frame).
+	const firstLine = command.split("\n")[0].trim();
+	const existing = useTaskStore((s) =>
+		Object.values(s.tasks).find((t) => t.label?.trim() === firstLine),
+	);
+	const knownTask = existing ?? (taskId ? { taskId, status: "running" as const } : null);
+
+	if (state === "started" || (knownTask && state !== "error")) {
 		return (
 			<div className="my-2 text-xs text-muted-foreground">
-				Running in the background — the result will appear in the thread when it
-				finishes.
+				{knownTask?.status === "running"
+					? "Running in the background — the result will appear in the thread when it finishes."
+					: "This command has already been run in the background — its result is in the thread."}
 			</div>
 		);
 	}
@@ -263,9 +304,11 @@ export function PromoteToBackground({
 			}
 			setState("started");
 			if (data.taskId) {
+				setTaskId(data.taskId);
 				useTaskStore.getState().apply({
 					taskId: data.taskId,
 					status: "running",
+					label: command.split("\n")[0],
 				});
 			}
 		} catch (err) {
