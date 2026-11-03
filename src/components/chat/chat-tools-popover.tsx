@@ -1,5 +1,15 @@
 "use client"
 
+/**
+ * The composer's `+` menu: what the model may reach (sources, connections) and
+ * how it thinks (mode, reasoning). Desktop opens it as a popover beside the
+ * composer; mobile opens it as a small sheet above it. Both render the same
+ * `Menu` so the two cannot drift apart.
+ *
+ * Active state is one mark everywhere — a hairline on the row's left edge and
+ * one surface step. Nothing else is coloured, so the accent stays a reading
+ * rather than decoration.
+ */
 import React, { useState, useEffect } from 'react'
 import { useSourceStore } from '#/lib/stores/source'
 import { useChatStore } from '#/lib/stores/chat'
@@ -22,7 +32,7 @@ import {
   ArrowRight,
   Lock,
   Layers,
-  Flame,
+  Brain,
 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip'
@@ -100,6 +110,98 @@ const allSources: Source[] = [
   'crypto',
 ]
 
+/* -------------------------------------------------------------------------
+ * Row primitives. One height, one padding, one icon column, one radius, so a
+ * source row, a menu row and a mode row read as the same list.
+ * ---------------------------------------------------------------------- */
+
+const ROW =
+  'relative flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors duration-150'
+
+/** The one active mark: a hairline on the left edge, inset to the row. */
+function ActiveRail() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
+    />
+  )
+}
+
+/** Fixed 20px column so every label starts on the same x. */
+function RowIcon({ icon: Icon }: { icon: React.ComponentType<{ className?: string }> }) {
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+      <Icon className="size-4" />
+    </span>
+  )
+}
+
+/** A row that opens a sub-panel. `value` is the current setting, shown quietly. */
+function NavRow({
+  icon,
+  label,
+  value,
+  active,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  value?: string
+  active?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        ROW,
+        'cursor-pointer',
+        active ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
+      )}
+    >
+      {active ? <ActiveRail /> : null}
+      <RowIcon icon={icon} />
+      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      {value ? (
+        <span className="max-w-[8rem] shrink-0 truncate text-xs text-muted-foreground">{value}</span>
+      ) : null}
+      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
+  )
+}
+
+/** Sub-panel header: back arrow, title, optional count. */
+function PanelHeader({
+  title,
+  count,
+  onBack,
+}: {
+  title: string
+  count?: number
+  onBack: () => void
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1 border-b border-border px-1 py-1">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back"
+        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+      </button>
+      <span className="text-[13px] font-medium">{title}</span>
+      {count !== undefined && count > 0 ? (
+        <span className="ml-auto pr-2 text-xs tabular-nums text-muted-foreground">{count}</span>
+      ) : null}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------------- */
+
 function SourceCheckboxList({
   sources,
   onChange,
@@ -113,7 +215,7 @@ function SourceCheckboxList({
   const { open: openAuthModal } = useAuthModal()
 
   return (
-    <div className="space-y-0.5">
+    <div className="flex flex-col gap-0.5">
       {allSources.map((source) => {
         const config = sourceConfig[source]
         const Icon = sourceIcons[source]
@@ -126,15 +228,12 @@ function SourceCheckboxList({
               key={source}
               type="button"
               onClick={openAuthModal}
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm opacity-50 transition-colors cursor-pointer group hover:opacity-80"
+              title="Sign in to enable"
+              className={cn(ROW, 'cursor-pointer text-muted-foreground hover:bg-muted/60')}
             >
-              <span className="flex size-5 shrink-0 items-center justify-center">
-                <Icon className="size-4 text-muted-foreground" />
-              </span>
-              <span className="text-[13px] font-medium leading-none flex-1 text-muted-foreground">
-                {config.label}
-              </span>
-              <Lock className="size-3 text-muted-foreground/50" />
+              <RowIcon icon={Icon} />
+              <span className="min-w-0 flex-1 truncate">{config.label}</span>
+              <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           )
         }
@@ -145,30 +244,30 @@ function SourceCheckboxList({
           <button
             key={source}
             type="button"
+            role="checkbox"
+            aria-checked={isSelected}
             disabled={!canToggle}
-            onClick={() => canToggle && onChange(isSelected ? sources.filter((s) => s !== source) : [...sources, source])}
+            onClick={() =>
+              canToggle &&
+              onChange(isSelected ? sources.filter((s) => s !== source) : [...sources, source])
+            }
+            title={config.description}
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer group',
-              !canToggle && 'cursor-default',
-              isSelected
-                ? 'bg-primary/10 text-primary font-medium'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+              ROW,
+              canToggle ? 'cursor-pointer' : 'cursor-default',
+              isSelected ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
             )}
           >
-            <span className="flex size-5 shrink-0 items-center justify-center">
-              <Icon className="size-4 text-current" />
-            </span>
-            <span className="text-[13px] font-medium leading-none flex-1">{config.label}</span>
-            <div
-              className={cn(
-                'flex size-4 items-center justify-center rounded border border-muted-foreground/30 transition-colors',
-                isSelected
-                  ? 'bg-primary border-primary text-primary-foreground'
-                  : 'group-hover:border-muted-foreground/50 bg-transparent',
-              )}
-            >
-              {isSelected && <Check className="size-3 text-current stroke-[3.5px]" />}
-            </div>
+            {isSelected ? <ActiveRail /> : null}
+            <RowIcon icon={Icon} />
+            <span className="min-w-0 flex-1 truncate">{config.label}</span>
+            <Switch
+              checked={isSelected}
+              size="sm"
+              tabIndex={-1}
+              aria-hidden
+              className="pointer-events-none"
+            />
           </button>
         )
       })}
@@ -187,110 +286,104 @@ function ReasoningVariantsPanel({
 }) {
   if (variants.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-6 px-3 text-center gap-1 flex-1">
-        <p className="text-xs text-muted-foreground">No reasoning levels for this model.</p>
+      <div className="flex flex-1 items-center justify-center px-3 py-6">
+        <p className="text-xs text-muted-foreground">No reasoning levels for this model</p>
       </div>
     )
   }
   return (
-    <div className="py-1 flex-1 overflow-y-auto min-h-0">
+    <div className="min-h-0 flex-1 overflow-y-auto py-1">
       <ReasoningVariantsList variants={variants} currentVariantId={currentVariantId} onSelect={onSelect} />
     </div>
   )
 }
 
-/** Connections (MCP) panel — stubbed; MCP is not ported yet. */
+/** Connected apps (MCP). The caller owns the panel header, so this is the body only. */
 function ConnectionsPanel() {
   const { open: openAuthModal } = useAuthModal()
   const { user } = useUser()
-  const servers = useMcpStore(s => s.servers)
-  const activeServers = useMcpStore(s => s.activeServers)
-  const toggleServer = useMcpStore(s => s.toggleServer)
+  const servers = useMcpStore((s) => s.servers)
+  const activeServers = useMcpStore((s) => s.activeServers)
+  const toggleServer = useMcpStore((s) => s.toggleServer)
 
-  const enabledCount = servers.filter(s => activeServers[s.id]).length
+  if (user?.anon) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center">
+        <Lock className="size-4 text-muted-foreground" aria-hidden />
+        <p className="text-[13px] text-muted-foreground">
+          Connections need an account
+        </p>
+        <button
+          type="button"
+          onClick={openAuthModal}
+          className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          Sign in <ArrowRight className="size-3.5" aria-hidden />
+        </button>
+      </div>
+    )
+  }
+
+  if (servers.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-6 text-center">
+        <p className="text-[13px] text-muted-foreground">No connections yet</p>
+        <button
+          type="button"
+          onClick={() => goTo('/apps')}
+          className="cursor-pointer text-xs font-medium text-primary hover:underline"
+        >
+          Add a connection
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <div className="flex flex-col h-full min-h-[150px]">
-      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-border/40 mb-1">
-        <span className="text-xs font-medium text-muted-foreground">
-          Connections
-        </span>
-        {enabledCount > 0 && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {enabledCount}
-          </span>
-        )}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="flex flex-col gap-0.5 p-1">
+          {servers.map((server) => {
+            const pending = server.authType === 'oauth' && server.oauthConnected !== true
+            const active = !!activeServers[server.id]
+            return (
+              <div
+                key={server.id}
+                className={cn(ROW, active ? 'bg-muted' : 'hover:bg-muted/60')}
+              >
+                {active ? <ActiveRail /> : null}
+                <span className="min-w-0 flex-1 truncate">{server.name}</span>
+                {pending ? (
+                  <span className="shrink-0 text-xs text-warning">Pending</span>
+                ) : (
+                  <Switch
+                    checked={active}
+                    size="sm"
+                    onCheckedChange={() => toggleServer(server.id)}
+                  />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </ScrollArea>
+      <div className="shrink-0 border-t border-border p-1">
+        <button
+          type="button"
+          onClick={() => goTo('/apps')}
+          className={cn(ROW, 'cursor-pointer text-muted-foreground hover:bg-muted/60 hover:text-foreground')}
+        >
+          <RowIcon icon={Settings} />
+          <span className="flex-1">Manage connections</span>
+        </button>
       </div>
-
-      {user?.anon ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4 text-center select-none">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-border/30 bg-muted/40">
-            <Lock className="size-4 text-muted-foreground/60" />
-          </div>
-          <p className="text-sm font-semibold text-foreground">Sign in to connect sources</p>
-          <button
-            type="button"
-            onClick={openAuthModal}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 cursor-pointer"
-          >
-            Sign in <ArrowRight className="size-3" />
-          </button>
-        </div>
-      ) : servers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-6 px-3 text-center gap-2 flex-1">
-          <p className="text-xs text-muted-foreground">No apps connected yet.</p>
-          <button
-            onClick={() => goTo('/apps')}
-            className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-          >
-            Add connections
-          </button>
-        </div>
-      ) : (
-        <ScrollArea className="max-h-[180px] pr-2 flex-1">
-          <div className="space-y-0.5">
-            {servers.map(server => {
-              const pending = server.authType === 'oauth' && server.oauthConnected !== true
-              const active = !!activeServers[server.id]
-              return (
-                <div
-                  key={server.id}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40"
-                >
-                  <span className="truncate max-w-[150px] text-xs font-medium">
-                    {server.name}
-                  </span>
-                  {pending ? (
-                    <span className="shrink-0 text-xs text-warning">
-                      Pending
-                    </span>
-                  ) : (
-                    <Switch
-                      checked={active}
-                      onCheckedChange={() => toggleServer(server.id)}
-                      className="scale-90"
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </ScrollArea>
-      )}
-
-      {!user?.anon && servers.length > 0 && (
-        <div className="border-t border-border/40 mt-auto pt-2">
-          <button
-            onClick={() => goTo('/apps')}
-            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer font-medium"
-          >
-            <Settings className="size-3.5" /> Manage connections
-          </button>
-        </div>
-      )}
     </div>
   )
 }
+
+/* ---------------------------------------------------------------------- */
+
+type Panel = 'sources' | 'connections' | 'reasoning' | 'modes' | null
 
 export function ChatToolsPopover({
   fileInputRef,
@@ -317,29 +410,32 @@ export function ChatToolsPopover({
   const model =
     getModelBySlug(selectedModelSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
   const reasoningVariants = model ? getModelVariants(model) : []
-  const currentVariant = reasoningVariants.find((v) => v.id === selectedReasoning) ?? reasoningVariants[0]
+  const currentVariant =
+    reasoningVariants.find((v) => v.id === selectedReasoning) ?? reasoningVariants[0]
 
   const [toolsOpen, setToolsOpen] = useState(false)
-  const [activePanel, setActivePanel] = useState<'sources' | 'apps' | 'variants' | 'modes' | null>('sources')
+  const [panel, setPanel] = useState<Panel>('sources')
   const [isMobile, setIsMobile] = useState(false)
 
-useEffect(() => {
+  useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768)
     checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  // Refresh the connections list whenever the popover is opened, so OAuth status
+  // Refresh connections whenever the menu opens, so OAuth status
   // (oauthConnected) is fresh — otherwise a just-finished OAuth shows stale Pending.
-  const mcpRefresh = useMcpStore(s => s.refresh)
-  const mcpFlush = useMcpStore(s => s.flush)
-  const { user: mcpUser } = useUser()
+  const mcpRefresh = useMcpStore((s) => s.refresh)
+  const mcpFlush = useMcpStore((s) => s.flush)
   useEffect(() => {
-    if (toolsOpen && mcpUser && !mcpUser.anon) void mcpRefresh()
-  }, [toolsOpen, mcpUser, mcpRefresh])
+    if (toolsOpen && user && !user.anon) void mcpRefresh()
+  }, [toolsOpen, user, mcpRefresh])
 
   const shownSource = allSources.find((s) => sources.includes(s)) ?? sources[0]
+  const activeConnectionCount = useMcpStore(
+    (s) => s.servers.filter((server) => s.activeServers[server.id]).length,
+  )
 
   if (fileOnly) {
     if (!showPlus) return null
@@ -350,7 +446,7 @@ useEffect(() => {
             <button
               type="button"
               aria-label="Upload files and images"
-              className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="tap-44 flex size-7 cursor-pointer items-center justify-center rounded-lg bg-muted/50 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           }
         >
@@ -363,19 +459,134 @@ useEffect(() => {
     )
   }
 
+  /* The menu body. Identical on both breakpoints — only the container differs. */
+  const menu = (
+    <>
+      {panel === null ? (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              fileInputRef.current?.click()
+              setToolsOpen(false)
+            }}
+            className={cn(ROW, 'cursor-pointer text-foreground hover:bg-muted/60')}
+          >
+            <RowIcon icon={ImageIcon} />
+            <span className="flex-1 font-medium">Upload files and images</span>
+            <Kbd className="ml-1">Ctrl U</Kbd>
+          </button>
+
+          <div className="my-1 border-t border-border" />
+
+          <NavRow
+            icon={Globe}
+            label="Sources"
+            value={sources.length === 0 ? 'Off' : sources.length > 1 ? `${sources.length} on` : sourceConfig[sources[0]].label}
+            onClick={() => setPanel('sources')}
+          />
+          <NavRow icon={LayoutGrid} label="Connections" onClick={() => setPanel('connections')} />
+          <NavRow
+            icon={Layers}
+            label="Mode"
+            value={selectedMode?.name}
+            onClick={() => setPanel('modes')}
+          />
+          {reasoningVariants.length > 0 ? (
+            <NavRow
+              icon={Brain}
+              label="Reasoning"
+              value={currentVariant?.label ?? 'Default'}
+              onClick={() => setPanel('reasoning')}
+            />
+          ) : null}
+        </>
+      ) : panel === 'sources' ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <PanelHeader title="Sources" onBack={() => setPanel(null)} />
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
+          </div>
+        </div>
+      ) : panel === 'connections' ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <PanelHeader
+            title="Connections"
+            count={activeConnectionCount}
+            onBack={() => setPanel(null)}
+          />
+          <ConnectionsPanel />
+        </div>
+      ) : panel === 'modes' ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <PanelHeader title="Mode" onBack={() => setPanel(null)} />
+          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1">
+            {roster.map((mode) => {
+              const active = mode.id === selectedModeId
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode(mode.id)
+                    setToolsOpen(false)
+                  }}
+                  className={cn(
+                    ROW,
+                    'items-start py-2 cursor-pointer',
+                    active ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
+                  )}
+                >
+                  {active ? <ActiveRail /> : null}
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                    <mode.icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{mode.name}</span>
+                    <span className="block text-xs leading-snug text-muted-foreground">
+                      {mode.tagline}
+                    </span>
+                  </span>
+                  {active ? (
+                    <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <PanelHeader title="Reasoning" onBack={() => setPanel(null)} />
+          <ReasoningVariantsPanel
+            variants={reasoningVariants}
+            currentVariantId={currentVariant?.id ?? ''}
+            onSelect={setSelectedReasoning}
+          />
+        </div>
+      )}
+    </>
+  )
+
+  const sourceLabel = user?.anon
+    ? 'Sources — sign in for more'
+    : sources.length === 0
+      ? 'No sources'
+      : sources.map((s) => sourceConfig[s].label).join(', ')
+
   return (
     <Popover
       open={toolsOpen}
       onOpenChange={(v) => {
         setToolsOpen(v)
         if (!v) {
-          setActivePanel(null)
-          // Persist any local-only toggles as one batch when the popover closes.
+          setPanel(null)
+          // Persist any local-only toggles as one batch when the menu closes.
           void mcpFlush()
         }
       }}
     >
-      <div className="flex items-center gap-2 select-none">
+      <div className="flex select-none items-center gap-2">
         {showPlus && (
           <Tooltip>
             <PopoverTrigger
@@ -386,8 +597,8 @@ useEffect(() => {
                       type="button"
                       data-onboarding-tools
                       aria-label="Tools and sources"
-                      onClick={() => setActivePanel(isMobile ? null : 'sources')}
-                      className="tap-44 flex size-7 items-center justify-center rounded-lg border-none bg-muted/50 transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                      onClick={() => setPanel(isMobile ? null : 'sources')}
+                      className="tap-44 flex size-7 cursor-pointer items-center justify-center rounded-lg bg-muted/50 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
                 >
@@ -396,7 +607,7 @@ useEffect(() => {
               }
             />
             <TooltipContent side="top" sideOffset={6}>
-              Tools & sources
+              Tools and sources
             </TooltipContent>
           </Tooltip>
         )}
@@ -409,8 +620,8 @@ useEffect(() => {
                   render={
                     <button
                       type="button"
-                      onClick={() => setActivePanel('sources')}
-                      className="flex h-7 min-w-7 mr-2 shrink-0 cursor-pointer select-none items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60 bg-muted/70 px-1.5 shadow-sm backdrop-blur transition-colors duration-200 hover:bg-muted active:scale-95"
+                      onClick={() => setPanel('sources')}
+                      className="mr-2 flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-muted px-1.5 transition-colors hover:bg-muted/70"
                     />
                   }
                 >
@@ -422,22 +633,18 @@ useEffect(() => {
                         const Shown = sourceIcons[shownSource]
                         return <Shown className="size-3.5 text-muted-foreground" />
                       })()}
-                      {sources.length > 1 && (
-                        <span className="text-xs font-medium tabular-nums text-foreground">
+                      {sources.length > 1 ? (
+                        <span className="text-xs tabular-nums text-foreground">
                           +{sources.length - 1}
                         </span>
-                      )}
+                      ) : null}
                     </>
                   )}
                 </TooltipTrigger>
               }
             />
             <TooltipContent side="top" sideOffset={6}>
-              {user?.anon
-                ? 'Sources — sign in to unlock more'
-                : sources.length === 0
-                  ? 'Chat mode — no external sources'
-                  : sources.map((s) => sourceConfig[s].label).join(', ')}
+              {sourceLabel}
             </TooltipContent>
           </Tooltip>
         )}
@@ -445,321 +652,22 @@ useEffect(() => {
 
       <PopoverContent
         className={cn(
+          'w-64 rounded-lg border border-border bg-popover p-1 text-popover-foreground',
           isMobile
-            ? 'w-64 p-1.5 shadow-xl relative rounded-lg bg-popover text-popover-foreground border border-border/40'
-            : 'flex flex-row gap-2 p-0 bg-transparent border-none shadow-none ring-0 w-auto outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 data-[side=top]:items-end data-[side=bottom]:items-start',
+            ? 'flex max-h-[70dvh] min-h-[180px] flex-col overflow-hidden'
+            : 'flex max-h-[min(70dvh,420px)] flex-col overflow-hidden',
         )}
         align="start"
         side="top"
         sideOffset={8}
       >
-        {isMobile ? (
-          <div className="w-full flex flex-col gap-0.5 min-h-[150px] max-h-[360px] overflow-hidden">
-            {activePanel === null ? (
-              <>
-                <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                  Capture
-                </p>
-                <button
-                  onClick={() => {
-                    fileInputRef.current?.click()
-                    setToolsOpen(false)
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center text-foreground">
-                    <ImageIcon className="size-4" />
-                  </span>
-                  <span className="font-medium text-[13px]">Upload files and images</span>
-                  <Kbd className="ml-auto">Ctrl U</Kbd>
-                </button>
-                <div className="my-1 border-t border-border/40" />
-                <button
-                  onClick={() => setActivePanel('apps')}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                      <LayoutGrid className="size-4" />
-                    </span>
-                    <span className="text-sm font-medium text-[13px]">Connections</span>
-                  </div>
-                  <ChevronRight className="ml-auto size-3.5 text-muted-foreground/70" />
-                </button>
-                <button
-                  onClick={() => setActivePanel('sources')}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                      <Globe className="size-4" />
-                    </span>
-                    <span className="text-sm font-medium text-[13px]">Sources</span>
-                  </div>
-                  <ChevronRight className="ml-auto size-3.5 text-muted-foreground/70" />
-                </button>
-                <button
-                  onClick={() => setActivePanel('modes')}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                      <Layers className="size-4" />
-                    </span>
-                    <span className="text-sm font-medium text-[13px]">Mode</span>
-                  </div>
-                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                    <span className="truncate text-xs text-muted-foreground">
-                      {selectedMode?.name}
-                    </span>
-                    <ChevronRight className="size-3.5 text-muted-foreground/70" />
-                  </span>
-                </button>
-                {reasoningVariants.length > 0 && (
-                  <button
-                    onClick={() => setActivePanel('variants')}
-                    className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                        <Flame className="size-4" />
-                      </span>
-                      <span className="text-sm font-medium text-[13px]">Reasoning</span>
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {currentVariant?.label ?? 'Default'}
-                    </span>
-                  </button>
-                )}
-              </>
-            ) : activePanel === 'sources' ? (
-              <div className="flex flex-col flex-1 min-h-0">
-                <div className="mb-1 flex items-center gap-2 border-b border-border/40 px-2 py-1.5 shrink-0">
-                  <button
-                    onClick={() => setActivePanel(null)}
-                    className="p-0.5 -ml-1 rounded hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="size-4 text-muted-foreground" />
-                  </button>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Sources
-                  </span>
-                </div>
-                <div className="flex-1 overflow-y-auto min-h-0">
-                  <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
-                </div>
-              </div>
-            ) : activePanel === 'modes' ? (
-              <div className="flex flex-col flex-1 min-h-0">
-                <div className="flex items-center gap-2 border-b border-border/40 px-2 py-1.5 shrink-0">
-                  <button
-                    onClick={() => setActivePanel(null)}
-                    className="p-0.5 -ml-1 rounded hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="size-4 text-muted-foreground" />
-                  </button>
-                  <span className="text-xs font-medium text-muted-foreground">Mode</span>
-                </div>
-                <div className="flex-1 overflow-y-auto min-h-0 py-1">
-                  {roster.map((mode) => (
-                    <button
-                      key={mode.id}
-                      onClick={() => {
-                        setSelectedMode(mode.id)
-                        setToolsOpen(false)
-                      }}
-                      className={cn(
-                        'flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer',
-                        mode.id === selectedModeId ? 'bg-[var(--lagoon)]/10' : 'hover:bg-muted',
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${mode.gradient} text-foreground`}
-                      >
-                        <mode.icon className="size-3" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-foreground">
-                          {mode.name}
-                        </span>
-                        <span className="block text-xs leading-snug text-muted-foreground">
-                          {mode.tagline}
-                        </span>
-                      </span>
-                      {mode.id === selectedModeId ? (
-                        <Check className="mt-0.5 size-3.5 shrink-0 text-[var(--lagoon)]" />
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : activePanel === 'variants' ? (
-              <div className="flex flex-col flex-1 min-h-0">
-                <div className="flex items-center gap-2 border-b border-border/40 px-2 py-1.5 shrink-0">
-                  <button
-                    onClick={() => setActivePanel(null)}
-                    className="p-0.5 -ml-1 rounded hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="size-4 text-muted-foreground" />
-                  </button>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Reasoning effort
-                  </span>
-                </div>
-                <div className="flex-1 overflow-y-auto min-h-0">
-                  <ReasoningVariantsPanel
-                    variants={reasoningVariants}
-                    currentVariantId={currentVariant?.id ?? ''}
-                    onSelect={setSelectedReasoning}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col flex-1 min-h-0">
-                <div className="mb-1 flex items-center gap-2 border-b border-border/40 px-2 py-1.5 shrink-0">
-                  <button
-                    onClick={() => setActivePanel(null)}
-                    className="p-0.5 -ml-1 rounded hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="size-4 text-muted-foreground" />
-                  </button>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Connections
-                  </span>
-                </div>
-                <ConnectionsPanel />
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className="w-64 flex flex-col gap-0.5 rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-fit">
-              <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                Capture
-              </p>
-              <button
-                onClick={() => {
-                  fileInputRef.current?.click()
-                  setToolsOpen(false)
-                }}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted cursor-pointer"
-              >
-                <span className="flex size-5 shrink-0 items-center justify-center text-foreground">
-                  <ImageIcon className="size-4" />
-                </span>
-                <span className="font-medium text-[13px]">Upload files and images</span>
-                <Kbd className="ml-auto">Ctrl U</Kbd>
-              </button>
-              <div className="my-1 border-t border-border/40" />
-              <button
-                onClick={() => setActivePanel('apps')}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
-                  activePanel === 'apps' ? 'bg-muted' : 'hover:bg-muted',
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                    <LayoutGrid className="size-4" />
-                  </span>
-                  <span className="text-sm font-medium text-[13px]">Connections</span>
-                </div>
-                <ChevronRight className="ml-auto size-3.5 text-muted-foreground/70" />
-              </button>
-              <button
-                onClick={() => setActivePanel('sources')}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
-                  activePanel === 'sources' ? 'bg-muted' : 'hover:bg-muted',
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                    <Globe className="size-4" />
-                  </span>
-                  <span className="text-sm font-medium text-[13px]">Sources</span>
-                </div>
-                <ChevronRight className="ml-auto size-3.5 text-muted-foreground/70" />
-              </button>
-              {reasoningVariants.length > 0 && (
-                <button
-                  onClick={() => setActivePanel('variants')}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors cursor-pointer',
-                    activePanel === 'variants' ? 'bg-muted' : 'hover:bg-muted',
-                  )}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                      <Flame className="size-4" />
-                    </span>
-                    <span className="text-sm font-medium text-[13px]">Reasoning</span>
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {currentVariant?.label ?? 'Default'}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {activePanel === 'sources' && (
-              <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground border-b border-border/40 mb-1 shrink-0">
-                  Sources
-                </p>
-                <div className="flex-1 overflow-y-auto min-h-0">
-                  <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
-                  <div className="border-t border-border/40 mt-2 pt-2">
-                    <p className="px-2.5 pb-1 text-xs text-muted-foreground">
-                      Coming soon
-                    </p>
-                    {comingSoonList.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 opacity-40 select-none"
-                      >
-                        <span className="flex size-5 shrink-0 items-center justify-center">
-                          <s.icon className="size-4 text-muted-foreground" />
-                        </span>
-                        <span className="text-[13px] font-medium leading-none flex-1 text-muted-foreground">
-                          {s.label}
-                        </span>
-                        <span className="text-[9px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded font-medium select-none">
-                          Soon
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activePanel === 'apps' && (
-              <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <ConnectionsPanel />
-              </div>
-            )}
-
-            {activePanel === 'variants' && (
-              <div className="w-64 flex flex-col rounded-lg bg-popover text-popover-foreground border border-border/40 p-1.5 shadow-xl backdrop-blur-md h-[280px]">
-                <p className="px-2.5 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground border-b border-border/40 shrink-0">
-                  Reasoning effort
-                </p>
-                <ReasoningVariantsPanel
-                  variants={reasoningVariants}
-                  currentVariantId={currentVariant?.id ?? ''}
-                  onSelect={setSelectedReasoning}
-                />
-              </div>
-            )}
-          </>
-        )}
+        {menu}
       </PopoverContent>
     </Popover>
   )
 }
-/** Standalone sources list + "coming soon" section � embedded in the mobile
+
+/** Standalone sources list + "coming soon" section — embedded in the mobile
  *  picker sheet's Sources tab (and reusable elsewhere). */
 export function SourcesPanel({
   sources,
@@ -773,24 +681,17 @@ export function SourcesPanel({
   return (
     <div className="flex-1 overflow-y-auto min-h-0">
       <SourceCheckboxList sources={sources} onChange={onChange} isAnon={isAnon} />
-      <div className="border-t border-border/40 mt-2 pt-2">
-        <p className="px-2.5 pb-1 text-xs text-muted-foreground">
-          Coming soon
-        </p>
+      <div className="mt-2 border-t border-border pt-2">
+        <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Coming soon</p>
         {comingSoonList.map((s) => (
           <div
             key={s.id}
-            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 opacity-40 select-none"
+            className="flex w-full select-none items-center gap-2 rounded-md px-2 py-2 text-muted-foreground opacity-50"
           >
             <span className="flex size-5 shrink-0 items-center justify-center">
-              <s.icon className="size-4 text-muted-foreground" />
+              <s.icon className="size-4" />
             </span>
-            <span className="text-[13px] font-medium leading-none flex-1 text-muted-foreground">
-              {s.label}
-            </span>
-            <span className="text-[9px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded font-medium select-none">
-              Soon
-            </span>
+            <span className="flex-1 truncate text-[13px]">{s.label}</span>
           </div>
         ))}
       </div>
