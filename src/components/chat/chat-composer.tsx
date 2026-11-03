@@ -60,7 +60,7 @@ export function ChatComposer({
       >
         {attachments}
         {form}
-        <div className="flex items-center justify-between gap-2 px-2 pb-2">
+        <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
           {/* `min-w-0` on both sides: on a 320px phone the left group (+, mode,
               council) must shrink before it pushes send off the row. */}
           <div className="flex min-w-0 items-center gap-1 overflow-hidden">{toolbarLeft}</div>

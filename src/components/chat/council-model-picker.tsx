@@ -50,13 +50,15 @@ export function CouncilModelPicker() {
         render={
           <button
             type="button"
-            className="tap-44 flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="tap-44 flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={`${members.length} models in the council`}
           />
         }
       >
         <UsersIcon size={14} className="shrink-0" aria-hidden />
-        <span className="tabular-nums">{members.length} models</span>
+        <span className="tabular-nums">
+          {members.length} <span className="text-muted-foreground">models</span>
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>

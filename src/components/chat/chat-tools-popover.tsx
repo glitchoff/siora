@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react'
 import { useSourceStore } from '#/lib/stores/source'
 import { useChatStore } from '#/lib/stores/chat'
 import { getModelBySlug, getModelVariants, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model'
-import { useUser } from '#/lib/use-user'
+import { useUser, useAgents } from '#/lib/use-user'
+import { getModeConfig } from '#/lib/modes/catalog'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import type { Source } from '#/lib/tools/group-config'
 import { sourceConfig } from '#/lib/tools/group-config'
@@ -303,6 +304,15 @@ export function ChatToolsPopover({
   const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
   const selectedReasoning = useChatStore((s) => s.selectedReasoning)
   const setSelectedReasoning = useChatStore((s) => s.setSelectedReasoning)
+  const selectedModeId = useChatStore((s) => s.selectedModeId)
+  const setSelectedMode = useChatStore((s) => s.setSelectedMode)
+  const { enabled: enabledAgents } = useAgents()
+  // Same roster as the standalone ModePicker — Siora always first, then the
+  // user's enabled agents. Two lists that disagree is a bug waiting to happen.
+  const roster = ['siora', ...enabledAgents.filter((id) => id !== 'siora')]
+    .map((id) => getModeConfig(id))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m))
+  const selectedMode = getModeConfig(selectedModeId) ?? roster[0]
 
   const model =
     getModelBySlug(selectedModelSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
@@ -310,7 +320,7 @@ export function ChatToolsPopover({
   const currentVariant = reasoningVariants.find((v) => v.id === selectedReasoning) ?? reasoningVariants[0]
 
   const [toolsOpen, setToolsOpen] = useState(false)
-  const [activePanel, setActivePanel] = useState<'sources' | 'apps' | 'variants' | null>('sources')
+  const [activePanel, setActivePanel] = useState<'sources' | 'apps' | 'variants' | 'modes' | null>('sources')
   const [isMobile, setIsMobile] = useState(false)
 
 useEffect(() => {
@@ -488,6 +498,23 @@ useEffect(() => {
                   </div>
                   <ChevronRight className="ml-auto size-3.5 text-muted-foreground/70" />
                 </button>
+                <button
+                  onClick={() => setActivePanel('modes')}
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-foreground transition-colors hover:bg-muted cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                      <Layers className="size-4" />
+                    </span>
+                    <span className="text-sm font-medium text-[13px]">Mode</span>
+                  </div>
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                    <span className="truncate text-xs text-muted-foreground">
+                      {selectedMode?.name}
+                    </span>
+                    <ChevronRight className="size-3.5 text-muted-foreground/70" />
+                  </span>
+                </button>
                 {reasoningVariants.length > 0 && (
                   <button
                     onClick={() => setActivePanel('variants')}
@@ -520,6 +547,51 @@ useEffect(() => {
                 </div>
                 <div className="flex-1 overflow-y-auto min-h-0">
                   <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
+                </div>
+              </div>
+            ) : activePanel === 'modes' ? (
+              <div className="flex flex-col flex-1 min-h-0">
+                <div className="flex items-center gap-2 border-b border-border/40 px-2 py-1.5 shrink-0">
+                  <button
+                    onClick={() => setActivePanel(null)}
+                    className="p-0.5 -ml-1 rounded hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="size-4 text-muted-foreground" />
+                  </button>
+                  <span className="text-xs font-medium text-muted-foreground">Mode</span>
+                </div>
+                <div className="flex-1 overflow-y-auto min-h-0 py-1">
+                  {roster.map((mode) => (
+                    <button
+                      key={mode.id}
+                      onClick={() => {
+                        setSelectedMode(mode.id)
+                        setToolsOpen(false)
+                      }}
+                      className={cn(
+                        'flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer',
+                        mode.id === selectedModeId ? 'bg-[var(--lagoon)]/10' : 'hover:bg-muted',
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${mode.gradient} text-foreground`}
+                      >
+                        <mode.icon className="size-3" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium text-foreground">
+                          {mode.name}
+                        </span>
+                        <span className="block text-xs leading-snug text-muted-foreground">
+                          {mode.tagline}
+                        </span>
+                      </span>
+                      {mode.id === selectedModeId ? (
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-[var(--lagoon)]" />
+                      ) : null}
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : activePanel === 'variants' ? (

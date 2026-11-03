@@ -42,7 +42,7 @@ export function MobilePickerSheet() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Model and sources"
-        className="tap-44 flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-border/60 bg-muted px-2.5 shadow-sm transition-colors duration-200 hover:bg-muted/80 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        className="tap-44 flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
         <span className="flex size-5 shrink-0 items-center justify-center rounded bg-background/80">
           {model?.providerId ? (
@@ -65,11 +65,11 @@ export function MobilePickerSheet() {
             style={model?.providerId ? { display: 'none' } : undefined}
           />
         </span>
-        <span className="max-w-[7rem] truncate text-[13px] font-semibold text-foreground">
+        <span className="max-w-[7rem] truncate text-[13px] font-medium text-foreground">
           {model?.label ?? 'Models'}
         </span>
         {sources.length > 0 && (
-          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-primary">
+          <span className="text-[11px] tabular-nums text-muted-foreground">
             {sources.length}
           </span>
         )}

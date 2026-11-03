@@ -30,7 +30,6 @@ import {
   AttachmentAction,
   AttachmentGroup,
 } from '#/components/ui/attachment'
-import { ModePicker } from '#/components/chat/mode-picker'
 import { CouncilModelPicker } from '#/components/chat/council-model-picker'
 import { isCouncilMode } from '#/lib/modes/catalog'
 import { useUploadStore } from '#/lib/stores/upload'
@@ -38,9 +37,9 @@ import { UPLOAD_MAX_BYTES, isAllowedFile } from '#/lib/upload-config'
 import { useImagePaste } from '#/lib/use-image-paste'
 import { useAutoResize } from '#/lib/use-auto-resize'
 import { useHaptics } from '#/lib/use-haptics'
+import { useIsMobile } from '#/hooks/use-mobile'
 import { useChatStore } from '#/lib/stores/chat'
 import { useUser } from '#/lib/use-user'
-import { useIsMobile } from '#/hooks/use-mobile'
 import { useTheme } from '#/components/theme-provider'
 import { toast } from 'sonner'
 import { cn } from '#/lib/utils'
@@ -306,12 +305,12 @@ export const ChatInput = memo(
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
                 placeholder={isLoading ? 'Loading conversation…' : placeholderTexts ? '' : placeholder}
-                className="w-full resize-none border-0 bg-transparent px-3 pt-3 pb-1.5 text-base text-foreground placeholder:text-[15px] placeholder:text-muted-foreground outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1 text-base text-foreground placeholder:text-[15px] placeholder:text-muted-foreground outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 rows={1}
               />
               {/* Rotating placeholder overlay — sits on top of the empty textarea (Scira-style). */}
               {placeholderTexts && !input && !isLoading && (
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-3">
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3.5 pt-3">
                   <Suspense
                     fallback={
                       <span className="text-[15px] text-muted-foreground">
@@ -338,8 +337,6 @@ export const ChatInput = memo(
               <Suspense fallback={<ToolbarFallback />}>
                 <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
               </Suspense>
-              <ModePicker />
-              {councilActive && <CouncilModelPicker />}
             </>
           }
           toolbarRight={
@@ -353,9 +350,13 @@ export const ChatInput = memo(
                   <Suspense fallback={<ToolbarFallback />}>
                     <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showPlus={false} />
                   </Suspense>
-                  <Suspense fallback={<ToolbarFallback width="h-8 w-[6.5rem]" />}>
-                    <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
-                  </Suspense>
+                  {councilActive ? (
+                    <CouncilModelPicker />
+                  ) : (
+                    <Suspense fallback={<ToolbarFallback width="h-8 w-[6.5rem]" />}>
+                      <ModelSelector value={selectedModelSlug} onValueChange={setSelectedModelSlug} />
+                    </Suspense>
+                  )}
                 </>
               )}
               {isRunning && stop ? (
