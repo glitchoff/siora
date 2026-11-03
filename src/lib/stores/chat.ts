@@ -40,6 +40,13 @@ interface ChatState {
   selectedReasoning: string
   /** Active mode (agent/mode) id — see `#/lib/modes/registry`. Defaults to the main Siora mode. */
   selectedModeId: string
+  /**
+   * Council member model slugs, used only when `selectedModeId` is a council
+   * mode. The selected model is the synthesizer; these are the members that
+   * answer in parallel. Not persisted across reloads — a council is chosen
+   * per conversation start, like Perplexity's.
+   */
+  councilModels: string[]
   pendingMessage: PendingMessage | null
 
   allThreads: ThreadListItem[]
@@ -63,6 +70,8 @@ interface ChatState {
   setSelectedModel: (slug: string) => void
   setSelectedReasoning: (reasoning: string) => void
   setSelectedMode: (modeId: string) => void
+  /** Toggle a model in/out of the council. No-ops at the size bounds. */
+  toggleCouncilModel: (slug: string, bounds: { min: number; max: number }) => void
   setPendingMessage: (msg: PendingMessage | null) => void
 
   switchToChat: (id: string, msg?: PendingMessage, title?: string) => void
@@ -185,6 +194,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   selectedModelSlug: getDefaultModelSlug(),
   selectedReasoning: '',
   selectedModeId: DEFAULT_MODE_ID,
+  councilModels: [],
   pendingMessage: null,
 
   allThreads: [],
@@ -216,6 +226,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ selectedReasoning: reasoning })
   },
   setSelectedMode: (modeId) => set({ selectedModeId: modeId }),
+  toggleCouncilModel: (slug, { min, max }) =>
+    set((s) => {
+      const has = s.councilModels.includes(slug)
+      if (has) {
+        // Never drop below the minimum — the user must deselect one and pick
+        // another, not end up with a one-model "council".
+        if (s.councilModels.length <= min) return s
+        return { councilModels: s.councilModels.filter((m) => m !== slug) }
+      }
+      if (s.councilModels.length >= max) return s
+      return { councilModels: [...s.councilModels, slug] }
+    }),
   setPendingMessage: (msg) => set({ pendingMessage: msg }),
 
   switchToChat: (id, msg, title) =>

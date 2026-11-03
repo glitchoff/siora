@@ -193,7 +193,10 @@ const defaultComponents = memoizeMarkdownComponents({
     <div className="aui-md-table-wrapper my-3 overflow-x-auto">
       <table
         className={cn(
-          "aui-md-table w-full border-separate border-spacing-0",
+          // `min-w-full` + a comfortable min width per column: on a phone a
+          // five-column comparison must scroll, not squash every cell to one
+          // word per line. Short tables are unaffected — they stay full width.
+          "aui-md-table w-full min-w-full border-separate border-spacing-0 [&_td]:min-w-[7rem] [&_th]:min-w-[7rem] [&_td:first-child]:min-w-[9rem] [&_th:first-child]:min-w-[9rem]",
           className,
         )}
         {...props}

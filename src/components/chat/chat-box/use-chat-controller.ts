@@ -23,6 +23,7 @@ import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
 import { fetchThreadPayload } from "#/lib/chat-api";
 import { useSourceStore } from "#/lib/stores/source";
+import { isCouncilMode } from "#/lib/modes/catalog";
 import type { ElicitationRequest } from "@ai-sdk/mcp";
 
 export type ChatController = ReturnType<typeof useChatController>;
@@ -287,6 +288,10 @@ useEffect(() => {
             sources,
             timezone: tz,
             modeId: useChatStore.getState().selectedModeId,
+            ...(isCouncilMode(useChatStore.getState().selectedModeId) &&
+            useChatStore.getState().councilModels.length > 0
+              ? { councilModels: useChatStore.getState().councilModels }
+              : {}),
             ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
             ...(isNew ? { isNew: true, title: currentTitle } : {}),
           }),
@@ -338,6 +343,10 @@ useEffect(() => {
             sources,
             timezone: tz,
             modeId: useChatStore.getState().selectedModeId,
+            ...(isCouncilMode(useChatStore.getState().selectedModeId) &&
+            useChatStore.getState().councilModels.length > 0
+              ? { councilModels: useChatStore.getState().councilModels }
+              : {}),
             ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
           }),
         });

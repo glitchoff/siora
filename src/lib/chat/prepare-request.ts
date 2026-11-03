@@ -43,8 +43,10 @@ import {
   modeHasFixedTools,
   modeAllowsMcp,
   modeDefaultModel,
+  modeCapabilities,
   resolveModeSkills,
 } from '#/lib/modes/resolve'
+import { normaliseCouncilModels } from '#/lib/modes/model-council/synthesis'
 import { getMode } from '#/lib/modes/registry'
 import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
@@ -67,6 +69,12 @@ export type ParsedChatBody = {
   sources?: Source[]
   /** Active mode/agent id (see `#/lib/modes/registry`). */
   modeId?: string
+  /**
+   * Model slugs for a `council` mode. The request's `modelSlug` is the
+   * synthesizer; these are the members that answer in parallel. Ignored by
+   * every non-council mode.
+   */
+  councilModels?: string[]
   /**
    * Set by the DO's `/start-scheduled` route only. Switches the agent to its
    * unattended persona — nobody can answer a follow-up question in a
@@ -91,6 +99,11 @@ export type PreparedChatRequest = {
   modeId: string | undefined
   model: SioraModel
   languageModel: ResolvedModel['languageModel']
+  /**
+   * Council members for a `council` mode, already tier-gated and resolved.
+   * Empty for every other mode. The request's own `model` is the synthesizer.
+   */
+  councilMembers: { model: SioraModel; languageModel: ResolvedModel['languageModel'] }[]
   reasoning: ReturnType<typeof resolveReasoningEffort>
   previousDbMessagesRaw: StoredMessage[]
   tools: import('ai').ToolSet
@@ -176,6 +189,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     reasoning: reasoningBody,
     sources,
     modeId: rawModeId,
+    councilModels: rawCouncilModels,
   } = body
 
   // Client-supplied mode id — must be a string before it is persisted to
@@ -246,6 +260,33 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   }
 
   const reasoning = resolveReasoningEffort(model, reasoningBody)
+
+  // Council members: only for a `council` mode, only for signed-in users (a
+  // guest has no billing identity to fan out across models), and only models
+  // the caller can actually access — the client's picker is UX, the server is
+  // truth, exactly as with the single-model tier gate above.
+  let councilMembers: PreparedChatRequest['councilMembers'] = []
+  if (modeCapabilities(modeId).execution === 'council' && userId) {
+    const requested = Array.isArray(rawCouncilModels)
+      ? rawCouncilModels.filter((m): m is string => typeof m === 'string')
+      : []
+    const slugs = normaliseCouncilModels(requested, model.value)
+    for (const slug of slugs) {
+      const member = getModelBySlug(slug)
+      if (!member) continue
+      if (!canAccess(member.tier, planTier)) {
+        return {
+          error: jsonError(
+            `${member.label} is Pro-only. Remove it from the council or upgrade.`,
+            403,
+            API_ERROR_CODES.MODEL_TIER,
+          ),
+        }
+      }
+      const resolved = await resolveLanguageModel(slug)
+      councilMembers.push({ model: resolved.model, languageModel: resolved.languageModel })
+    }
+  }
 
   // History is a DB read owned by a user. A guest's transcript arrives in
   // `clientMessages` instead, so the query is skipped entirely for them.
@@ -350,6 +391,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     modeId,
     model,
     languageModel,
+    councilMembers,
     reasoning,
     previousDbMessagesRaw,
     tools,

@@ -110,6 +110,15 @@ export interface ModeCapabilities {
   }
   /** Execution shape. `council` is deferred (type only, unused for now). */
   execution?: 'single' | 'council'
+  /**
+   * Step budget for the agent's own turn — how many model→tool→model rounds it
+   * may take before it must answer. Omitted = the global `MAX_STEPS`.
+   *
+   * A sealed agent (newspaper) needs a large budget; a reader like the council
+   * synthesizer needs a small one. This is the per-agent knob; see TICKET-077
+   * for the fuller model (tool allow-lists, per-agent sandbox/MCP policy).
+   */
+  maxSteps?: number
 }
 
 /** The config half of a mode — everything that lives in `agent.ts`. */

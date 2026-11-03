@@ -36,6 +36,12 @@ import {
 	prepareChatRequest,
 } from "#/lib/chat/prepare-request.ts";
 import type { ChatSocketPayload } from "#/lib/chat/websocket-protocol.ts";
+import {
+	buildCouncilMemberPrompt,
+	buildCouncilSynthesisPrompt,
+	type CouncilMember,
+} from "#/lib/modes/model-council/synthesis.ts";
+import type { CouncilPersist } from "#/lib/chat/model-hooks.ts";
 import { saveMessagesQuietly } from "#/lib/db/messages";
 import { createLogger } from "#/lib/logger";
 import {
@@ -45,7 +51,7 @@ import {
 	unregisterElicitationChannel,
 } from "#/lib/mcp/elicitation.ts";
 import { DEFAULT_MODE_ID } from "#/lib/modes/catalog";
-import { buildModeSystemPrompt, modeAllowsMcp } from "#/lib/modes/resolve";
+import { buildModeSystemPrompt, modeAllowsMcp, modeMaxSteps } from "#/lib/modes/resolve";
 import {
 	formatTaskResult,
 	TASK_INBOX_PREFIX,
@@ -790,6 +796,7 @@ export class ChatGeneration {
 				modeId,
 				model,
 				languageModel,
+				councilMembers,
 				reasoning,
 				userId,
 				previousDbMessagesRaw,
@@ -890,6 +897,7 @@ export class ChatGeneration {
 			const {
 				convertToModelMessages,
 				createUIMessageStream,
+				generateText,
 				pruneMessages,
 				streamText,
 				toUIMessageStream,
@@ -912,6 +920,11 @@ export class ChatGeneration {
 			// they diverge, the replayed message and the persisted one duplicate.
 			const assistantMsgId = crypto.randomUUID();
 
+			// Council results, filled by the member round below and read by
+			// `onEnd` when it persists. Declared here because the callbacks are
+			// built before the members run.
+			const councilResult: CouncilPersist = { members: [], dropped: [] };
+
 			// Work the stream must not wait for, but the DO must stay alive for
 			// (the title rename). Awaited in this method's `finally`.
 			const callbacks = buildModelCallbacks({
@@ -922,6 +935,7 @@ export class ChatGeneration {
 				startTime,
 				assistantMsgId,
 				modeId,
+				council: councilResult,
 				isFirstPersistedMessage,
 				getSaveDbPromise: () => saveDbPromise,
 				titlePromise,
@@ -935,10 +949,104 @@ export class ChatGeneration {
 				tools: tools as Record<string, any>,
 			});
 
+			// ── Model Council ──────────────────────────────────────────────
+			// Members answer the SAME question independently, in parallel, with
+			// no tools. The synthesizer (the request's own model) then writes one
+			// answer from their replies. Billing reserves and settles per member
+			// model, so each answer is charged at its own price — not the
+			// synthesizer's.
+			//
+			// The answers are collected in a holder declared BEFORE the callbacks
+			// below: `onEnd` reads it when it persists, which happens after the
+			// member round, but the callbacks object is built before it runs.
+			let synthesisPrompt = systemPrompt;
+			const councilMemberAnswers: CouncilMember[] = [];
+			const councilDropped: string[] = [];
+			if (councilMembers.length > 0) {
+				const settled = await Promise.allSettled(
+					councilMembers.map(async ({ model: memberModel, languageModel: memberLm }) => {
+						try {
+							await billing?.reserveStep(
+								modelMessages as any,
+								memberModel,
+							);
+						} catch (err) {
+							// Can't afford this member — drop it, keep the council.
+							console.error("[do:chat] council reserve failed", err);
+							throw err;
+						}
+						const out = await generateText({
+							model: memberLm,
+							messages: modelMessages,
+							// Members get their own prompt, not the chat system prompt:
+							// it advertises tools they do not have (a member would
+							// announce a search and then stop) and invites questions
+							// nobody will answer.
+							instructions: buildCouncilMemberPrompt(),
+							temperature: memberModel.defaults.temperature,
+							maxOutputTokens: memberModel.defaults.maxTokens,
+							abortSignal: this.abortController?.signal,
+						});
+						await billing?.settleStep(
+							{
+								inputTokens: out.usage?.inputTokens ?? 0,
+								cacheReadTokens:
+									(out.usage?.inputTokenDetails as { cacheReadTokens?: number } | undefined)
+										?.cacheReadTokens ?? 0,
+								outputTokens: out.usage?.outputTokens ?? 0,
+							},
+							memberModel,
+						);
+						return {
+							modelId: memberModel.value,
+							label: memberModel.label,
+							text: out.text,
+						} satisfies CouncilMember;
+					}),
+				);
+
+				settled.forEach((r, i) => {
+					if (r.status === "fulfilled" && r.value.text.trim()) {
+						councilMemberAnswers.push(r.value);
+					} else {
+						councilDropped.push(councilMembers[i].model.label);
+					}
+				});
+
+				if (councilMemberAnswers.length === 0) {
+					this.broadcast({
+						type: "chat:error",
+						error: "Every model in the council failed. Try again, or switch back to a single model.",
+					});
+					await this.state.storage.put(STORAGE_STATUS, "error");
+					return;
+				}
+
+				// Hand the answers to the persister before the synthesis streams —
+				// `onEnd` reads this holder, not the local arrays.
+				councilResult.members = councilMemberAnswers;
+				councilResult.dropped = councilDropped;
+
+				synthesisPrompt = buildCouncilSynthesisPrompt(
+					councilMemberAnswers,
+					councilDropped,
+				);
+				this.broadcast({
+					type: "chat:council",
+					data: {
+						members: councilMemberAnswers.map((m) => ({
+							modelId: m.modelId,
+							label: m.label,
+						})),
+						dropped: councilDropped,
+					},
+				} as ChatSocketPayload);
+			}
+
 			const result = streamText({
 				model: languageModel,
 				messages: modelMessages,
-				instructions: systemPrompt,
+				instructions: synthesisPrompt,
 				...(reasoning ? { reasoning: reasoning as any } : {}),
 				temperature: model.defaults.temperature,
 				maxOutputTokens: model.defaults.maxTokens,
@@ -952,7 +1060,8 @@ export class ChatGeneration {
 				stopWhen: (options: any) =>
 					this.abortController?.signal.aborted
 						? true
-						: (options?.steps?.length ?? 0) - injectedSteps >= MAX_STEPS,
+						: (options?.steps?.length ?? 0) - injectedSteps >=
+							(modeMaxSteps(modeId) ?? MAX_STEPS),
 				abortSignal: this.abortController.signal,
 				prepareStep: async ({ messages }) => {
 					const drained = await this.drainTaskInbox();

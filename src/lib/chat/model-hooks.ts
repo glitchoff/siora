@@ -29,6 +29,16 @@ export function createGenerationState(): GenerationState {
   return { abortReason: null, partialStepText: '', partialStepReasoning: '' }
 }
 
+/**
+ * Council members and their answers, as persisted on the assistant message.
+ * A mutable holder: the member round runs after the callbacks are built, and
+ * `onEnd` reads whatever the holder contains at persist time.
+ */
+export type CouncilPersist = {
+  members: { modelId: string; label: string; text: string }[]
+  dropped: string[]
+}
+
 export type ModelHooksDeps = {
   state: GenerationState
   modelValue: string
@@ -38,7 +48,13 @@ export type ModelHooksDeps = {
   startTime: number
   assistantMsgId: string
   /** Active mode/agent id — stamped onto the assistant message metadata. */
-  modeId?: string | null
+  modeId?: string
+  /**
+   * Council members and their answers. Persisted on the assistant message so a
+   * reload still shows who said what — the member round happens before the
+   * stream, so these never reach `steps` and would otherwise be lost.
+   */
+  council?: CouncilPersist | null
   isFirstPersistedMessage: boolean
   getSaveDbPromise: () => Promise<void> | null
   titlePromise: Promise<string | null>
@@ -63,6 +79,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
     startTime,
     assistantMsgId,
     modeId,
+    council,
     isFirstPersistedMessage,
     getSaveDbPromise,
     titlePromise,
@@ -122,6 +139,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
               metadata: {
                 model: modelValue,
                 modeId: modeId ?? undefined,
+                ...(council ? { council } : {}),
                 durationSec: (Date.now() - startTime) / 1000,
                 status: 499,
               },
@@ -164,6 +182,7 @@ export function buildModelCallbacks(deps: ModelHooksDeps) {
               metadata: {
                 model: modelValue,
                 modeId: modeId ?? undefined,
+                ...(council ? { council } : {}),
                 usage: event?.usage
                   ? {
                       promptTokens: event.usage.inputTokens ?? 0,

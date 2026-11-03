@@ -6,7 +6,9 @@
  * conditionals" over the normal chat pipeline, not a separate code path.
  */
 import { getMode } from './registry'
+import { isCouncilMode } from './catalog'
 import type { ModeActionType, ModeConfig } from './types'
+import { COUNCIL_MAX_STEPS } from './model-council/synthesis'
 import type { Source } from '#/lib/tools/group-config'
 import { buildSystemPrompt, type UserContext } from '#/lib/ai/system'
 
@@ -28,6 +30,24 @@ export function modeHasFixedTools(modeId: string | undefined): boolean {
   const mode = getMode(modeId)
   return Boolean(mode && !mode.sourcesFromUser && mode.tools.length > 0)
 }
+
+/**
+ * The mode's step budget, or undefined for the global default.
+ *
+ * Council modes cap lower than any single-agent turn regardless of what an
+ * agent declares: the synthesizer reads N answers and writes one, so extra
+ * rounds only let it wander further from what the members said.
+ */
+export function modeMaxSteps(modeId: string | undefined): number | undefined {
+  const declared = modeCapabilities(modeId).maxSteps
+  if (isCouncilMode(modeId)) return Math.min(declared ?? COUNCIL_MAX_STEPS, COUNCIL_MAX_STEPS)
+  return declared
+}
+
+// `isCouncilMode` lives in `catalog.ts` (client-safe) and is re-exported here so
+// server code has one import site. Do NOT define it in this file — the client
+// importing it from here would pull `registry.ts` and the tool graph with it.
+export { isCouncilMode } from './catalog'
 
 /** True when a mode should be offered MCP connectors. */
 export function modeAllowsMcp(modeId: string | undefined): boolean {

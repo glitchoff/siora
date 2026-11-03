@@ -11,10 +11,23 @@ import { modeConfig as siora } from './siora/agent'
 import { modeConfig as chessTeacher } from './chess-teacher/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 import { modeConfig as newspaper } from './newspaper/agent'
+import { modeConfig as modelCouncil } from './model-council/agent'
 
-const MODE_CATALOG: ModeConfig[] = [siora, chessTeacher, movieGuide, newspaper]
+const MODE_CATALOG: ModeConfig[] = [
+  siora,
+  chessTeacher,
+  movieGuide,
+  newspaper,
+  modelCouncil,
+]
 
-export const ACTIVE_MODES: string[] = ['siora', 'chess-teacher', 'movie-guide', 'newspaper']
+export const ACTIVE_MODES: string[] = [
+  'siora',
+  'chess-teacher',
+  'movie-guide',
+  'newspaper',
+  'model-council',
+]
 
 export const DEFAULT_MODE_ID = 'siora'
 
@@ -22,8 +35,26 @@ export function getModeConfig(id: string): ModeConfig | undefined {
   return MODE_CATALOG.find((m) => m.id === id)
 }
 
-/** Modes shown in the picker — the capped roster in catalogue order. */
-export function getActiveModes(): ModeConfig[] {
+/**
+ * True when a mode runs several models and synthesizes one answer.
+ *
+ * Lives here, not in `resolve.ts`, because client components need it: importing
+ * from `resolve.ts` drags in `registry.ts` → every mode's `tools.ts` →
+ * `#/lib/tools` → the sandbox and Node `Buffer`, which crashes the browser
+ * bundle. `resolve.ts` re-exports this so server code keeps one import site.
+ */
+export function isCouncilMode(id: string | undefined): boolean {
+  if (!id) return false
+  return getModeConfig(id)?.capabilities?.execution === 'council'
+}
+
+/** The mode's step budget, or undefined for the global default. */
+export function modeMaxSteps(id: string | undefined): number | undefined {
+  if (!id) return undefined
+  return getModeConfig(id)?.capabilities?.maxSteps
+}
+
+/** Modes shown in the picker — the capped roster in catalogue order. */export function getActiveModes(): ModeConfig[] {
   return ACTIVE_MODES.map((id) => getModeConfig(id)).filter(
     // `hidden` agents stay resolvable by id (old threads/schedules) but are
     // never offered in the picker.

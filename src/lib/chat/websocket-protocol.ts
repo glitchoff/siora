@@ -53,6 +53,15 @@ export type ServerToClientPayload =
 			type: "chat:elicitation";
 			data: { id: string; request: ElicitationRequest };
 	  }
-	| { type: "chat:elicitation-close"; data: { id: string } };
+	| { type: "chat:elicitation-close"; data: { id: string } }
+	/**
+	 * A council turn finished its member round. Broadcast before the synthesis
+	 * streams so the thread can show which models answered while the synthesizer
+	 * is still writing.
+	 */
+	| {
+			type: "chat:council";
+			data: { members: { modelId: string; label: string }[]; dropped: string[] };
+	  };
 
 export type ChatSocketPayload = ClientToServerPayload | ServerToClientPayload;
