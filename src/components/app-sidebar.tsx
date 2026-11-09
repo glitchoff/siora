@@ -104,7 +104,7 @@ export function AppSidebar() {
               onClick={toggleSidebar}
               aria-label="Open sidebar"
               title="Open sidebar"
-              className="flex items-center gap-2 px-2 py-2 text-foreground transition-colors duration-150 hover:text-[var(--lagoon-deep)] focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none active:opacity-70"
+              className="flex items-center gap-2 rounded-lg px-2 py-2 text-foreground transition-colors duration-150 hover:text-[var(--lagoon-deep)] focus-visible:ring-sidebar-ring focus-visible:ring-2 focus-visible:outline-none active:opacity-70"
             >
               <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
             </button>
@@ -161,7 +161,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator className="mx-2" />
+        <SidebarSeparator className="mx-2 my-2" />
 
         <Suspense fallback={<ThreadListSkeleton />}>
           <ThreadList />
@@ -169,7 +169,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarSeparator />
-      <SidebarFooter>
+      <SidebarFooter className="pt-0">
         <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
           {showUpgrade && (
             <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">

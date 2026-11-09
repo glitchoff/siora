@@ -12,9 +12,13 @@
  * in a navigation list does not earn its place.
  *
  * Rows are taller on mobile (`h-11`) to clear the 44px touch target.
+ *
+ * `transition-none` cancels the base button's `transition-[width,height,
+ * padding,...]`: the rail's own collapse is what moves, and rows animating
+ * their own height/padding inside it stutter on weak devices. Colour only.
  */
 export const sidebarRowClasses =
-  'h-11 gap-2.5 rounded-lg px-2.5 text-sm font-normal text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-foreground active:bg-sidebar-hover md:h-9 group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0'
+  'h-11 gap-2 rounded-lg px-2.5 text-sm font-normal text-sidebar-foreground transition-[color,background-color] duration-150 hover:bg-sidebar-hover hover:text-foreground active:bg-sidebar-hover md:h-9 group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0'
 
 /**
  * Current page / current thread. A flat tint one step above the hover wash plus
