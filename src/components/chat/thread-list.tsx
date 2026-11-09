@@ -219,9 +219,9 @@ export function ThreadList() {
     return (
       <SidebarGroup className="group-data-[collapsible=icon]:hidden">
         <SidebarGroupContent>
-          <div className="flex flex-col gap-1 px-2">
+          <div className="flex flex-col gap-1 px-2 py-1">
             {[0, 1, 2].map(i => (
-              <Skeleton key={i} className="h-8 w-full rounded-lg" />
+              <Skeleton key={i} className="h-8 w-full animate-none rounded-lg bg-muted/40" />
             ))}
           </div>
         </SidebarGroupContent>
@@ -247,22 +247,10 @@ export function ThreadList() {
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupContent>
-        {!searching && pinned.length > 0 && (
-          <div className="px-2 pb-1 pt-1">
-            <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              <PinIcon size={15} />
-              <span className="truncate">Pinned</span>
-            </div>
-          </div>
-        )}
-        {!searching && pinned.length > 0 && (
-          <SidebarMenu className="mb-1">{pinned.map(renderThread)}</SidebarMenu>
-        )}
-
         <div className="px-2 pb-1 pt-1">
           <div className="flex items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              <MessageCircleIcon size={15} />
+              <MessageCircleIcon size={16} />
               <span className="truncate">Chats</span>
             </div>
             {!isAnon && (
@@ -356,16 +344,26 @@ export function ThreadList() {
               ))
             )
           ) : (
-            groupThreads(recent).map(group => (
-              <Fragment key={group.label}>
+            <>
+              {pinned.length > 0 && (
                 <SidebarMenuItem className="pointer-events-none">
                   <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                    {group.label}
+                    Pinned
                   </div>
                 </SidebarMenuItem>
-                {group.items.map(renderThread)}
-              </Fragment>
-            ))
+              )}
+              {pinned.map(renderThread)}
+              {groupThreads(recent).map(group => (
+                <Fragment key={group.label}>
+                  <SidebarMenuItem className="pointer-events-none">
+                    <div className="px-2 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                      {group.label}
+                    </div>
+                  </SidebarMenuItem>
+                  {group.items.map(renderThread)}
+                </Fragment>
+              ))}
+            </>
           )}
           {hasMore && !isAnon ? (
             <SidebarMenuItem>

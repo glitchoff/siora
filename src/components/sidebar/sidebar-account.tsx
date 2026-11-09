@@ -159,34 +159,34 @@ export function SidebarAccount() {
           </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => go('/settings')}>
-          <SettingsIcon size={15} className="mr-2" />
+          <SettingsIcon />
           Settings
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/pricing')}>
-          <ZapIcon size={15} className="mr-2" />
+          <ZapIcon />
           {billing?.plan && billing.plan.status === 'active'
             ? 'Manage subscription'
             : 'Upgrade plan'}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/blog')}>
-          <MegaphoneIcon size={15} className="mr-2" />
+          <MegaphoneIcon />
           Blog
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/about')}>
-          <InfoIcon size={15} className="mr-2" />
+          <InfoIcon />
           About Siora
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => go('/privacy')}>
-          <ShieldCheckIcon size={15} className="mr-2" />
+          <ShieldCheckIcon />
           Privacy Policy
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/terms')}>
-          <FileTextIcon size={15} className="mr-2" />
+          <FileTextIcon />
           Terms of Service
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/contact')}>
-          <InfoIcon size={15} className="mr-2" />
+          <InfoIcon />
           Contact
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -196,9 +196,9 @@ export function SidebarAccount() {
           onClick={() => void handleSignOut()}
         >
           {signingOut ? (
-            <Loader2Icon size={15} className="mr-2 animate-spin" />
+            <Loader2Icon className="animate-spin" />
           ) : (
-            <LogOutIcon size={15} className="mr-2" />
+            <LogOutIcon />
           )}
           {signingOut ? 'Signing out…' : 'Sign out'}
           </DropdownMenuItem>
