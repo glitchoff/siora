@@ -95,7 +95,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
   return (
     <div ref={wrapRef} className="relative">
       <div className="relative">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
           onChange={(e) => {
@@ -118,7 +118,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
             }
           }}
           placeholder="Search settings"
-          className="h-9 w-full rounded-lg pr-9 pl-9 text-sm"
+          className="h-9 w-full rounded-lg pr-9 pl-8 text-sm"
           aria-label="Search settings"
         />
         {query && (
@@ -129,7 +129,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
               setOpen(false)
             }}
             aria-label="Clear search"
-            className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <XIcon className="size-4" />
           </button>
@@ -140,7 +140,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
         <div
           role="listbox"
           aria-label="Search results"
-          className="absolute top-full right-0 left-0 z-30 mt-2 max-h-72 overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-md"
+          className="absolute top-full right-0 left-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-border bg-popover py-1 shadow-md"
         >
           {results.length === 0 ? (
             <p className="px-3 py-3 text-center text-sm text-muted-foreground">
@@ -158,7 +158,7 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
                   onMouseEnter={() => setActive(i)}
                   onClick={() => jumpTo(r.tab)}
                   className={cn(
-                    'flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus-visible:outline-none',
+                    'flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
                     i === active ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >
@@ -176,53 +176,68 @@ function SettingsSearch({ onJump }: { onJump: (tab: SettingsTab) => void }) {
   )
 }
 
+/**
+ * Settings shares the app sidebar's instrument: a plain list, no card. The
+ * current section is the only thing wearing the accent — the same 2px lagoon
+ * left rule and 12% fill the sidebar's active row uses. Below `md` the list
+ * turns into a horizontal strip so every section stays reachable on a phone.
+ */
+const SECTION_ROW =
+  'flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-9 md:w-full'
+const SECTION_ROW_ACTIVE =
+  'bg-[var(--lagoon)]/12 font-medium text-foreground shadow-[inset_2px_0_0_0_var(--lagoon)]'
+const SECTION_ROW_IDLE = 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+
 function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general')
   const { user } = useUser()
 
   return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row">
-      {/* Section rail. A list, not a card — the same 2px left rule the app
-          sidebar uses marks the current section, so the two read as one
-          instrument. Below md it becomes a scrollable strip above the pane. */}
-      <aside className="shrink-0 border-b border-border md:w-52 md:border-r md:border-b-0">
-        <div className="flex flex-col gap-4 p-4 md:h-full md:overflow-y-auto">
-          <div className="hidden md:block">
-            <SettingsSearch onJump={setActiveTab} />
+    // One scroll container: the app shell already scrolls on non-chat routes,
+    // so the page only lays out. No `h-full`/`overflow-y-auto` here — an inner
+    // scroller inside a scrolling shell is a second scrollbar, and on a phone
+    // `h-full` of an auto-height parent did nothing at all.
+    <div className="flex min-h-0 flex-col md:flex-row">
+      <aside className="shrink-0 border-b border-border md:flex md:w-52 md:flex-col md:border-r md:border-b-0">
+        {/* Desktop: the rail fills the column and the account sits at its
+            foot. It does not scroll on its own — the shell does. */}
+        <div className="flex flex-col gap-4 p-4 md:min-h-0 md:flex-1 md:justify-between md:gap-6">
+          <div className="flex flex-col gap-4">
+            <div className="hidden md:block">
+              <SettingsSearch onJump={setActiveTab} />
+            </div>
+
+            {/* Below md: one horizontal strip, every section reachable, 44px
+                tall rows and `thin-scrollbar` so the overflow is discoverable
+                without a visible bar eating the strip's height. */}
+            <nav
+              aria-label="Settings sections"
+              className="thin-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 md:mx-0 md:flex-col md:overflow-visible md:px-0"
+            >
+              {TABS.map((tab) => {
+                const Icon = tab.icon
+                const active = activeTab === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(SECTION_ROW, active ? SECTION_ROW_ACTIVE : SECTION_ROW_IDLE)}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                )
+              })}
+            </nav>
           </div>
 
-          <nav
-            aria-label="Settings sections"
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mx-0 md:flex-col md:overflow-visible md:px-0"
-          >
-            {TABS.map((tab) => {
-              const Icon = tab.icon
-              const active = activeTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-9 md:w-full',
-                    active
-                      ? 'bg-[var(--lagoon)]/10 font-medium text-foreground shadow-[inset_2px_0_0_0_var(--lagoon)]'
-                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              )
-            })}
-          </nav>
-
-          <AccountMiniCard user={user} className="mt-auto hidden md:block" />
+          <AccountMiniCard user={user} className="hidden md:flex" />
         </div>
       </aside>
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div className="min-w-0 flex-1">
         <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 sm:p-6 md:p-8">
           {activeTab === 'general' && <GeneralTab />}
           {activeTab === 'appearance' && <AppearanceTab />}
@@ -245,11 +260,11 @@ function AccountMiniCard({
   if (loading || !user) return null
   const name = user.name || user.email || 'Account'
   return (
-    <div className={cn('flex items-center gap-3 border-t border-border pt-4', className)}>
+    <div className={cn('items-center gap-3 border-t border-border pt-4', className)}>
       {user.image ? (
-        <img src={user.image} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+        <img src={user.image} alt="" className="size-8 shrink-0 rounded-full object-cover" />
       ) : (
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
           {name.charAt(0).toUpperCase()}
         </span>
       )}

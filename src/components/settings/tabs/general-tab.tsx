@@ -119,7 +119,10 @@ export function GeneralTab() {
             <span>{locationEnabled ? 'Location enabled' : 'Enable location'}</span>
           </Button>
           {locationEnabled && locationName && (
-            <p className="text-xs text-muted-foreground">{locationName}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <MapPinIcon className="size-3.5 shrink-0" />
+              {locationName}
+            </p>
           )}
         </div>
       </SettingsCard>
@@ -195,7 +198,7 @@ export function GeneralTab() {
             </SelectContent>
           </Select>
 
-          <div className="rounded-lg bg-muted/40 p-3">
+          <div>
             <p className="mb-2 text-xs text-muted-foreground">Preview</p>
             <ToolGroupPreview style={toolGroupStyle as ToolGroupStyle} />
           </div>
