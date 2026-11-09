@@ -11,18 +11,15 @@ export function SettingsHeader({
   return (
     <div>
       <h2 className="text-lg font-medium tracking-tight text-foreground">{title}</h2>
-      {description && (
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      )}
+      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
     </div>
   )
 }
 
 /**
- * One grouping per setting. Deliberately quiet: a muted surface and a hairline,
- * no shadow. Callers used to add their own borders inside this one, which is
- * how the page ended up with a card in a card in a card — anything nested in
- * here should be a plain row or a muted block, not another bordered card.
+ * One grouping per setting. Quiet by construction: a muted block on the pane,
+ * no border and no shadow, so nesting a row or another muted block inside it
+ * never reads as a card in a card. Callers should not add borders inside.
  */
 export function SettingsCard({
   title,
@@ -38,20 +35,13 @@ export function SettingsCard({
   contentClassName?: string
 }) {
   return (
-    <section
-      className={cn(
-        'flex flex-col gap-4 rounded-xl border border-border bg-card p-5',
-        className,
-      )}
-    >
+    <section className={cn('flex flex-col gap-4 rounded-[10px] bg-muted/30 p-5', className)}>
       {(title || description) && (
         <div>
           {title && (
             <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">{title}</h3>
           )}
-          {description && (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          )}
+          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
       )}
       <div className={contentClassName ?? 'flex flex-col gap-4'}>{children}</div>
@@ -75,9 +65,7 @@ export function SettingsRow({
       {(label || Icon) && (
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
-          {label && (
-            <span className="truncate text-sm text-foreground">{label}</span>
-          )}
+          {label && <span className="truncate text-sm text-foreground">{label}</span>}
         </div>
       )}
       {children}

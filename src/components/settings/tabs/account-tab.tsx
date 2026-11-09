@@ -13,12 +13,12 @@ import { SettingsHeader, SettingsCard } from '#/components/settings/settings-ui'
 function VerifiedBadge({ verified }: { verified: boolean }) {
   return verified ? (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <ShieldCheckIcon className="size-3.5" />
+      <ShieldCheckIcon className="size-4" />
       Verified
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 text-xs text-warning">
-      <ShieldCheckIcon className="size-3.5" />
+      <ShieldCheckIcon className="size-4" />
       Not verified
     </span>
   )
@@ -31,7 +31,7 @@ export function AccountTab() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-20">
-        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
         <p className="text-sm text-muted-foreground">Loading account</p>
       </div>
     )

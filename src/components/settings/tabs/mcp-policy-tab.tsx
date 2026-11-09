@@ -7,7 +7,6 @@ import { useMcpStore, type McpServerInfo } from '#/lib/mcp/store'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { cn } from 'cn'
 import {
   Select,
   SelectContent,
@@ -108,7 +107,7 @@ export function McpPolicyTab() {
         <p className="text-sm text-foreground/85">
           Sign in to manage your MCP approval policies.
         </p>
-        <Button onClick={() => useAuthModal.getState().open()}>Sign In</Button>
+        <Button onClick={() => useAuthModal.getState().open()}>Sign in</Button>
       </div>
     )
   }
@@ -120,7 +119,7 @@ export function McpPolicyTab() {
         description="Decides whether an MCP tool runs without asking, is blocked, or asks you first"
       />
 
-      <SettingsCard title="Add policy">
+      <SettingsCard title="Add a policy">
         <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto_auto] sm:items-end">
           <div>
             <Label className="mb-1 block text-xs">Connector</Label>
@@ -178,21 +177,16 @@ export function McpPolicyTab() {
             No policies yet. Tools without a policy ask for approval each time.
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="flex flex-col">
             {policies.map(policy => (
               <div
                 key={policy.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
+                className="flex items-center justify-between gap-3 border-t border-border/60 py-3 first:border-t-0"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm text-foreground">{policy.toolName}</span>
-                    <span
-                      className={cn(
-                        'text-xs',
-                        policy.action === 'always' ? 'text-success' : 'text-destructive',
-                      )}
-                    >
+                    <span className="text-xs text-muted-foreground">
                       {policy.action === 'always' ? 'Always allow' : 'Always deny'}
                     </span>
                   </div>
@@ -203,7 +197,7 @@ export function McpPolicyTab() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  className="size-11 shrink-0 text-muted-foreground hover:text-destructive md:size-7"
                   onClick={() => void removePolicy(policy.id)}
                   aria-label={`Remove policy for ${policy.toolName}`}
                 >
