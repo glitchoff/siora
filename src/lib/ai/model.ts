@@ -806,10 +806,19 @@ export const publicModels: SioraModel[] = models.filter(
 export const freeModels: SioraModel[] = publicModels.filter(m => (m.tier ?? 'free') === 'free')
 
 /**
- * The default model when none is named — always a FREE model, so a free/anon
- * user never lands on a locked Pro model by default.
+ * The default model when none is named.
+ *
+ * Pinned to a slug rather than `freeModels[0]` on purpose: the previous
+ * implicit rule meant the default silently changed (and broke) whenever the
+ * catalog order changed or a model was deprecated — see TICKET-081, where
+ * `freeModels[0]` was a model Workers AI killed on 2026-11-20.
+ *
+ * Must be a FREE-tier model that survives provider deprecations.
+ * `deepseek-v4.1-flash-1017` is Cloudflare's own recommendation: multimodal,
+ * reasoning, 1M context. It costs ~5x `glm-4.7-flash` per token — a deliberate
+ * quality-over-cost choice (human, 2026-11-10).
  */
-export const DEFAULT_MODEL_SLUG = freeModels[0]?.value ?? publicModels[0].value
+export const DEFAULT_MODEL_SLUG = "siora-cf-deepseek-v4.1-flash-1017"
 
 export function getModelBySlug(slug: string | null | undefined): SioraModel | undefined {
   if (!slug) return undefined
@@ -821,9 +830,14 @@ export function getPublicModelBySlug(slug: string | null | undefined): SioraMode
   return publicModels.find(m => m.value === slug)
 }
 
-/** Same as `getModelBySlug`, falling back to the default (free) model. */
+/** Same as `getModelBySlug`, falling back to the pinned default model. */
 export function getModelOrDefault(slug: string | null | undefined): SioraModel {
-  return getModelBySlug(slug) ?? freeModels[0] ?? publicModels[0]
+  return (
+    getModelBySlug(slug) ??
+    getModelBySlug(DEFAULT_MODEL_SLUG) ??
+    freeModels[0] ??
+    publicModels[0]
+  )
 }
 
 /**
@@ -883,7 +897,8 @@ export const ANON_ALLOWED_MODELS: readonly string[] = publicModels
   .filter((m) => (m.tier ?? 'free') === 'free')
   .map((m) => m.value)
 
-export const ANON_DEFAULT_MODEL = ANON_ALLOWED_MODELS[0] ?? publicModels[0]?.value
+/** Same model as the signed-in default, so a guest and a free user match. */
+export const ANON_DEFAULT_MODEL = DEFAULT_MODEL_SLUG
 
 /** Curated display order for the selector. Empty = catalog order. */
 export const MODEL_SORT_ORDER: Record<string, number> = {

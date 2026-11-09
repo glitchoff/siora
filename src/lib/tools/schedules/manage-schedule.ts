@@ -36,6 +36,7 @@ import {
 } from '#/lib/schedules/service'
 import { elicitApproval } from '#/lib/mcp/elicitation.ts'
 import { DEFAULT_MODE_ID } from '#/lib/modes/catalog'
+import { getModelBySlug } from '#/lib/ai/model'
 
 const actionSchema = z.discriminatedUnion('type', [
   z.object({
@@ -230,11 +231,16 @@ export const manageScheduleTool = tool({
           }
         }
 
+        // Name the model in the confirmation: the run happens unattended, so
+        // this is the user's only chance to notice a costly choice.
+        const chosenModel = model ?? ctx.modelSlug ?? undefined
+        const modelNote = chosenModel ? ` Model: ${getModelBySlug(chosenModel)?.label ?? chosenModel}.` : ''
         const summary =
-          ctx.scope === 'chat'
+          (ctx.scope === 'chat'
             ? `Schedule a chat: "${action.type === 'prompt' ? action.prompt : action.type}" — ` +
               `${trigger.cadence} at ${trigger.timeLocal} (${trigger.timezone}).`
-            : `Create a ${trigger.cadence} schedule for this agent at ${trigger.timeLocal} (${trigger.timezone}).`
+            : `Create a ${trigger.cadence} schedule for this agent at ${trigger.timeLocal} (${trigger.timezone}).`) +
+          modelNote
         if (!(await requireApproval(ctx, summary))) {
           return { ok: false, error: 'Schedule creation not confirmed.' }
         }
