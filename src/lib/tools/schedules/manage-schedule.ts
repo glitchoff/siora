@@ -76,6 +76,8 @@ interface ToolContext {
   streamId: string | null
   /** `chat` for the default mode, `agent` for a schedulable agent. */
   scope: 'agent' | 'chat'
+  /** Model the creating conversation ran on — inherited by the schedule. */
+  modelSlug: string | null
 }
 
 function getContext(ctx: unknown): ToolContext {
@@ -85,6 +87,7 @@ function getContext(ctx: unknown): ToolContext {
         agentId?: string | null
         streamId?: string | null
         schedulable?: boolean | null
+        modelSlug?: string | null
       }
     | undefined) ?? {}
   if (!c.userId || !c.agentId) {
@@ -96,6 +99,7 @@ function getContext(ctx: unknown): ToolContext {
     streamId: c.streamId ?? null,
     // An agent that is not explicitly schedulable schedules *chats*.
     scope: c.schedulable === true ? 'agent' : 'chat',
+    modelSlug: c.modelSlug ?? null,
   }
 }
 
@@ -244,7 +248,10 @@ export const manageScheduleTool = tool({
             ctx.scope === 'chat'
               ? ({ type: 'prompt', prompt: (action as { prompt: string }).prompt.trim(), generic: true } as ScheduleAction)
               : (action as ScheduleAction),
-          model,
+          // Inherit the creating conversation's model unless one was passed
+          // explicitly — a scheduled chat runs on the model the user was
+          // talking to, not the picker's first option.
+          model: model ?? ctx.modelSlug ?? undefined,
           inputs,
           connectionId,
           keepHistory,

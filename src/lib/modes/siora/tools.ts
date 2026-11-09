@@ -19,6 +19,7 @@ export const resolveSioraTools: ModeToolsResolver = async ({
   agentId,
   streamId,
   memoryEnabled,
+  modelSlug,
 }) => {
   const built = await getToolsForSources(
     sources,
@@ -33,6 +34,8 @@ export const resolveSioraTools: ModeToolsResolver = async ({
     streamId: streamId ?? threadId,
     // Chat scope: generic schedules, not an agent-bound one.
     schedulable: false,
+    // A scheduled chat inherits this conversation's model.
+    modelSlug,
   })
   return {
     tools: withSchedule.tools,

@@ -259,15 +259,21 @@ export function attachScheduleTool(
      * means chat scope — generic scheduled prompts in the default mode.
      */
     schedulable?: boolean
+    /**
+     * The model the creating conversation resolved to. A schedule made from a
+     * chat inherits it, so the run uses the same model the user was talking to.
+     */
+    modelSlug?: string
   },
 ): BuiltTools {
-  const { userId, agentId, streamId, schedulable = false } = ctx
+  const { userId, agentId, streamId, schedulable = false, modelSlug } = ctx
   built.tools.manage_schedule = manageScheduleTool
   built.toolsContext.manage_schedule = {
     userId: userId ?? null,
     agentId,
     streamId: streamId ?? null,
     schedulable,
+    modelSlug: modelSlug ?? null,
   }
   return built
 }

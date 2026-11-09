@@ -143,6 +143,12 @@ async function resolveModeTools(
     memoryEnabled?: boolean
     /** ISO-3166 alpha-2 from the edge — regional default for web_search. */
     country?: string
+    /**
+     * The model this conversation resolved to. Tools that create work which
+     * outlives the turn (e.g. `manage_schedule`) inherit it, so a schedule runs
+     * on the same model the user is talking to.
+     */
+    modelSlug?: string
   },
 ): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }> {
   const mode = getMode(modeId)
@@ -161,6 +167,7 @@ async function resolveModeTools(
     streamId: opts.threadId ?? null,
     memoryEnabled: opts.memoryEnabled,
     country: opts.country,
+    modelSlug: opts.modelSlug,
   })
 }
 
@@ -337,6 +344,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         enabledSkills,
         memoryEnabled,
         country: requestCountry,
+        modelSlug: model.value,
       })
     : await getToolsForSources(
         sources ?? [],

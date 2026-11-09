@@ -38,6 +38,12 @@ export type ModeToolsResolver = (opts: {
   memoryEnabled?: boolean
   /** ISO-3166 alpha-2 from the edge — the regional default for web_search. */
   country?: string
+  /**
+   * The model this conversation resolved to. Tools that create work outliving
+   * the turn inherit it — a schedule runs on the model the user is chatting
+   * with, not the mode's default or the picker's first option.
+   */
+  modelSlug?: string
 }) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
 
 /** A typed setup input an agent requires before it is usable (e.g. a chess username). */
