@@ -96,18 +96,6 @@ export const EMBEDDING_MODELS: EmbeddingModelInfo[] = [
 		maxInputTokens: 8192,
 		inputPrice: 0.012,
 	},
-	{
-		value: "siora-cf-embeddinggemma-300m",
-		label: "EmbeddingGemma 300M",
-		description: "Google EmbeddingGemma, 768-dim (beta)",
-		provider: "Google",
-		providerId: "google",
-		modelId: "@cf/google/embeddinggemma-300m",
-		dimensions: 768,
-		maxInputTokens: 8192,
-		inputPrice: 0,
-		beta: true,
-	},
 ];
 
 export function getEmbeddingModelBySlug(

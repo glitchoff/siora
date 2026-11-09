@@ -16,7 +16,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { agentSchedules, scheduledAgentRuns, threads as threadsTable } from '#/db/schema.ts'
-import { computeNextRunAt, MAX_RUNS_PER_USER_DAY } from '#/lib/schedules/service'
+import { computeNextRunAt, MAX_RUNS_PER_USER_DAY, resolveScheduleModel } from '#/lib/schedules/service'
 import { countRunsToday } from '#/lib/schedules/service'
 
 export interface ScheduledRunMessage {
@@ -108,7 +108,9 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
       scheduledFor: now.getTime(),
       action: s.action as unknown,
       inputs: (s.inputs ?? null) as Record<string, unknown> | null,
-      model: s.model,
+      // A retired model falls back to the default rather than failing every
+      // unattended run (TICKET-081).
+      model: resolveScheduleModel(s.model).model ?? null,
       keepHistory,
       timezone: s.timezone,
       isNew,

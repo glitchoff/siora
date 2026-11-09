@@ -15,18 +15,12 @@ import { getModelOrDefault, type SioraModel } from './model.ts'
 
 /** Cloudflare model IDs behind our slugs. */
 const WORKERS_AI_MODELS: Record<string, string> = {
-  'siora-cf-kimi-k2.6': '@cf/moonshotai/kimi-k2.6',
-  'siora-cf-kimi-k2.7-code': '@cf/moonshotai/kimi-k2.7-code',
   'siora-cf-glm-4.7-flash': '@cf/zai-org/glm-4.7-flash',
-  'siora-cf-zai-org-glm-5.2': '@cf/zai-org/glm-5.2',
   'siora-cf-zai-org-glm-5.3': '@cf/zai-org/glm-5.3',
-  'siora-cf-zai-org-glm-5.3-flash': '@cf/zai-org/glm-5.3-flash',
-  'siora-cf-deepseek-v4-flash-0731': '@cf/deepseek-ai/deepseek-v4-flash-0731',
   'siora-cf-deepseek-v4.1-flash-1017': '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-  'siora-cf-deepseek-v4-pro-0813': '@cf/deepseek-ai/deepseek-v4-pro-0813',
-  'siora-cf-deepseek-r1-distill-qwen-32b': '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b',
   'siora-cf-google-gemma-4-26b-a4b-it': '@cf/google/gemma-4-26b-a4b-it',
-  'siora-cf-nemotron-3-120b-a12b': '@cf/nvidia/nemotron-3-120b-a12b',
+  'siora-cf-qwen3.8-27b': '@cf/qwen/qwen3.8-27b',
+  'siora-cf-granite-4.0-h-micro': '@cf/ibm-granite/granite-4.0-h-micro',
   'siora-cf-llama-4-scout-17b-16e-instruct': '@cf/meta/llama-4-scout-17b-16e-instruct',
   'siora-cf-llama-3.2-1b-instruct': '@cf/meta/llama-3.2-1b-instruct',
   'siora-cf-llama-3.3-70b-instruct': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
@@ -112,8 +106,10 @@ const BEDROCK_MODELS: Record<string, { id: string; region: BedrockRegion }> = {
  * `createRetryable`.
  */
 const BEDROCK_WORKERS_AI_FALLBACK: Record<string, string> = {
-  // The title model must stay alive: it runs on every new thread.
-  'siora-cf-ministral-3-8b-instruct': '@cf/meta/llama-3.2-1b-instruct',
+  // The title model must stay alive: it runs on every new thread. Llama 3.2 1B
+  // is deprecated on 2026-11-20 (TICKET-081), so the standby is Granite 4.0
+  // Micro — the cheapest surviving model on Workers AI.
+  'siora-cf-ministral-3-8b-instruct': '@cf/ibm-granite/granite-4.0-h-micro',
 }
 
 /**
