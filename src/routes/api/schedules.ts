@@ -17,8 +17,13 @@ export const Route = createFileRoute('/api/schedules')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Sign in required' }, { status: 401 })
 
-        const { listSchedules, listRuns, countRunsToday, MAX_RUNS_PER_USER_DAY } =
-          await import('#/lib/schedules/service')
+        const {
+          listSchedules,
+          listRuns,
+          countRunsToday,
+          MAX_RUNS_PER_USER_DAY,
+          MAX_SCHEDULES_PER_USER,
+        } = await import('#/lib/schedules/service')
         const [schedules, runs, usedToday] = await Promise.all([
           listSchedules(userId),
           listRuns(userId, { limit: 50 }),
@@ -28,6 +33,7 @@ export const Route = createFileRoute('/api/schedules')({
           schedules,
           runs,
           cap: MAX_RUNS_PER_USER_DAY,
+          scheduleCap: MAX_SCHEDULES_PER_USER,
           usedToday,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         })

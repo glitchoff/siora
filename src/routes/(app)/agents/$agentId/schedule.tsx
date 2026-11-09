@@ -114,6 +114,10 @@ function AgentSchedulePage() {
 					data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 				}
 				detectedCountry={detectedCountry ?? undefined}
+				atScheduleLimit={
+					(data?.enabledSchedules ?? 0) >= (data?.scheduleCap ?? 5)
+				}
+				scheduleCap={data?.scheduleCap}
 				onSubmit={async (body) => {
 					const res = editing?.id
 						? await update(editing.id, body)

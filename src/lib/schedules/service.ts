@@ -19,6 +19,17 @@ import type { ModeActionType } from '#/lib/modes/types'
 /** Cap on scheduled runs/day/user across all agents (ask.md A-5 note). */
 export const MAX_RUNS_PER_USER_DAY = 10
 
+/**
+ * Cap on *enabled* schedules a user may hold across all agents and chats.
+ *
+ * Bounds the blast radius of an unattended system: every schedule is a timer
+ * that spends credits without anyone present, so five is already 5× the daily
+ * run cap in potential concurrency. Enforced in `createSchedule` — the single
+ * choke point shared by the dashboard routes and the `manage_schedule` tool, so
+ * neither front door can bypass it. Paused/cancelled schedules do not count.
+ */
+export const MAX_SCHEDULES_PER_USER = 5
+
 export type ScheduleCadence = 'daily' | 'weekly'
 
 export interface ScheduleActionPrompt {
@@ -168,6 +179,23 @@ export function validateModel(model: string | undefined): string | null {
   return null
 }
 
+/**
+ * The model a stored schedule should actually run with.
+ *
+ * A schedule holds a model id chosen at creation time and runs unattended, so a
+ * model that is later removed from the catalog (e.g. the 2026-11-20 Workers AI
+ * deprecation, TICKET-081) would otherwise fail every run with nobody watching.
+ * Fall back to the default and let the caller surface that the model changed.
+ */
+export function resolveScheduleModel(model: string | null | undefined): {
+  model: string | undefined
+  retired: boolean
+} {
+  if (!model) return { model: undefined, retired: false }
+  if (publicModels.some((m) => m.value === model)) return { model, retired: false }
+  return { model: undefined, retired: true }
+}
+
 /** Human-readable label for an action, used in the persistent thread title. */export function actionLabel(action: ScheduleAction): string {
   if (action.type === 'prompt') return 'Prompt'
   // e.g. chess_review → 'Chess review'; unknown → the raw type.
@@ -271,6 +299,21 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
   }
 
   const db = await getDb()
+
+  // Per-user schedule cap. Counts enabled rows only, so pausing one frees a
+  // slot — the limit is on live timers, not on history. Checked before the
+  // one-per-agent rule so the message names the real constraint.
+  const [{ active }] = await db
+    .select({ active: sql<number>`count(*)::int` })
+    .from(agentSchedules)
+    .where(and(eq(agentSchedules.userId, input.userId), eq(agentSchedules.enabled, true)))
+  if (active >= MAX_SCHEDULES_PER_USER) {
+    return {
+      ok: false,
+      error: `You already have ${MAX_SCHEDULES_PER_USER} active schedules — the limit. Pause or delete one before adding another.`,
+    }
+  }
+
   if (!isGeneric) {
     const existing = await db
       .select({ id: agentSchedules.id })

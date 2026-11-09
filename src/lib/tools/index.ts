@@ -250,14 +250,24 @@ export async function buildToolsFromNames(
  */
 export function attachScheduleTool(
   built: BuiltTools,
-  ctx: { userId?: string; agentId: string; streamId?: string | null },
+  ctx: {
+    userId?: string
+    agentId: string
+    streamId?: string | null
+    /**
+     * True for a schedulable agent (agent-scoped schedules). False/omitted
+     * means chat scope — generic scheduled prompts in the default mode.
+     */
+    schedulable?: boolean
+  },
 ): BuiltTools {
-  const { userId, agentId, streamId } = ctx
+  const { userId, agentId, streamId, schedulable = false } = ctx
   built.tools.manage_schedule = manageScheduleTool
   built.toolsContext.manage_schedule = {
     userId: userId ?? null,
     agentId,
     streamId: streamId ?? null,
+    schedulable,
   }
   return built
 }

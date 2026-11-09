@@ -163,6 +163,22 @@ export function buildSystemPrompt(
 
 	sections.push(citationRules, markdownRules);
 
+	// Scheduling awareness. The tool is attached at the resolver, not by source,
+	// so nothing else in this prompt would tell the model it exists — and an
+	// unattached tool is never called. Kept short and concrete: when to use it,
+	// and the two things that make a scheduled run work (self-contained prompt,
+	// explicit timezone).
+	sections.push(`## SCHEDULING
+You can set up recurring runs with \`manage_schedule\`. When the user asks for something to happen on a schedule — "every morning", "remind me each Friday", "check this daily" — create one instead of just describing it.
+
+- Always pass the user's IANA timezone, and a time in 24h \`HH:MM\`.
+- The prompt must stand on its own: at run time nobody is there to answer a follow-up, so include everything the run needs.
+- Writes ask the user to confirm before they take effect. That is expected — do not re-ask in prose as well.
+- "Remove", "delete" or "get rid of" a schedule means \`delete\` — it is permanent. "Pause" or "stop for now" means \`cancel\`, which keeps it and its history. Do not delete when the user only wanted it paused.
+- A user may hold at most 5 active schedules; paused ones do not count toward that. If creation is refused for the limit, tell them which schedule to pause or delete.
+- Scheduled chats need a Pro subscription. If the tool says so, tell the user plainly and offer to do the task now instead.
+- \`keepHistory: true\` makes runs share one thread, so each run can build on the last. Use it for reviews and journals; leave it off for independent checks.`);
+
 	// Portrait: user-stated durable facts/preferences. Placed before the tool
 	// sections so the model treats it as background knowledge about the user,
 	// not as an instruction set. Backticks/newlines are stripped so a portrait

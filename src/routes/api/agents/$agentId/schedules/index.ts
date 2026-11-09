@@ -25,8 +25,13 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
           return Response.json({ error: 'Unknown agent' }, { status: 404 })
         }
 
-        const { listSchedules, listRuns, countRunsToday, MAX_RUNS_PER_USER_DAY } =
-          await import('#/lib/schedules/service')
+        const {
+          listSchedules,
+          listRuns,
+          countRunsToday,
+          MAX_RUNS_PER_USER_DAY,
+          MAX_SCHEDULES_PER_USER,
+        } = await import('#/lib/schedules/service')
         const [schedules, runs, usedToday] = await Promise.all([
           listSchedules(userId),
           listRuns(userId, { agentId: params.agentId ?? '', limit: 25 }),
@@ -36,6 +41,9 @@ export const Route = createFileRoute('/api/agents/$agentId/schedules/')({
           schedules: schedules.filter((s) => s.agentId === params.agentId),
           runs,
           cap: MAX_RUNS_PER_USER_DAY,
+          scheduleCap: MAX_SCHEDULES_PER_USER,
+          // Across *all* agents — the cap is per user, not per agent.
+          enabledSchedules: schedules.filter((s) => s.enabled).length,
           usedToday,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         })

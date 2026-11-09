@@ -47,6 +47,8 @@ export function ScheduleEditor({
 	schedule,
 	defaultTimezone,
 	detectedCountry,
+	atScheduleLimit = false,
+	scheduleCap,
 	onSubmit,
 	onCancel,
 }: {
@@ -61,6 +63,14 @@ export function ScheduleEditor({
 	defaultTimezone: string;
 	/** Detected country, shown on the "detect automatically" option. */
 	detectedCountry?: string;
+	/**
+	 * The user already holds the maximum number of enabled schedules. Only
+	 * blocks *creating* — editing an existing one is always allowed, since it
+	 * does not add a timer.
+	 */
+	atScheduleLimit?: boolean;
+	/** The cap itself, for the message. */
+	scheduleCap?: number;
 	onSubmit: (body: {
 		trigger: {
 			cadence: "daily" | "weekly";
@@ -311,10 +321,23 @@ export function ScheduleEditor({
 				</div>
 
 				<div className="flex items-center justify-end gap-2 pt-2">
+					{/* Creating a new schedule at the cap is refused up front — the
+					    server enforces the same limit, so this is a courtesy, not the
+					    guard. Editing is always allowed: it adds no timer. */}
+					{!schedule && atScheduleLimit ? (
+						<p className="mr-auto text-xs text-muted-foreground">
+							{scheduleCap ?? 5} active schedules is the limit. Pause or delete one
+							first.
+						</p>
+					) : null}
 					<Button variant="ghost" size="sm" onClick={onCancel}>
 						Cancel
 					</Button>
-					<Button size="sm" onClick={handleSubmit} disabled={submitting}>
+					<Button
+						size="sm"
+						onClick={handleSubmit}
+						disabled={submitting || (!schedule && atScheduleLimit)}
+					>
 						{submitting ? (
 							<Loader2Icon size={14} className="animate-spin" aria-hidden />
 						) : null}

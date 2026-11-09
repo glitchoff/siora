@@ -49,7 +49,12 @@ export interface ScheduleRunView {
 export interface ScheduleApiData {
   schedules: ScheduleRowView[]
   runs: ScheduleRunView[]
+  /** Daily *run* cap across all agents. */
   cap: number
+  /** Max *schedules* a user may hold (enabled only). Absent on older responses. */
+  scheduleCap?: number
+  /** Enabled schedules across all agents — the cap is per user. */
+  enabledSchedules?: number
   usedToday: number
   timezone: string
 }
