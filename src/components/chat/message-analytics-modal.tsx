@@ -34,34 +34,48 @@ import type { UIMessage } from "ai";
 import { getModelBySlug } from "#/lib/ai/model";
 
 interface Usage {
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  totalTokens: number;
-  durationSec: number;
-  cost: number;
-  modelSlug: string;
+  input: number
+  output: number
+  fresh: number
+  cacheRead: number
+  cacheWrite: number
+  reasoning: number
+  total: number
+  durationSec: number
+  cost: number
+  modelSlug: string
+  steps: number
+  finishReason: string
+  billedTo: 'byok' | 'free' | 'credits' | 'guest' | null
 }
 
 function readUsage(message: UIMessage): Usage | null {
-  if (!message.metadata || typeof message.metadata !== "object") return null;
-  const meta = message.metadata as Record<string, unknown>;
-  const usage = meta.usage as
-    | { promptTokens?: number; completionTokens?: number; cacheReadTokens?: number; totalTokens?: number }
-    | undefined;
+  if (!message.metadata || typeof message.metadata !== 'object') return null
+  const meta = message.metadata as Record<string, unknown>
+  const raw = meta.usage as Record<string, number | undefined> | undefined
 
-  const input = usage?.promptTokens ?? 0;
-  const output = usage?.completionTokens ?? 0;
-  const cache = usage?.cacheReadTokens ?? 0;
-  const total = usage?.totalTokens ?? input + output;
-  const durationSec = typeof meta.durationSec === "number" ? meta.durationSec : 0;
-  const cost = typeof meta.cost === "number" ? meta.cost : 0;
-  const modelSlug = typeof meta.model === "string" ? meta.model : "";
+  const input = raw?.inputTokens ?? raw?.promptTokens ?? 0
+  const output = raw?.outputTokens ?? raw?.completionTokens ?? 0
+  const cacheRead = raw?.cacheReadTokens ?? 0
+  const modelSlug = typeof meta.model === 'string' ? meta.model : ''
 
-  // No usage and no model: there is nothing to say.
-  if (!usage && !modelSlug) return null;
+  if (!raw && !modelSlug) return null
 
-  return { inputTokens: input, outputTokens: output, cacheReadTokens: cache, totalTokens: total, durationSec, cost, modelSlug };
+  return {
+    input,
+    output,
+    fresh: raw?.freshInputTokens ?? Math.max(0, input - cacheRead),
+    cacheRead,
+    cacheWrite: raw?.cacheWriteTokens ?? 0,
+    reasoning: raw?.reasoningTokens ?? 0,
+    total: raw?.totalTokens ?? input + output,
+    durationSec: typeof meta.durationSec === 'number' ? meta.durationSec : 0,
+    cost: typeof meta.cost === 'number' ? meta.cost : 0,
+    modelSlug,
+    steps: typeof meta.steps === 'number' ? meta.steps : 0,
+    finishReason: typeof meta.finishReason === 'string' ? meta.finishReason : '',
+    billedTo: (meta.billing as Usage['billedTo']) ?? null,
+  }
 }
 
 export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage; ttftSec?: number }) {
@@ -89,9 +103,19 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
     }
   };
 
-  const fresh = usage ? Math.max(0, usage.inputTokens - usage.cacheReadTokens) : 0;
+  const fresh = usage?.fresh ?? 0;
   const perSec =
-    usage && usage.durationSec > 0 ? Math.round(usage.totalTokens / usage.durationSec) : 0;
+    usage && usage.durationSec > 0 ? Math.round(usage.total / usage.durationSec) : 0;
+  const paidBy =
+    usage?.billedTo === 'byok'
+      ? 'Your provider'
+      : usage?.billedTo === 'free'
+        ? 'Free allowance'
+        : usage?.billedTo === 'guest'
+          ? 'Not billed'
+          : usage?.cost
+            ? `${usage.cost.toFixed(4)} credits`
+            : 'No credits charged';
 
   return (
     <TooltipProvider delay={350}>
@@ -132,43 +156,51 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
           ) : (
             <div className="flex flex-col gap-4">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                <Stat label="Input" value={fresh.toLocaleString()} />
-                <Stat label="Output" value={usage.outputTokens.toLocaleString()} />
-                {usage.cacheReadTokens > 0 && (
-                  <Stat label="Cached" value={usage.cacheReadTokens.toLocaleString()} />
+                <Stat label="Fresh input" value={fresh.toLocaleString()} />
+                <Stat label="Output" value={usage.output.toLocaleString()} />
+                {usage.cacheRead > 0 && (
+                  <Stat label="Cache read" value={usage.cacheRead.toLocaleString()} />
                 )}
-                <Stat label="Total" value={usage.totalTokens.toLocaleString()} />
+                {usage.cacheWrite > 0 && (
+                  <Stat label="Cache write" value={usage.cacheWrite.toLocaleString()} />
+                )}
+                {usage.reasoning > 0 && (
+                  <Stat label="Reasoning" value={usage.reasoning.toLocaleString()} />
+                )}
+                <Stat label="Total" value={usage.total.toLocaleString()} />
                 <Stat
                   label="Latency"
-                  value={usage.durationSec > 0 ? `${usage.durationSec.toFixed(2)}s` : "—"}
+                  value={usage.durationSec > 0 ? `${usage.durationSec.toFixed(2)}s` : '—'}
                 />
                 <Stat
-                  label={ttftSec ? "First token" : "Speed"}
+                  label={ttftSec ? 'First token' : 'Speed'}
                   value={
                     ttftSec
                       ? `${ttftSec.toFixed(2)}s`
                       : perSec > 0
                         ? `${perSec}/s`
-                        : "—"
+                        : '—'
                   }
                 />
+                {usage.steps > 0 && <Stat label="Steps" value={String(usage.steps)} />}
+                {usage.finishReason && <Stat label="Finished" value={usage.finishReason} />}
               </dl>
 
               {/* One thin bar, three neutral steps. The accent marks the part
                   that is new work (fresh input), not every segment. */}
-              {usage.totalTokens > 0 && (
+              {usage.total > 0 && (
                 <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full bg-primary"
-                    style={{ width: `${(fresh / usage.totalTokens) * 100}%` }}
+                    style={{ width: `${(fresh / usage.total) * 100}%` }}
                   />
                   <div
                     className="h-full bg-muted-foreground/40"
-                    style={{ width: `${(usage.cacheReadTokens / usage.totalTokens) * 100}%` }}
+                    style={{ width: `${(usage.cacheRead / usage.total) * 100}%` }}
                   />
                   <div
                     className="h-full bg-primary/40"
-                    style={{ width: `${(usage.outputTokens / usage.totalTokens) * 100}%` }}
+                    style={{ width: `${(usage.output / usage.total) * 100}%` }}
                   />
                 </div>
               )}
@@ -177,11 +209,7 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
                 <div className="min-w-0">
                   <p className="truncate text-sm text-foreground">{modelName}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {isByok
-                      ? "Billed by your provider"
-                      : usage.cost > 0
-                        ? `${usage.cost.toFixed(4)} credits`
-                        : "No charge — included in your plan"}
+                    {isByok ? 'Billed by your provider · no Siora credits' : paidBy}
                   </p>
                 </div>
                 {usage.modelSlug && (

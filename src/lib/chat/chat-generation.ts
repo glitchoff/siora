@@ -950,6 +950,9 @@ export class ChatGeneration {
 			// Steps forced by an injected background-task result, exempt from the
 			// step budget (see `stopWhen` below).
 			let injectedSteps = 0;
+			// Counted here rather than read from `result.steps`, which is a promise
+			// and cannot be awaited inside the synchronous metadata callback.
+			let completedSteps = 0;
 
 			// Shared id for both the streamed assistant message and the DB row — if
 			// they diverge, the replayed message and the persisted one duplicate.
@@ -1140,6 +1143,7 @@ export class ChatGeneration {
 					}
 				},
 				onStepFinish: async (event: any) => {
+					completedSteps++;
 					if (!billing) return; // guest
 					try {
 						const usage = event?.usage ?? {};
@@ -1168,16 +1172,54 @@ export class ChatGeneration {
 							generateMessageId: () => assistantMsgId,
 							messageMetadata: ({ part }) => {
 								if (part.type !== "finish") return undefined;
+								const u = part.totalUsage as
+									| {
+											inputTokens?: number | { total?: number; noCache?: number; cacheRead?: number; cacheWrite?: number };
+											outputTokens?: number | { total?: number; text?: number; reasoning?: number };
+									  }
+									| undefined;
+
+								// The SDK reports either a plain number or a breakdown,
+								// depending on the provider. Normalise both so the client
+								// never has to know which shape it got.
+								const inNum = typeof u?.inputTokens === "number" ? u.inputTokens : undefined;
+								const outNum = typeof u?.outputTokens === "number" ? u.outputTokens : undefined;
+								const inObj = typeof u?.inputTokens === "object" ? u.inputTokens : undefined;
+								const outObj = typeof u?.outputTokens === "object" ? u.outputTokens : undefined;
+
+								const input = inObj?.total ?? inNum ?? 0;
+								const cacheRead = inObj?.cacheRead ?? 0;
+								const cacheWrite = inObj?.cacheWrite ?? 0;
+								const output = outObj?.total ?? outNum ?? 0;
+								const reasoningTokens = outObj?.reasoning ?? 0;
+
 								return {
 									model: model.value,
 									usage: {
-										promptTokens: part.totalUsage?.inputTokens ?? 0,
-										completionTokens: part.totalUsage?.outputTokens ?? 0,
-										totalTokens:
-											(part.totalUsage?.inputTokens ?? 0) +
-											(part.totalUsage?.outputTokens ?? 0),
+										// Kept under the old names too, so anything already
+										// reading promptTokens keeps working.
+										promptTokens: input,
+										completionTokens: output,
+										totalTokens: input + output,
+										inputTokens: input,
+										outputTokens: output,
+										// Fresh input is what the user actually paid full rate for.
+										freshInputTokens: inObj?.noCache ?? Math.max(0, input - cacheRead),
+										cacheReadTokens: cacheRead,
+										cacheWriteTokens: cacheWrite,
+										reasoningTokens,
 									},
+									// Credits actually charged, read from the billing
+									// orchestrator after every step settled. Zero for a guest, a
+									// free-allowance request, or a BYOK model.
+									cost: billing?.netSpend ?? 0,
 									durationSec: (Date.now() - startTime) / 1000,
+									// Everything else worth knowing about how the reply was made.
+									steps: completedSteps,
+									finishReason: part.finishReason,
+									// Which side paid: 'byok' means the user's own key, 'free' the
+									// daily allowance, 'credits' the balance, 'guest' nobody.
+									billing: prepared.byok ? "byok" : billing ? (billing.isFree ? "free" : "credits") : "guest",
 									status: 200,
 								};
 							},
