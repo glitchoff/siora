@@ -84,6 +84,49 @@ async function telegramError(res: Response): Promise<string> {
   return `Telegram responded ${res.status}${text ? `: ${text.slice(0, 120)}` : ''}`
 }
 
+/**
+ * Ask Telegram who has messaged this bot, and return the chat id.
+ *
+ * Finding your own chat id is the single worst step in setting up a Telegram
+ * bot — it normally means messaging a helper bot or reading raw JSON. Instead
+ * we read the bot's own recent updates: once the user has said anything to
+ * their bot, their chat id is sitting right there.
+ *
+ * Returns the most recent private chat. Group chats are ignored: a run should
+ * land where the user is, not in a channel they happen to administer.
+ */
+export async function findTelegramChatId(
+  botToken: string,
+): Promise<{ ok: true; chatId: string; name: string } | { ok: false; message: string }> {
+  try {
+    const res = await telegram(botToken, 'getUpdates', { limit: 100, allowed_updates: ['message'] })
+    if (!res.ok) return { ok: false, message: await telegramError(res) }
+
+    const data = (await res.json()) as {
+      result?: {
+        message?: {
+          chat?: { id?: number; type?: string; first_name?: string; username?: string; title?: string }
+        }
+      }[]
+    }
+    const chats = (data.result ?? [])
+      .map(u => u.message?.chat)
+      .filter((c): c is NonNullable<typeof c> => !!c?.id && c.type === 'private')
+
+    const latest = chats[chats.length - 1]
+    if (!latest?.id) {
+      return {
+        ok: false,
+        message: 'No message yet — send your bot any message in Telegram, then try again',
+      }
+    }
+    const name = latest.first_name || latest.username || 'your chat'
+    return { ok: true, chatId: String(latest.id), name }
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'Could not reach Telegram' }
+  }
+}
+
 const webhook: ChannelDef = {
   id: 'webhook',
   name: 'Webhook',

@@ -101,6 +101,7 @@ import { Route as ApiSandboxTasksCancelRouteImport } from './routes/api/sandbox.
 import { Route as ApiSandboxTasksStartRouteImport } from './routes/api/sandbox.tasks.start'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
+import { Route as ApiUserChannelsTelegramChatRouteImport } from './routes/api/user/channels/telegram-chat'
 import { Route as ApiAdminUsersUserIdRunSchedulesRouteImport } from './routes/api/admin/users/$userId/run-schedules'
 import { Route as ApiAgentsAgentIdSchedulesIndexRouteImport } from './routes/api/agents/$agentId/schedules/index'
 import { Route as ApiAgentsAgentIdSchedulesScheduleIdRouteImport } from './routes/api/agents/$agentId/schedules/$scheduleId'
@@ -571,6 +572,12 @@ const ApiThreadsIdLoadRoute = ApiThreadsIdLoadRouteImport.update({
   path: '/load',
   getParentRoute: () => ApiThreadsIdRoute,
 } as any)
+const ApiUserChannelsTelegramChatRoute =
+  ApiUserChannelsTelegramChatRouteImport.update({
+    id: '/telegram-chat',
+    path: '/telegram-chat',
+    getParentRoute: () => ApiUserChannelsRoute,
+  } as any)
 const ApiAdminUsersUserIdRunSchedulesRoute =
   ApiAdminUsersUserIdRunSchedulesRouteImport.update({
     id: '/$userId/run-schedules',
@@ -676,7 +683,7 @@ export interface FileRoutesByFullPath {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
-  '/api/user/channels': typeof ApiUserChannelsRoute
+  '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -702,6 +709,7 @@ export interface FileRoutesByFullPath {
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
   '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
@@ -771,7 +779,7 @@ export interface FileRoutesByTo {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
-  '/api/user/channels': typeof ApiUserChannelsRoute
+  '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -797,6 +805,7 @@ export interface FileRoutesByTo {
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/c/$id': typeof appCIdIndexRoute
   '/api/mcp/servers': typeof ApiMcpServersIndexRoute
   '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
@@ -873,7 +882,7 @@ export interface FileRoutesById {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
-  '/api/user/channels': typeof ApiUserChannelsRoute
+  '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -899,6 +908,7 @@ export interface FileRoutesById {
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
   '/api/admin/users/$userId/run-schedules': typeof ApiAdminUsersUserIdRunSchedulesRoute
@@ -1001,6 +1011,7 @@ export interface FileRouteTypes {
     | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/user/channels/telegram-chat'
     | '/c/$id/'
     | '/api/mcp/servers/'
     | '/api/admin/users/$userId/run-schedules'
@@ -1096,6 +1107,7 @@ export interface FileRouteTypes {
     | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/user/channels/telegram-chat'
     | '/c/$id'
     | '/api/mcp/servers'
     | '/api/admin/users/$userId/run-schedules'
@@ -1197,6 +1209,7 @@ export interface FileRouteTypes {
     | '/api/sandbox/tasks/start'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/user/channels/telegram-chat'
     | '/(app)/c/$id/'
     | '/api/mcp/servers/'
     | '/api/admin/users/$userId/run-schedules'
@@ -1247,7 +1260,7 @@ export interface RootRouteChildren {
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
   ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
-  ApiUserChannelsRoute: typeof ApiUserChannelsRoute
+  ApiUserChannelsRoute: typeof ApiUserChannelsRouteWithChildren
   ApiUserKeysRoute: typeof ApiUserKeysRoute
   ApiUserModelsRoute: typeof ApiUserModelsRoute
   ApiUserSettingsRoute: typeof ApiUserSettingsRoute
@@ -1907,6 +1920,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiThreadsIdLoadRouteImport
       parentRoute: typeof ApiThreadsIdRoute
     }
+    '/api/user/channels/telegram-chat': {
+      id: '/api/user/channels/telegram-chat'
+      path: '/telegram-chat'
+      fullPath: '/api/user/channels/telegram-chat'
+      preLoaderRoute: typeof ApiUserChannelsTelegramChatRouteImport
+      parentRoute: typeof ApiUserChannelsRoute
+    }
     '/api/admin/users/$userId/run-schedules': {
       id: '/api/admin/users/$userId/run-schedules'
       path: '/$userId/run-schedules'
@@ -2194,6 +2214,18 @@ const ApiThreadsIdRouteWithChildren = ApiThreadsIdRoute._addFileChildren(
   ApiThreadsIdRouteChildren,
 )
 
+interface ApiUserChannelsRouteChildren {
+  ApiUserChannelsTelegramChatRoute: typeof ApiUserChannelsTelegramChatRoute
+}
+
+const ApiUserChannelsRouteChildren: ApiUserChannelsRouteChildren = {
+  ApiUserChannelsTelegramChatRoute: ApiUserChannelsTelegramChatRoute,
+}
+
+const ApiUserChannelsRouteWithChildren = ApiUserChannelsRoute._addFileChildren(
+  ApiUserChannelsRouteChildren,
+)
+
 interface ApiMcpServersIdRouteChildren {
   ApiMcpServersIdToolsRoute: typeof ApiMcpServersIdToolsRoute
   ApiMcpServersIdVerifyRoute: typeof ApiMcpServersIdVerifyRoute
@@ -2251,7 +2283,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,
   ApiThreadsCreateRoute: ApiThreadsCreateRoute,
-  ApiUserChannelsRoute: ApiUserChannelsRoute,
+  ApiUserChannelsRoute: ApiUserChannelsRouteWithChildren,
   ApiUserKeysRoute: ApiUserKeysRoute,
   ApiUserModelsRoute: ApiUserModelsRoute,
   ApiUserSettingsRoute: ApiUserSettingsRoute,
