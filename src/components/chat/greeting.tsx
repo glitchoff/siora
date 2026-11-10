@@ -207,7 +207,7 @@ export function Greeting({
 
   function handleDoubleClick() {
     if (!editable || !canDoubleClick()) return;
-    goTo("/settings?tab=general&focus=name");
+    goTo("/settings?tab=general");
   }
 
   return (

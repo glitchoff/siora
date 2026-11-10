@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrainIcon, CheckIcon, Loader2Icon, MapPinIcon, TimerIcon, TimerOffIcon, UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '#/components/ui/switch'
@@ -27,25 +27,6 @@ function NameCard() {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  // The greeting's double-click easter egg lands here with `?focus=name`, so the
-  // field opens already focused instead of making the user click Change first.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (new URLSearchParams(window.location.search).get('focus') !== 'name') return
-    if (!user || user.anon) return
-    setDraft(user.name?.trim() ?? '')
-    setEditing(true)
-  }, [user])
-
-  useEffect(() => {
-    if (!editing) return
-    const el = inputRef.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [editing])
 
   if (!user || user.anon) return null
 
@@ -87,7 +68,7 @@ function NameCard() {
           }}
         >
           <input
-            ref={inputRef}
+            autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={60}
