@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Textarea } from '#/components/ui/textarea'
@@ -133,7 +133,6 @@ export function ModeInputsForm({
                   {spec.autoDetect && (
                     <SelectItem value={AUTO_COUNTRY}>
                       <span className="flex items-center gap-1.5">
-                        <Sparkles className="size-3.5 text-muted-foreground" aria-hidden />
                         Detect automatically
                         {detectedCountry ? (
                           <span className="text-muted-foreground">({detectedCountry})</span>

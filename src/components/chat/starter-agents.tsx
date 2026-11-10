@@ -1,17 +1,43 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Clock, Pin } from 'lucide-react'
-import { useChatStore } from '#/lib/stores/chat'
+import { useChatStore, prefetchThread } from '#/lib/stores/chat'
 import { useUserStore } from '#/lib/use-user'
 import { goToThread } from '#/lib/router'
 import { getStarterModes } from '#/lib/modes/catalog'
 import { touchRecentAgent, getRecentAgentIds } from '#/lib/modes/recent-agents'
+import { faviconUrl } from '#/lib/mcp/catalogue'
+import {
+  loadAppSuggestions,
+  pickAppSuggestion,
+  seed,
+  type AppSuggestion,
+} from '#/lib/app-suggestion'
 
-/** Two that follow you, one that rotates. */
+/** Two agents on top. */
 const HOT_COUNT = 2
-/** How many past threads join the same list. */
-const MAX_RECENT_THREADS = 3
+/** Then two pinned threads. */
+const PINNED_COUNT = 2
+/** Then the single most recent thread. */
+const LAST_COUNT = 1
+
+/**
+ * One rotating app suggestion, last in the list.
+ *
+ * The front door only ever showed things you had already used. That is honest,
+ * but it means a new account sees two agents and nothing else, and a returning
+ * one never learns that /apps exists. This row is the one place the page says
+ * "there is more than this" without becoming an advert: one app, and it rotates.
+ *
+ * Skills rotated through the same slot for a while and are gone for now: a skill
+ * is something an agent picks up mid-task, not something you open from here, so
+ * listing one promised an action this row cannot take.
+ *
+ * The picking lives in `#/lib/app-suggestion` so the catalogue import stays out
+ * of this component's first chunk and is fetched at most once per session.
+ */
 
 /** "2m", "4h", "3d", "Oct 3" — short, and unambiguous past a month. */
 function relativeTime(iso: string | undefined): string {
@@ -63,7 +89,8 @@ export function StarterAgents() {
     const recent = getRecentAgentIds()
     const byId = new Map(pool.map((m) => [m.id, m]))
 
-    // Hot: recent first, topped up from the curated order for a new visitor.
+    // Two agents: what this account actually opens, topped up from the curated
+    // order for a visitor with no history yet.
     const hot: typeof pool = []
     for (const id of recent) {
       const m = byId.get(id)
@@ -74,32 +101,64 @@ export function StarterAgents() {
       if (hot.length === HOT_COUNT) break
       if (!hot.some((h) => h.id === m.id)) hot.push(m)
     }
-
-    // Wildcard: one from the remainder, stable for the day.
-    const rest = pool.filter((m) => !hot.some((h) => h.id === m.id))
-    if (rest.length === 0) return hot
-
-    const day = new Date().toDateString()
-    let h = 0
-    for (let i = 0; i < day.length; i++) h = (h * 31 + day.charCodeAt(i)) >>> 0
-    const wildcard = rest[h % rest.length]!
-
-    return [...hot, wildcard]
+    return hot
   }, [pool])
 
   const threads = useMemo(() => {
-    if (!user || user.anon) return []
-    return allThreads
+    if (!user || user.anon) return { middle: [], latest: [] }
+    const usable = allThreads
       .filter((t) => t.title?.trim())
       .slice()
-      .sort((a, b) => {
-        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
-        return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
-      })
-      .slice(0, MAX_RECENT_THREADS)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+
+    // Two pinned, then the single most recent thread that is not already in
+    // the pinned pair. Five rows in total across both kinds, which is the whole
+    // list: a suggestion list longer than a glance stops being a suggestion.
+    // "Pinned" only matters when there is one, so the two middle slots go to
+    // pinned threads first and fall back to the next most recent, which keeps
+    // the list five long whether or not anything is pinned.
+    const pinned = usable.filter((t) => t.pinned).slice(0, PINNED_COUNT)
+    const pinnedIds = new Set(pinned.map((t) => t.id))
+    const fill = usable.filter((t) => !pinnedIds.has(t.id))
+    const middle = [...pinned, ...fill.slice(0, PINNED_COUNT - pinned.length)]
+    const middleIds = new Set(middle.map((t) => t.id))
+    const latest = usable.filter((t) => !middleIds.has(t.id)).slice(0, LAST_COUNT)
+
+    return { middle, latest }
   }, [allThreads, user])
 
-  if (chosen.length === 0 && threads.length === 0) return null
+  const rows = [...threads.middle, ...threads.latest]
+
+  // Warm the catalogue after paint, then compute the suggestion. Doing it in an
+  // effect keeps the module import out of the front door's initial chunk while
+  // still producing a row on the first visit, not the second.
+  const [apps, setApps] = useState<AppSuggestion[] | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void loadAppSuggestions().then((list) => {
+      if (!cancelled) setApps(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // The rotation is seeded by the minute, so the row only changes if something
+  // re-renders. A minute tick keeps a long-open tab honest without waking more
+  // often than the seed can change.
+  const [minute, setMinute] = useState(() => seed())
+  useEffect(() => {
+    const id = setInterval(() => setMinute(seed()), 60_000)
+    return () => clearInterval(id)
+  }, [])
+
+  const suggestion = useMemo(
+    () => (apps ? pickAppSuggestion(apps, minute) : null),
+    // `minute` is the seed the pick depends on, so it belongs in the deps.
+    [apps, minute],
+  )
+
+  if (chosen.length === 0 && rows.length === 0) return null
 
   function start(modeId: string, prompt: string) {
     setSelectedMode(modeId)
@@ -144,15 +203,22 @@ export function StarterAgents() {
           )
         })}
 
-        {threads.length > 0 && chosen.length > 0 && (
+        {rows.length > 0 && chosen.length > 0 && (
           <li aria-hidden className="my-1 h-px bg-border/60" />
         )}
 
-        {threads.map((thread) => (
+        {rows.map((thread) => (
           <li key={thread.id}>
             <button
               type="button"
-              onClick={() => goToThread({ threadId: thread.id, title: thread.title ?? '' })}
+              onClick={() => {
+                // Warm the store before navigating, exactly as the sidebar does.
+                // Without this the chat page mounts against an empty cache and
+                // renders a blank thread until its own fetch resolves, which is
+                // what made these rows look like they opened nothing.
+                void prefetchThread(thread.id)
+                goToThread({ threadId: thread.id, title: thread.title ?? '' })
+              }}
               className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {thread.pinned ? (
@@ -169,6 +235,48 @@ export function StarterAgents() {
             </button>
           </li>
         ))}
+
+        {/* The one rotating suggestion, last: a featured app, changing by the
+            minute. It sits after your own work because it is the least personal
+            thing here, and it links out rather than starting a thread.
+
+            The catalogue loads after paint, so this slot holds its shape with a
+            quiet skeleton instead of appearing late. A row that pops in shifts
+            everything below it and reads as a flash. */}
+        <li aria-hidden={suggestion ? undefined : true}>
+          {suggestion ? (
+            <Link
+              to="/apps"
+              title={suggestion.detail}
+              className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex size-[18px] shrink-0 items-center justify-center">
+                <img
+                  src={faviconUrl(suggestion.url, 64)}
+                  alt=""
+                  loading="lazy"
+                  className="size-4 object-contain opacity-70 transition-opacity duration-150 group-hover:opacity-100"
+                />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground/85 transition-colors group-hover:text-foreground">
+                {suggestion.name}
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground/0 transition-colors duration-150 group-hover:text-muted-foreground/70">
+                Connect
+              </span>
+              <ArrowUpRight
+                size={16}
+                className="size-4 shrink-0 text-muted-foreground/0 transition-colors duration-150 group-hover:text-muted-foreground"
+                aria-hidden
+              />
+            </Link>
+          ) : (
+            <div className="flex items-center gap-3 px-3 py-2.5">
+              <span className="size-[18px] shrink-0 rounded bg-muted-foreground/10" />
+              <span className="h-3 w-28 rounded bg-muted-foreground/10" />
+            </div>
+          )}
+        </li>
       </ul>
     </nav>
   )
