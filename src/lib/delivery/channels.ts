@@ -17,6 +17,7 @@
  */
 import { deleteSecret, listSecretKeys, putSecret, readSecret } from '#/lib/secrets/store.ts'
 import { channelMeta, type ChannelField, type ChannelId } from './channel-meta.ts'
+import { markdownToTelegramHtml } from './markdown.ts'
 
 export type { ChannelId } from './channel-meta.ts'
 
@@ -57,11 +58,28 @@ export interface ChannelDef {
 const SECRET_PREFIX = 'channel:'
 const keyFor = (id: ChannelId) => SECRET_PREFIX + id
 
-/** Plain-text body used by every adapter. Kept dumb on purpose: no markdown. */
+/** Plain-text body, used by the channels that do not render formatting. */
 function plainText(msg: ChannelMessage): string {
   const parts = [msg.title, '', msg.body]
   if (msg.url) parts.push('', msg.url)
   return parts.join('\n')
+}
+
+/**
+ * Telegram body: the title bolded, the agent's markdown converted, and a link
+ * back into Siora.
+ *
+ * Telegram caps a message at 4096 characters and rejects the whole send if it
+ * is longer, so the body is trimmed to fit rather than failing.
+ */
+function telegramHtml(msg: ChannelMessage): string {
+  const link = msg.url ? `\n\n<a href="${msg.url}">Open in Siora</a>` : ''
+  const head = `<b>${msg.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</b>`
+  const body = markdownToTelegramHtml(msg.body)
+  // 4096 total; leave room for the header and link.
+  const budget = 4096 - head.length - link.length - 8
+  const clipped = body.length > budget ? `${body.slice(0, budget)}…` : body
+  return `${head}\n\n${clipped}${link}`
 }
 
 async function postJson(url: string, payload: unknown): Promise<Response> {
@@ -197,11 +215,28 @@ const telegramChannel: ChannelDef = {
   },
   async send(cred, msg) {
     if (!cred.botToken || !cred.chatId) throw new Error('Telegram is not fully configured')
+
     const res = await telegram(cred.botToken, 'sendMessage', {
       chat_id: cred.chatId,
-      text: plainText(msg),
+      text: telegramHtml(msg),
+      parse_mode: 'HTML',
+      link_preview_options: { is_disabled: true },
     })
-    if (!res.ok) throw new Error(await telegramError(res))
+    if (res.ok) return
+
+    // A formatting bug must never lose the message. If Telegram rejected the
+    // entities, resend as plain text — ugly beats silent.
+    if (res.status === 400) {
+      console.warn('[delivery] telegram rejected the HTML body, resending as plain text')
+      const fallback = await telegram(cred.botToken, 'sendMessage', {
+        chat_id: cred.chatId,
+        text: plainText(msg).slice(0, 4096),
+        link_preview_options: { is_disabled: true },
+      })
+      if (fallback.ok) return
+      throw new Error(await telegramError(fallback))
+    }
+    throw new Error(await telegramError(res))
   },
 }
 
