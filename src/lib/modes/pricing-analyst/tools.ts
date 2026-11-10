@@ -14,10 +14,10 @@ export const resolvePricingAnalystTools: ModeToolsResolver = async ({
   threadId,
   country,
 }) => {
-  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+  const { tools, toolsContext, closeSandbox, sandboxSession } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
   })
-  return { tools, toolsContext, closeSandbox }
+  return { tools, toolsContext, closeSandbox, sandboxSession }
 }

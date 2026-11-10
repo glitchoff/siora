@@ -17,7 +17,7 @@ export const resolveMcpBuilderTools: ModeToolsResolver = async ({
   country,
   enabledSkills,
 }) => {
-  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+  const { tools, toolsContext, closeSandbox, sandboxSession } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
@@ -25,5 +25,5 @@ export const resolveMcpBuilderTools: ModeToolsResolver = async ({
     // fallback, so `writing-for-agents` is guaranteed and the roster stays narrow.
     enabledSkills,
   })
-  return { tools, toolsContext, closeSandbox }
+  return { tools, toolsContext, closeSandbox, sandboxSession }
 }

@@ -15,11 +15,11 @@ export const resolveNewspaperTools: ModeToolsResolver = async ({
   country,
   enabledSkills,
 }) => {
-  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+  const { tools, toolsContext, closeSandbox, sandboxSession } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
     enabledSkills,
   })
-  return { tools, toolsContext, closeSandbox }
+  return { tools, toolsContext, closeSandbox, sandboxSession }
 }

@@ -16,12 +16,12 @@ export const resolveDeployerTools: ModeToolsResolver = async ({
   country,
   enabledSkills,
 }) => {
-  const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
+  const { tools, toolsContext, closeSandbox, sandboxSession } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
     // Keep the resolved set so the bundled skills are the ones on offer.
     enabledSkills,
   })
-  return { tools, toolsContext, closeSandbox }
+  return { tools, toolsContext, closeSandbox, sandboxSession }
 }

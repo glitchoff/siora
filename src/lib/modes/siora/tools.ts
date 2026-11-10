@@ -41,5 +41,6 @@ export const resolveSioraTools: ModeToolsResolver = async ({
     tools: withSchedule.tools,
     toolsContext: withSchedule.toolsContext,
     closeSandbox: built.closeSandbox,
+    sandboxSession: built.sandboxSession,
   }
 }

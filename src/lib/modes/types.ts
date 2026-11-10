@@ -51,7 +51,19 @@ export type ModeToolsResolver = (opts: {
    * with, not the mode's default or the picker's first option.
    */
   modelSlug?: string
-}) => Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }>
+}) => Promise<{
+  tools: import('ai').ToolSet
+  toolsContext: Record<string, unknown>
+  closeSandbox: () => Promise<void>
+  /**
+   * The sandbox session opened for this request, when the mode names a
+   * `sandbox_*` tool. `prepareChatRequest` runs the mode's `capabilities.setup`
+   * against it *before* the model's first tool call, so a resolver that drops
+   * this field silently skips setup — the agent then hits an unprovisioned
+   * container on its first sandbox call. Forward it.
+   */
+  sandboxSession?: import('#/lib/sandbox/session').SandboxSession
+}>
 
 /** A typed setup input an agent requires before it is usable (e.g. a chess username). */
 export interface ModeInputSpec {

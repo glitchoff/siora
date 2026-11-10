@@ -20,5 +20,10 @@ export const resolveChessTeacherTools: ModeToolsResolver = async ({ userId, thre
       streamId: streamId ?? threadId,
     })
   }
-  return { tools: built.tools, toolsContext: built.toolsContext, closeSandbox: built.closeSandbox }
+  return {
+    tools: built.tools,
+    toolsContext: built.toolsContext,
+    closeSandbox: built.closeSandbox,
+    sandboxSession: built.sandboxSession,
+  }
 }

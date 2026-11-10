@@ -49,4 +49,35 @@ describe('sandbox session availability', () => {
     }
     expect(unknown).toEqual([])
   })
+
+  /**
+   * The second half of the same bug, and the one that actually reached users.
+   *
+   * `buildTools` was fixed to open the session, but `ModeToolsResolver`'s return
+   * type had no `sandboxSession` field, so every agent resolver dropped it on the
+   * floor. `prepareChatRequest` guards setup on `sandboxSession && userId`, so
+   * `capabilities.setup` never ran and the first sandbox call hit a container
+   * with nothing provisioned. TypeScript could not catch it: the field was
+   * simply absent from the contract.
+   *
+   * This drives a real resolver and asserts the session survives the trip.
+   */
+  it('every resolver forwards the sandbox session it was given', async () => {
+    const { getMode } = await import('#/lib/modes/registry')
+    const dropped: string[] = []
+    for (const m of agents) {
+      if (!(m.tools ?? []).some((t) => t.startsWith('sandbox_'))) continue
+      const mode = getMode(m.id)
+      if (!mode?.resolveTools) continue
+      const built = await mode.resolveTools({
+        userId: 'test-user',
+        threadId: 'test-thread',
+        sources: [],
+        agentId: m.id,
+      })
+      if (!built.sandboxSession) dropped.push(m.id)
+      await built.closeSandbox()
+    }
+    expect(dropped).toEqual([])
+  })
 })
