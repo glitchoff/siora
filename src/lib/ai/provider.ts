@@ -181,6 +181,10 @@ async function getBedrockMantle(region: BedrockRegion) {
     apiKey: bindings.AWS_BEARER_TOKEN_BEDROCK ?? '',
     baseURL: BEDROCK_BASE_URLS[region],
     headers: { 'OpenAI-Project': 'default' },
+    // Without this the stream carries no token counts, so every step settled at
+    // zero usage: the usage panel showed 0 tokens and billing refunded the whole
+    // reserve, leaving netSpend negative.
+    includeUsage: true,
   })
   cachedBedrock[region] = provider
   return provider

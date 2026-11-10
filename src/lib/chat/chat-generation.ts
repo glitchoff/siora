@@ -19,6 +19,7 @@
 
 import { buildSystemPrompt } from "#/lib/ai/system";
 import type { SioraModel } from "#/lib/ai/model.ts";
+import { creditsForStep } from "#/lib/billing/cost.ts";
 import { getSession } from "#/lib/auth.ts";
 import {
 	BillingInsufficientError,
@@ -1156,6 +1157,18 @@ export class ChatGeneration {
 								0,
 							outputTokens: usage.outputTokens ?? 0,
 						});
+						// Billing runs against numbers, not guesses. This line is the
+						// only way to tell a genuinely free request from a settle that
+						// silently failed and left the ledger at zero.
+						log.info("settle", {
+							threadId,
+							model: model.value,
+							tier: model.tier,
+							free: billing.isFree,
+							inputTokens: usage.inputTokens ?? 0,
+							outputTokens: usage.outputTokens ?? 0,
+							netSpend: billing.netSpend,
+						});
 					} catch (err) {
 						console.error("[do:chat] settleStep error:", err);
 					}
@@ -1220,10 +1233,22 @@ export class ChatGeneration {
 										cacheWriteTokens: cacheWrite,
 										reasoningTokens,
 									},
-									// Credits actually charged, read from the billing
-									// orchestrator after every step settled. Zero for a guest, a
-									// free-allowance request, or a BYOK model.
-									cost: billing?.netSpend ?? 0,
+									// Credits for this reply, computed from the tokens above rather
+									// than read from the billing object. `settleStep` runs in
+									// `onStepFinish`, which has not necessarily completed when this
+									// metadata is emitted — reading `netSpend` here returned 0 for
+									// a request that was genuinely billed.
+									//
+									// Zero when nothing is charged: a guest, the free daily
+									// allowance, or a BYOK model on the user's own key.
+									cost:
+										!billing || billing.isFree || prepared.byok
+											? 0
+											: creditsForStep(model.pricing, {
+													inputTokens: input,
+													cacheReadTokens: cacheRead,
+													outputTokens: output,
+												}),
 									durationSec: (Date.now() - startTime) / 1000,
 									// Everything else worth knowing about how the reply was made.
 									steps: completedSteps,

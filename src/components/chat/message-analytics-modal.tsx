@@ -124,7 +124,7 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
         ? 'Free allowance'
         : usage?.billedTo === 'guest'
           ? 'Not billed'
-          : usage?.cost
+          : usage && usage.cost > 0
             ? `${usage.cost.toFixed(4)} credits`
             : 'No credits charged';
 
@@ -164,6 +164,21 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
             <p className="py-4 text-sm text-muted-foreground">
               No usage recorded for this message.
             </p>
+          ) : usage.total === 0 ? (
+            // A provider that does not report token counts in its stream gives
+            // us nothing to show. Printing zeros reads as "this reply was free",
+            // which is a different claim.
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">
+                This provider did not report token usage.
+              </p>
+              <div className="flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                <span>
+                  {usage.durationSec > 0 ? `${usage.durationSec.toFixed(2)}s` : '—'}
+                </span>
+                <span>{paidBy}</span>
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3">

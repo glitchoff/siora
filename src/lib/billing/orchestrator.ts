@@ -66,9 +66,16 @@ export class RequestBilling {
     return this.free
   }
 
-  /** Total credits actually spent across all billed steps (after refunds). */
+  /**
+   * Total credits actually spent across all billed steps (after refunds).
+   *
+   * Clamped at zero: a refund can return the reserve but cannot hand back more
+   * than was taken for this request. Without the clamp a step that reported no
+   * usage produced `0 - reserved`, and the usage panel showed a *negative*
+   * charge as if the reply had earned credits.
+   */
   get netSpend(): number {
-    return this.totalActual - this.totalRefunds
+    return Math.max(0, this.totalActual - this.totalRefunds)
   }
 
   /**
