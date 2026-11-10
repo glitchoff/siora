@@ -21,7 +21,7 @@ export const modeConfig: ModeConfig = {
   name: 'MCP Builder',
   tagline: 'Builds the tools other agents use',
   description:
-    'Designs, writes and tests Model Context Protocol servers — typed parameters, honest error paths, tool names an agent can actually pick correctly. For connecting an API or database to any MCP client, including this one.',
+    'Designs, writes and tests Model Context Protocol servers: typed parameters, honest error paths, tool names an agent can actually pick correctly. For connecting an API or database to any MCP client, including this one.',
   gradient: 'from-chart-1/25 to-chart-1/5',
   icon: Plug,
   category: 'code',

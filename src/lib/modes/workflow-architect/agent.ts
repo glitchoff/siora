@@ -27,7 +27,7 @@ export const modeConfig: ModeConfig = {
     maxSteps: 8,
   },
   starterPrompt:
-    'Spec this feature: every path, every failure, every recovery — before I write any code.',
+    'Spec this feature: every path, every failure, every recovery, before I write any code.',
   suggestions: [
     'What happens if this step takes longer than expected?',
     'Map the failure modes for this payment flow',

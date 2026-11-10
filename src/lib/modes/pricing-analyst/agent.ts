@@ -26,7 +26,7 @@ export const modeConfig: ModeConfig = {
     maxSteps: 16,
   },
   starterPrompt:
-    'Work out what I should charge for this, with the margin arithmetic shown — I will give you the costs.',
+    'Work out what I should charge for this, with the margin arithmetic shown. I will give you the costs.',
   suggestions: [
     'Is my current price leaving money on the table?',
     'Model a usage-based price against a flat one',

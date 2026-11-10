@@ -1,6 +1,14 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { cn } from "#/lib/utils";
+import { goTo } from "#/lib/router";
+
+/** True on devices with a fine pointer — a double-click is not a touch gesture. */
+function canDoubleClick(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: fine)").matches;
+}
 
 const POOLS: [number, string[]][] = [
   [5, [
@@ -190,25 +198,50 @@ export function Greeting({
   const [prefix, suffix = ""] = (rawPhrase ?? "").split("<name>");
   const usesName = rawPhrase !== null && hasNameToken(rawPhrase);
 
+  // Easter egg: double-click your own name to change it. Opens Settings →
+  // General and focuses the name field there — one implementation of the rename,
+  // no second copy of the value to drift, and nothing extra in the /c/new bundle.
+  // Desktop only: a double-tap fights zoom on touch, and a stray tap on the
+  // greeting should not navigate anywhere.
+  const editable = !hidden && usesName && displayName !== "User";
+
+  function handleDoubleClick() {
+    if (!editable || !canDoubleClick()) return;
+    goTo("/settings?tab=general&focus=name");
+  }
+
   return (
     <div className="flex flex-col items-center text-center select-none">
       <h1
         aria-hidden={hidden || undefined}
         className={
           compact
-            ? "font-serif italic text-xl sm:text-2xl font-normal tracking-tight text-foreground leading-snug"
-            : "font-serif italic text-xl sm:text-2xl md:text-3xl font-normal tracking-tight text-foreground leading-snug text-balance"
+            ? "font-serif text-xl sm:text-2xl font-normal tracking-[-0.01em] text-foreground leading-[1.2]"
+            : "font-serif text-2xl sm:text-3xl md:text-[2.6rem] font-normal tracking-[-0.02em] text-foreground leading-[1.15] text-balance"
         }
       >
         {hidden ? (
           <span
             aria-hidden
-            className="inline-block h-[1em] w-[min(18rem,60%)] animate-pulse rounded-full bg-muted-foreground/20 align-middle"
+            className="inline-block h-[1em] w-[min(18rem,60%)] rounded-full bg-muted-foreground/15 align-middle"
           />
         ) : usesName ? (
           <>
             {prefix}
-            <span className="inline-block">{displayName}</span>
+            <span
+              className={cn(
+                // The name is the same family as the phrase, set heavier, so it
+                // reads as emphasis inside the sentence instead of a second
+                // typeface bolted in. Fraunces ships 500 and 700 here; 700 is
+                // the only heavier weight available without a new font request.
+                "font-[weight:700]",
+                editable ? "cursor-text" : undefined,
+              )}
+              onDoubleClick={editable ? handleDoubleClick : undefined}
+              title={editable ? "Double-click to change your name" : undefined}
+            >
+              {displayName}
+            </span>
             {suffix}
           </>
         ) : (

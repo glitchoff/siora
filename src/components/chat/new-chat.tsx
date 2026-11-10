@@ -14,6 +14,7 @@ import { Kbd } from "#/components/ui/kbd";
 import { ChatInput } from "#/components/chat/chat-input";
 import { Greeting } from "#/components/chat/greeting";
 import { StarterAgents } from "#/components/chat/starter-agents";
+import { RecentThreads } from "#/components/chat/recent-threads";
 import {
   KeyboardShortcutsButton,
   KeyboardShortcutsDialog,
@@ -206,9 +207,6 @@ export function NewChat() {
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
-      <div className="fixed inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(var(--primary)/0.08),transparent_55%)]" />
-      </div>
       <main className="safe-x relative z-10 flex flex-1 flex-col px-2 md:px-6 md:justify-center [--safe-min:0.5rem]">
         {/* Desktop: floats top-center over the greeting. Mobile: flows at the
             top of the page so it never overlaps the greeting. */}
@@ -218,36 +216,43 @@ export function NewChat() {
         <KeyboardShortcutsButton className="absolute top-2.5 right-3 z-20 md:right-6" />
         <KeyboardShortcutsDialog />
 
-        <div className="w-full max-w-2xl mx-auto flex flex-1 md:flex-none flex-col items-center justify-center gap-5 text-center">
-          <Greeting name={user?.name} />
-        </div>
-
-        {/* Entry points: what this can actually do, one click each. Hidden
-            once the user is already composing — they no longer need telling. */}
-        {!input.trim() && (
-          <div className="order-2 w-full max-w-2xl mx-auto mt-5 mb-1 md:order-1 md:mb-2">
-            <StarterAgents />
+        {/* One column, one axis. Greeting, agent cards, composer and recent
+            chats all share the same left and right edges, so the screen reads as
+            a single centred block. The cards previously broke out with negative
+            margins, which put them on a wider axis than the composer and the
+            recent-chats list — three different left edges down one screen. */}
+        <div className="w-full max-w-2xl mx-auto flex flex-1 flex-col justify-center gap-7 md:gap-9 pb-16 md:pb-24">
+          <div className="flex flex-col items-center gap-5 text-center">
+            <Greeting name={user?.name} />
           </div>
-        )}
 
-        <div
-          className="safe-b order-3 md:order-2 w-full max-w-2xl mx-auto mt-auto md:mt-0 pt-4 md:pt-5 md:pb-8 [--safe-min:0.5rem]"
-          style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
-        >
-          <ChatInput
-            ref={textareaRef}
-            input={input}
-            setInput={setInput}
-            onSubmit={handleSubmit}
-            status="idle"
-            stop={() => {}}
-            isCreatingThread={isCreatingThread}
-            autoFocus
-            placeholderTexts={['Ask or search anything...', 'Type / for commands']}
-            // No thread exists yet on this screen, so files are queued as
-            // "pending" and transferred to the new thread once it's created.
-            autoUploadFiles={false}
-          />
+          {/* Entry points: what this can actually do, one click each. Hidden
+              once the user is already composing — they no longer need telling. */}
+          {!input.trim() && <StarterAgents />}
+
+          <div
+            className="safe-b [--safe-min:0.5rem]"
+            style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
+          >
+            <ChatInput
+              ref={textareaRef}
+              input={input}
+              setInput={setInput}
+              onSubmit={handleSubmit}
+              status="idle"
+              stop={() => {}}
+              isCreatingThread={isCreatingThread}
+              autoFocus
+              placeholderTexts={['Ask or search anything...', 'Type / for commands']}
+              // No thread exists yet on this screen, so files are queued as
+              // "pending" and transferred to the new thread once it's created.
+              autoUploadFiles={false}
+            />
+          </div>
+
+          {/* Below the composer, quiet. A returning user sees their last few
+              threads; a new one sees nothing at all, which is the honest state. */}
+          {!input.trim() && <RecentThreads />}
         </div>
       </main>
     </div>

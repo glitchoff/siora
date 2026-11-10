@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BrainIcon, CheckIcon, Loader2Icon, MapPinIcon, TimerIcon, TimerOffIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BrainIcon, CheckIcon, Loader2Icon, MapPinIcon, TimerIcon, TimerOffIcon, UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '#/components/ui/switch'
 import { Button } from '#/components/ui/button'
@@ -10,9 +10,123 @@ import {
   SelectTrigger,
 } from '#/components/ui/select'
 import { useSettingsStore, type ToolGroupStyle } from '#/lib/stores/settings'
-import { useUser } from '#/lib/use-user'
+import { useUser, updateUserName } from '#/lib/use-user'
 import { SettingsHeader, SettingsCard, SettingsRow } from '#/components/settings/settings-ui'
 import { ToolGroupPreview, TOOL_GROUP_STYLES } from './tool-group-preview'
+
+/**
+ * Rename the account, inline.
+ *
+ * The greeting on /c/new reads `user.name`, so this is the field people actually
+ * notice: change it here and the next chat greets them differently. Writes
+ * through `updateUserName`, which patches the store on success, so the greeting
+ * updates without a reload.
+ */
+function NameCard() {
+  const { user } = useUser()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // The greeting's double-click easter egg lands here with `?focus=name`, so the
+  // field opens already focused instead of making the user click Change first.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (new URLSearchParams(window.location.search).get('focus') !== 'name') return
+    if (!user || user.anon) return
+    setDraft(user.name?.trim() ?? '')
+    setEditing(true)
+  }, [user])
+
+  useEffect(() => {
+    if (!editing) return
+    const el = inputRef.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [editing])
+
+  if (!user || user.anon) return null
+
+  const current = user.name?.trim() || ''
+
+  function startEditing() {
+    setDraft(current)
+    setEditing(true)
+  }
+
+  async function save() {
+    const next = draft.trim()
+    if (!next || next === current) {
+      setEditing(false)
+      return
+    }
+    setSaving(true)
+    const res = await updateUserName(next)
+    setSaving(false)
+    if (!res.ok) {
+      toast.error(res.error ?? 'Could not update your name')
+      return
+    }
+    setEditing(false)
+    toast.success('Name updated')
+  }
+
+  return (
+    <SettingsCard
+      title="Your name"
+      description="Used to greet you on a new chat"
+    >
+      {editing ? (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save()
+          }}
+        >
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={60}
+            aria-label="Your name"
+            className="h-9 w-full rounded-[3px] border-0 bg-[var(--lagoon)]/25 px-2 text-sm text-foreground caret-foreground outline-none selection:bg-[var(--lagoon)]/35 focus:outline-none focus-visible:outline-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setEditing(false)
+            }}
+          />
+          <div className="flex items-center gap-2">
+            <Button type="submit" size="sm" disabled={saving || !draft.trim()} className="gap-1.5">
+              {saving ? <Loader2Icon className="size-3.5 animate-spin" /> : <CheckIcon className="size-3.5" />}
+              Save
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2">
+            <UserIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate text-sm text-foreground">{current || 'Not set'}</span>
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={startEditing}>
+            Change
+          </Button>
+        </div>
+      )}
+    </SettingsCard>
+  )
+}
 
 export function GeneralTab() {
   const hideReasoningTimer = useSettingsStore((s) => s.hideReasoningTimer)
@@ -97,6 +211,8 @@ export function GeneralTab() {
         title="General"
         description="Location and behavior preferences."
       />
+
+      <NameCard />
 
       <SettingsCard
         title="Location & weather"

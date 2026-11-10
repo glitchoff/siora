@@ -6,7 +6,7 @@ export const modeConfig: ModeConfig = {
   name: 'Siora',
   tagline: 'Your all-purpose assistant',
   description:
-    'The main Siora assistant. Answers from any source you turn on — web, code, academic, sports, crypto, sandbox — with full tool use and your model of choice.',
+    'The main Siora assistant. Answers from any source you turn on (web, code, academic, sports, crypto, sandbox) with full tool use and your model of choice.',
   gradient: 'from-primary/20 to-primary/5',
   icon: Sparkles,
   category: 'general',

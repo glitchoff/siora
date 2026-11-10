@@ -43,19 +43,15 @@ export function ModePicker() {
             type="button"
             data-onboarding-mode-picker
             title={`Agent: ${selected.name} — ${selected.tagline}`}
-            className="tap-44 flex h-8 min-w-0 max-w-[7.5rem] cursor-pointer select-none items-center gap-1 rounded-lg border border-border bg-muted px-2 transition-colors duration-150 hover:border-[var(--lagoon)]/40 hover:bg-[var(--lagoon)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:max-w-none sm:gap-2 sm:px-3.5"
+            className="tap-44 flex h-7 max-w-[7rem] min-w-0 cursor-pointer select-none items-center gap-1 rounded-lg border border-border bg-muted px-2 transition-colors duration-150 hover:border-[var(--lagoon)]/40 hover:bg-[var(--lagoon)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
           />
         }
       >
-        {/* Desktop has the room, so the agent is named plainly rather than
-            hidden behind an icon. The tagline rides along where there is space:
-            it is what tells a newcomer that "Prototype Deployer" ships a URL
-            and "Model Council" answers from several models. */}
-        <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
+        {/* Just the name, capped so a long agent name can never widen the
+            toolbar. `h-7` and `max-w-[7rem]` match the `+` beside it; the
+            full name and tagline are in the dropdown and the title tooltip. */}
+        <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
           {selected.name}
-        </span>
-        <span className="hidden min-w-0 truncate text-[13px] text-muted-foreground lg:inline">
-          {selected.tagline}
         </span>
         <ChevronDownIcon size={14} className="shrink-0 text-muted-foreground/70" aria-hidden />
       </DropdownMenuTrigger>

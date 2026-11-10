@@ -6,7 +6,7 @@ export const modeConfig: ModeConfig = {
   name: 'Movie & Show Guide',
   tagline: 'What to watch next',
   description:
-    'Finds movies and shows by mood, genre, or actor with ratings, cast, and plot — plus anime and manga discovery.',
+    'Finds movies and shows by mood, genre, or actor with ratings, cast, and plot, plus anime and manga discovery.',
   gradient: 'from-chart-2/25 to-chart-2/5',
   icon: Clapperboard,
   category: 'entertainment',
@@ -26,7 +26,7 @@ export const modeConfig: ModeConfig = {
     'retrieve',
   ],
   allowMcp: false,
-  starterPrompt: 'Find me something good to watch tonight — I want a tense thriller, nothing too long.',
+  starterPrompt: 'Find me something good to watch tonight. I want a tense thriller, nothing too long.',
   suggestions: [
     'Recommend a movie like Inception',
     'What\'s trending on TV right now?',

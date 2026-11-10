@@ -5,9 +5,9 @@ import type { ModeConfig } from "../types";
 export const modeConfig: ModeConfig = {
 	id: "newspaper",
 	name: "The Daily",
-	tagline: "Your own broadsheet, every morning",
+	tagline: 'Your morning paper',
 	description:
-		"Writes and lays out a real newspaper — masthead, front page, sections, weather — from today’s news, and hands you the page.",
+		"Writes and lays out a real newspaper (masthead, front page, sections, weather) from today’s news, and hands you the page.",
 	gradient: "from-chart-4/25 to-chart-4/5",
 	icon: Newspaper,
 	category: "creative",
@@ -57,7 +57,7 @@ export const modeConfig: ModeConfig = {
 				key: "beats",
 				label: "Beats",
 				description:
-					"Topics to cover. Pick as many as you like — six is a full paper.",
+					"Topics to cover. Pick as many as you like. Six is a full paper.",
 				required: true,
 				kind: "multi",
 				options: [
@@ -97,7 +97,7 @@ export const modeConfig: ModeConfig = {
 				key: "instructions",
 				label: "Standing instructions",
 				description:
-					"Anything the editor should always do — tone, what to skip, sources to prefer. Applied to every edition.",
+					"Anything the editor should always do: tone, what to skip, sources to prefer. Applied to every edition.",
 				kind: "textarea",
 			},
 		],
@@ -114,11 +114,11 @@ export const modeConfig: ModeConfig = {
 		},
 	},
 	starterPrompt:
-		"Lay out today’s paper — world, technology and business — and hand me the page.",
+		"Lay out today’s paper (world, technology and business) and hand me the page.",
 	suggestions: [
 		"Give me today’s paper",
 		"Front page on AI and chips this week",
-		"A Saturday edition — culture and sport",
+		"A Saturday edition: culture and sport",
 		"My local paper: what happened in my city today?",
 	],
 };

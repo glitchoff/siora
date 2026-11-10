@@ -160,6 +160,11 @@
 
 @theme inline {
   --font-sans: 'Geist Variable', sans-serif;
+  /* Fraunces is loaded in the @import above but was never bound to a token, so
+     `font-serif` fell through to Tailwind's default (ui-serif/Georgia) and the
+     greeting never actually rendered in it. Only weights 500 and 700 are
+     loaded — adding italic or a new family means a new font request. */
+  --font-serif: 'Fraunces', Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

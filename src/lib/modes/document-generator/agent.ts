@@ -22,9 +22,9 @@ import { FileText } from 'lucide-react'
 export const modeConfig: ModeConfig = {
   id: 'document-generator',
   name: 'Document Builder',
-  tagline: 'Turns data into a real PDF, deck or spreadsheet',
+  tagline: 'Data to PDF or deck',
   description:
-    'Generates a document from code and hands you the file: PDF reports, slide decks, spreadsheets and Word files with proper styles, charts and consistent branding. Built to finish in one turn — you get the artifact, not a script to run yourself.',
+    'Generates a document from code and hands you the file: PDF reports, slide decks, spreadsheets and Word files with proper styles, charts and consistent branding. Built to finish in one turn, so you get the artifact, not a script to run yourself.',
   gradient: 'from-chart-4/25 to-chart-4/5',
   icon: FileText,
   category: 'productivity',

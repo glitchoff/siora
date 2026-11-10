@@ -48,7 +48,7 @@ export function ChatComposer({
       colorVariant="ocean"
       theme={beamTheme}
       active={beamActive}
-      strength={0.5}
+      strength={0.28}
       className="w-full"
     >
       <div

@@ -41,6 +41,7 @@ const TAB_LABELS: Record<SettingsTab, string> = TABS.reduce(
 )
 
 const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = [
+  { tab: 'general', label: 'Your name', keywords: 'name rename display name greeting profile change account' },
   { tab: 'general', label: 'Location & weather', keywords: 'location weather gps dashboard city enable' },
   { tab: 'general', label: 'Memory', keywords: 'memory remember preferences personal details across chats' },
   { tab: 'general', label: 'Reasoning timer', keywords: 'timer elapsed time reasoning thinking tool steps hide show' },
@@ -193,7 +194,13 @@ const SECTION_ROW_ACTIVE =
 const SECTION_ROW_IDLE = 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
 
 function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('general')
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
+    // `?tab=` deep link. The greeting's double-click easter egg uses it to land
+    // on General, where the rename field lives.
+    if (typeof window === 'undefined') return 'general'
+    const t = new URLSearchParams(window.location.search).get('tab')
+    return TABS.some((x) => x.id === t) ? (t as SettingsTab) : 'general'
+  })
   const { user } = useUser()
 
   return (
@@ -201,8 +208,13 @@ function SettingsPage() {
     // so the page only lays out. No `h-full`/`overflow-y-auto` here — an inner
     // scroller inside a scrolling shell is a second scrollbar, and on a phone
     // `h-full` of an auto-height parent did nothing at all.
-    <div className="flex min-h-0 flex-col md:flex-row">
-      <aside className="shrink-0 border-b border-border md:flex md:w-52 md:flex-col md:border-r md:border-b-0">
+    //
+    // Desktop: the rail is sticky to the top of the scroll area and exactly as
+    // tall as the viewport, so it stays put while a long tab (Your models) scrolls
+    // past it. `self-start` keeps it from stretching to the content's height —
+    // stretching made it a tall empty column with the nav scrolled off the top.
+    <div className="flex flex-1 flex-col md:flex-row">
+      <aside className="shrink-0 border-b border-border md:sticky md:top-0 md:flex md:h-dvh md:w-52 md:flex-col md:self-start md:border-r md:border-b-0">
         {/* Desktop: the rail fills the column and the account sits at its
             foot. It does not scroll on its own — the shell does. */}
         <div className="flex flex-col gap-4 p-4 md:min-h-0 md:flex-1 md:justify-between md:gap-6">

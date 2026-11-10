@@ -17,7 +17,7 @@ import { Telescope } from 'lucide-react'
 export const modeConfig: ModeConfig = {
   id: 'trend-researcher',
   name: 'Trend Researcher',
-  tagline: 'Spots what is moving before it is obvious',
+  tagline: 'What is moving, and why',
   description:
     'Market intelligence from public evidence: emerging trends, competitive moves and where a category is heading. Separates a real signal from a loud one, and says how confident it is.',
   gradient: 'from-chart-3/25 to-chart-3/5',
@@ -30,7 +30,7 @@ export const modeConfig: ModeConfig = {
     maxSteps: 20,
   },
   starterPrompt:
-    'What is actually happening in the AI agent tooling market right now — who is gaining, and on what evidence?',
+    'What is actually happening in the AI agent tooling market right now: who is gaining, and on what evidence?',
   suggestions: [
     'Is the "AI browser" category real or a demo cycle?',
     'Map the competitive landscape for developer tooling',

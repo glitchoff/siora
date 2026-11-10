@@ -52,6 +52,14 @@ interface UserState {
   loading: boolean
   error: string | null
   setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
+  /**
+   * Patch the cached user in place after a profile write (name, image).
+   *
+   * The greeting reads `user.name`, so a rename has to land in the store or the
+   * new-chat page keeps saying the old name until a reload. Patching avoids a
+   * full `/api/me` round-trip just to change one string.
+   */
+  patchUser: (patch: Partial<User>) => void
   /** Replace the enabled set (e.g. after a toggle). Cleared for anon. */
   setAgents: (enabled: string[], recent?: string[]) => void
   /** Replace the BYOK model list (after adding or removing one). */
@@ -72,6 +80,8 @@ export const useUserStore = create<UserState>((set) => ({
   error: null,
   setUser: (user, featureUsage = {}, billing = null) =>
     set({ user, featureUsage, billing, loading: false, error: null }),
+  patchUser: (patch) =>
+    set((s) => (s.user ? { user: { ...s.user, ...patch } } : s)),
   setAgents: (enabled, recent) => set({ enabledAgents: enabled, recentAgents: recent ?? [], agentsLoaded: true }),
   setByokModels: (models) => set({ byokModels: models }),
   setCountry: (country) => set({ country }),
@@ -197,6 +207,33 @@ export function useAgents() {
 /** The user's billing info (credit balance + active plan), or null. */
 export function useBilling() {
   return useUserStore((s) => s.billing)
+}
+
+/**
+ * Rename the signed-in user.
+ *
+ * Writes through `/api/user/profile` and patches the store on success, so the
+ * new-chat greeting ("Still pulling at that thread, <name>?") updates the moment
+ * the request resolves instead of waiting for the next `/api/me`.
+ *
+ * Mirrors `useAgents().toggleAgent`: returns `{ ok, error }` rather than
+ * throwing, so callers can show an inline message instead of a crash.
+ */
+export async function updateUserName(name: string): Promise<{ ok: boolean; error?: string }> {
+  const { user } = useUserStore.getState()
+  if (!user || user.anon) return { ok: false, error: 'Sign in to change your name.' }
+
+  const res = await fetch('/api/user/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  const data = (await res.json().catch(() => ({}))) as { user?: User; error?: string }
+  if (!res.ok || !data.user) {
+    return { ok: false, error: data.error ?? 'Could not update your name.' }
+  }
+  useUserStore.getState().patchUser(data.user)
+  return { ok: true }
 }
 
 /**

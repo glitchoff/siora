@@ -21,9 +21,9 @@ import { Rocket } from 'lucide-react'
 export const modeConfig: ModeConfig = {
   id: 'prototype-deployer',
   name: 'Prototype Deployer',
-  tagline: 'Prototype it, then put it online',
+  tagline: 'Idea to live URL',
   description:
-    'Takes an idea to a live URL: prototypes the project, deploys it to Cloudflare, and hands back the link — no account needed. Claim the deployment within 60 minutes to keep it on your own Cloudflare account.',
+    'Takes an idea to a live URL: prototypes the project, deploys it to Cloudflare, and hands back the link, no account needed. Claim the deployment within 60 minutes to keep it on your own Cloudflare account.',
   gradient: 'from-chart-5/25 to-chart-5/5',
   icon: Rocket,
   category: 'code',

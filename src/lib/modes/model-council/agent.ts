@@ -16,7 +16,7 @@ import type { ModeConfig } from '../types'
 export const modeConfig: ModeConfig = {
   id: 'model-council',
   name: 'Model Council',
-  tagline: 'Several models, one answer that says where they differ',
+  tagline: 'Several models, one answer',
   description:
     'Runs your question through three models at once, then a synthesizer reports where they agree, where they disagree and what only one of them surfaced.',
   gradient: 'from-chart-3/25 to-chart-3/5',
