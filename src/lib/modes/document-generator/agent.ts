@@ -31,6 +31,7 @@ export const modeConfig: ModeConfig = {
   model: 'siora-cf-deepseek-v4.1-flash-1017',
   tools: [
     'sandbox_bash',
+    'sandbox_setup',
     'sandbox_create_file',
     'sandbox_str_replace',
     'sandbox_view',
@@ -41,6 +42,7 @@ export const modeConfig: ModeConfig = {
   ],
   allowMcp: false,
   capabilities: {
+    setup: { skills: ['pdf', 'pptx', 'docx', 'data-visualization'] },
     maxSteps: 24,
     skills: ['pdf', 'pptx', 'docx', 'data-visualization'],
   },

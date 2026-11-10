@@ -102,6 +102,25 @@ export interface ModeCapabilities {
    * skill still has to be seeded in R2.
    */
   skills?: string[]
+  /**
+   * What the sandbox needs before this agent can do its job.
+   *
+   * The container is one per thread and shared by every agent in it, so setup
+   * runs *inside* that container once per thread — never a second container.
+   * Most agents need none of this: the image already carries node, python,
+   * ffmpeg, vercel and the document stack. It exists for what the image cannot
+   * know in advance.
+   */
+  setup?: {
+    /** npm packages to install globally. */
+    npm?: string[]
+    /** pip packages, installed with `--break-system-packages`. */
+    pip?: string[]
+    /** apt packages. */
+    apt?: string[]
+    /** Skills that must be seeded in R2 before this agent can load them. */
+    skills?: string[]
+  }
   /** Scheduling capability — opt-in per agent (default false). */
   schedule?: {
     schedulable: boolean

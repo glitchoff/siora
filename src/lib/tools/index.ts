@@ -5,6 +5,7 @@ import type { SkillDef } from '#/lib/skills/catalog'
 export { datetimeTool } from './datetime'
 export { weatherTool } from './weather'
 export { greetingTool } from './shared/greeting'
+export { sandboxSetupTool } from './shared/agent-setup'
 export { webSearchTool } from './web/web-search'
 export { duckduckgoSearchTool } from './web/ddg-search'
 export { basicRetrieveTool } from './web/basic-retrieve'
@@ -64,6 +65,7 @@ import { datetimeTool } from './datetime'
 import { weatherTool } from './weather'
 import { greetingTool } from './shared/greeting'
 import { manageScheduleTool } from './schedules/manage-schedule'
+import { sandboxSetupTool } from './shared/agent-setup'
 import { academicSearchTool } from './academic/academic-search'
 import { readPaperAbstractTool } from './academic/read-paper'
 import { readArxivPaperTool } from './academic/read-arxiv-paper'
@@ -161,6 +163,7 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   sandbox_present_files: sandboxPresentFilesTool,
   sandbox_search_skill: sandboxSearchSkillTool,
   sandbox_load_skill: sandboxLoadSkillTool,
+  sandbox_setup: sandboxSetupTool,
 }
 
 export interface BuiltTools {

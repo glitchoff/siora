@@ -30,6 +30,7 @@ export const modeConfig: ModeConfig = {
   model: 'siora-cf-deepseek-v4.1-flash-1017',
   tools: [
     'sandbox_bash',
+    'sandbox_setup',
     'sandbox_task',
     'sandbox_create_file',
     'sandbox_str_replace',
@@ -43,6 +44,7 @@ export const modeConfig: ModeConfig = {
   ],
   allowMcp: false,
   capabilities: {
+    setup: { skills: ['prototype', 'frontend-design', 'design-taste-frontend'] },
     maxSteps: 30,
     // `prototype` first: it is the intent. The design skills are the second
     // pass, after the user has seen something live.
