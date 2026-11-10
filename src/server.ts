@@ -19,6 +19,16 @@ export default {
   async fetch(request: Request, opts?: unknown): Promise<Response> {
     const url = new URL(request.url);
 
+    // One canonical origin. `www.sioralabs.com` resolves and serves the full
+    // app, which means a visitor who signs in on www has a cookie that the apex
+    // does not share — and OAuth callbacks registered for `sioralabs.com` do not
+    // match a www visit. Send www to the apex before anything else runs, so
+    // there is exactly one origin for sessions, storage and redirect URLs.
+    if (url.hostname === 'www.sioralabs.com') {
+      url.hostname = 'sioralabs.com'
+      return Response.redirect(url.toString(), 308)
+    }
+
     if (request.headers.get("Upgrade") === "websocket" && url.pathname === "/api/chat/ws") {
       const threadId = url.searchParams.get("threadId");
       console.log("[ws-upgrade] path=", url.pathname, "threadId=", threadId);
