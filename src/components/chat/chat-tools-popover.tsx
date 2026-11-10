@@ -414,7 +414,10 @@ export function ChatToolsPopover({
     reasoningVariants.find((v) => v.id === selectedReasoning) ?? reasoningVariants[0]
 
   const [toolsOpen, setToolsOpen] = useState(false)
-  const [panel, setPanel] = useState<Panel>('sources')
+  // Start on the root menu. It used to start on 'sources', so opening the `+`
+  // menu jumped straight past Sources/Connections/Mode/Reasoning into the
+  // sources list — the menu was unreachable on desktop.
+  const [panel, setPanel] = useState<Panel>(null)
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -597,7 +600,7 @@ export function ChatToolsPopover({
                       type="button"
                       data-onboarding-tools
                       aria-label="Tools and sources"
-                      onClick={() => setPanel(isMobile ? null : 'sources')}
+                      onClick={() => setPanel(null)}
                       className="tap-44 flex size-7 cursor-pointer items-center justify-center rounded-lg bg-muted/50 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }

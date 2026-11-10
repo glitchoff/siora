@@ -334,9 +334,11 @@ export const ChatInput = memo(
               <Suspense fallback={<ToolbarFallback />}>
                 <ChatToolsPopover fileInputRef={fileInputRef} fileOnly={fileOnly} showBadge={false} />
               </Suspense>
-              {/* Mobile has room now that the mode lives here alone: `+` then
-                  the mode pill, and the right side keeps model + send. */}
-              {isMobile && <ModePicker />}
+              {/* The mode pill sits beside `+` on every screen. It was briefly
+                  mobile-only, which left desktop with no visible indication of
+                  which agent a chat runs in — the mode was still reachable from
+                  the `+` menu, but nothing on the toolbar said so. */}
+              <ModePicker />
             </>
           }
           toolbarRight={
