@@ -14,7 +14,7 @@
  * exists to answer). Desktop keeps the table.
  */
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   BadgeCheckIcon,
   CheckIcon,
@@ -25,7 +25,7 @@ import {
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
 import { CREDIT_PACKS } from '#/lib/billing/config'
-import { useBilling, useUser } from '#/lib/use-user'
+import { useBilling, useUser, useUserStore, fetchUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useHapticMoment } from '#/lib/use-haptics'
 import { cn } from '#/lib/utils'
@@ -57,6 +57,58 @@ function PricingPage() {
   const signedIn = !!user && !user.anon
   const credits = billing?.credits ?? 0
   const isPro = !!billing?.plan && billing.plan.status === 'active'
+
+  // Checkout returns to `?subscribe=complete` (set in /api/billing/subscribe).
+  // Nothing used to read it, so the page rendered whatever /api/me had said at
+  // boot — and the Dodo webhook that writes the subscription row lands a moment
+  // *after* the redirect. The result was paying, returning, and being shown
+  // Free on both this page and in settings until a manual reload much later.
+  //
+  // Re-fetch on return, then poll briefly for the webhook. Stops as soon as the
+  // plan appears, so a fast webhook costs one request.
+  const [confirming, setConfirming] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const isSubscribe = params.has('subscribe')
+    const isTopUp = params.has('checkout')
+    if (!isSubscribe && !isTopUp) return
+
+    let cancelled = false
+    setConfirming(true)
+    const started = Date.now()
+    // What "done" looks like: a plan for a subscription, a balance for a top-up.
+    // Snapshot the balance first so a pre-existing balance is not mistaken for
+    // the new one landing.
+    const before = useUserStore.getState().billing?.credits ?? 0
+
+    const tick = async () => {
+      await fetchUser()
+      if (cancelled) return
+      const state = useUserStore.getState().billing
+      const settled = isSubscribe
+        ? state?.plan?.status === 'active'
+        : (state?.credits ?? 0) > before
+      // Give the webhook up to ~15s, then stop and let the user reload.
+      if (settled || Date.now() - started > 15_000) {
+        setConfirming(false)
+        if (settled) {
+          // Drop the marker so a refresh does not re-poll.
+          params.delete('subscribe')
+          params.delete('checkout')
+          const qs = params.toString()
+          window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
+        }
+        return
+      }
+      window.setTimeout(() => void tick(), 1500)
+    }
+    void tick()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const openAuth = useCallback(() => useAuthModal.getState().open(), [])
 
@@ -111,6 +163,15 @@ function PricingPage() {
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-background">
       <div className="safe-b safe-x mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pt-6 pb-12 sm:px-6 sm:pt-10 [--safe-min:0.75rem]">
         <Header />
+
+        {/* The webhook that grants a plan lands after the redirect home. Say so,
+            rather than showing Free and letting the buyer wonder if it worked. */}
+        {confirming && !isPro && (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-border/60 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+            <Loader2Icon className="size-4 animate-spin" />
+            Confirming your payment
+          </div>
+        )}
 
         <BalanceStrip
           credits={credits}
