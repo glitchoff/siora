@@ -21,7 +21,7 @@ import {
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { useUser } from '#/lib/use-user'
+import { useUser, useUserStore } from '#/lib/use-user'
 import { useChatStore } from '#/lib/stores/chat'
 import { SettingsHeader, SettingsCard } from '#/components/settings/settings-ui'
 import { providerSummaries, loadModelsFor } from '#/lib/ai/byok-catalog.ts'
@@ -42,8 +42,12 @@ export function ByokTab() {
       fetch('/api/user/keys').then(r => (r.ok ? r.json() : { connected: [] })),
       fetch('/api/user/models').then(r => (r.ok ? r.json() : { models: [] })),
     ])
+    const nextModels = (m as { models: SioraModel[] }).models ?? []
     setConnected((k as { connected: string[] }).connected ?? [])
-    setModels((m as { models: SioraModel[] }).models ?? [])
+    setModels(nextModels)
+    // Keep the shared store in step, so the composer's picker names a model the
+    // moment it is added instead of waiting for a reload.
+    useUserStore.getState().setByokModels(nextModels)
   }, [])
 
   useEffect(() => {

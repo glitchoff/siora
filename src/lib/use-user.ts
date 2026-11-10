@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { useMemo } from 'react'
 import type { McpServerInfo } from '#/lib/mcp/store'
+import type { SioraModel } from '#/lib/ai/model'
 
 export interface User {
   id: string
@@ -38,6 +39,12 @@ interface UserState {
   /** True once the user's agents have been hydrated (from /api/me). */
   agentsLoaded: boolean
   /**
+   * The user's registered BYOK models, seeded by /api/me so the model picker
+   * can name one on first paint. A separate request resolved too late and the
+   * picker had already fallen back to the default model.
+   */
+  byokModels: SioraModel[]
+  /**
    * ISO-3166 alpha-2 detected from the connection at the edge. Used to pre-fill
    * agent setup forms (the "detect automatically" country option).
    */
@@ -47,6 +54,8 @@ interface UserState {
   setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
   /** Replace the enabled set (e.g. after a toggle). Cleared for anon. */
   setAgents: (enabled: string[], recent?: string[]) => void
+  /** Replace the BYOK model list (after adding or removing one). */
+  setByokModels: (models: SioraModel[]) => void
   setCountry: (country: string | null) => void
 }
 
@@ -57,12 +66,14 @@ export const useUserStore = create<UserState>((set) => ({
   enabledAgents: [],
   recentAgents: [],
   agentsLoaded: false,
+  byokModels: [],
   country: null,
   loading: true,
   error: null,
   setUser: (user, featureUsage = {}, billing = null) =>
     set({ user, featureUsage, billing, loading: false, error: null }),
   setAgents: (enabled, recent) => set({ enabledAgents: enabled, recentAgents: recent ?? [], agentsLoaded: true }),
+  setByokModels: (models) => set({ byokModels: models }),
   setCountry: (country) => set({ country }),
 }))
 
@@ -90,6 +101,7 @@ export async function fetchUser(attempt = 1) {
       if (data.anon) {
         useUserStore.setState({ user: anonUser(), loading: false, error: null })
         useUserStore.getState().setAgents([], [])
+        useUserStore.getState().setByokModels([])
         return
       }
     }
@@ -102,11 +114,13 @@ export async function fetchUser(attempt = 1) {
       mcp?: { servers: McpServerInfo[] }
       agents?: { enabled?: string[]; recent?: string[] }
       billing?: UserBilling | null
+      byokModels?: SioraModel[]
       /** ISO-3166 alpha-2 detected at the edge; null locally. */
       country?: string | null
     }
     useUserStore.getState().setUser(data.user, data.featureUsage ?? {}, data.billing ?? null)
     useUserStore.getState().setAgents(data.agents?.enabled ?? [], data.agents?.recent ?? [])
+    useUserStore.getState().setByokModels(data.byokModels ?? [])
     // Detected from the connection at the edge; null locally and in tests.
     useUserStore.getState().setCountry(data.country ?? null)
 

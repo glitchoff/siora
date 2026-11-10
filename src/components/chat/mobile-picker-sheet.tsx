@@ -16,6 +16,7 @@ import { useChatStore } from '#/lib/stores/chat'
 import { useHapticMoment } from '#/lib/use-haptics'
 import { useUser } from '#/lib/use-user'
 import { getPublicModelBySlug } from '#/lib/ai/model'
+import { useByokModels } from '#/lib/use-byok-models'
 import { cn } from '#/lib/utils'
 
 export function MobilePickerSheet() {
@@ -28,7 +29,13 @@ export function MobilePickerSheet() {
   const setSelectedModel = useChatStore((s) => s.setSelectedModel)
   const { user } = useUser()
 
-  const model = getPublicModelBySlug(selectedModelSlug)
+  // `getPublicModelBySlug` only searches the static catalog, so a BYOK model
+  // resolved to undefined and the trigger fell back to the word "Models"
+  // instead of naming what is actually selected.
+  const byokModels = useByokModels()
+  const model =
+    getPublicModelBySlug(selectedModelSlug) ??
+    byokModels.find((m) => m.value === selectedModelSlug)
 
   return (
     <Dialog
@@ -66,7 +73,7 @@ export function MobilePickerSheet() {
           />
         </span>
         <span className="max-w-[7rem] truncate text-[13px] font-medium text-foreground">
-          {model?.label ?? 'Models'}
+          {model?.label ?? 'Model'}
         </span>
         {sources.length > 0 && (
           <span className="text-[11px] tabular-nums text-muted-foreground">

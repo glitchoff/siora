@@ -68,6 +68,15 @@ export const Route = createFileRoute('/api/me')({
               listRecentAgentIds(id, 8).catch(() => []),
             ])
 
+            // The user's registered BYOK models. Seeded here rather than fetched
+            // separately so the model picker can name a BYOK model on first
+            // paint — a separate request resolved after the picker had already
+            // fallen back to the default model's name.
+            const { listUserModels, toSioraModel } = await import('#/lib/ai/byok.ts')
+            const byokModels = await listUserModels(id)
+              .then(rows => rows.map(toSioraModel))
+              .catch(() => [])
+
             return Response.json({
               user: { id, name, email, emailVerified, image, createdAt, updatedAt },
               featureUsage,
@@ -76,6 +85,7 @@ export const Route = createFileRoute('/api/me')({
               country,
               agents: { enabled: enabledAgents, recent: recentAgents },
               billing: { credits, plan },
+              byokModels,
             })
           }
         } catch {
