@@ -15,6 +15,10 @@ import { modeConfig as modelCouncil } from './model-council/agent'
 import { modeConfig as documentGenerator } from './document-generator/agent'
 import { modeConfig as trendResearcher } from './trend-researcher/agent'
 import { modeConfig as execSummary } from './exec-summary/agent'
+import { modeConfig as mcpBuilder } from './mcp-builder/agent'
+import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
+import { modeConfig as contractReview } from './contract-review/agent'
+import { modeConfig as workflowArchitect } from './workflow-architect/agent'
 
 const MODE_CATALOG: ModeConfig[] = [
   siora,
@@ -25,6 +29,10 @@ const MODE_CATALOG: ModeConfig[] = [
   documentGenerator,
   trendResearcher,
   execSummary,
+  mcpBuilder,
+  pricingAnalyst,
+  contractReview,
+  workflowArchitect,
 ]
 
 export const ACTIVE_MODES: string[] = [
@@ -36,6 +44,10 @@ export const ACTIVE_MODES: string[] = [
   'document-generator',
   'trend-researcher',
   'exec-summary',
+  'mcp-builder',
+  'pricing-analyst',
+  'contract-review',
+  'workflow-architect',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'

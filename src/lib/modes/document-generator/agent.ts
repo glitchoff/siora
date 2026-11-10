@@ -9,6 +9,9 @@ import { FileText } from 'lucide-react'
  * library catalog, because the work happens in the sandbox and the skill
  * decides the toolchain.
  *
+ * Dropped from upstream: the per-language library lists and the "ask before
+ * generating" flow, which cannot work in a scheduled run.
+ *
  * The upstream asks the user about audience and purpose before generating.
  * That is right for a chat and wrong for a scheduled run, so the persona asks
  * only when it is running interactively.

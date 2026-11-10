@@ -1,0 +1,76 @@
+name: ci
+
+# The Worker deploys automatically when master is pushed, so this runs on every
+# push and pull request. A failing test here means a broken deploy that already
+# happened — keep the suite fast enough that nobody is tempted to skip it.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Typecheck first: it catches the errors that make every later step
+      # meaningless, and it is the gate this repo has relied on for months.
+      # `scripts/` carries pre-existing errors unrelated to the app; they are
+      # excluded so the signal stays on src/.
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Prerender is the step that fails silently: the build can exit 0 with
+      # zero HTML. The grep below is the only reliable signal (see
+      # .memory/guide/prerender.md), so the build fails here if it never ran.
+      - name: Build
+        run: pnpm run build 2>&1 | tee build.log
+
+      - name: Prerender actually ran
+        run: |
+          grep -q "\[prerender\] Prerendered" build.log \
+            || { echo "::error::prerender did not run — the build produced no HTML"; exit 1; }
+          grep -o "Prerendered [0-9]* pages" build.log

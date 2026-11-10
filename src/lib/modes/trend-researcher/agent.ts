@@ -10,6 +10,9 @@ import { Telescope } from 'lucide-react'
  * method — weak signals, cross-industry patterns, adoption curves — and states
  * plainly that the evidence comes from public web and academic search, so the
  * agent cannot pretend to have analyst access it lacks.
+ *
+ * Dropped from upstream: the paid intelligence tooling and the confidence that
+ * comes with it. The method survives; the data access does not exist here.
  */
 export const modeConfig: ModeConfig = {
   id: 'trend-researcher',

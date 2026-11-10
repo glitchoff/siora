@@ -18,6 +18,10 @@ import { modeConfig as modelCouncil } from './model-council/agent'
 import { modeConfig as documentGenerator } from './document-generator/agent'
 import { modeConfig as trendResearcher } from './trend-researcher/agent'
 import { modeConfig as execSummary } from './exec-summary/agent'
+import { modeConfig as mcpBuilder } from './mcp-builder/agent'
+import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
+import { modeConfig as contractReview } from './contract-review/agent'
+import { modeConfig as workflowArchitect } from './workflow-architect/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
@@ -25,6 +29,10 @@ import { buildNewspaperInstructions } from './newspaper/instructions'
 import { buildDocumentGeneratorInstructions } from './document-generator/instructions'
 import { buildTrendResearcherInstructions } from './trend-researcher/instructions'
 import { buildExecSummaryInstructions } from './exec-summary/instructions'
+import { buildMcpBuilderInstructions } from './mcp-builder/instructions'
+import { buildPricingAnalystInstructions } from './pricing-analyst/instructions'
+import { buildContractReviewInstructions } from './contract-review/instructions'
+import { buildWorkflowArchitectInstructions } from './workflow-architect/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
@@ -33,9 +41,21 @@ import { resolveModelCouncilTools } from './model-council/tools'
 import { resolveDocumentGeneratorTools } from './document-generator/tools'
 import { resolveTrendResearcherTools } from './trend-researcher/tools'
 import { resolveExecSummaryTools } from './exec-summary/tools'
+import { resolveMcpBuilderTools } from './mcp-builder/tools'
+import { resolvePricingAnalystTools } from './pricing-analyst/tools'
+import { resolveContractReviewTools } from './contract-review/tools'
+import { resolveWorkflowArchitectTools } from './workflow-architect/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
-/** The capped roster shown in the composer picker. Keep ~5-6 (cost). */
+/**
+ * The roster shown in the composer picker.
+ *
+ * Previously capped at ~5-6 for cost. The cap is now on *behaviour*, not count:
+ * every agent declares a sealed tool list (`allowMcp: false` everywhere except
+ * Siora), a step budget, and a model, so an agent costs what its config says it
+ * costs. `src/lib/modes/agents.test.ts` enforces those invariants, which is a
+ * stronger guarantee than keeping the list short.
+ */
 export const ACTIVE_MODES: string[] = [
   'siora',
   'chess-teacher',
@@ -45,6 +65,10 @@ export const ACTIVE_MODES: string[] = [
   'document-generator',
   'trend-researcher',
   'exec-summary',
+  'mcp-builder',
+  'pricing-analyst',
+  'contract-review',
+  'workflow-architect',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -57,6 +81,10 @@ const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   'document-generator': buildDocumentGeneratorInstructions,
   'trend-researcher': buildTrendResearcherInstructions,
   'exec-summary': buildExecSummaryInstructions,
+  'mcp-builder': buildMcpBuilderInstructions,
+  'pricing-analyst': buildPricingAnalystInstructions,
+  'contract-review': buildContractReviewInstructions,
+  'workflow-architect': buildWorkflowArchitectInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
@@ -68,6 +96,10 @@ const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   'document-generator': resolveDocumentGeneratorTools,
   'trend-researcher': resolveTrendResearcherTools,
   'exec-summary': resolveExecSummaryTools,
+  'mcp-builder': resolveMcpBuilderTools,
+  'pricing-analyst': resolvePricingAnalystTools,
+  'contract-review': resolveContractReviewTools,
+  'workflow-architect': resolveWorkflowArchitectTools,
 }
 
 const MODE_CATALOG: ModeConfig[] = [
@@ -79,6 +111,10 @@ const MODE_CATALOG: ModeConfig[] = [
   documentGenerator,
   trendResearcher,
   execSummary,
+  mcpBuilder,
+  pricingAnalyst,
+  contractReview,
+  workflowArchitect,
 ]
 
 export function getModeConfig(id: string): ModeConfig | undefined {
