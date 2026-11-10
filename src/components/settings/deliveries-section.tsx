@@ -27,7 +27,6 @@ export function DeliveriesSection() {
   const [connected, setConnected] = useState<ChannelId[]>([])
   const [active, setActive] = useState<ChannelId | null>(null)
   const [loading, setLoading] = useState(true)
-
   const refresh = useCallback(async () => {
     const res = await fetch('/api/user/channels')
     const data = (res.ok ? await res.json() : { connected: [] }) as { connected?: ChannelId[] }
@@ -54,6 +53,7 @@ export function DeliveriesSection() {
           key={def.id}
           id={def.id}
           name={def.name}
+          blurb={def.blurb}
           helpUrl={def.helpUrl}
           fields={def.fields}
           isConnected={connected.includes(def.id)}
@@ -69,6 +69,7 @@ export function DeliveriesSection() {
 function ChannelRow({
   id,
   name,
+  blurb,
   helpUrl,
   fields,
   isConnected,
@@ -78,6 +79,7 @@ function ChannelRow({
 }: {
   id: ChannelId
   name: string
+  blurb: string
   helpUrl?: string
   fields: { key: string; label: string; placeholder: string; secret: boolean }[]
   isConnected: boolean
@@ -156,6 +158,7 @@ function ChannelRow({
               </span>
             )}
           </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{blurb}</p>
         </div>
         {isConnected ? (
           <div className="flex shrink-0 items-center gap-1">
@@ -202,20 +205,24 @@ function ChannelRow({
       {expanded && !isConnected && (
         <div className="mt-3 flex flex-col gap-2 rounded-lg bg-muted/40 p-3">
           {fields.map(f => (
-            <Input
-              key={f.key}
-              value={values[f.key] ?? ''}
-              onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
-              placeholder={f.placeholder}
-              aria-label={f.label}
-              type={f.secret ? 'password' : 'text'}
-              autoComplete="off"
-            />
+            <div key={f.key} className="flex flex-col gap-1">
+              <label htmlFor={`${id}-${f.key}`} className="text-xs text-muted-foreground">
+                {f.label}
+              </label>
+              <Input
+                id={`${id}-${f.key}`}
+                value={values[f.key] ?? ''}
+                onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
+                placeholder={f.placeholder}
+                type={f.secret ? 'password' : 'text'}
+                autoComplete="off"
+              />
+            </div>
           ))}
           <div className="flex items-center gap-2">
             <Button type="button" size="sm" disabled={busy || !canSubmit} onClick={() => void submit()}>
               {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
-              Save and test
+              Connect
             </Button>
             {helpUrl && (
               <a
@@ -224,7 +231,7 @@ function ChannelRow({
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
               >
-                How to get one <ExternalLinkIcon className="size-3" />
+                Where to find it <ExternalLinkIcon className="size-3" />
               </a>
             )}
           </div>

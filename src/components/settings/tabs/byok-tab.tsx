@@ -28,6 +28,7 @@ import { providerSummaries, loadModelsFor } from '#/lib/ai/byok-catalog.ts'
 import type { ByokCatalogModel } from '#/lib/ai/byok-catalog.ts'
 import { DeliveriesSection } from '#/components/settings/deliveries-section'
 import type { SioraModel } from '#/lib/ai/model.ts'
+import { cn } from 'cn'
 
 export function ByokTab() {
   const { user, loading } = useUser()
@@ -92,19 +93,21 @@ export function ByokTab() {
     <>
       <SettingsHeader
         title="Bring your own key"
-        description="Connect a provider with your own API key, then pick the models you want. These run on your key and are billed by that provider — not by Siora."
+        description="Run Siora on models from your own provider account. You pick the provider, you pick the models, and your provider bills you directly."
       />
 
       <SettingsCard
-        title="Your models"
+        title={<Step n={1} label="Your models" done={models.length > 0} />}
         description={
           models.length
-            ? 'Available in the model picker alongside the built-in models.'
-            : 'No models yet. Connect a provider below, then add a model from it.'
+            ? 'Pick any of these in the model menu, next to the built-in ones.'
+            : 'Nothing added yet. Add a provider in step 2, then choose a model from it.'
         }
       >
         {models.length === 0 ? (
-          <p className="text-sm text-muted-foreground/70">Nothing registered yet.</p>
+          <p className="text-xs text-muted-foreground">
+            Models you add appear here and in the composer&rsquo;s model menu.
+          </p>
         ) : (
           <ul className="flex flex-col gap-1">
             {models.map(model => (
@@ -145,8 +148,8 @@ export function ByokTab() {
       </SettingsCard>
 
       <SettingsCard
-        title="Providers"
-        description="Your key is stored encrypted and never shown again. Add one provider at a time."
+        title={<Step n={2} label="Connect a provider" done={connected.length > 0} />}
+        description="Pick the service you already have an account with."
       >
         <ul className="flex flex-col divide-y divide-border/50">
           {providerSummaries.map(def => (
@@ -171,12 +174,36 @@ export function ByokTab() {
       </SettingsCard>
 
       <SettingsCard
-        title="Deliveries"
-        description="Where a finished run goes. Connect your own bot or webhook — Siora only relays, and the run is always saved in its thread."
+        title={<Step n={3} label="Where runs go" />}
+        description="Optional. Send a finished run to your own chat instead of only saving it in Siora."
       >
         <DeliveriesSection />
       </SettingsCard>
     </>
+  )
+}
+
+/**
+ * A numbered step label. The tab is a sequence — add a provider, choose models,
+ * optionally pick where runs go — and the numbering is what makes that legible
+ * without a paragraph explaining the order. `done` turns the number into a tick.
+ */
+function Step({ n, label, done }: { n: number; label: string; done?: boolean }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums',
+          done
+            ? 'bg-[var(--lagoon)]/12 text-[var(--lagoon-deep)]'
+            : 'bg-muted text-muted-foreground',
+        )}
+      >
+        {done ? <CheckIcon className="size-3" /> : n}
+      </span>
+      {label}
+    </span>
   )
 }
 
@@ -295,22 +322,32 @@ function ProviderRow({
       {expanded && !isConnected && (
         <div className="mt-3 flex flex-col gap-2 rounded-lg bg-muted/40 p-3">
           {needsAccountId && (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-account`} className="text-xs text-muted-foreground">
+                Account ID
+              </label>
+              <Input
+                id={`${id}-account`}
+                value={accountId}
+                onChange={e => setAccountId(e.target.value)}
+                placeholder="From your provider dashboard"
+                autoComplete="off"
+              />
+            </div>
+          )}
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-key`} className="text-xs text-muted-foreground">
+              {keyLabel}
+            </label>
             <Input
-              value={accountId}
-              onChange={e => setAccountId(e.target.value)}
-              placeholder="Account ID"
-              aria-label="Account ID"
+              id={`${id}-key`}
+              value={apiKey}
+              onChange={e => setApiKey(e.target.value)}
+              placeholder="Paste here"
+              type="password"
               autoComplete="off"
             />
-          )}
-          <Input
-            value={apiKey}
-            onChange={e => setApiKey(e.target.value)}
-            placeholder={keyLabel}
-            aria-label={keyLabel}
-            type="password"
-            autoComplete="off"
-          />
+          </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -319,7 +356,7 @@ function ProviderRow({
               onClick={() => void submit()}
             >
               {saving ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
-              Save key
+              Connect
             </Button>
             {keyUrl && (
               <a
@@ -328,7 +365,7 @@ function ProviderRow({
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
               >
-                Get a key <ExternalLinkIcon className="size-3" />
+                Where to find it <ExternalLinkIcon className="size-3" />
               </a>
             )}
           </div>

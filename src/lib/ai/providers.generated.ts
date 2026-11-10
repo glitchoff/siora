@@ -13,7 +13,7 @@ export const byokProviders = {
     "name": "Cloudflare Workers AI",
     "kind": "openai-compatible",
     "api": "https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1",
-    "keyLabel": "API token",
+    "keyLabel": "Paste your API token",
     "keyUrl": "https://dash.cloudflare.com/profile/api-tokens",
     "doc": "https://developers.cloudflare.com/workers-ai/models/",
     "modelCount": 15
@@ -23,7 +23,7 @@ export const byokProviders = {
     "name": "NVIDIA NIM",
     "kind": "openai-compatible",
     "api": "https://integrate.api.nvidia.com/v1",
-    "keyLabel": "API key (nvapi-…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://build.nvidia.com/",
     "doc": "https://docs.api.nvidia.com/nim/",
     "modelCount": 37
@@ -33,7 +33,7 @@ export const byokProviders = {
     "name": "OpenAI",
     "kind": "openai",
     "api": "",
-    "keyLabel": "API key (sk-…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://platform.openai.com/api-keys",
     "doc": "https://platform.openai.com/docs/models",
     "modelCount": 39
@@ -43,7 +43,7 @@ export const byokProviders = {
     "name": "Anthropic",
     "kind": "anthropic",
     "api": "",
-    "keyLabel": "API key (sk-ant-…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://console.anthropic.com/settings/keys",
     "doc": "https://docs.anthropic.com/en/docs/about-claude/models",
     "modelCount": 18
@@ -53,7 +53,7 @@ export const byokProviders = {
     "name": "Google Gemini",
     "kind": "google",
     "api": "",
-    "keyLabel": "API key",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://aistudio.google.com/apikey",
     "doc": "https://ai.google.dev/gemini-api/docs/models",
     "modelCount": 34
@@ -63,7 +63,7 @@ export const byokProviders = {
     "name": "OpenRouter",
     "kind": "openai-compatible",
     "api": "https://openrouter.ai/api/v1",
-    "keyLabel": "API key (sk-or-…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://openrouter.ai/keys",
     "doc": "https://openrouter.ai/models",
     "modelCount": 364
@@ -73,7 +73,7 @@ export const byokProviders = {
     "name": "Groq",
     "kind": "openai-compatible",
     "api": "https://api.groq.com/openai/v1",
-    "keyLabel": "API key (gsk_…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://console.groq.com/keys",
     "doc": "https://console.groq.com/docs/models",
     "modelCount": 11
@@ -83,7 +83,7 @@ export const byokProviders = {
     "name": "DeepSeek",
     "kind": "openai-compatible",
     "api": "https://api.deepseek.com",
-    "keyLabel": "API key",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://platform.deepseek.com/api_keys",
     "doc": "https://api-docs.deepseek.com/quick_start/pricing",
     "modelCount": 2
@@ -93,7 +93,7 @@ export const byokProviders = {
     "name": "Mistral",
     "kind": "openai-compatible",
     "api": "https://api.mistral.ai/v1",
-    "keyLabel": "API key",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://console.mistral.ai/api-keys",
     "doc": "https://docs.mistral.ai/getting-started/models/",
     "modelCount": 23
@@ -103,7 +103,7 @@ export const byokProviders = {
     "name": "xAI",
     "kind": "openai-compatible",
     "api": "https://api.x.ai/v1",
-    "keyLabel": "API key (xai-…)",
+    "keyLabel": "Paste your API key",
     "keyUrl": "https://console.x.ai/",
     "doc": "https://docs.x.ai/docs/models",
     "modelCount": 12

@@ -26,22 +26,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "@cf/zai-org/glm-5.3",
-      "name": "Glm 5.3",
-      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 1048576,
-      "maxOutput": 1048576,
-      "cost": {
-        "input": 1.4,
-        "output": 4.4,
-        "cachedInput": 0.26
-      }
-    },
-    {
       "id": "@cf/qwen/qwen3.8-27b",
       "name": "Qwen3.8 27B",
       "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
@@ -55,6 +39,22 @@ export const byokProviderModels = {
         "input": 0.45,
         "output": 3.2,
         "cachedInput": 0.05
+      }
+    },
+    {
+      "id": "@cf/zai-org/glm-5.3",
+      "name": "Glm 5.3",
+      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 1048576,
+      "maxOutput": 1048576,
+      "cost": {
+        "input": 1.4,
+        "output": 4.4,
+        "cachedInput": 0.26
       }
     },
     {
@@ -421,9 +421,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/active-speaker-detection",
-      "name": "Active Speaker Detection",
-      "description": "Detects and tracks which person is speaking across video frames",
+      "id": "nvidia/synthetic-video-detector",
+      "name": "synthetic-video-detector",
+      "description": "Detects AI-generated (synthetic) video",
       "reasoning": false,
       "toolCalling": false,
       "vision": false,
@@ -436,9 +436,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/synthetic-video-detector",
-      "name": "synthetic-video-detector",
-      "description": "Detects AI-generated (synthetic) video",
+      "id": "nvidia/active-speaker-detection",
+      "name": "Active Speaker Detection",
+      "description": "Detects and tracks which person is speaking across video frames",
       "reasoning": false,
       "toolCalling": false,
       "vision": false,
@@ -661,9 +661,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/sparsedrive",
-      "name": "sparsedrive",
-      "description": "End-to-end autonomous driving stack for perception, prediction, and planning",
+      "id": "nvidia/bevformer",
+      "name": "bevformer",
+      "description": "Multi-frame bird's-eye-view 3D perception transformer for autonomous driving",
       "reasoning": false,
       "toolCalling": false,
       "vision": false,
@@ -676,9 +676,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/bevformer",
-      "name": "bevformer",
-      "description": "Multi-frame bird's-eye-view 3D perception transformer for autonomous driving",
+      "id": "nvidia/sparsedrive",
+      "name": "sparsedrive",
+      "description": "End-to-end autonomous driving stack for perception, prediction, and planning",
       "reasoning": false,
       "toolCalling": false,
       "vision": false,
@@ -706,21 +706,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "meta/llama-3.2-90b-vision-instruct",
-      "name": "Llama-3.2-90B-Vision-Instruct",
-      "description": "Large open multimodal Llama model for image reasoning, document QA, and captioning",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 128000,
-      "maxOutput": 8192,
-      "cost": {
-        "input": 0,
-        "output": 0
-      }
-    },
-    {
       "id": "meta/llama-3.2-11b-vision-instruct",
       "name": "Llama 3.2 11b Vision Instruct",
       "description": "Open multimodal Llama model for image understanding, captioning, and visual QA",
@@ -730,6 +715,21 @@ export const byokProviderModels = {
       "filePart": true,
       "context": 128000,
       "maxOutput": 4096,
+      "cost": {
+        "input": 0,
+        "output": 0
+      }
+    },
+    {
+      "id": "meta/llama-3.2-90b-vision-instruct",
+      "name": "Llama-3.2-90B-Vision-Instruct",
+      "description": "Large open multimodal Llama model for image reasoning, document QA, and captioning",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 128000,
+      "maxOutput": 8192,
       "cost": {
         "input": 0,
         "output": 0
@@ -878,22 +878,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-daybreak-blue-latest",
-      "name": "Daybreak Blue",
-      "description": "Alias for flagship general-purpose models with safeguards for defensive cybersecurity work",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 4,
-        "output": 20,
-        "cachedInput": 0.4
-      }
-    },
-    {
       "id": "gpt-daybreak-red-latest",
       "name": "Daybreak Red",
       "description": "Alias for advanced cybersecurity models for authorized vulnerability research and security testing",
@@ -910,9 +894,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-5.6-sol",
-      "name": "GPT-5.6 Sol",
-      "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
+      "id": "gpt-daybreak-blue-latest",
+      "name": "Daybreak Blue",
+      "description": "Alias for flagship general-purpose models with safeguards for defensive cybersecurity work",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -923,22 +907,6 @@ export const byokProviderModels = {
         "input": 4,
         "output": 20,
         "cachedInput": 0.4
-      }
-    },
-    {
-      "id": "gpt-5.6-terra",
-      "name": "GPT-5.6 Terra",
-      "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 2,
-        "output": 12,
-        "cachedInput": 0.2
       }
     },
     {
@@ -974,6 +942,38 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 2,
+        "output": 12,
+        "cachedInput": 0.2
+      }
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cachedInput": 0.4
+      }
+    },
+    {
       "id": "gpt-realtime-2.1",
       "name": "GPT-Realtime-2.1",
       "description": "Realtime speech-to-speech model with configurable reasoning, tool use, and robust voice-agent behavior",
@@ -990,6 +990,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "gpt-5.5-pro",
+      "name": "GPT-5.5 Pro",
+      "description": "Highest-accuracy GPT-5.5 tier for slower, precision-heavy reasoning and coding",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 30,
+        "output": 180
+      }
+    },
+    {
       "id": "gpt-5.5",
       "name": "GPT-5.5",
       "description": "Default frontier GPT for coding, computer use, research, and knowledge work",
@@ -1003,21 +1018,6 @@ export const byokProviderModels = {
         "input": 5,
         "output": 30,
         "cachedInput": 0.5
-      }
-    },
-    {
-      "id": "gpt-5.5-pro",
-      "name": "GPT-5.5 Pro",
-      "description": "Highest-accuracy GPT-5.5 tier for slower, precision-heavy reasoning and coding",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 30,
-        "output": 180
       }
     },
     {
@@ -1069,21 +1069,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-5.4-pro",
-      "name": "GPT-5.4 Pro",
-      "description": "More exact GPT-5.4 tier for demanding professional reasoning and agent tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 30,
-        "output": 180
-      }
-    },
-    {
       "id": "gpt-5.4",
       "name": "GPT-5.4",
       "description": "Agent-ready GPT for coding and computer-use workflows at a lower cost",
@@ -1097,6 +1082,21 @@ export const byokProviderModels = {
         "input": 2.5,
         "output": 15,
         "cachedInput": 0.25
+      }
+    },
+    {
+      "id": "gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "description": "More exact GPT-5.4 tier for demanding professional reasoning and agent tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 30,
+        "output": 180
       }
     },
     {
@@ -1194,9 +1194,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-5-nano",
-      "name": "GPT-5 Nano",
-      "description": "Tiny GPT-5 lane for routing, extraction, classification, and bulk jobs",
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "description": "Original GPT-5 workhorse for reasoning, coding, writing, and tool workflows",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -1204,9 +1204,9 @@ export const byokProviderModels = {
       "context": 400000,
       "maxOutput": 128000,
       "cost": {
-        "input": 0.05,
-        "output": 0.4,
-        "cachedInput": 0.005
+        "input": 1.25,
+        "output": 10,
+        "cachedInput": 0.125
       }
     },
     {
@@ -1226,9 +1226,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-5",
-      "name": "GPT-5",
-      "description": "Original GPT-5 workhorse for reasoning, coding, writing, and tool workflows",
+      "id": "gpt-5-nano",
+      "name": "GPT-5 Nano",
+      "description": "Tiny GPT-5 lane for routing, extraction, classification, and bulk jobs",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -1236,9 +1236,9 @@ export const byokProviderModels = {
       "context": 400000,
       "maxOutput": 128000,
       "cost": {
-        "input": 1.25,
-        "output": 10,
-        "cachedInput": 0.125
+        "input": 0.05,
+        "output": 0.4,
+        "cachedInput": 0.005
       }
     },
     {
@@ -1273,22 +1273,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gpt-4.1-mini",
-      "name": "GPT-4.1 mini",
-      "description": "Affordable GPT-4.1 lane for fast coding help and structured extraction",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1047576,
-      "maxOutput": 32768,
-      "cost": {
-        "input": 0.4,
-        "output": 1.6,
-        "cachedInput": 0.1
-      }
-    },
-    {
       "id": "gpt-4.1",
       "name": "GPT-4.1",
       "description": "Long-lived GPT workhorse for coding, instruction following, and production apps",
@@ -1302,6 +1286,22 @@ export const byokProviderModels = {
         "input": 2,
         "output": 8,
         "cachedInput": 0.5
+      }
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "name": "GPT-4.1 mini",
+      "description": "Affordable GPT-4.1 lane for fast coding help and structured extraction",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1047576,
+      "maxOutput": 32768,
+      "cost": {
+        "input": 0.4,
+        "output": 1.6,
+        "cachedInput": 0.1
       }
     },
     {
@@ -1369,21 +1369,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "text-embedding-3-large",
-      "name": "text-embedding-3-large",
-      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 8191,
-      "maxOutput": 3072,
-      "cost": {
-        "input": 0.13,
-        "output": 0
-      }
-    },
-    {
       "id": "text-embedding-3-small",
       "name": "text-embedding-3-small",
       "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
@@ -1395,6 +1380,21 @@ export const byokProviderModels = {
       "maxOutput": 1536,
       "cost": {
         "input": 0.02,
+        "output": 0
+      }
+    },
+    {
+      "id": "text-embedding-3-large",
+      "name": "text-embedding-3-large",
+      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 8191,
+      "maxOutput": 3072,
+      "cost": {
+        "input": 0.13,
         "output": 0
       }
     },
@@ -1608,22 +1608,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "claude-opus-4-5",
-      "name": "Claude Opus 4.5 (latest)",
-      "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 200000,
-      "maxOutput": 64000,
-      "cost": {
-        "input": 5,
-        "output": 25,
-        "cachedInput": 0.5
-      }
-    },
-    {
       "id": "claude-opus-4-5-20251101",
       "name": "Claude Opus 4.5",
       "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
@@ -1640,9 +1624,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "claude-haiku-4-5-20251001",
-      "name": "Claude Haiku 4.5",
-      "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+      "id": "claude-opus-4-5",
+      "name": "Claude Opus 4.5 (latest)",
+      "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -1650,9 +1634,9 @@ export const byokProviderModels = {
       "context": 200000,
       "maxOutput": 64000,
       "cost": {
-        "input": 1,
-        "output": 5,
-        "cachedInput": 0.1
+        "input": 5,
+        "output": 25,
+        "cachedInput": 0.5
       }
     },
     {
@@ -1672,8 +1656,24 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "claude-sonnet-4-5-20250929",
-      "name": "Claude Sonnet 4.5",
+      "id": "claude-haiku-4-5-20251001",
+      "name": "Claude Haiku 4.5",
+      "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 200000,
+      "maxOutput": 64000,
+      "cost": {
+        "input": 1,
+        "output": 5,
+        "cachedInput": 0.1
+      }
+    },
+    {
+      "id": "claude-sonnet-4-5",
+      "name": "Claude Sonnet 4.5 (latest)",
       "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
       "reasoning": true,
       "toolCalling": true,
@@ -1688,8 +1688,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "claude-sonnet-4-5",
-      "name": "Claude Sonnet 4.5 (latest)",
+      "id": "claude-sonnet-4-5-20250929",
+      "name": "Claude Sonnet 4.5",
       "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
       "reasoning": true,
       "toolCalling": true,
@@ -1738,8 +1738,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-3.7-flash",
-      "name": "Gemini 3.7 Flash",
+      "id": "gemini-flash-latest",
+      "name": "Gemini Flash Latest",
       "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
       "reasoning": true,
       "toolCalling": true,
@@ -1754,8 +1754,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-flash-latest",
-      "name": "Gemini Flash Latest",
+      "id": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
       "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
       "reasoning": true,
       "toolCalling": true,
@@ -1786,22 +1786,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-3.5-flash-lite",
-      "name": "Gemini 3.5 Flash Lite",
-      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0.3,
-        "output": 2.5,
-        "cachedInput": 0.03
-      }
-    },
-    {
       "id": "gemini-flash-lite-latest",
       "name": "Gemini Flash-Lite Latest",
       "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
@@ -1818,18 +1802,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-3.1-flash-lite-image",
-      "name": "Nano Banana 2 Lite",
-      "description": "Fastest, most cost-efficient Gemini image model for high-volume 1K generation and editing",
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
-      "context": 65536,
-      "maxOutput": 4096,
+      "context": 1048576,
+      "maxOutput": 65536,
       "cost": {
-        "input": 0.25,
-        "output": 30
+        "input": 0.3,
+        "output": 2.5,
+        "cachedInput": 0.03
       }
     },
     {
@@ -1845,6 +1830,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 1.5,
         "output": 17.5
+      }
+    },
+    {
+      "id": "gemini-3.1-flash-lite-image",
+      "name": "Nano Banana 2 Lite",
+      "description": "Fastest, most cost-efficient Gemini image model for high-volume 1K generation and editing",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 65536,
+      "maxOutput": 4096,
+      "cost": {
+        "input": 0.25,
+        "output": 30
       }
     },
     {
@@ -1940,9 +1940,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deep-research-preview-04-2026",
-      "name": "Deep Research Preview (Apr-21-2026)",
-      "description": "Agentic model for autonomous multi-step research, synthesis, and cited reports",
+      "id": "deep-research-max-preview-04-2026",
+      "name": "Deep Research Max Preview (Apr-21-2026)",
+      "description": "Maximum-comprehensiveness agentic researcher for multi-step investigation, synthesis, and cited reports",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -1956,9 +1956,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deep-research-max-preview-04-2026",
-      "name": "Deep Research Max Preview (Apr-21-2026)",
-      "description": "Maximum-comprehensiveness agentic researcher for multi-step investigation, synthesis, and cited reports",
+      "id": "deep-research-preview-04-2026",
+      "name": "Deep Research Preview (Apr-21-2026)",
+      "description": "Agentic model for autonomous multi-step research, synthesis, and cited reports",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -2024,21 +2024,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "lyria-3-pro-preview",
-      "name": "Lyria 3 Pro Preview",
-      "description": "Music generation model for full-length songs from text or images with vocals and structure",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0,
-        "output": 0
-      }
-    },
-    {
       "id": "lyria-3-clip-preview",
       "name": "Lyria 3 Clip Preview",
       "description": "Music generation model for short 30-second clips, loops, and previews from text or image prompts",
@@ -2054,8 +2039,23 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-3.1-pro-preview",
-      "name": "Gemini 3.1 Pro Preview",
+      "id": "lyria-3-pro-preview",
+      "name": "Lyria 3 Pro Preview",
+      "description": "Music generation model for full-length songs from text or images with vocals and structure",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 65536,
+      "cost": {
+        "input": 0,
+        "output": 0
+      }
+    },
+    {
+      "id": "gemini-pro-latest",
+      "name": "Gemini Pro Latest",
       "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
       "reasoning": true,
       "toolCalling": true,
@@ -2086,8 +2086,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-pro-latest",
-      "name": "Gemini Pro Latest",
+      "id": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
       "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
       "reasoning": true,
       "toolCalling": true,
@@ -2196,21 +2196,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "gemini-2.5-pro-preview-tts",
-      "name": "Gemini 2.5 Pro Preview TTS",
-      "description": "Speech generation model for controllable voice, narration, and audio delivery",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 8192,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 1,
-        "output": 20
-      }
-    },
-    {
       "id": "gemini-2.5-flash-preview-tts",
       "name": "Gemini 2.5 Flash Preview TTS",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
@@ -2223,6 +2208,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.5,
         "output": 10
+      }
+    },
+    {
+      "id": "gemini-2.5-pro-preview-tts",
+      "name": "Gemini 2.5 Pro Preview TTS",
+      "description": "Speech generation model for controllable voice, narration, and audio delivery",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 8192,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 1,
+        "output": 20
       }
     }
   ],
@@ -2307,21 +2307,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "thinkingmachines/inkling-2-small:free",
-      "name": "Inkling 2 Small (free)",
-      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 131072,
-      "cost": {
-        "input": 0,
-        "output": 0
-      }
-    },
-    {
       "id": "google/gemini-omni-1.2-flash",
       "name": "Gemini Omni 1.2 Flash",
       "description": "Omni-modal model for text, vision, audio, and multimodal agent tasks",
@@ -2334,6 +2319,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 1.5,
         "output": 9
+      }
+    },
+    {
+      "id": "thinkingmachines/inkling-2-small:free",
+      "name": "Inkling 2 Small (free)",
+      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 0,
+        "output": 0
       }
     },
     {
@@ -2480,22 +2480,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deepseek/deepseek-v4.1-flash-1017",
-      "name": "DeepSeek V4.1 Flash 1017",
-      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "cost": {
-        "input": 0.006,
-        "output": 0.5,
-        "cachedInput": 0.005
-      }
-    },
-    {
       "id": "elorian/glimpse",
       "name": "Glimpse",
       "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
@@ -2509,6 +2493,22 @@ export const byokProviderModels = {
         "input": 0.6,
         "output": 3,
         "cachedInput": 0.06
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "cost": {
+        "input": 0.006,
+        "output": 0.5,
+        "cachedInput": 0.005
       }
     },
     {
@@ -2543,6 +2543,22 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "unbiased/pareto-26.10",
+      "name": "Pareto 26.10",
+      "description": "Multimodal model for analyzing text, images, documents, and rich media",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 0.8,
+        "output": 3.2,
+        "cachedInput": 0.03
+      }
+    },
+    {
       "id": "moondream/moondream3.1-9b-a2b",
       "name": "Moondream 3.1",
       "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
@@ -2573,19 +2589,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "unbiased/pareto-26.10",
-      "name": "Pareto 26.10",
-      "description": "Multimodal model for analyzing text, images, documents, and rich media",
-      "reasoning": false,
+      "id": "meta/muse-spark-open",
+      "name": "Muse Spark Open",
+      "description": "Open Llama multimodal model for image understanding and text reasoning",
+      "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1048576,
       "maxOutput": 131072,
       "cost": {
-        "input": 0.8,
-        "output": 3.2,
-        "cachedInput": 0.03
+        "input": 1.25,
+        "output": 4.25,
+        "cachedInput": 0.15
       }
     },
     {
@@ -2620,19 +2636,65 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "meta/muse-spark-open",
-      "name": "Muse Spark Open",
-      "description": "Open Llama multimodal model for image understanding and text reasoning",
+      "id": "google/gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1048576,
-      "maxOutput": 131072,
+      "maxOutput": 943718,
       "cost": {
-        "input": 1.25,
-        "output": 4.25,
-        "cachedInput": 0.15
+        "input": 2,
+        "output": 10,
+        "cachedInput": 0.1
+      }
+    },
+    {
+      "id": "scaledown/summarize",
+      "name": "Summarize",
+      "description": "Multimodal model for analyzing text, images, documents, and rich media",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 4000,
+      "cost": {
+        "input": 0.04,
+        "output": 0
+      }
+    },
+    {
+      "id": "scaledown/extract",
+      "name": "Extract",
+      "description": "Multimodal model for analyzing text, images, documents, and rich media",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 900000,
+      "cost": {
+        "input": 0.04,
+        "output": 0
+      }
+    },
+    {
+      "id": "liquid/lfm-2.5-24b-a2b",
+      "name": "LFM2.5-24B-A2B",
+      "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 128000,
+      "maxOutput": 8192,
+      "cost": {
+        "input": 0.05,
+        "output": 0.7,
+        "cachedInput": 0.025
       }
     },
     {
@@ -2668,68 +2730,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "scaledown/summarize",
-      "name": "Summarize",
-      "description": "Multimodal model for analyzing text, images, documents, and rich media",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 4000,
-      "cost": {
-        "input": 0.04,
-        "output": 0
-      }
-    },
-    {
-      "id": "scaledown/extract",
-      "name": "Extract",
-      "description": "Multimodal model for analyzing text, images, documents, and rich media",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 900000,
-      "cost": {
-        "input": 0.04,
-        "output": 0
-      }
-    },
-    {
-      "id": "google/gemini-4-argon",
-      "name": "Gemini 4 Argon",
-      "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "cost": {
-        "input": 2,
-        "output": 10,
-        "cachedInput": 0.1
-      }
-    },
-    {
-      "id": "liquid/lfm-2.5-24b-a2b",
-      "name": "LFM2.5-24B-A2B",
-      "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 128000,
-      "maxOutput": 8192,
-      "cost": {
-        "input": 0.05,
-        "output": 0.7,
-        "cachedInput": 0.025
-      }
-    },
-    {
       "id": "meta/muse-wonder",
       "name": "Muse Wonder",
       "description": "Open Llama multimodal model for image understanding and text reasoning",
@@ -2762,6 +2762,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "google/gemini-nano-banana-2.1",
+      "name": "Nano Banana 2.1",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 65536,
+      "maxOutput": 58982,
+      "cost": {
+        "input": 1.5,
+        "output": 7.5
+      }
+    },
+    {
       "id": "mistralai/mistral-large-4-0",
       "name": "Mistral Large 4",
       "description": "Flagship Mistral model for advanced reasoning, coding, and multilingual work",
@@ -2775,21 +2790,6 @@ export const byokProviderModels = {
         "input": 0.7,
         "output": 2.1,
         "cachedInput": 0.07
-      }
-    },
-    {
-      "id": "google/gemini-nano-banana-2.1",
-      "name": "Nano Banana 2.1",
-      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 65536,
-      "maxOutput": 58982,
-      "cost": {
-        "input": 1.5,
-        "output": 7.5
       }
     },
     {
@@ -2920,22 +2920,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "z-ai/glm-5.3-prime",
-      "name": "GLM 5.3 Prime",
-      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 1000000,
-      "maxOutput": 131072,
-      "cost": {
-        "input": 2.8,
-        "output": 8.8,
-        "cachedInput": 0.56
-      }
-    },
-    {
       "id": "qwen/qwen3.8-max-prime",
       "name": "Qwen 3.8 Max Prime",
       "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
@@ -2949,6 +2933,22 @@ export const byokProviderModels = {
         "input": 4,
         "output": 12,
         "cachedInput": 0.5
+      }
+    },
+    {
+      "id": "z-ai/glm-5.3-prime",
+      "name": "GLM 5.3 Prime",
+      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 1000000,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 2.8,
+        "output": 8.8,
+        "cachedInput": 0.56
       }
     },
     {
@@ -2968,22 +2968,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "fireworks/ember-1",
-      "name": "Ember-1",
-      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "cost": {
-        "input": 3,
-        "output": 15,
-        "cachedInput": 0.3
-      }
-    },
-    {
       "id": "anthropic/claude-opus-5.5",
       "name": "Claude Opus 5.5",
       "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
@@ -2996,22 +2980,6 @@ export const byokProviderModels = {
       "cost": {
         "input": 4,
         "output": 20,
-        "cachedInput": 0.2
-      }
-    },
-    {
-      "id": "openai/gpt-6-sol-pro",
-      "name": "GPT-6 Sol Pro",
-      "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 2,
-        "output": 10,
         "cachedInput": 0.2
       }
     },
@@ -3029,6 +2997,22 @@ export const byokProviderModels = {
         "input": 0.1,
         "output": 0.5,
         "cachedInput": 0.01
+      }
+    },
+    {
+      "id": "openai/gpt-6-sol-pro",
+      "name": "GPT-6 Sol Pro",
+      "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 2,
+        "output": 10,
+        "cachedInput": 0.2
       }
     },
     {
@@ -3064,22 +3048,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "xiaomi/mimo-v2.6-flash",
-      "name": "MiMo-V2.6-Flash",
-      "description": "MiMo flash model for fast multimodal assistance and agent workflows",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 131072,
-      "cost": {
-        "input": 0.14,
-        "output": 0.28,
-        "cachedInput": 0.0028
-      }
-    },
-    {
       "id": "xiaomi/mimo-v2.6-pro",
       "name": "MiMo-V2.6-Pro",
       "description": "MiMo pro model for strong multimodal reasoning and agent execution",
@@ -3096,19 +3064,35 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
-      "name": "MiMo-V2.6-Pro-UltraSpeed",
-      "description": "MiMo pro model for strong multimodal reasoning and agent execution",
+      "id": "xiaomi/mimo-v2.6-flash",
+      "name": "MiMo-V2.6-Flash",
+      "description": "MiMo flash model for fast multimodal assistance and agent workflows",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 0.14,
+        "output": 0.28,
+        "cachedInput": 0.0028
+      }
+    },
+    {
+      "id": "fireworks/ember-1",
+      "name": "Ember-1",
+      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1048576,
-      "maxOutput": 131072,
+      "maxOutput": 943718,
       "cost": {
-        "input": 4.35,
-        "output": 8.7,
-        "cachedInput": 0.036
+        "input": 3,
+        "output": 15,
+        "cachedInput": 0.3
       }
     },
     {
@@ -3125,6 +3109,22 @@ export const byokProviderModels = {
         "input": 2,
         "output": 6,
         "cachedInput": 0.5
+      }
+    },
+    {
+      "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
+      "name": "MiMo-V2.6-Pro-UltraSpeed",
+      "description": "MiMo pro model for strong multimodal reasoning and agent execution",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 4.35,
+        "output": 8.7,
+        "cachedInput": 0.036
       }
     },
     {
@@ -3192,22 +3192,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "~deepseek/deepseek-pro-latest",
-      "name": "DeepSeek Pro Latest",
-      "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 1048576,
-      "maxOutput": 393216,
-      "cost": {
-        "input": 0.0999,
-        "output": 8,
-        "cachedInput": 0.0999
-      }
-    },
-    {
       "id": "~deepseek/deepseek-flash-latest",
       "name": "DeepSeek Flash Latest",
       "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
@@ -3224,67 +3208,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "sakana/fugu-ultra-v2",
-      "name": "Fugu Ultra v2",
-      "description": "Quality-first multi-agent model for hard research, analysis, and competitions",
+      "id": "~deepseek/deepseek-pro-latest",
+      "name": "DeepSeek Pro Latest",
+      "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
       "reasoning": true,
       "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 128000,
+      "vision": false,
+      "filePart": false,
+      "context": 1048576,
+      "maxOutput": 393216,
       "cost": {
-        "input": 5,
-        "output": 30,
-        "cachedInput": 0.5
-      }
-    },
-    {
-      "id": "sakana/fugu-max",
-      "name": "Fugu Max",
-      "description": "Multi-agent model for routing expert agents across complex analytical tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 2,
-        "output": 6,
-        "cachedInput": 0.25
-      }
-    },
-    {
-      "id": "~openai/gpt-terra-latest",
-      "name": "GPT Terra Latest",
-      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 1,
-        "output": 5,
-        "cachedInput": 0.05
-      }
-    },
-    {
-      "id": "~openai/gpt-luna-latest",
-      "name": "GPT Luna Latest",
-      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 0.1,
-        "output": 0.5,
-        "cachedInput": 0.01
+        "input": 0.0999,
+        "output": 8,
+        "cachedInput": 0.0999
       }
     },
     {
@@ -3320,19 +3256,67 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deepseek/deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash",
-      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+      "id": "~openai/gpt-luna-latest",
+      "name": "GPT Luna Latest",
+      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
+      "context": 1050000,
+      "maxOutput": 128000,
       "cost": {
-        "input": 0.051,
-        "output": 0.567,
-        "cachedInput": 0.018
+        "input": 0.1,
+        "output": 0.5,
+        "cachedInput": 0.01
+      }
+    },
+    {
+      "id": "~openai/gpt-terra-latest",
+      "name": "GPT Terra Latest",
+      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 1,
+        "output": 5,
+        "cachedInput": 0.05
+      }
+    },
+    {
+      "id": "sakana/fugu-max",
+      "name": "Fugu Max",
+      "description": "Multi-agent model for routing expert agents across complex analytical tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 2,
+        "output": 6,
+        "cachedInput": 0.25
+      }
+    },
+    {
+      "id": "sakana/fugu-ultra-v2",
+      "name": "Fugu Ultra v2",
+      "description": "Quality-first multi-agent model for hard research, analysis, and competitions",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 5,
+        "output": 30,
+        "cachedInput": 0.5
       }
     },
     {
@@ -3349,6 +3333,22 @@ export const byokProviderModels = {
         "input": 0.06,
         "output": 0.18,
         "cachedInput": 0.012
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "cost": {
+        "input": 0.006,
+        "output": 0.5,
+        "cachedInput": 0.005
       }
     },
     {
@@ -3512,22 +3512,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "~z-ai/glm-flash-latest",
-      "name": "GLM Flash Latest",
-      "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 131072,
-      "cost": {
-        "input": 0.0335,
-        "output": 0.083,
-        "cachedInput": 0.03
-      }
-    },
-    {
       "id": "google/gemini-omni-1.1-flash",
       "name": "Gemini Omni 1.1 Flash",
       "description": "Omni-modal model for text, vision, audio, and multimodal agent tasks",
@@ -3543,18 +3527,18 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "z-ai/glm-5.3-flash",
-      "name": "GLM-5.3-Flash",
+      "id": "~z-ai/glm-flash-latest",
+      "name": "GLM Flash Latest",
       "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1048576,
-      "maxOutput": 943717,
+      "maxOutput": 131072,
       "cost": {
-        "input": 0.15,
-        "output": 0.5,
+        "input": 0.0335,
+        "output": 0.083,
         "cachedInput": 0.03
       }
     },
@@ -3575,6 +3559,22 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "z-ai/glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 943717,
+      "cost": {
+        "input": 0.15,
+        "output": 0.5,
+        "cachedInput": 0.03
+      }
+    },
+    {
       "id": "ibm-granite/granite-4.2-8b",
       "name": "Granite 4.2 8B",
       "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
@@ -3588,22 +3588,6 @@ export const byokProviderModels = {
         "input": 0.06,
         "output": 0.25,
         "cachedInput": 0.015
-      }
-    },
-    {
-      "id": "deepseek/deepseek-v4-flash-vision-exp",
-      "name": "DeepSeek V4 Flash Vision Exp",
-      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943717,
-      "cost": {
-        "input": 0.44,
-        "output": 1.32,
-        "cachedInput": 0.014
       }
     },
     {
@@ -3623,24 +3607,24 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "~z-ai/glm-latest",
-      "name": "GLM Latest",
-      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+      "id": "deepseek/deepseek-v4-flash-vision-exp",
+      "name": "DeepSeek V4 Flash Vision Exp",
+      "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
       "reasoning": true,
       "toolCalling": true,
-      "vision": false,
-      "filePart": false,
+      "vision": true,
+      "filePart": true,
       "context": 1048576,
-      "maxOutput": 943718,
+      "maxOutput": 943717,
       "cost": {
-        "input": 0.0699,
-        "output": 1.4,
-        "cachedInput": 0.0689
+        "input": 0.44,
+        "output": 1.32,
+        "cachedInput": 0.014
       }
     },
     {
-      "id": "z-ai/glm-5.3",
-      "name": "GLM-5.3",
+      "id": "~z-ai/glm-latest",
+      "name": "GLM Latest",
       "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
       "reasoning": true,
       "toolCalling": true,
@@ -3671,9 +3655,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deepseek/deepseek-v4-pro-0813",
-      "name": "DeepSeek V4 Pro 0813",
-      "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
+      "id": "z-ai/glm-5.3",
+      "name": "GLM-5.3",
+      "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
       "reasoning": true,
       "toolCalling": true,
       "vision": false,
@@ -3681,9 +3665,9 @@ export const byokProviderModels = {
       "context": 1048576,
       "maxOutput": 943718,
       "cost": {
-        "input": 0.111,
-        "output": 4.44,
-        "cachedInput": 0.097
+        "input": 0.0699,
+        "output": 1.4,
+        "cachedInput": 0.0689
       }
     },
     {
@@ -3700,6 +3684,22 @@ export const byokProviderModels = {
         "input": 0.75,
         "output": 3.75,
         "cachedInput": 0.075
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "cost": {
+        "input": 0.111,
+        "output": 4.44,
+        "cachedInput": 0.097
       }
     },
     {
@@ -3735,34 +3735,18 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/nemotron-3.5-lightning:free",
-      "name": "Nemotron 3.5 Lightning (free)",
-      "description": "Nemotron model for efficient reasoning, coding, and specialized AI agents",
+      "id": "liquid/lfm-2.5-2.6b:free",
+      "name": "LFM2.5-2.6B (free)",
+      "description": "Free provider route for experiments, demos, and cost-sensitive chat workloads",
       "reasoning": true,
       "toolCalling": true,
       "vision": false,
       "filePart": false,
-      "context": 1000000,
-      "maxOutput": 65536,
+      "context": 65536,
+      "maxOutput": 8192,
       "cost": {
         "input": 0,
         "output": 0
-      }
-    },
-    {
-      "id": "nvidia/nemotron-3.5-lightning",
-      "name": "Nemotron 3.5 Lightning 30B A3B",
-      "description": "Nemotron model for efficient reasoning, coding, and specialized AI agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 262144,
-      "maxOutput": 235929,
-      "cost": {
-        "input": 0.07,
-        "output": 0.2,
-        "cachedInput": 0.04
       }
     },
     {
@@ -3782,15 +3766,31 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "liquid/lfm-2.5-2.6b:free",
-      "name": "LFM2.5-2.6B (free)",
-      "description": "Free provider route for experiments, demos, and cost-sensitive chat workloads",
+      "id": "nvidia/nemotron-3.5-lightning",
+      "name": "Nemotron 3.5 Lightning 30B A3B",
+      "description": "Nemotron model for efficient reasoning, coding, and specialized AI agents",
       "reasoning": true,
       "toolCalling": true,
       "vision": false,
       "filePart": false,
-      "context": 65536,
-      "maxOutput": 8192,
+      "context": 262144,
+      "maxOutput": 235929,
+      "cost": {
+        "input": 0.07,
+        "output": 0.2,
+        "cachedInput": 0.04
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "name": "Nemotron 3.5 Lightning (free)",
+      "description": "Nemotron model for efficient reasoning, coding, and specialized AI agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 1000000,
+      "maxOutput": 65536,
       "cost": {
         "input": 0,
         "output": 0
@@ -4005,22 +4005,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "thinkingmachines/inkling",
-      "name": "Inkling",
-      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 524288,
-      "maxOutput": 471859,
-      "cost": {
-        "input": 1,
-        "output": 4.05,
-        "cachedInput": 0.17
-      }
-    },
-    {
       "id": "qwen/qwen3.7-flash",
       "name": "Qwen3.7 Flash",
       "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
@@ -4037,51 +4021,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-5.6-sol",
-      "name": "GPT-5.6 Sol",
-      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
+      "id": "thinkingmachines/inkling",
+      "name": "Inkling",
+      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
+      "context": 524288,
+      "maxOutput": 471859,
       "cost": {
-        "input": 4,
-        "output": 20,
-        "cachedInput": 0.4
-      }
-    },
-    {
-      "id": "openai/gpt-5.6-terra-pro",
-      "name": "GPT-5.6 Terra Pro",
-      "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 2,
-        "output": 12,
-        "cachedInput": 0.2
-      }
-    },
-    {
-      "id": "openai/gpt-5.6-terra",
-      "name": "GPT-5.6 Terra",
-      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 2,
-        "output": 12,
-        "cachedInput": 0.2
+        "input": 1,
+        "output": 4.05,
+        "cachedInput": 0.17
       }
     },
     {
@@ -4133,6 +4085,54 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "openai/gpt-5.6-terra-pro",
+      "name": "GPT-5.6 Terra Pro",
+      "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 2,
+        "output": 12,
+        "cachedInput": 0.2
+      }
+    },
+    {
+      "id": "openai/gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 2,
+        "output": 12,
+        "cachedInput": 0.2
+      }
+    },
+    {
+      "id": "openai/gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cachedInput": 0.4
+      }
+    },
+    {
       "id": "~x-ai/grok-latest",
       "name": "Grok Latest",
       "description": "Grok model for agentic tool use, reasoning, coding, and live assistance",
@@ -4181,6 +4181,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "google/gemini-3.1-flash-lite-image",
+      "name": "Nano Banana 2 Lite",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "reasoning": true,
+      "toolCalling": false,
+      "vision": true,
+      "filePart": true,
+      "context": 65536,
+      "maxOutput": 58982,
+      "cost": {
+        "input": 0.25,
+        "output": 1.5
+      }
+    },
+    {
       "id": "anthropic/claude-sonnet-5",
       "name": "Claude Sonnet 5",
       "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
@@ -4194,21 +4209,6 @@ export const byokProviderModels = {
         "input": 2,
         "output": 10,
         "cachedInput": 0.2
-      }
-    },
-    {
-      "id": "google/gemini-3.1-flash-lite-image",
-      "name": "Nano Banana 2 Lite",
-      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-      "reasoning": true,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 65536,
-      "maxOutput": 58982,
-      "cost": {
-        "input": 0.25,
-        "output": 1.5
       }
     },
     {
@@ -4318,21 +4318,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "cohere/north-mini-code:free",
-      "name": "North Mini Code (free)",
-      "description": "Cohere coding model for practical software engineering and agentic edits",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 256000,
-      "maxOutput": 64000,
-      "cost": {
-        "input": 0,
-        "output": 0
-      }
-    },
-    {
       "id": "~anthropic/claude-fable-latest",
       "name": "Claude Fable Latest",
       "description": "Claude model for creative writing, analysis, and controlled agent workflows",
@@ -4349,15 +4334,15 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "name": "Nemotron 3 Ultra (free)",
-      "description": "Largest Nemotron 3 model for maximum open-weight reasoning and agent accuracy",
+      "id": "cohere/north-mini-code:free",
+      "name": "North Mini Code (free)",
+      "description": "Cohere coding model for practical software engineering and agentic edits",
       "reasoning": true,
       "toolCalling": true,
       "vision": false,
       "filePart": false,
-      "context": 1000000,
-      "maxOutput": 65536,
+      "context": 256000,
+      "maxOutput": 64000,
       "cost": {
         "input": 0,
         "output": 0
@@ -4380,18 +4365,18 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nvidia/nemotron-3.5-content-safety",
-      "name": "Nemotron 3.5 Content Safety",
-      "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "name": "Nemotron 3 Ultra (free)",
+      "description": "Largest Nemotron 3 model for maximum open-weight reasoning and agent accuracy",
       "reasoning": true,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 131072,
-      "maxOutput": 117964,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 1000000,
+      "maxOutput": 65536,
       "cost": {
-        "input": 0.2,
-        "output": 0.2
+        "input": 0,
+        "output": 0
       }
     },
     {
@@ -4408,6 +4393,21 @@ export const byokProviderModels = {
         "input": 0.32,
         "output": 1.28,
         "cachedInput": 0.064
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-content-safety",
+      "name": "Nemotron 3.5 Content Safety",
+      "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
+      "reasoning": true,
+      "toolCalling": false,
+      "vision": true,
+      "filePart": true,
+      "context": 131072,
+      "maxOutput": 117964,
+      "cost": {
+        "input": 0.2,
+        "output": 0.2
       }
     },
     {
@@ -4443,22 +4443,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "anthropic/claude-opus-4.8",
-      "name": "Claude Opus 4.8",
-      "description": "Top Claude Opus tier for the hardest reasoning, coding, and long-horizon agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 5,
-        "output": 25,
-        "cachedInput": 0.5
-      }
-    },
-    {
       "id": "google/gemini-3-pro-image",
       "name": "Nano Banana Pro",
       "description": "Nano Banana Pro for higher-fidelity image generation and design-heavy edits",
@@ -4490,6 +4474,22 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "anthropic/claude-opus-4.8",
+      "name": "Claude Opus 4.8",
+      "description": "Top Claude Opus tier for the hardest reasoning, coding, and long-horizon agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 5,
+        "output": 25,
+        "cachedInput": 0.5
+      }
+    },
+    {
       "id": "qwen/qwen3.7-max",
       "name": "Qwen3.7 Max",
       "description": "Qwen frontier model tuned for agent frameworks, coding assistants, and long tasks",
@@ -4506,21 +4506,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "tencent/hy-mt2-7b",
-      "name": "Hy-MT2-7B",
-      "description": "Tencent Hy reasoning model for coding, instruction following, and agent tasks",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 8192,
-      "maxOutput": 4096,
-      "cost": {
-        "input": 0.074,
-        "output": 0.295
-      }
-    },
-    {
       "id": "tencent/hy-mt2-1.8b",
       "name": "Hy-MT2-1.8B",
       "description": "Tencent Hy reasoning model for coding, instruction following, and agent tasks",
@@ -4533,6 +4518,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.044,
         "output": 0.177
+      }
+    },
+    {
+      "id": "tencent/hy-mt2-7b",
+      "name": "Hy-MT2-7B",
+      "description": "Tencent Hy reasoning model for coding, instruction following, and agent tasks",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 8192,
+      "maxOutput": 4096,
+      "cost": {
+        "input": 0.074,
+        "output": 0.295
       }
     },
     {
@@ -4692,100 +4692,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "~google/gemini-pro-latest",
-      "name": "Gemini Pro Latest",
-      "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "cost": {
-        "input": 2,
-        "output": 10,
-        "cachedInput": 0.1
-      }
-    },
-    {
-      "id": "~google/gemini-flash-latest",
-      "name": "Gemini Flash Latest",
-      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0.75,
-        "output": 3.75,
-        "cachedInput": 0.075
-      }
-    },
-    {
-      "id": "~moonshotai/kimi-latest",
-      "name": "Kimi Latest",
-      "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "cost": {
-        "input": 0.1824,
-        "output": 9.3388,
-        "cachedInput": 0.18
-      }
-    },
-    {
-      "id": "~openai/gpt-mini-latest",
-      "name": "GPT Mini Latest",
-      "description": "Compact GPT model for low-latency assistance and high-volume workloads",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 400000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 0.75,
-        "output": 4.5,
-        "cachedInput": 0.075
-      }
-    },
-    {
-      "id": "qwen/qwen3.6-flash",
-      "name": "Qwen3.6 Flash",
-      "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0.1875,
-        "output": 1.125
-      }
-    },
-    {
-      "id": "qwen/qwen3.5-plus-20260420",
-      "name": "Qwen3.5 Plus 2026-04-20",
-      "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0.3,
-        "output": 1.8
-      }
-    },
-    {
       "id": "~anthropic/claude-haiku-latest",
       "name": "Claude Haiku Latest",
       "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
@@ -4815,6 +4721,100 @@ export const byokProviderModels = {
         "input": 2,
         "output": 10,
         "cachedInput": 0.1
+      }
+    },
+    {
+      "id": "~google/gemini-flash-latest",
+      "name": "Gemini Flash Latest",
+      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 65536,
+      "cost": {
+        "input": 0.75,
+        "output": 3.75,
+        "cachedInput": 0.075
+      }
+    },
+    {
+      "id": "~google/gemini-pro-latest",
+      "name": "Gemini Pro Latest",
+      "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "cost": {
+        "input": 2,
+        "output": 10,
+        "cachedInput": 0.1
+      }
+    },
+    {
+      "id": "~moonshotai/kimi-latest",
+      "name": "Kimi Latest",
+      "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "cost": {
+        "input": 0.152,
+        "output": 10.5601,
+        "cachedInput": 0.15
+      }
+    },
+    {
+      "id": "qwen/qwen3.5-plus-20260420",
+      "name": "Qwen3.5 Plus 2026-04-20",
+      "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 65536,
+      "cost": {
+        "input": 0.3,
+        "output": 1.8
+      }
+    },
+    {
+      "id": "qwen/qwen3.6-flash",
+      "name": "Qwen3.6 Flash",
+      "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 65536,
+      "cost": {
+        "input": 0.1875,
+        "output": 1.125
+      }
+    },
+    {
+      "id": "~openai/gpt-mini-latest",
+      "name": "GPT Mini Latest",
+      "description": "Compact GPT model for low-latency assistance and high-volume workloads",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 400000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 0.75,
+        "output": 4.5,
+        "cachedInput": 0.075
       }
     },
     {
@@ -4850,6 +4850,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "openai/gpt-5.5-pro",
+      "name": "GPT-5.5 Pro",
+      "description": "Highest-accuracy GPT-5.5 tier for slower, precision-heavy reasoning and coding",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 30,
+        "output": 180
+      }
+    },
+    {
       "id": "openai/gpt-5.5",
       "name": "GPT-5.5",
       "description": "Default frontier GPT for coding, computer use, research, and knowledge work",
@@ -4866,21 +4881,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-5.5-pro",
-      "name": "GPT-5.5 Pro",
-      "description": "Highest-accuracy GPT-5.5 tier for slower, precision-heavy reasoning and coding",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 30,
-        "output": 180
-      }
-    },
-    {
       "id": "qwen/qwen3.6-27b",
       "name": "Qwen3.6 27B",
       "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
@@ -4893,6 +4893,22 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.32,
         "output": 3.2
+      }
+    },
+    {
+      "id": "~anthropic/claude-opus-latest",
+      "name": "Claude Opus Latest",
+      "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cachedInput": 0.2
       }
     },
     {
@@ -4921,22 +4937,6 @@ export const byokProviderModels = {
       "filePart": false,
       "context": 2000000,
       "maxOutput": 200000
-    },
-    {
-      "id": "~anthropic/claude-opus-latest",
-      "name": "Claude Opus Latest",
-      "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1000000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 4,
-        "output": 20,
-        "cachedInput": 0.2
-      }
     },
     {
       "id": "moonshotai/kimi-k2.6",
@@ -5003,35 +5003,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "inference-net/schematron-v2-turbo",
-      "name": "Schematron V2 Turbo",
-      "description": "Efficient model for low-latency assistance, extraction, and routine automation",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 128000,
-      "maxOutput": 8192,
+      "id": "x-ai/grok-build-0.1",
+      "name": "Grok Build 0.1",
+      "description": "Fast Grok coding model tuned for agentic engineering and iterative edits",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 256000,
+      "maxOutput": 230400,
       "cost": {
-        "input": 0.03,
-        "output": 0.15,
-        "cachedInput": 0.03
-      }
-    },
-    {
-      "id": "inference-net/schematron-v2-small",
-      "name": "Schematron V2 Small",
-      "description": "Efficient model for low-latency assistance, extraction, and routine automation",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 128000,
-      "maxOutput": 8192,
-      "cost": {
-        "input": 0.05,
-        "output": 0.23,
-        "cachedInput": 0.05
+        "input": 1,
+        "output": 2,
+        "cachedInput": 0.2
       }
     },
     {
@@ -5051,19 +5035,35 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "x-ai/grok-build-0.1",
-      "name": "Grok Build 0.1",
-      "description": "Fast Grok coding model tuned for agentic engineering and iterative edits",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 256000,
-      "maxOutput": 230400,
+      "id": "inference-net/schematron-v2-small",
+      "name": "Schematron V2 Small",
+      "description": "Efficient model for low-latency assistance, extraction, and routine automation",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 128000,
+      "maxOutput": 8192,
       "cost": {
-        "input": 1,
-        "output": 2,
-        "cachedInput": 0.2
+        "input": 0.05,
+        "output": 0.23,
+        "cachedInput": 0.05
+      }
+    },
+    {
+      "id": "inference-net/schematron-v2-turbo",
+      "name": "Schematron V2 Turbo",
+      "description": "Efficient model for low-latency assistance, extraction, and routine automation",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 128000,
+      "maxOutput": 8192,
+      "cost": {
+        "input": 0.03,
+        "output": 0.15,
+        "cachedInput": 0.03
       }
     },
     {
@@ -5096,21 +5096,6 @@ export const byokProviderModels = {
         "input": 1.4,
         "output": 4.4,
         "cachedInput": 0.26
-      }
-    },
-    {
-      "id": "google/gemma-4-26b-a4b-it:free",
-      "name": "Gemma 4 26B A4B  (free)",
-      "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 262144,
-      "maxOutput": 32768,
-      "cost": {
-        "input": 0,
-        "output": 0
       }
     },
     {
@@ -5160,6 +5145,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "google/gemma-4-26b-a4b-it:free",
+      "name": "Gemma 4 26B A4B  (free)",
+      "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 262144,
+      "maxOutput": 32768,
+      "cost": {
+        "input": 0,
+        "output": 0
+      }
+    },
+    {
       "id": "qwen/qwen3.6-plus",
       "name": "Qwen3.6 Plus",
       "description": "Earlier Qwen multimodal workhorse for million-token agent and document tasks",
@@ -5191,22 +5191,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "x-ai/grok-4.20",
-      "name": "Grok 4.20",
-      "description": "Grok model for agentic tool use, reasoning, coding, and live assistance",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 2000000,
-      "maxOutput": 1800000,
-      "cost": {
-        "input": 1.25,
-        "output": 2.5,
-        "cachedInput": 0.2
-      }
-    },
-    {
       "id": "x-ai/grok-4.20-multi-agent",
       "name": "Grok 4.20 Multi-Agent",
       "description": "Grok model for agentic tool use, reasoning, coding, and live assistance",
@@ -5223,8 +5207,24 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "google/lyria-3-pro-preview",
-      "name": "Lyria 3 Pro Preview",
+      "id": "x-ai/grok-4.20",
+      "name": "Grok 4.20",
+      "description": "Grok model for agentic tool use, reasoning, coding, and live assistance",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 2000000,
+      "maxOutput": 1800000,
+      "cost": {
+        "input": 1.25,
+        "output": 2.5,
+        "cachedInput": 0.2
+      }
+    },
+    {
+      "id": "google/lyria-3-clip-preview",
+      "name": "Lyria 3 Clip Preview",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
       "reasoning": false,
       "toolCalling": false,
@@ -5238,8 +5238,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "google/lyria-3-clip-preview",
-      "name": "Lyria 3 Clip Preview",
+      "id": "google/lyria-3-pro-preview",
+      "name": "Lyria 3 Pro Preview",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
       "reasoning": false,
       "toolCalling": false,
@@ -5363,21 +5363,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-5.4-pro",
-      "name": "GPT-5.4 Pro",
-      "description": "More exact GPT-5.4 tier for demanding professional reasoning and agent tasks",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 30,
-        "output": 180
-      }
-    },
-    {
       "id": "openai/gpt-5.4",
       "name": "GPT-5.4",
       "description": "Agent-ready GPT for coding and computer-use workflows at a lower cost",
@@ -5391,6 +5376,21 @@ export const byokProviderModels = {
         "input": 2.5,
         "output": 15,
         "cachedInput": 0.25
+      }
+    },
+    {
+      "id": "openai/gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "description": "More exact GPT-5.4 tier for demanding professional reasoning and agent tasks",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1050000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 30,
+        "output": 180
       }
     },
     {
@@ -5486,9 +5486,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "google/gemini-3.1-pro-preview",
-      "name": "Gemini 3.1 Pro Preview",
-      "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
+      "id": "google/gemini-3.1-pro-preview-customtools",
+      "name": "Gemini 3.1 Pro Preview Custom Tools",
+      "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -5502,9 +5502,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "google/gemini-3.1-pro-preview-customtools",
-      "name": "Gemini 3.1 Pro Preview Custom Tools",
-      "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
+      "id": "google/gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
+      "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -5565,21 +5565,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "bytedance-seed/seed-2.0-lite",
-      "name": "Seed 2.0 Lite",
-      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 262144,
-      "maxOutput": 131072,
-      "cost": {
-        "input": 0.25,
-        "output": 2
-      }
-    },
-    {
       "id": "bytedance-seed/seed-2.0-mini",
       "name": "Seed 2.0 Mini",
       "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
@@ -5595,19 +5580,18 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "z-ai/glm-5",
-      "name": "GLM-5",
-      "description": "General GLM flagship for coding, analysis, and tool-heavy engineering workflows",
+      "id": "bytedance-seed/seed-2.0-lite",
+      "name": "Seed 2.0 Lite",
+      "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
       "reasoning": true,
       "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 204800,
+      "vision": true,
+      "filePart": true,
+      "context": 262144,
       "maxOutput": 131072,
       "cost": {
-        "input": 1,
-        "output": 3.2,
-        "cachedInput": 0.2
+        "input": 0.25,
+        "output": 2
       }
     },
     {
@@ -5624,6 +5608,22 @@ export const byokProviderModels = {
         "input": 0.3,
         "output": 1.2,
         "cachedInput": 0.06
+      }
+    },
+    {
+      "id": "z-ai/glm-5",
+      "name": "GLM-5",
+      "description": "General GLM flagship for coding, analysis, and tool-heavy engineering workflows",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 204800,
+      "maxOutput": 131072,
+      "cost": {
+        "input": 1,
+        "output": 3.2,
+        "cachedInput": 0.2
       }
     },
     {
@@ -5905,9 +5905,9 @@ export const byokProviderModels = {
       "maxOutput": 128000
     },
     {
-      "id": "mistralai/ministral-8b-2512",
-      "name": "Ministral 3 8B 2512",
-      "description": "Compact Mistral model for edge, latency-sensitive, and cost-efficient workloads",
+      "id": "mistralai/mistral-large-2512",
+      "name": "Mistral Large 3",
+      "description": "Flagship Mistral model for advanced reasoning, coding, and multilingual work",
       "reasoning": false,
       "toolCalling": true,
       "vision": true,
@@ -5915,9 +5915,9 @@ export const byokProviderModels = {
       "context": 262144,
       "maxOutput": 209715,
       "cost": {
-        "input": 0.15,
-        "output": 0.15,
-        "cachedInput": 0.015
+        "input": 0.5,
+        "output": 1.5,
+        "cachedInput": 0.05
       }
     },
     {
@@ -5937,6 +5937,22 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "mistralai/ministral-8b-2512",
+      "name": "Ministral 3 8B 2512",
+      "description": "Compact Mistral model for edge, latency-sensitive, and cost-efficient workloads",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 262144,
+      "maxOutput": 209715,
+      "cost": {
+        "input": 0.15,
+        "output": 0.15,
+        "cachedInput": 0.015
+      }
+    },
+    {
       "id": "mistralai/ministral-14b-2512",
       "name": "Ministral 3 14B 2512",
       "description": "Compact Mistral model for edge, latency-sensitive, and cost-efficient workloads",
@@ -5950,22 +5966,6 @@ export const byokProviderModels = {
         "input": 0.2,
         "output": 0.2,
         "cachedInput": 0.02
-      }
-    },
-    {
-      "id": "mistralai/mistral-large-2512",
-      "name": "Mistral Large 3",
-      "description": "Flagship Mistral model for advanced reasoning, coding, and multilingual work",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 262144,
-      "maxOutput": 209715,
-      "cost": {
-        "input": 0.5,
-        "output": 1.5,
-        "cachedInput": 0.05
       }
     },
     {
@@ -5984,21 +5984,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deepseek/deepseek-chat",
-      "name": "DeepSeek Chat",
-      "description": "DeepSeek chat model for instruction following, coding, and analysis",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 163840,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 0.32,
-        "output": 0.89
-      }
-    },
-    {
       "id": "deepseek/deepseek-v3.2",
       "name": "DeepSeek V3.2",
       "description": "DeepSeek chat model for instruction following, coding, and analysis",
@@ -6012,6 +5997,21 @@ export const byokProviderModels = {
         "input": 0.26,
         "output": 0.38,
         "cachedInput": 0.13
+      }
+    },
+    {
+      "id": "deepseek/deepseek-chat",
+      "name": "DeepSeek Chat",
+      "description": "DeepSeek chat model for instruction following, coding, and analysis",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 163840,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 0.32,
+        "output": 0.89
       }
     },
     {
@@ -6044,6 +6044,22 @@ export const byokProviderModels = {
         "input": 2,
         "output": 12,
         "cachedInput": 0.2
+      }
+    },
+    {
+      "id": "openai/gpt-5.1-codex",
+      "name": "GPT-5.1 Codex",
+      "description": "Codex GPT for repository edits, code review, and practical software agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 400000,
+      "maxOutput": 128000,
+      "cost": {
+        "input": 1.25,
+        "output": 10,
+        "cachedInput": 0.13
       }
     },
     {
@@ -6092,22 +6108,6 @@ export const byokProviderModels = {
         "input": 0.25,
         "output": 2,
         "cachedInput": 0.03
-      }
-    },
-    {
-      "id": "openai/gpt-5.1-codex",
-      "name": "GPT-5.1 Codex",
-      "description": "Codex GPT for repository edits, code review, and practical software agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 400000,
-      "maxOutput": 128000,
-      "cost": {
-        "input": 1.25,
-        "output": 10,
-        "cachedInput": 0.13
       }
     },
     {
@@ -6298,21 +6298,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "deepseek/deepseek-v3.2-exp",
-      "name": "DeepSeek V3.2 Exp",
-      "description": "DeepSeek chat model for instruction following, coding, and analysis",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 163840,
-      "maxOutput": 147456,
-      "cost": {
-        "input": 0.27,
-        "output": 0.41
-      }
-    },
-    {
       "id": "anthropic/claude-sonnet-4.5",
       "name": "Claude Sonnet 4.5 (latest)",
       "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
@@ -6326,6 +6311,21 @@ export const byokProviderModels = {
         "input": 3,
         "output": 15,
         "cachedInput": 0.3
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v3.2-exp",
+      "name": "DeepSeek V3.2 Exp",
+      "description": "DeepSeek chat model for instruction following, coding, and analysis",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 163840,
+      "maxOutput": 147456,
+      "cost": {
+        "input": 0.27,
+        "output": 0.41
       }
     },
     {
@@ -6436,22 +6436,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "nousresearch/hermes-4-405b",
-      "name": "Hermes 4 405B",
-      "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
-      "reasoning": true,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 131072,
-      "maxOutput": 117964,
-      "cost": {
-        "input": 1,
-        "output": 3,
-        "cachedInput": 0.2
-      }
-    },
-    {
       "id": "google/gemini-2.5-flash-image",
       "name": "Nano Banana",
       "description": "Nano Banana image model for fast generation, edits, and character-consistent assets",
@@ -6465,6 +6449,22 @@ export const byokProviderModels = {
         "input": 0.3,
         "output": 2.5,
         "cachedInput": 0.03
+      }
+    },
+    {
+      "id": "nousresearch/hermes-4-405b",
+      "name": "Hermes 4 405B",
+      "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
+      "reasoning": true,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 131072,
+      "maxOutput": 117964,
+      "cost": {
+        "input": 1,
+        "output": 3,
+        "cachedInput": 0.2
       }
     },
     {
@@ -6516,9 +6516,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-5-nano",
-      "name": "GPT-5 Nano",
-      "description": "Tiny GPT-5 lane for routing, extraction, classification, and bulk jobs",
+      "id": "openai/gpt-5",
+      "name": "GPT-5",
+      "description": "Original GPT-5 workhorse for reasoning, coding, writing, and tool workflows",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -6526,9 +6526,9 @@ export const byokProviderModels = {
       "context": 400000,
       "maxOutput": 128000,
       "cost": {
-        "input": 0.05,
-        "output": 0.4,
-        "cachedInput": 0.005
+        "input": 1.25,
+        "output": 10,
+        "cachedInput": 0.125
       }
     },
     {
@@ -6548,9 +6548,9 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-5",
-      "name": "GPT-5",
-      "description": "Original GPT-5 workhorse for reasoning, coding, writing, and tool workflows",
+      "id": "openai/gpt-5-nano",
+      "name": "GPT-5 Nano",
+      "description": "Tiny GPT-5 lane for routing, extraction, classification, and bulk jobs",
       "reasoning": true,
       "toolCalling": true,
       "vision": true,
@@ -6558,9 +6558,9 @@ export const byokProviderModels = {
       "context": 400000,
       "maxOutput": 128000,
       "cost": {
-        "input": 1.25,
-        "output": 10,
-        "cachedInput": 0.125
+        "input": 0.05,
+        "output": 0.4,
+        "cachedInput": 0.005
       }
     },
     {
@@ -6643,22 +6643,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "z-ai/glm-4.5-air",
-      "name": "GLM-4.5-Air",
-      "description": "Lighter GLM-4.5 variant for fast coding assistance and cheaper agents",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 131072,
-      "maxOutput": 98304,
-      "cost": {
-        "input": 0.2,
-        "output": 1.1,
-        "cachedInput": 0.03
-      }
-    },
-    {
       "id": "qwen/qwen3-coder-flash",
       "name": "Qwen3 Coder Flash",
       "description": "Qwen coding model for software agents, repository edits, and code reasoning",
@@ -6688,6 +6672,22 @@ export const byokProviderModels = {
         "input": 0.1,
         "output": 0.3,
         "cachedInput": 0.1
+      }
+    },
+    {
+      "id": "z-ai/glm-4.5-air",
+      "name": "GLM-4.5-Air",
+      "description": "Lighter GLM-4.5 variant for fast coding assistance and cheaper agents",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 131072,
+      "maxOutput": 98304,
+      "cost": {
+        "input": 0.2,
+        "output": 1.1,
+        "cachedInput": 0.03
       }
     },
     {
@@ -6969,21 +6969,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "qwen/qwen3-30b-a3b",
-      "name": "Qwen3 30B A3B",
-      "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
-      "reasoning": true,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 40960,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 0.12,
-        "output": 0.5
-      }
-    },
-    {
       "id": "qwen/qwen3-14b",
       "name": "Qwen3 14B",
       "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
@@ -6996,6 +6981,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.1,
         "output": 0.22
+      }
+    },
+    {
+      "id": "qwen/qwen3-30b-a3b",
+      "name": "Qwen3 30B A3B",
+      "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 40960,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 0.12,
+        "output": 0.5
       }
     },
     {
@@ -7015,19 +7015,19 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-4.1-nano",
-      "name": "GPT-4.1 nano",
-      "description": "Tiny GPT-4.1 option for classification, routing, and very high-volume tasks",
+      "id": "openai/gpt-4.1",
+      "name": "GPT-4.1",
+      "description": "Long-lived GPT workhorse for coding, instruction following, and production apps",
       "reasoning": false,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1047576,
-      "maxOutput": 942818,
+      "maxOutput": 32768,
       "cost": {
-        "input": 0.1,
-        "output": 0.4,
-        "cachedInput": 0.03
+        "input": 2,
+        "output": 8,
+        "cachedInput": 0.5
       }
     },
     {
@@ -7047,19 +7047,34 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "openai/gpt-4.1",
-      "name": "GPT-4.1",
-      "description": "Long-lived GPT workhorse for coding, instruction following, and production apps",
+      "id": "openai/gpt-4.1-nano",
+      "name": "GPT-4.1 nano",
+      "description": "Tiny GPT-4.1 option for classification, routing, and very high-volume tasks",
       "reasoning": false,
       "toolCalling": true,
       "vision": true,
       "filePart": true,
       "context": 1047576,
-      "maxOutput": 32768,
+      "maxOutput": 942818,
       "cost": {
-        "input": 2,
-        "output": 8,
-        "cachedInput": 0.5
+        "input": 0.1,
+        "output": 0.4,
+        "cachedInput": 0.03
+      }
+    },
+    {
+      "id": "meta-llama/llama-4-scout",
+      "name": "Llama 4 Scout",
+      "description": "Open multimodal Llama model for long-context analysis and efficient agents",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 327680,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 0.1,
+        "output": 0.3
       }
     },
     {
@@ -7076,21 +7091,6 @@ export const byokProviderModels = {
         "input": 0.35,
         "output": 1,
         "cachedInput": 0.17
-      }
-    },
-    {
-      "id": "meta-llama/llama-4-scout",
-      "name": "Llama 4 Scout",
-      "description": "Open multimodal Llama model for long-context analysis and efficient agents",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 327680,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 0.1,
-        "output": 0.3
       }
     },
     {
@@ -7140,6 +7140,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "google/gemma-3-12b-it",
+      "name": "Gemma 3 12B IT",
+      "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 131072,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 0.05,
+        "output": 0.15
+      }
+    },
+    {
       "id": "google/gemma-3-4b-it",
       "name": "Gemma 3 4B IT",
       "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
@@ -7168,21 +7183,6 @@ export const byokProviderModels = {
         "input": 0.08,
         "output": 0.45,
         "cachedInput": 0.04
-      }
-    },
-    {
-      "id": "google/gemma-3-12b-it",
-      "name": "Gemma 3 12B IT",
-      "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 131072,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 0.05,
-        "output": 0.15
       }
     },
     {
@@ -7400,21 +7400,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "amazon/nova-pro-v1",
-      "name": "Nova Pro 1.0",
-      "description": "Flagship model for demanding analysis, coding, and production agent workflows",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 300000,
-      "maxOutput": 5120,
-      "cost": {
-        "input": 0.8,
-        "output": 3.2
-      }
-    },
-    {
       "id": "amazon/nova-micro-v1",
       "name": "Nova Micro 1.0",
       "description": "Efficient model for low-latency assistance, extraction, and routine automation",
@@ -7427,6 +7412,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.035,
         "output": 0.14
+      }
+    },
+    {
+      "id": "amazon/nova-pro-v1",
+      "name": "Nova Pro 1.0",
+      "description": "Flagship model for demanding analysis, coding, and production agent workflows",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 300000,
+      "maxOutput": 5120,
+      "cost": {
+        "input": 0.8,
+        "output": 3.2
       }
     },
     {
@@ -7552,21 +7552,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "cohere/command-r-08-2024",
-      "name": "Command R",
-      "description": "Cohere retrieval model for long-context chat and enterprise RAG workflows",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 128000,
-      "maxOutput": 4000,
-      "cost": {
-        "input": 0.15,
-        "output": 0.6
-      }
-    },
-    {
       "id": "cohere/command-r-plus-08-2024",
       "name": "Command R+",
       "description": "Cohere's RAG workhorse for long-context enterprise search and tool use",
@@ -7579,6 +7564,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 2.5,
         "output": 10
+      }
+    },
+    {
+      "id": "cohere/command-r-08-2024",
+      "name": "Command R",
+      "description": "Cohere retrieval model for long-context chat and enterprise RAG workflows",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 128000,
+      "maxOutput": 4000,
+      "cost": {
+        "input": 0.15,
+        "output": 0.6
       }
     },
     {
@@ -7674,21 +7674,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "mistralai/mistral-nemo",
-      "name": "Mistral Nemo",
-      "description": "Efficient Mistral-NVIDIA open model for multilingual chat and local deployment",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": false,
-      "filePart": false,
-      "context": 131072,
-      "maxOutput": 16384,
-      "cost": {
-        "input": 0.029,
-        "output": 0.03
-      }
-    },
-    {
       "id": "openai/gpt-4o-mini",
       "name": "GPT-4o mini",
       "description": "Small omni GPT for cheap multimodal assistance and production-scale traffic",
@@ -7721,6 +7706,21 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "mistralai/mistral-nemo",
+      "name": "Mistral Nemo",
+      "description": "Efficient Mistral-NVIDIA open model for multilingual chat and local deployment",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": false,
+      "filePart": false,
+      "context": 131072,
+      "maxOutput": 16384,
+      "cost": {
+        "input": 0.029,
+        "output": 0.03
+      }
+    },
+    {
       "id": "google/gemma-2-27b-it",
       "name": "Gemma 2 27B",
       "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
@@ -7733,6 +7733,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.65,
         "output": 0.65
+      }
+    },
+    {
+      "id": "openai/gpt-4o-2024-05-13",
+      "name": "GPT-4o (2024-05-13)",
+      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 128000,
+      "maxOutput": 4096,
+      "cost": {
+        "input": 5,
+        "output": 15
       }
     },
     {
@@ -7749,21 +7764,6 @@ export const byokProviderModels = {
         "input": 2.5,
         "output": 10,
         "cachedInput": 1.25
-      }
-    },
-    {
-      "id": "openai/gpt-4o-2024-05-13",
-      "name": "GPT-4o (2024-05-13)",
-      "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 128000,
-      "maxOutput": 4096,
-      "cost": {
-        "input": 5,
-        "output": 15
       }
     },
     {
@@ -8005,21 +8005,6 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "meta-llama/llama-prompt-guard-2-22m",
-      "name": "Llama Prompt Guard 2 22M",
-      "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": false,
-      "filePart": false,
-      "context": 512,
-      "maxOutput": 512,
-      "cost": {
-        "input": 0.03,
-        "output": 0.03
-      }
-    },
-    {
       "id": "meta-llama/llama-prompt-guard-2-86m",
       "name": "Prompt Guard 2 86M",
       "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
@@ -8032,6 +8017,21 @@ export const byokProviderModels = {
       "cost": {
         "input": 0.04,
         "output": 0.04
+      }
+    },
+    {
+      "id": "meta-llama/llama-prompt-guard-2-22m",
+      "name": "Llama Prompt Guard 2 22M",
+      "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
+      "reasoning": false,
+      "toolCalling": false,
+      "vision": false,
+      "filePart": false,
+      "context": 512,
+      "maxOutput": 512,
+      "cost": {
+        "input": 0.03,
+        "output": 0.03
       }
     },
     {
@@ -8124,8 +8124,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "mistral-large-4",
-      "name": "Mistral Large 4",
+      "id": "mistral-large-4-0-8",
+      "name": "Mistral Large 4.0.8",
       "description": "Mistral's 1T-parameter multimodal MoE for reasoning, coding, and agentic work",
       "reasoning": true,
       "toolCalling": true,
@@ -8140,8 +8140,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "mistral-large-4-0-8",
-      "name": "Mistral Large 4.0.8",
+      "id": "mistral-large-4",
+      "name": "Mistral Large 4",
       "description": "Mistral's 1T-parameter multimodal MoE for reasoning, coding, and agentic work",
       "reasoning": true,
       "toolCalling": true,
@@ -8188,8 +8188,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "mistral-medium-2604",
-      "name": "Mistral Medium 3.5",
+      "id": "mistral-medium-latest",
+      "name": "Mistral Medium (latest)",
       "description": "Balanced Mistral model for enterprise assistants, multilingual work, and tools",
       "reasoning": true,
       "toolCalling": true,
@@ -8204,8 +8204,8 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "mistral-medium-latest",
-      "name": "Mistral Medium (latest)",
+      "id": "mistral-medium-2604",
+      "name": "Mistral Medium 3.5",
       "description": "Balanced Mistral model for enterprise assistants, multilingual work, and tools",
       "reasoning": true,
       "toolCalling": true,
@@ -8274,22 +8274,6 @@ export const byokProviderModels = {
       "maxOutput": 0
     },
     {
-      "id": "ministral-8b-2512",
-      "name": "Ministral 3 8B",
-      "description": "Compact open vision-language model for edge deployment, instruction following, and tool use",
-      "reasoning": false,
-      "toolCalling": true,
-      "vision": true,
-      "filePart": true,
-      "context": 262144,
-      "maxOutput": 262144,
-      "cost": {
-        "input": 0.15,
-        "output": 0.15,
-        "cachedInput": 0.015
-      }
-    },
-    {
       "id": "ministral-3b-2512",
       "name": "Ministral 3 3B",
       "description": "Compact open vision-language model for edge deployment, instruction following, and tool use",
@@ -8303,6 +8287,22 @@ export const byokProviderModels = {
         "input": 0.1,
         "output": 0.1,
         "cachedInput": 0.01
+      }
+    },
+    {
+      "id": "ministral-8b-2512",
+      "name": "Ministral 3 8B",
+      "description": "Compact open vision-language model for edge deployment, instruction following, and tool use",
+      "reasoning": false,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 262144,
+      "maxOutput": 262144,
+      "cost": {
+        "input": 0.15,
+        "output": 0.15,
+        "cachedInput": 0.015
       }
     },
     {
@@ -8567,6 +8567,22 @@ export const byokProviderModels = {
       }
     },
     {
+      "id": "grok-4.20-0309-reasoning",
+      "name": "Grok 4.20 (Reasoning)",
+      "description": "Reasoning Grok for document-heavy analysis and long-horizon tool use",
+      "reasoning": true,
+      "toolCalling": true,
+      "vision": true,
+      "filePart": true,
+      "context": 1000000,
+      "maxOutput": 30000,
+      "cost": {
+        "input": 1.25,
+        "output": 2.5,
+        "cachedInput": 0.2
+      }
+    },
+    {
       "id": "grok-4.20-multi-agent-0309",
       "name": "Grok 4.20 Multi-Agent",
       "description": "Grok model for agentic tool use, reasoning, coding, and live assistance",
@@ -8599,20 +8615,15 @@ export const byokProviderModels = {
       }
     },
     {
-      "id": "grok-4.20-0309-reasoning",
-      "name": "Grok 4.20 (Reasoning)",
-      "description": "Reasoning Grok for document-heavy analysis and long-horizon tool use",
-      "reasoning": true,
-      "toolCalling": true,
+      "id": "grok-imagine-video",
+      "name": "Grok Imagine Video",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "reasoning": false,
+      "toolCalling": false,
       "vision": true,
       "filePart": true,
-      "context": 1000000,
-      "maxOutput": 30000,
-      "cost": {
-        "input": 1.25,
-        "output": 2.5,
-        "cachedInput": 0.2
-      }
+      "context": 1024,
+      "maxOutput": 0
     },
     {
       "id": "grok-imagine-image",
@@ -8623,17 +8634,6 @@ export const byokProviderModels = {
       "vision": true,
       "filePart": true,
       "context": 16000,
-      "maxOutput": 0
-    },
-    {
-      "id": "grok-imagine-video",
-      "name": "Grok Imagine Video",
-      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-      "reasoning": false,
-      "toolCalling": false,
-      "vision": true,
-      "filePart": true,
-      "context": 1024,
       "maxOutput": 0
     }
   ]

@@ -72,7 +72,7 @@ const PROVIDERS: {
     name: 'Cloudflare Workers AI',
     kind: 'openai-compatible',
     api: 'https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1',
-    keyLabel: 'API token',
+    keyLabel: 'Paste your API token',
     keyUrl: 'https://dash.cloudflare.com/profile/api-tokens',
   },
   {
@@ -80,28 +80,28 @@ const PROVIDERS: {
     name: 'NVIDIA NIM',
     kind: 'openai-compatible',
     api: 'https://integrate.api.nvidia.com/v1',
-    keyLabel: 'API key (nvapi-…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://build.nvidia.com/',
   },
   {
     id: 'openai',
     name: 'OpenAI',
     kind: 'openai',
-    keyLabel: 'API key (sk-…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://platform.openai.com/api-keys',
   },
   {
     id: 'anthropic',
     name: 'Anthropic',
     kind: 'anthropic',
-    keyLabel: 'API key (sk-ant-…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://console.anthropic.com/settings/keys',
   },
   {
     id: 'google',
     name: 'Google Gemini',
     kind: 'google',
-    keyLabel: 'API key',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://aistudio.google.com/apikey',
   },
   {
@@ -109,7 +109,7 @@ const PROVIDERS: {
     name: 'OpenRouter',
     kind: 'openai-compatible',
     api: 'https://openrouter.ai/api/v1',
-    keyLabel: 'API key (sk-or-…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://openrouter.ai/keys',
   },
   {
@@ -117,7 +117,7 @@ const PROVIDERS: {
     name: 'Groq',
     kind: 'openai-compatible',
     api: 'https://api.groq.com/openai/v1',
-    keyLabel: 'API key (gsk_…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://console.groq.com/keys',
   },
   {
@@ -125,7 +125,7 @@ const PROVIDERS: {
     name: 'DeepSeek',
     kind: 'openai-compatible',
     api: 'https://api.deepseek.com',
-    keyLabel: 'API key',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://platform.deepseek.com/api_keys',
   },
   {
@@ -133,7 +133,7 @@ const PROVIDERS: {
     name: 'Mistral',
     kind: 'openai-compatible',
     api: 'https://api.mistral.ai/v1',
-    keyLabel: 'API key',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://console.mistral.ai/api-keys',
   },
   {
@@ -141,7 +141,7 @@ const PROVIDERS: {
     name: 'xAI',
     kind: 'openai-compatible',
     api: 'https://api.x.ai/v1',
-    keyLabel: 'API key (xai-…)',
+    keyLabel: 'Paste your API key',
     keyUrl: 'https://console.x.ai/',
   },
 ]
