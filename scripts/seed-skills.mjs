@@ -15,6 +15,13 @@
  * Flags: --bucket <name>   override bucket
  *        --force           re-upload even if the object already exists
  *        --skill <id>      seed only one skill
+ *        --agent <id>      seed exactly the skills that agent declares
+ *                          (`capabilities.setup.skills` + `capabilities.skills`)
+ *        --agents          seed the union of what every agent declares
+ *
+ * `--agent` is the one that matters day to day: `sandbox_setup` verifies those
+ * skills at run time, so seeding exactly them is what makes an agent's first
+ * turn work. Seeding the whole catalog to run one agent is mostly wasted clones.
  */
 import { config } from 'dotenv'
 config({ path: '.env.local', quiet: true })
@@ -36,6 +43,9 @@ const bucketIdx = process.argv.indexOf('--bucket')
 const bucket = bucketIdx >= 0 ? process.argv[bucketIdx + 1] : process.env.R2_BUCKET_NAME
 const skillIdx = process.argv.indexOf('--skill')
 const onlySkill = skillIdx >= 0 ? process.argv[skillIdx + 1] : undefined
+const agentIdx = process.argv.indexOf('--agent')
+const onlyAgent = agentIdx >= 0 ? process.argv[agentIdx + 1] : undefined
+const allAgents = args.has('--agents')
 
 function fatal(msg) {
   console.error(`[seed-skills] ✗ ${msg}`)
@@ -47,6 +57,47 @@ const accessKeyId = process.env.R2_ACCESS_KEY_ID
 const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
 if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
   fatal('Missing R2 env (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME).')
+}
+
+/**
+ * Which skills an agent needs seeded, read from the live catalog.
+ *
+ * `capabilities.setup.skills` is the authoritative list — those are the skills
+ * `sandbox_setup` verifies at run time, so seeding exactly them is what makes an
+ * agent's first turn work. `capabilities.skills` (what it may load) is the
+ * fallback for agents that predate `setup`.
+ *
+ * The catalog is plain data with no runtime deps, which is why this can import
+ * it directly under tsx.
+ */
+async function resolveAgentSkills(agentId) {
+  const { getModeConfig } = await import('../src/lib/modes/catalog.ts')
+  const agent = getModeConfig(agentId)
+  if (!agent) fatal(`Unknown agent '${agentId}'. Known: run --agents to list.`)
+  const caps = agent.capabilities ?? {}
+  const needed = new Set([...(caps.setup?.skills ?? []), ...(caps.skills ?? [])])
+  if (needed.size === 0) {
+    console.log(`[seed-skills] ${agentId} needs no seeded skills.`)
+    return []
+  }
+  return [...needed]
+}
+
+let agentSkillFilter = null
+if (onlyAgent) {
+  agentSkillFilter = new Set(await resolveAgentSkills(onlyAgent))
+  console.log(`[seed-skills] agent '${onlyAgent}' needs: ${[...agentSkillFilter].join(', ')}`)
+} else if (allAgents) {
+  const { getAllModes } = await import('../src/lib/modes/catalog.ts')
+  agentSkillFilter = new Set()
+  for (const m of getAllModes()) {
+    const caps = m.capabilities ?? {}
+    for (const s of caps.setup?.skills ?? []) agentSkillFilter.add(s)
+    for (const s of caps.skills ?? []) agentSkillFilter.add(s)
+  }
+  console.log(
+    `[seed-skills] all agents need ${agentSkillFilter.size} skill(s): ${[...agentSkillFilter].join(', ')}`,
+  )
 }
 
 const s3 = new S3mini({
@@ -118,6 +169,8 @@ async function seedSkill(skill) {
   console.log(`[seed-skills] → ${skill.skillId} (${skill.repo})`)
 
   if (onlySkill && skill.skillId !== onlySkill) return
+  // --agent / --agents: seed exactly what an agent's setup declares.
+  if (agentSkillFilter && !agentSkillFilter.has(skill.skillId)) return
   if (!force && (await s3.objectExists(skillZipKey(skill)))) {
     console.log(`  · already seeded, skipping (${skillZipKey(skill)})`)
     return
