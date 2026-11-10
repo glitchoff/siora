@@ -113,6 +113,8 @@ export const modeConfig: ModeConfig = {
 			},
 		},
 	},
+	starterPrompt:
+		"Lay out today’s paper — world, technology and business — and hand me the page.",
 	suggestions: [
 		"Give me today’s paper",
 		"Front page on AI and chips this week",

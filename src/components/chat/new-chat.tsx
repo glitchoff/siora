@@ -13,6 +13,7 @@ import { sourceIcons } from "#/components/chat/source-visuals";
 import { Kbd } from "#/components/ui/kbd";
 import { ChatInput } from "#/components/chat/chat-input";
 import { Greeting } from "#/components/chat/greeting";
+import { StarterAgents } from "#/components/chat/starter-agents";
 import {
   KeyboardShortcutsButton,
   KeyboardShortcutsDialog,
@@ -220,6 +221,14 @@ export function NewChat() {
         <div className="w-full max-w-2xl mx-auto flex flex-1 md:flex-none flex-col items-center justify-center gap-5 text-center">
           <Greeting name={user?.name} />
         </div>
+
+        {/* Entry points: what this can actually do, one click each. Hidden
+            once the user is already composing — they no longer need telling. */}
+        {!input.trim() && (
+          <div className="order-2 w-full max-w-2xl mx-auto mt-5 mb-1 md:order-1 md:mb-2">
+            <StarterAgents />
+          </div>
+        )}
 
         <div
           className="safe-b order-3 md:order-2 w-full max-w-2xl mx-auto mt-auto md:mt-0 pt-4 md:pt-5 md:pb-8 [--safe-min:0.5rem]"

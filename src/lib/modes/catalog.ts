@@ -67,6 +67,17 @@ export function getPublicModes(): ModeConfig[] {
   return MODE_CATALOG.filter((m) => !m.main && !m.hidden)
 }
 
+/**
+ * Agents offered on the first screen (`/c/new`), in catalogue order.
+ *
+ * This is the only place most visitors ever learn what the product does, so it
+ * is deliberately a short list of agents that produce something in one click.
+ * An agent opts in by declaring a `starterPrompt`.
+ */
+export function getStarterModes(): ModeConfig[] {
+  return getActiveModes().filter((m) => Boolean(m.starterPrompt))
+}
+
 /** All agents in catalogue order (main mode included). */
 export function getAllModes(): ModeConfig[] {
   return MODE_CATALOG

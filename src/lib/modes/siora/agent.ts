@@ -14,6 +14,7 @@ export const modeConfig: ModeConfig = {
   sourcesFromUser: true,
   allowMcp: true,
   main: true,
+  starterPrompt: 'Summarise the most important AI news from the last 24 hours, with sources.',
   suggestions: [
     'Summarize today\'s top news',
     'What\'s happening in crypto right now?',

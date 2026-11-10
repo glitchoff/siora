@@ -26,6 +26,7 @@ export const modeConfig: ModeConfig = {
     'retrieve',
   ],
   allowMcp: false,
+  starterPrompt: 'Find me something good to watch tonight — I want a tense thriller, nothing too long.',
   suggestions: [
     'Recommend a movie like Inception',
     'What\'s trending on TV right now?',

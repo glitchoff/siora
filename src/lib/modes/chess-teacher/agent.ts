@@ -35,7 +35,11 @@ export const modeConfig: ModeConfig = {
     'retrieve',
   ],
   allowMcp: false,
+  starterPrompt: 'Review my last 3 chess games and tell me my biggest recurring mistake.',
   suggestions: [
+    'How do I stop hanging pieces in the middlegame?',
+    'Explain the idea behind the Sicilian Defence',
+    'Review my last game and tell me my biggest weakness',
     'Teach me the Italian Game for White',
     'What\'s the best way to study endgames?',
     'Explain why my last move was a blunder',

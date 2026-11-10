@@ -34,6 +34,7 @@ export const modeConfig: ModeConfig = {
     // the step budget stays small and the reply stays short.
     maxSteps: 5,
   },
+  starterPrompt: 'Should I take this job offer? Check my reasoning from three angles before I decide.',
   suggestions: [
     'Which of these two options is the better bet, and where would you push back?',
     'Check this claim from three angles before I act on it',

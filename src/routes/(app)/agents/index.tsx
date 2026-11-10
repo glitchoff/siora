@@ -75,8 +75,9 @@ function AgentsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Agents</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Specialist modes with their own personality and toolset. Siora, the
-            default, already has everything on.
+            Agents that do a specific job end to end — review your games, build
+            a paper, compare models on one question. Add one and it joins the
+            picker beside Siora.
           </p>
         </div>
         <Link

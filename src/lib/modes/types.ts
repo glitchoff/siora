@@ -157,6 +157,17 @@ export interface ModeConfig {
   hidden?: boolean
   /** Starter prompts shown on the catalogue. */
   suggestions: string[]
+  /**
+   * The prompt the first-screen entry point sends on one click.
+   *
+   * Written as a job the user wants done, not a description of the agent. This
+   * is the only copy most visitors will ever read about the agent, so it has to
+   * stand on its own: no setup values (the newspaper, for example, works
+   * without a masthead because the input has a default).
+   *
+   * Absent = the agent is not offered on the first screen.
+   */
+  starterPrompt?: string
   /** Custom system-prompt builder. Falls back to the standard prompt. */
   buildInstructions?: ModeInstructionsBuilder
   /** Tool-budget resolver. Falls back to the standard source-based path. */
