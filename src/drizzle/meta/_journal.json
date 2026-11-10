@@ -267,6 +267,13 @@
       "when": 1793355034075,
       "tag": "0039_absent_boom_boom",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794302477642,
+      "tag": "0040_zippy_tigra",
+      "breakpoints": true
     }
   ]
 }

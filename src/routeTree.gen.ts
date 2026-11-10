@@ -79,6 +79,7 @@ import { Route as ApiThreadsIdRouteImport } from './routes/api/threads/$id'
 import { Route as ApiThreadsCreateRouteImport } from './routes/api/threads/create'
 import { Route as ApiUploadConfirmRouteImport } from './routes/api/upload/confirm'
 import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
+import { Route as ApiUserChannelsRouteImport } from './routes/api/user/channels'
 import { Route as ApiUserKeysRouteImport } from './routes/api/user/keys'
 import { Route as ApiUserModelsRouteImport } from './routes/api/user/models'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
@@ -457,6 +458,11 @@ const ApiUploadsIdRoute = ApiUploadsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiUploadsRoute,
 } as any)
+const ApiUserChannelsRoute = ApiUserChannelsRouteImport.update({
+  id: '/api/user/channels',
+  path: '/api/user/channels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUserKeysRoute = ApiUserKeysRouteImport.update({
   id: '/api/user/keys',
   path: '/api/user/keys',
@@ -670,6 +676,7 @@ export interface FileRoutesByFullPath {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/channels': typeof ApiUserChannelsRoute
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -764,6 +771,7 @@ export interface FileRoutesByTo {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/channels': typeof ApiUserChannelsRoute
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -865,6 +873,7 @@ export interface FileRoutesById {
   '/api/threads/create': typeof ApiThreadsCreateRoute
   '/api/upload/confirm': typeof ApiUploadConfirmRoute
   '/api/uploads/$id': typeof ApiUploadsIdRoute
+  '/api/user/channels': typeof ApiUserChannelsRoute
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
@@ -966,6 +975,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
     | '/api/user/settings'
@@ -1060,6 +1070,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
     | '/api/user/settings'
@@ -1160,6 +1171,7 @@ export interface FileRouteTypes {
     | '/api/threads/create'
     | '/api/upload/confirm'
     | '/api/uploads/$id'
+    | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
     | '/api/user/settings'
@@ -1235,6 +1247,7 @@ export interface RootRouteChildren {
   ApiMessagesFeedbackRoute: typeof ApiMessagesFeedbackRoute
   ApiThreadsIdRoute: typeof ApiThreadsIdRouteWithChildren
   ApiThreadsCreateRoute: typeof ApiThreadsCreateRoute
+  ApiUserChannelsRoute: typeof ApiUserChannelsRoute
   ApiUserKeysRoute: typeof ApiUserKeysRoute
   ApiUserModelsRoute: typeof ApiUserModelsRoute
   ApiUserSettingsRoute: typeof ApiUserSettingsRoute
@@ -1740,6 +1753,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadsIdRouteImport
       parentRoute: typeof ApiUploadsRoute
     }
+    '/api/user/channels': {
+      id: '/api/user/channels'
+      path: '/api/user/channels'
+      fullPath: '/api/user/channels'
+      preLoaderRoute: typeof ApiUserChannelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/user/keys': {
       id: '/api/user/keys'
       path: '/api/user/keys'
@@ -2231,6 +2251,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMessagesFeedbackRoute: ApiMessagesFeedbackRoute,
   ApiThreadsIdRoute: ApiThreadsIdRouteWithChildren,
   ApiThreadsCreateRoute: ApiThreadsCreateRoute,
+  ApiUserChannelsRoute: ApiUserChannelsRoute,
   ApiUserKeysRoute: ApiUserKeysRoute,
   ApiUserModelsRoute: ApiUserModelsRoute,
   ApiUserSettingsRoute: ApiUserSettingsRoute,

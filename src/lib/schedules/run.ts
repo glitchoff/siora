@@ -249,7 +249,67 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
   }
 
   await insertRun(m.scheduleId, new Date(m.scheduledFor), 'done', null, m.threadId, 1)
+
+  // Delivery (TICKET-082). Best-effort and AFTER the ledger write: the thread is
+  // the source of truth, so a dead bot token must not make a successful run
+  // look failed. Failures are logged inside `deliver` and reported here only.
+  if (m.delivery?.length) {
+    try {
+      const { deliver } = await import('#/lib/delivery/channels.ts')
+      const { getModeConfig } = await import('#/lib/modes/catalog.ts')
+      const title = getModeConfig(m.agentId)?.name ?? 'Scheduled run'
+      const results = await deliver(m.userId, m.delivery, {
+        title,
+        body: await runSummary(m.scheduleId, m.threadId),
+        url: threadUrl(m.threadId),
+      })
+      const failed = results.filter(r => !r.ok)
+      if (failed.length) {
+        console.warn('[schedules] delivery failed:', failed)
+      }
+    } catch (err) {
+      console.error('[schedules] delivery threw:', err)
+    }
+  }
+
   return 'done'
+}
+
+/**
+ * The text a delivered message carries: the agent's final answer for this
+ * thread, trimmed. Falls back to a short line when the body cannot be read, so
+ * the user still learns the run happened.
+ */
+async function runSummary(scheduleId: string, threadId: string): Promise<string> {
+  try {
+    const { getDb } = await import('#/db')
+    const { messages } = await import('#/db/schema.ts')
+    const { and, desc, eq } = await import('drizzle-orm')
+    const db = await getDb()
+    const [row] = await db
+      .select({ parts: messages.parts })
+      .from(messages)
+      .where(and(eq(messages.threadId, threadId), eq(messages.role, 'assistant')))
+      .orderBy(desc(messages.createdAt))
+      .limit(1)
+    // Messages store an AI SDK `parts` array, not a plain string.
+    const parts = Array.isArray(row?.parts) ? (row.parts as { type?: string; text?: string }[]) : []
+    const text = parts
+      .filter(p => p?.type === 'text' && typeof p.text === 'string')
+      .map(p => p.text as string)
+      .join('\n')
+      .trim()
+    if (text) return text.slice(0, 3500)
+  } catch (err) {
+    console.error('[schedules] could not read run output:', err)
+  }
+  return `The run for ${scheduleId} finished. Open Siora to read it.`
+}
+
+/** Absolute link back into the app for the delivered message. */
+function threadUrl(threadId: string): string | undefined {
+  const base = process.env.VITE_PUBLIC_APP_URL
+  return base ? `${base.replace(/\/$/, '')}/c/${threadId}` : undefined
 }
 
 /**
@@ -276,6 +336,7 @@ export async function runScheduleNow(userId: string, scheduleId: string): Promis
     timezone: s.timezone,
     country: s.country,
     isNew: s.threadId ? !(await threadExists(s.threadId)) : true,
+    delivery: (s.delivery ?? []) as string[],
   }
   return runSchedule(m)
 }

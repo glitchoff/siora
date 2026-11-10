@@ -90,6 +90,8 @@ export interface ScheduleInput {
   connectionId?: string
   /** Memory on/off (TICKET-053): true reuses one persistent thread per run. */
   keepHistory?: boolean
+  /** Delivery channel ids (TICKET-082). */
+  delivery?: string[]
 }
 
 export interface ScheduleRow {
@@ -108,6 +110,8 @@ export interface ScheduleRow {
   keepHistory: boolean
   threadId: string | null
   enabled: boolean
+  /** Delivery channel ids for a completed run (TICKET-082). */
+  delivery: string[] | null
   nextRunAt: Date
   lastRunAt: Date | null
   lastStatus: string | null
@@ -349,6 +353,7 @@ export async function createSchedule(input: ScheduleInput): Promise<Result<Sched
       model: input.model ?? null,
       keepHistory,
       threadId,
+      delivery: input.delivery ?? [],
       enabled: true,
       nextRunAt,
     })
@@ -424,6 +429,7 @@ export async function updateSchedule(
       model: patch.model ?? existing.model,
       keepHistory,
       threadId,
+      delivery: patch.delivery ?? existing.delivery ?? [],
       enabled: patch.enabled ?? existing.enabled,
       nextRunAt,
       updatedAt: new Date(),

@@ -36,6 +36,8 @@ export interface ScheduledRunMessage {
   country?: string | null
   /** First run into this thread (create it + set title); else append + load history. */
   isNew: boolean
+  /** Delivery channel ids (TICKET-082). Empty = thread only. */
+  delivery?: string[]
 }
 
 /**
@@ -114,6 +116,7 @@ export async function claimDueSchedules(now = new Date()): Promise<ScheduledRunM
       keepHistory,
       timezone: s.timezone,
       isNew,
+      delivery: (s.delivery ?? []) as string[],
     })
   }
   return messages

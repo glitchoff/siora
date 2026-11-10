@@ -26,6 +26,7 @@ import { useChatStore } from '#/lib/stores/chat'
 import { SettingsHeader, SettingsCard } from '#/components/settings/settings-ui'
 import { providerSummaries, loadModelsFor } from '#/lib/ai/byok-catalog.ts'
 import type { ByokCatalogModel } from '#/lib/ai/byok-catalog.ts'
+import { DeliveriesSection } from '#/components/settings/deliveries-section'
 import type { SioraModel } from '#/lib/ai/model.ts'
 
 export function ByokTab() {
@@ -167,6 +168,13 @@ export function ByokTab() {
             />
           ))}
         </ul>
+      </SettingsCard>
+
+      <SettingsCard
+        title="Deliveries"
+        description="Where a finished run goes. Connect your own bot or webhook — Siora only relays, and the run is always saved in its thread."
+      >
+        <DeliveriesSection />
       </SettingsCard>
     </>
   )

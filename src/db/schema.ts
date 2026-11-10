@@ -692,6 +692,12 @@ export const agentSchedules = pgTable(
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
     lastRunAt: timestamp("last_run_at", { withTimezone: true }),
     lastStatus: text("last_status"),
+    /**
+     * Delivery channel ids for a completed run, e.g. ['telegram'] (TICKET-082).
+     * Empty/null means thread-only. The thread is always written regardless —
+     * delivery is a notification on top, never a replacement.
+     */
+    delivery: jsonb("delivery").$type<string[]>().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
   },

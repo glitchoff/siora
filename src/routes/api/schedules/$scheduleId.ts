@@ -9,7 +9,7 @@ import type { ServerRouteContext } from '#/lib/api-route.ts'
  * schedules whose action is a generic prompt, so a generic edit can never
  * rewrite an agent schedule (and vice versa).
  *
- * PATCH  → { trigger?, prompt?, model?, keepHistory?, enabled? }
+ * PATCH  → { trigger?, prompt?, model?, keepHistory?, enabled?, delivery? }
  * DELETE → remove it and its run history
  */
 export const Route = createFileRoute('/api/schedules/$scheduleId')({
@@ -26,6 +26,7 @@ export const Route = createFileRoute('/api/schedules/$scheduleId')({
           prompt?: string
           model?: string
           keepHistory?: boolean
+          delivery?: string[]
           enabled?: boolean
         }
         try {
@@ -64,6 +65,7 @@ export const Route = createFileRoute('/api/schedules/$scheduleId')({
             : undefined,
           model: body.model,
           keepHistory: body.keepHistory,
+          delivery: body.delivery,
           enabled: body.enabled,
         })
         return res.ok

@@ -29,6 +29,8 @@ export interface ScheduleRowView {
   model: string | null
   keepHistory: boolean
   enabled: boolean
+  /** Delivery channel ids (TICKET-082). */
+  delivery?: string[] | null
   nextRunAt: string
   lastRunAt: string | null
   lastStatus: string | null
@@ -208,6 +210,8 @@ export async function updateGenericSchedule(
     model?: string
     keepHistory?: boolean
     enabled?: boolean
+    /** Delivery channel ids (TICKET-082). */
+    delivery?: string[]
   },
 ): Promise<{ ok: boolean; error?: string }> {
   const res = await fetch(`/api/schedules/${encodeURIComponent(scheduleId)}`, {
@@ -260,6 +264,8 @@ export async function createGenericSchedule(input: {
   prompt: string
   model?: string
   keepHistory?: boolean
+  /** Delivery channel ids (TICKET-082). Empty = thread only. */
+  delivery?: string[]
 }): Promise<{ ok: boolean; error?: string }> {
   const res = await fetch('/api/schedules/create', {
     method: 'POST',

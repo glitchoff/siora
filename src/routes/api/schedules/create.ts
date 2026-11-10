@@ -9,7 +9,7 @@ import type { ServerRouteContext } from '#/lib/api-route.ts'
  * agent behind it. Agent-bound schedules still go through
  * `/api/agents/$agentId/schedules`.
  *
- * POST { trigger, prompt, model?, keepHistory? } → { schedule }
+ * POST { trigger, prompt, model?, keepHistory?, delivery? } → { schedule }
  *
  * NOTE (spa: true): server-only deps are imported dynamically inside handlers.
  */
@@ -27,6 +27,7 @@ export const Route = createFileRoute('/api/schedules/create')({
           prompt?: string
           model?: string
           keepHistory?: boolean
+          delivery?: string[]
         }
         try {
           body = await request.json()
@@ -56,6 +57,7 @@ export const Route = createFileRoute('/api/schedules/create')({
           action: { type: 'prompt', prompt: body.prompt.trim(), generic: true },
           model: body.model,
           keepHistory: body.keepHistory,
+          delivery: body.delivery,
         })
         return res.ok
           ? Response.json({ schedule: res.value })

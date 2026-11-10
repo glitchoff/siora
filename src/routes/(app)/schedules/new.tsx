@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, CalendarClock, Check, Loader2Icon } from 'lucide-react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
@@ -21,6 +21,7 @@ import {
   useAllSchedules,
 } from '#/lib/use-schedules'
 import { site } from '#/lib/seo'
+import { channelMeta } from '#/lib/delivery/channel-meta.ts'
 
 export const Route = createFileRoute('/(app)/schedules/new')({
   // `?id=` edits an existing generic schedule instead of creating one. Kept as
@@ -74,7 +75,24 @@ function NewSchedulePage() {
   )
   const [model, setModel] = useState('')
   const [keepHistory, setKeepHistory] = useState(false)
+  // Delivery channels the user has connected (TICKET-082).
+  const [connectedChannels, setConnectedChannels] = useState<string[]>([])
+  const [delivery, setDelivery] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isAnon) return
+    let cancelled = false
+    void fetch('/api/user/channels')
+      .then((r) => (r.ok ? r.json() : { connected: [] }))
+      .then((d) => {
+        if (!cancelled) setConnectedChannels((d as { connected?: string[] }).connected ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [isAnon])
 
   // `/schedules` loads asynchronously, so the row arrives after first render.
   // Seed the fields once it does, rather than overwriting later edits.
@@ -87,6 +105,7 @@ function NewSchedulePage() {
     setTimezone(editing.timezone)
     setModel(editing.model ?? '')
     setKeepHistory(editing.keepHistory)
+    setDelivery(editing.delivery ?? [])
     setSeeded(true)
   }
 
@@ -119,8 +138,9 @@ function NewSchedulePage() {
           prompt,
           model: selectedModel,
           keepHistory,
+          delivery,
         })
-      : await createGenericSchedule({ trigger, prompt, model: selectedModel, keepHistory })
+      : await createGenericSchedule({ trigger, prompt, model: selectedModel, keepHistory, delivery })
     setSubmitting(false)
     if (res.ok) {
       toast.success(editing ? 'Schedule updated' : 'Schedule created')
@@ -317,6 +337,38 @@ function NewSchedulePage() {
                 aria-label="Keep run history"
               />
             </div>
+
+            {/* Delivery (TICKET-082). Only connected channels are offered —
+                the run is always saved in its thread either way. */}
+            {connectedChannels.length > 0 && (
+              <fieldset className="rounded-lg border border-border/70 bg-muted/30 px-4 py-3">
+                <legend className="px-1 text-sm font-medium">Send the result to</legend>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  The run is saved in its thread regardless.
+                </p>
+                <div className="mt-2 flex flex-col gap-1.5">
+                  {connectedChannels.map((c) => {
+                    const meta = channelMeta.find((m) => m.id === c)
+                    const on = delivery.includes(c)
+                    return (
+                      <label key={c} className="flex items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={(e) =>
+                            setDelivery((prev) =>
+                              e.target.checked ? [...prev, c] : prev.filter((x) => x !== c),
+                            )
+                          }
+                          className="size-4 accent-[var(--lagoon)]"
+                        />
+                        {meta?.name ?? c}
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
           </div>
         </section>
 
