@@ -48,6 +48,8 @@ import {
 } from '#/lib/modes/resolve'
 import { normaliseCouncilModels } from '#/lib/modes/model-council/synthesis'
 import { getMode } from '#/lib/modes/registry'
+import { getModeConfig } from '#/lib/modes/catalog'
+import { provisionAgentSandbox } from '#/lib/sandbox/agent-setup'
 import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
@@ -126,6 +128,7 @@ export type PreparedChatRequest = {
   closeMcpClients: () => Promise<void>
   /** Close the sandbox session opened during this request. */
   closeSandbox: () => Promise<void>
+  sandboxSession?: import('#/lib/sandbox/session').SandboxSession
   /** Stream context for MCP elicitation/approval, if the generation has one. */
   elicitContext?: { streamId: string; userId: string | null }
 }
@@ -155,7 +158,7 @@ async function resolveModeTools(
      */
     modelSlug?: string
   },
-): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void> }> {
+): Promise<{ tools: import('ai').ToolSet; toolsContext: Record<string, unknown>; closeSandbox: () => Promise<void>; sandboxSession?: import('#/lib/sandbox/session').SandboxSession }> {
   const mode = getMode(modeId)
   if (!mode?.resolveTools) {
     // Shouldn't happen (modeHasFixedTools already implies a resolver), but
@@ -348,7 +351,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // user's source toggles as usual. The mode resolver may open a sandbox
   // session, so closeSandbox must be forwarded.
   const fixedTools = modeHasFixedTools(modeId)
-  let { tools, toolsContext, closeSandbox } = fixedTools
+  let { tools, toolsContext, closeSandbox, sandboxSession } = fixedTools
     ? await resolveModeTools(modeId!, {
         userId: userId ?? undefined,
         threadId,
@@ -366,9 +369,29 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         requestCountry,
       )
 
+  // Per-agent sandbox setup — runs BEFORE the model can call any tool.
+  //
+  // This is deliberately not left to the model. `sandbox_setup` exists as a
+  // tool so progress can stream to the UI, but correctness cannot depend on the
+  // model remembering to ask: a missing package would surface as a confusing
+  // mid-task error instead of a clear setup failure. Idempotent — the marker in
+  // the container makes every later turn in the thread a no-op.
+  const agentSetup = getModeConfig(modeId ?? '')?.capabilities?.setup
+  if (agentSetup && sandboxSession && userId) {
+    try {
+      for await (const _phase of provisionAgentSandbox(sandboxSession, modeId!, agentSetup, threadId)) {
+        // Progress is consumed by the streaming layer when the tool form is
+        // used; here we only need the side effect.
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('[api/chat] agent setup failed:', msg)
+      return { error: jsonError(`Sandbox setup failed: ${msg}`, 500) }
+    }
+  }
+
   // MCP connectors: lazy-init + per-request cache (serverless). Only a
-  // `load_mcp_tool` proxy is advertised; real tools are injected on demand.
-  // `buildMcpChatTools` mutates the same `tools` object given to streamText, so
+  // `load_mcp_tool` proxy is advertised; real tools are injected on demand.  // `buildMcpChatTools` mutates the same `tools` object given to streamText, so
   // a `load_mcp_tool` call in one step exposes the injected `mcp_<name>_<tool>`
   // tools on the next step (AI SDK re-reads the live map when `activeTools` is
   // unset). Guests get none — connectors are rows owned by a user.

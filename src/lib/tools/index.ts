@@ -172,6 +172,12 @@ export interface BuiltTools {
   toolsContext: Record<string, any>
   /** Close the sandbox session if one was opened this request. */
   closeSandbox: () => Promise<void>
+  /**
+   * The sandbox session, when one was opened. Exposed so per-agent setup can
+   * run *before* the model's first tool call instead of relying on the model to
+   * remember to ask for it.
+   */
+  sandboxSession?: import('#/lib/sandbox/session').SandboxSession
 }
 
 /** Features recorded per tool call — web_search & retrieve are always paired. */
@@ -318,14 +324,23 @@ async function buildTools(
   // authenticated, and a thread exists. One session object is shared by all
   // five sandbox tools (mirrors siora-chat). DO-RPC has nothing to close.
   let closeSandbox: () => Promise<void> = async () => {}
-  if (sources.includes('sandbox' as Source) && userId && threadId) {
+  let sandboxSessionRef: import('#/lib/sandbox/session').SandboxSession | undefined
+  // A sandbox tool needs a session whether the user turned the sandbox source on
+  // or a fixed-tool agent simply names `sandbox_*` in its list. Keying only off
+  // `sources` left every agent tool with no session, and the first call threw
+  // "No sandbox session in context" — which killed the stream with a canceled
+  // socket rather than a visible error.
+  const needsSandbox =
+    sources.includes('sandbox' as Source) || names.some((n) => n.startsWith('sandbox_'))
+  if (needsSandbox && userId && threadId) {
     const { SandboxSession } = await import('#/lib/sandbox/session')
     const session = new SandboxSession(userId, threadId)
+    sandboxSessionRef = session
     const ctx = { sandboxSession: session, userId, threadId, enabledSkills }
     for (const name of Object.keys(tools)) {
       if (name.startsWith('sandbox_')) toolsContext[name] = ctx
     }
     closeSandbox = session.close.bind(session)
   }
-  return { tools, toolsContext, closeSandbox }
+  return { tools, toolsContext, closeSandbox, sandboxSession: sandboxSessionRef }
 }

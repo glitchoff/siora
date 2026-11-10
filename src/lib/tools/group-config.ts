@@ -106,6 +106,7 @@ export const sourceConfig: Record<Source, SourceConfig> = {
       'sandbox_present_files',
       'sandbox_search_skill',
       'sandbox_load_skill',
+      'sandbox_setup',
     ],
   },
 }
