@@ -20,21 +20,25 @@ export const SCHEDULED_RUN_FEE = 1
 /**
  * Reserve the flat surcharge (balance −1). Returns false when the user can't
  * cover it (balance < 1) — the run should be skipped, not run and fail.
+ *
+ * Deliberately does NOT record a `thread_id`. With `keepHistory: false` the run
+ * thread is created lazily inside the DO during dispatch, which happens *after*
+ * this reserve — so passing it would violate the `credit_ledger.thread_id`
+ * foreign key on every memory-off schedule. The fee belongs to a *run*, and
+ * `schedule_runs` already records which one.
  */
-export async function reserveScheduledFee(userId: string, threadId: string): Promise<boolean> {
+export async function reserveScheduledFee(userId: string): Promise<boolean> {
   const balance = await getBalance(userId)
   if (balance < SCHEDULED_RUN_FEE) return false
   await reserveCredits(userId, SCHEDULED_RUN_FEE, {
-    threadId,
     metadata: { kind: 'scheduled-run-fee' },
   })
   return true
 }
 
 /** Refund the flat surcharge on a failed or skipped run (balance +1). */
-export async function refundScheduledFee(userId: string, threadId: string): Promise<void> {
+export async function refundScheduledFee(userId: string): Promise<void> {
   await refundCredits(userId, SCHEDULED_RUN_FEE, {
-    threadId,
     metadata: { kind: 'scheduled-run-fee' },
   })
 }

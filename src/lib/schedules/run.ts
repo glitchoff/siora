@@ -205,7 +205,7 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
   }
 
   // Reserve the flat 1-credit surcharge up front (balance −1).
-  const reserved = await reserveScheduledFee(m.userId, m.threadId)
+  const reserved = await reserveScheduledFee(m.userId)
   if (!reserved) {
     await insertRun(m.scheduleId, new Date(m.scheduledFor), 'skipped', 'insufficient credits for scheduled fee')
     return 'skipped'
@@ -241,7 +241,7 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
       } as ScheduleAction,
     })
     if (outcome !== 'done') {
-      await refundScheduledFee(m.userId, m.threadId)
+      await refundScheduledFee(m.userId)
       await insertRun(m.scheduleId, new Date(m.scheduledFor), 'failed', outcome, chunkThreadId, 0)
       await holdSchedule(m.scheduleId)
       return 'failed'

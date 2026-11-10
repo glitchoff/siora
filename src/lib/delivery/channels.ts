@@ -18,6 +18,7 @@
 import { deleteSecret, listSecretKeys, putSecret, readSecret } from '#/lib/secrets/store.ts'
 import { channelMeta, type ChannelField, type ChannelId } from './channel-meta.ts'
 import { markdownToTelegramHtml } from './markdown.ts'
+import { telegramMessages } from './split.ts'
 
 export type { ChannelId } from './channel-meta.ts'
 
@@ -66,20 +67,15 @@ function plainText(msg: ChannelMessage): string {
 }
 
 /**
- * Telegram body: the title bolded, the agent's markdown converted, and a link
- * back into Siora.
+ * The ordered Telegram messages for a run.
  *
- * Telegram caps a message at 4096 characters and rejects the whole send if it
- * is longer, so the body is trimmed to fit rather than failing.
+ * Telegram rejects a message over 4096 characters outright rather than
+ * truncating it, and clipping loses the end of a briefing — usually the
+ * conclusion. A long run is therefore split into several messages, each one
+ * independently valid HTML.
  */
-function telegramHtml(msg: ChannelMessage): string {
-  const link = msg.url ? `\n\n<a href="${msg.url}">Open in Siora</a>` : ''
-  const head = `<b>${msg.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</b>`
-  const body = markdownToTelegramHtml(msg.body)
-  // 4096 total; leave room for the header and link.
-  const budget = 4096 - head.length - link.length - 8
-  const clipped = body.length > budget ? `${body.slice(0, budget)}…` : body
-  return `${head}\n\n${clipped}${link}`
+function telegramBodies(msg: ChannelMessage): string[] {
+  return telegramMessages(msg.title, markdownToTelegramHtml(msg.body), msg.url)
 }
 
 async function postJson(url: string, payload: unknown): Promise<Response> {
@@ -216,27 +212,31 @@ const telegramChannel: ChannelDef = {
   async send(cred, msg) {
     if (!cred.botToken || !cred.chatId) throw new Error('Telegram is not fully configured')
 
-    const res = await telegram(cred.botToken, 'sendMessage', {
-      chat_id: cred.chatId,
-      text: telegramHtml(msg),
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
-    })
-    if (res.ok) return
-
-    // A formatting bug must never lose the message. If Telegram rejected the
-    // entities, resend as plain text — ugly beats silent.
-    if (res.status === 400) {
-      console.warn('[delivery] telegram rejected the HTML body, resending as plain text')
-      const fallback = await telegram(cred.botToken, 'sendMessage', {
+    // One message per chunk, in order. A long run arrives as a short series
+    // rather than being cut off at the 4096-character cap.
+    for (const text of telegramBodies(msg)) {
+      const res = await telegram(cred.botToken, 'sendMessage', {
         chat_id: cred.chatId,
-        text: plainText(msg).slice(0, 4096),
+        text,
+        parse_mode: 'HTML',
         link_preview_options: { is_disabled: true },
       })
-      if (fallback.ok) return
-      throw new Error(await telegramError(fallback))
+      if (res.ok) continue
+
+      // A formatting bug must never lose the message. If Telegram rejected the
+      // entities, resend this chunk as plain text — ugly beats silent.
+      if (res.status === 400) {
+        console.warn('[delivery] telegram rejected an HTML chunk, resending as plain text')
+        const fallback = await telegram(cred.botToken, 'sendMessage', {
+          chat_id: cred.chatId,
+          text: text.replace(/<[^>]+>/g, '').slice(0, 4096),
+          link_preview_options: { is_disabled: true },
+        })
+        if (fallback.ok) continue
+        throw new Error(await telegramError(fallback))
+      }
+      throw new Error(await telegramError(res))
     }
-    throw new Error(await telegramError(res))
   },
 }
 
