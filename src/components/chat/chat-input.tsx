@@ -87,6 +87,8 @@ interface ChatInputProps {
   autoUploadFiles?: boolean
   fileOnly?: boolean
   autoFocus?: boolean
+  /** Fired when the slash menu opens or closes, so the page can make room. */
+  onSlashMenuOpenChange?: (open: boolean) => void
 }
 
 export const ChatInput = memo(
@@ -107,6 +109,7 @@ export const ChatInput = memo(
       autoUploadFiles = true,
       fileOnly = false,
       autoFocus,
+      onSlashMenuOpenChange,
     },
     ref,
   ) => {
@@ -211,6 +214,7 @@ export const ChatInput = memo(
           input={input}
           cursorPosition={cursorPosition}
           focused={isInputFocused}
+          onOpenChange={onSlashMenuOpenChange}
           onPick={(cmd, range) => {
             removeSlashRange(range)
             cmd.run()

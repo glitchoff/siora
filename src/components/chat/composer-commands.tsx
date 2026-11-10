@@ -359,8 +359,18 @@ export const ComposerSlashMenu = forwardRef<
     focused: boolean
     onPick: (cmd: ComposerCommand, range: { start: number; end: number }) => void
     onDismiss: (range: { start: number; end: number } | null) => void
+    /**
+     * Reports whether the menu is showing. The menu is anchored to the composer's
+     * top edge and grows upward, so the page lifts the composer while it is open
+     * to leave room above it — otherwise a long list ran off the top of the
+     * screen and the first rows were unreachable.
+     */
+    onOpenChange?: (open: boolean) => void
   }
->(function ComposerSlashMenu({ input, cursorPosition, focused, onPick, onDismiss }, ref) {
+>(function ComposerSlashMenu(
+  { input, cursorPosition, focused, onPick, onDismiss, onOpenChange },
+  ref,
+) {
   const commands = useComposerCommands()
   const [index, setIndex] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
@@ -381,6 +391,15 @@ export const ComposerSlashMenu = forwardRef<
   if (prevQuery !== query) {
     setPrevQuery(query)
     setIndex(0)
+  }
+
+  // Tell the page when the menu is showing so it can make room. Only fires on a
+  // real transition, so it does not re-render the composer on every keystroke.
+  const visible = isOpen && filtered.length > 0
+  const [prevVisible, setPrevVisible] = useState(visible)
+  if (prevVisible !== visible) {
+    setPrevVisible(visible)
+    onOpenChange?.(visible)
   }
 
   useImperativeHandle(ref, () => ({
@@ -420,7 +439,11 @@ export const ComposerSlashMenu = forwardRef<
     >
       <div
         ref={listRef}
-        className="max-h-[min(20rem,40vh)] overflow-y-auto thin-scrollbar"
+        // Capped so the menu can never climb into the greeting above the
+        // composer. It sits anchored to the composer's top edge, and at 40vh on a
+        // tall window it covered the headline — "…hread, Abhay?" showed through
+        // behind the list. 18rem still fits ~6 rows; the rest scrolls.
+        className="max-h-[min(18rem,32vh)] overflow-y-auto thin-scrollbar"
         role="listbox"
         aria-label="Command suggestions"
       >

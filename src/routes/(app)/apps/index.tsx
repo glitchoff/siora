@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { cn } from "cn";
+import { cn } from "#/lib/utils";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectDialog } from "#/components/ai-elements/mcp/connect-dialog.tsx";

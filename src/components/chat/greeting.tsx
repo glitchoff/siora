@@ -211,14 +211,19 @@ export function Greeting({
   }
 
   return (
-    <div className="flex flex-col items-center text-center select-none">
+    <div className="flex flex-col select-none">
+      {/* Capped at `max-w-[19ch]` so the greeting always wraps to at least two
+          lines. A single line of display type reads as a label; two lines read as
+          a headline, and the block above the agents needs that weight. The cap is
+          in `ch` so it holds at every size the phrase is set at. */}
       <h1
         aria-hidden={hidden || undefined}
-        className={
+        className={cn(
+          "max-w-[19ch]",
           compact
             ? "font-serif text-xl sm:text-2xl font-normal tracking-[-0.01em] text-foreground leading-[1.2]"
-            : "font-serif text-2xl sm:text-3xl md:text-[2.6rem] font-normal tracking-[-0.02em] text-foreground leading-[1.15] text-balance"
-        }
+            : "font-serif text-[2rem] sm:text-[2.25rem] font-normal tracking-[-0.02em] text-foreground leading-[1.12] text-balance",
+        )}
       >
         {hidden ? (
           <span

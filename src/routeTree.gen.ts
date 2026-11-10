@@ -82,6 +82,7 @@ import { Route as ApiUploadsIdRouteImport } from './routes/api/uploads/$id'
 import { Route as ApiUserChannelsRouteImport } from './routes/api/user/channels'
 import { Route as ApiUserKeysRouteImport } from './routes/api/user/keys'
 import { Route as ApiUserModelsRouteImport } from './routes/api/user/models'
+import { Route as ApiUserProfileRouteImport } from './routes/api/user/profile'
 import { Route as ApiUserSettingsRouteImport } from './routes/api/user/settings'
 import { Route as appAgentsAgentIdScheduleRouteImport } from './routes/(app)/agents/$agentId/schedule'
 import { Route as appAgentsAgentIdSetupRouteImport } from './routes/(app)/agents/$agentId/setup'
@@ -474,6 +475,11 @@ const ApiUserModelsRoute = ApiUserModelsRouteImport.update({
   path: '/api/user/models',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUserProfileRoute = ApiUserProfileRouteImport.update({
+  id: '/api/user/profile',
+  path: '/api/user/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUserSettingsRoute = ApiUserSettingsRouteImport.update({
   id: '/api/user/settings',
   path: '/api/user/settings',
@@ -686,6 +692,7 @@ export interface FileRoutesByFullPath {
   '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/agents/': typeof appAgentsIndexRoute
   '/apps/': typeof appAppsIndexRoute
@@ -782,6 +789,7 @@ export interface FileRoutesByTo {
   '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/agents': typeof appAgentsIndexRoute
   '/apps': typeof appAppsIndexRoute
@@ -885,6 +893,7 @@ export interface FileRoutesById {
   '/api/user/channels': typeof ApiUserChannelsRouteWithChildren
   '/api/user/keys': typeof ApiUserKeysRoute
   '/api/user/models': typeof ApiUserModelsRoute
+  '/api/user/profile': typeof ApiUserProfileRoute
   '/api/user/settings': typeof ApiUserSettingsRoute
   '/(app)/agents/': typeof appAgentsIndexRoute
   '/(app)/apps/': typeof appAppsIndexRoute
@@ -988,6 +997,7 @@ export interface FileRouteTypes {
     | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
+    | '/api/user/profile'
     | '/api/user/settings'
     | '/agents/'
     | '/apps/'
@@ -1084,6 +1094,7 @@ export interface FileRouteTypes {
     | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
+    | '/api/user/profile'
     | '/api/user/settings'
     | '/agents'
     | '/apps'
@@ -1186,6 +1197,7 @@ export interface FileRouteTypes {
     | '/api/user/channels'
     | '/api/user/keys'
     | '/api/user/models'
+    | '/api/user/profile'
     | '/api/user/settings'
     | '/(app)/agents/'
     | '/(app)/apps/'
@@ -1263,6 +1275,7 @@ export interface RootRouteChildren {
   ApiUserChannelsRoute: typeof ApiUserChannelsRouteWithChildren
   ApiUserKeysRoute: typeof ApiUserKeysRoute
   ApiUserModelsRoute: typeof ApiUserModelsRoute
+  ApiUserProfileRoute: typeof ApiUserProfileRoute
   ApiUserSettingsRoute: typeof ApiUserSettingsRoute
   ApiThreadsIndexRoute: typeof ApiThreadsIndexRoute
   ApiAdminPlayKeyRoute: typeof ApiAdminPlayKeyRoute
@@ -1787,6 +1800,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUserModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/user/profile': {
+      id: '/api/user/profile'
+      path: '/api/user/profile'
+      fullPath: '/api/user/profile'
+      preLoaderRoute: typeof ApiUserProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/user/settings': {
       id: '/api/user/settings'
       path: '/api/user/settings'
@@ -2286,6 +2306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUserChannelsRoute: ApiUserChannelsRouteWithChildren,
   ApiUserKeysRoute: ApiUserKeysRoute,
   ApiUserModelsRoute: ApiUserModelsRoute,
+  ApiUserProfileRoute: ApiUserProfileRoute,
   ApiUserSettingsRoute: ApiUserSettingsRoute,
   ApiThreadsIndexRoute: ApiThreadsIndexRoute,
   ApiAdminPlayKeyRoute: ApiAdminPlayKeyRoute,
