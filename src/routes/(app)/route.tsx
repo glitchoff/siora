@@ -28,13 +28,16 @@ function AppGroupLayout() {
   // wrapped around an empty <body> for all 76 of them.
   const isSessionFree = location.pathname.startsWith('/apps/') || location.pathname.startsWith('/agents')
 
-  // Real threads wait for the session before rendering: ChatTitleBar branches on
-  // `user` (plain pill vs. rename/export/delete menu), so painting early would
-  // flash the wrong header. /c/new needs no session — it has no thread, no title
-  // and no per-user data, so it renders immediately instead of blanking.
-  if (loading && !isNewChat && !isSessionFree) {
-    return <div className="min-h-dvh bg-background" />
-  }
+  // Real threads wait for the session before rendering their *content*:
+  // ChatTitleBar branches on `user` (plain pill vs. rename/export/delete menu),
+  // so painting early would flash the wrong header. /c/new needs no session — it
+  // has no thread, no title and no per-user data, so it renders immediately.
+  //
+  // The wait is applied to the outlet only, never to the layout. Returning early
+  // here replaced the sidebar, header and command bar too, so every navigation
+  // tore the whole chrome down and rebuilt it — which is what made moving
+  // between pages feel like a reload rather than a content swap.
+  const waitForSession = loading && !isNewChat && !isSessionFree
 
   return (
     <SidebarProvider
@@ -77,7 +80,9 @@ function AppGroupLayout() {
           </header>
         )}
         <div className={cn(isChatRoute ? 'flex flex-1 flex-col min-h-0' : 'flex min-h-0 flex-1 flex-col pt-14 md:pt-0')}>
-          <Outlet />
+          {/* Same box the outlet would occupy, so the chrome does not jump
+              when the session lands and the page swaps in. */}
+          {waitForSession ? <div className="flex-1" /> : <Outlet />}
         </div>
       </SidebarInset>
       <KeyboardShortcuts />

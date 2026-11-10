@@ -6,7 +6,11 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: 'intent',
-    defaultPreloadStaleTime: 0,
+    // Preloaded route data is reused for 10s. At 0 every intent preload
+    // refetched, so hovering the sidebar (or tapping, which preloads then
+    // navigates) paid for the same data twice and the second load often lost
+    // the race to the first.
+    defaultPreloadStaleTime: 10_000,
   })
 
   return router
