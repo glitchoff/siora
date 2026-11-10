@@ -7,7 +7,7 @@
  * the Sources tab. Desktop keeps the separate popover/selector controls.
  */
 import { useState } from 'react'
-import { SlidersHorizontal, X } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { ModelSelector } from '#/components/chat/model-selector'
 import { SourcesPanel } from '#/components/chat/chat-tools-popover'
@@ -18,6 +18,37 @@ import { useUser } from '#/lib/use-user'
 import { getPublicModelBySlug } from '#/lib/ai/model'
 import { useByokModels } from '#/lib/use-byok-models'
 import { cn } from '#/lib/utils'
+
+/**
+ * The provider's logo in a 20px box, or a neutral mark when there is none.
+ *
+ * models.dev ids do not always match our logo files (Cloudflare's is
+ * `cloudflare-workers-ai`), and a BYOK provider may have no logo at all — the
+ * previous version let a 404 leave an empty box.
+ */
+function ProviderMark({ providerId }: { providerId?: string }) {
+  const [failed, setFailed] = useState(false)
+  const logoId = providerId === 'cloudflare-workers-ai' ? 'cloudflare' : providerId
+  const mono = ['openai', 'moonshot', 'moonshotai', 'xai'].includes(
+    (providerId ?? '').toLowerCase(),
+  )
+
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center rounded bg-background/80">
+      {logoId && !failed ? (
+        <img
+          src={`/logos/providers/${logoId}.svg`}
+          alt=""
+          aria-hidden
+          className={cn('size-4 object-contain', mono && 'dark:invert')}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden />
+      )}
+    </span>
+  )
+}
 
 export function MobilePickerSheet() {
   const [open, setOpen] = useState(false)
@@ -49,37 +80,18 @@ export function MobilePickerSheet() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Model and sources"
-        className="tap-44 flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        className="tap-44 flex h-8 max-w-[11rem] min-w-0 shrink cursor-pointer select-none items-center gap-1.5 rounded-lg border border-border/60 bg-muted/60 px-2 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
-        <span className="flex size-5 shrink-0 items-center justify-center rounded bg-background/80">
-          {model?.providerId ? (
-            <img
-              src={`/logos/providers/${model.providerId}.svg`}
-              alt=""
-              className={cn(
-                'size-3.5 object-contain',
-                ['openai', 'moonshot', 'moonshotai', 'xai'].includes(model.providerId.toLowerCase()) &&
-                  'dark:invert',
-              )}
-              onError={(e) => {
-                e.currentTarget.style.display = 'none'
-                e.currentTarget.nextElementSibling?.removeAttribute('style')
-              }}
-            />
-          ) : null}
-          <SlidersHorizontal
-            className="size-3.5 text-muted-foreground"
-            style={model?.providerId ? { display: 'none' } : undefined}
-          />
-        </span>
-        <span className="max-w-[7rem] truncate text-[13px] font-medium text-foreground">
+        <ProviderMark providerId={model?.providerId} />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
           {model?.label ?? 'Model'}
         </span>
         {sources.length > 0 && (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
             {sources.length}
           </span>
         )}
+        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden />
       </button>
 
       <DialogContent
