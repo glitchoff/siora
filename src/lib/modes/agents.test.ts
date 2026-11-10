@@ -6,6 +6,8 @@ import {
   getModeConfig,
   getPublicModes,
   getStarterModes,
+  STARTER_AGENTS_MAX,
+  STARTER_MODE_ORDER,
 } from '#/lib/modes/catalog'
 
 /**
@@ -233,5 +235,33 @@ describe('first-screen entry points', () => {
   it('never offers an agent that the picker hides', () => {
     const active = new Set(ACTIVE_MODES)
     for (const m of getStarterModes()) expect(active.has(m.id), m.id).toBe(true)
+  })
+
+  /**
+   * The front door is five names, not the roster.
+   *
+   * It grew unchecked: every agent that declared a `starterPrompt` appeared on
+   * `/c/new`, so adding an agent silently widened the first screen until the row
+   * became a wall of text. TICKET-083 asked for five. This pins the cap and the
+   * curation order so a new agent cannot land on the front door by accident —
+   * it has to be placed in `STARTER_MODE_ORDER` deliberately.
+   */
+  it('the first screen offers at most five agents', () => {
+    expect(getStarterModes().length).toBeLessThanOrEqual(STARTER_AGENTS_MAX)
+  })
+
+  it('the first screen is the curated order, in that order', () => {
+    const shown = getStarterModes().map((m) => m.id)
+    expect(shown).toEqual(STARTER_MODE_ORDER.slice(0, shown.length))
+  })
+
+  it('every curated id exists, is active, and opts in', () => {
+    const active = new Set(ACTIVE_MODES)
+    for (const id of STARTER_MODE_ORDER) {
+      const m = getModeConfig(id)
+      expect(m, `${id} is in STARTER_MODE_ORDER but not in the catalogue`).toBeDefined()
+      expect(active.has(id), `${id} is curated but not active`).toBe(true)
+      expect(Boolean(m?.starterPrompt), `${id} is curated but has no starterPrompt`).toBe(true)
+    }
   })
 })

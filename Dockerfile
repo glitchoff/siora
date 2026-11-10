@@ -29,7 +29,13 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 RUN pip3 install --no-cache-dir --break-system-packages \
 	numpy scipy matplotlib pandas scikit-learn seaborn statsmodels
 
-RUN npm install -g docx pptxgenjs vercel@latest
+# `wrangler@latest` is pinned >=4.102.0 deliberately: that is the release that
+# added `deploy --temporary`, which is how the Prototype Deployer ships without
+# an account. An older global wrangler silently lacks the flag (it is hidden
+# from `--help`), and the agent would conclude deployment is impossible.
+# `vercel` is kept as the fallback target — its `--temporary` path refuses
+# datacenter egress, so it is not the primary.
+RUN npm install -g docx pptxgenjs vercel@latest wrangler@latest
 
 COPY --from=docker.io/cloudflare/sandbox:1.0.0 /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
 

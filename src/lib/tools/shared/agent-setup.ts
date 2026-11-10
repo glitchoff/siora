@@ -29,7 +29,7 @@ export const sandboxSetupTool = tool({
     'your first command, so call it only to re-check or to report setup state. ' +
     'Runs once per thread and is skipped on later turns when nothing changed.',
   inputSchema: z.object({
-    agentId: z.string().describe('The agent/mode id whose setup to apply, e.g. "deployer".'),
+    agentId: z.string().describe('The agent/mode id whose setup to apply, e.g. "prototype-deployer".'),
     setup: z
       .object({
         npm: z.array(z.string()).optional(),

@@ -22,7 +22,7 @@ import { modeConfig as mcpBuilder } from './mcp-builder/agent'
 import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
 import { modeConfig as contractReview } from './contract-review/agent'
 import { modeConfig as workflowArchitect } from './workflow-architect/agent'
-import { modeConfig as deployer } from './deployer/agent'
+import { modeConfig as prototypeDeployer } from './prototype-deployer/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
@@ -34,7 +34,7 @@ import { buildMcpBuilderInstructions } from './mcp-builder/instructions'
 import { buildPricingAnalystInstructions } from './pricing-analyst/instructions'
 import { buildContractReviewInstructions } from './contract-review/instructions'
 import { buildWorkflowArchitectInstructions } from './workflow-architect/instructions'
-import { buildDeployerInstructions } from './deployer/instructions'
+import { buildPrototypeDeployerInstructions } from './prototype-deployer/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
@@ -47,7 +47,7 @@ import { resolveMcpBuilderTools } from './mcp-builder/tools'
 import { resolvePricingAnalystTools } from './pricing-analyst/tools'
 import { resolveContractReviewTools } from './contract-review/tools'
 import { resolveWorkflowArchitectTools } from './workflow-architect/tools'
-import { resolveDeployerTools } from './deployer/tools'
+import { resolvePrototypeDeployerTools } from './prototype-deployer/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
 /**
@@ -72,7 +72,7 @@ export const ACTIVE_MODES: string[] = [
   'pricing-analyst',
   'contract-review',
   'workflow-architect',
-  'deployer',
+  'prototype-deployer',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -89,7 +89,7 @@ const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   'pricing-analyst': buildPricingAnalystInstructions,
   'contract-review': buildContractReviewInstructions,
   'workflow-architect': buildWorkflowArchitectInstructions,
-  'deployer': buildDeployerInstructions,
+  'prototype-deployer': buildPrototypeDeployerInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
@@ -105,7 +105,7 @@ const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   'pricing-analyst': resolvePricingAnalystTools,
   'contract-review': resolveContractReviewTools,
   'workflow-architect': resolveWorkflowArchitectTools,
-  'deployer': resolveDeployerTools,
+  'prototype-deployer': resolvePrototypeDeployerTools,
 }
 
 const MODE_CATALOG: ModeConfig[] = [
@@ -121,11 +121,25 @@ const MODE_CATALOG: ModeConfig[] = [
   pricingAnalyst,
   contractReview,
   workflowArchitect,
-  deployer,
+  prototypeDeployer,
 ]
 
+/**
+ * Ids that were renamed after shipping. Old threads store `modeId` in
+ * `threads.metadata` and old schedules store `agent_id`, so a rename without an
+ * alias silently downgrades those rows to the default Siora mode — the thread
+ * keeps its history but loses its agent, model and tools.
+ *
+ * `deployer` → `prototype-deployer` (2026-11-10): "Deployer" read as a DevOps
+ * tool rather than "prototype it and put it online".
+ */
+const MODE_ID_ALIASES: Record<string, string> = {
+  deployer: 'prototype-deployer',
+}
+
 export function getModeConfig(id: string): ModeConfig | undefined {
-  return MODE_CATALOG.find((m) => m.id === id)
+  const resolved = MODE_ID_ALIASES[id] ?? id
+  return MODE_CATALOG.find((m) => m.id === resolved)
 }
 
 /** Resolve the full mode (config + builders + resolver), or undefined. */

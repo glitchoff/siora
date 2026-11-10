@@ -19,7 +19,7 @@ import { modeConfig as mcpBuilder } from './mcp-builder/agent'
 import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
 import { modeConfig as contractReview } from './contract-review/agent'
 import { modeConfig as workflowArchitect } from './workflow-architect/agent'
-import { modeConfig as deployer } from './deployer/agent'
+import { modeConfig as prototypeDeployer } from './prototype-deployer/agent'
 
 const MODE_CATALOG: ModeConfig[] = [
   siora,
@@ -34,7 +34,7 @@ const MODE_CATALOG: ModeConfig[] = [
   pricingAnalyst,
   contractReview,
   workflowArchitect,
-  deployer,
+  prototypeDeployer,
 ]
 
 export const ACTIVE_MODES: string[] = [
@@ -50,7 +50,7 @@ export const ACTIVE_MODES: string[] = [
   'pricing-analyst',
   'contract-review',
   'workflow-architect',
-  'deployer',
+  'prototype-deployer',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -92,14 +92,47 @@ export function getPublicModes(): ModeConfig[] {
 }
 
 /**
- * Agents offered on the first screen (`/c/new`), in catalogue order.
+ * Agents offered on the first screen (`/c/new`), in `STARTER_MODE_ORDER`.
  *
  * This is the only place most visitors ever learn what the product does, so it
- * is deliberately a short list of agents that produce something in one click.
- * An agent opts in by declaring a `starterPrompt`.
+ * is a deliberately short, deliberately ordered list of agents that produce
+ * something in one click — not the roster. The ticket that introduced it asked
+ * for five; without a cap every agent that gained a `starterPrompt` landed on
+ * the front door and the row grew into a wall of names as the roster did.
+ *
+ * Falls back to catalogue order for agents that opt in with a `starterPrompt`
+ * but are not curated into the order above, so a new agent is never silently
+ * dropped — it just queues behind the chosen ones.
  */
+export const STARTER_AGENTS_MAX = 5
+
+/**
+ * The front door's curated order, most differentiated first.
+ *
+ * Deliberately separate from `ACTIVE_MODES` (which also drives the composer
+ * picker, so reordering it to steer the homepage would reshuffle the picker).
+ * The selection is "what does something a chat box cannot": ship a live URL,
+ * produce a document, decide with evidence. Agents not listed here still work
+ * everywhere else — `/agents` is the full catalogue.
+ */
+export const STARTER_MODE_ORDER: string[] = [
+  'prototype-deployer',
+  'document-generator',
+  'newspaper',
+  'model-council',
+  'trend-researcher',
+]
+
 export function getStarterModes(): ModeConfig[] {
-  return getActiveModes().filter((m) => Boolean(m.starterPrompt))
+  const eligible = getActiveModes().filter((m) => Boolean(m.starterPrompt))
+  const rank = new Map(STARTER_MODE_ORDER.map((id, i) => [id, i]))
+  return eligible
+    .sort((a, b) => {
+      const ra = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER
+      const rb = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER
+      return ra - rb
+    })
+    .slice(0, STARTER_AGENTS_MAX)
 }
 
 /** All agents in catalogue order (main mode included). */
