@@ -27,18 +27,24 @@ async function createAuth() {
       // port — a bare "localhost" never matches "localhost:3000", and the
       // mismatch silently falls through to `fallback` (i.e. production).
       allowedHosts: [
+        'sioralabs.com',
+        'www.sioralabs.com',
         'siora-ai.glitchxabhay.workers.dev',
         'localhost:3000',
         '127.0.0.1:3000',
       ],
-      fallback: 'https://siora-ai.glitchxabhay.workers.dev',
+      fallback: 'https://sioralabs.com',
     },
     // Required because baseURL is a dynamic config: better-auth can no longer
     // derive a single default origin from it, so the CSRF origin check needs
     // the full list (scheme + port) of every origin we serve.
+    // A host missing here is rejected as INVALID_CALLBACK_URL on sign-in even
+    // though the base URL resolves — the two lists are separate mechanisms.
     trustedOrigins: [
       'http://localhost:3000',
       'http://127.0.0.1:3000',
+      'https://sioralabs.com',
+      'https://www.sioralabs.com',
       'https://siora-ai.glitchxabhay.workers.dev',
     ],
     trustedProxyHeaders: true,
