@@ -100,6 +100,11 @@ export type PreparedChatRequest = {
   model: SioraModel
   languageModel: ResolvedModel['languageModel']
   /**
+   * True when the model runs on the user's own provider key. The billing gate
+   * must skip reservation entirely — Siora incurs no cost for these tokens.
+   */
+  byok: boolean
+  /**
    * Council members for a `council` mode, already tier-gated and resolved.
    * Empty for every other mode. The request's own `model` is the synthesizer.
    */
@@ -247,10 +252,12 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     const candidate = getModelBySlug(modeModel)
     if (candidate && canAccess(candidate.tier, planTier)) effectiveModelSlug = modeModel
   }
-  const { model, languageModel } = await resolveLanguageModel(effectiveModelSlug)
+  const { model, languageModel, byok } = await resolveLanguageModel(effectiveModelSlug, userId)
 
   // Model-tier gate: the client's selector is UX only; the server is truth.
-  if (!canAccess(model.tier, planTier)) {
+  // A BYOK model is exempt — the user's own key pays for it, so a plan tier
+  // has nothing to gate.
+  if (!byok && !canAccess(model.tier, planTier)) {
     console.log('[api/chat] rejected: model tier', {
       userId,
       modelSlug: model.value,
@@ -290,7 +297,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
           ),
         }
       }
-      const resolved = await resolveLanguageModel(slug)
+      const resolved = await resolveLanguageModel(slug, userId)
       councilMembers.push({ model: resolved.model, languageModel: resolved.languageModel })
     }
   }
@@ -399,6 +406,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     modeId,
     model,
     languageModel,
+    byok: byok ?? false,
     councilMembers,
     reasoning,
     previousDbMessagesRaw,

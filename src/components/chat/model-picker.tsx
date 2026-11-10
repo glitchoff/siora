@@ -19,6 +19,7 @@ import {
 import { getModelBySlug, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
 import { canAccess } from '#/lib/ai/pricing.ts'
 import { useCanUseProModels } from '#/lib/use-user'
+import { useByokModels } from '#/lib/use-byok-models'
 import { useChatStore } from '#/lib/stores/chat'
 
 function formatPrice(value: number): string {
@@ -29,7 +30,12 @@ function formatPrice(value: number): string {
 export function ModelPicker() {
   const selectedSlug = useChatStore(s => s.selectedModelSlug)
   const setSelectedModel = useChatStore(s => s.setSelectedModel)
-  const selected = getModelBySlug(selectedSlug) ?? getModelBySlug(DEFAULT_MODEL_SLUG) ?? publicModels[0]
+  const byokModels = useByokModels()
+  const allModels = [...byokModels, ...publicModels]
+  const selected =
+    allModels.find(m => m.value === selectedSlug) ??
+    getModelBySlug(DEFAULT_MODEL_SLUG) ??
+    publicModels[0]
   // Same rule the server applies in `getUserTier`: a subscription or any
   // positive balance. Showing Pro models as locked to someone who has the
   // credits to run them would be a lie.
@@ -62,9 +68,12 @@ export function ModelPicker() {
         {/* Base UI's GroupLabel requires a Group ancestor. */}
         <DropdownMenuGroup>
           <DropdownMenuLabel>Model</DropdownMenuLabel>
-          {publicModels.map(model => {
+          {allModels.map(model => {
           const active = model.value === selected.value
-          const locked = !canAccess(model.tier, canUsePro ? 'pro' : 'free')
+          // A BYOK model is never locked: the user's own key pays for it.
+          const locked =
+            !model.value.startsWith('byok:') &&
+            !canAccess(model.tier, canUsePro ? 'pro' : 'free')
           return (
             <DropdownMenuItem
               key={model.value}
@@ -76,10 +85,13 @@ export function ModelPicker() {
             >
               <div className="flex w-full items-center gap-2">
                 <img
-                  src={`/logos/providers/${model.providerId}.svg`}
+                  src={`/logos/providers/${model.providerId === 'cloudflare-workers-ai' ? 'cloudflare' : model.providerId}.svg`}
                   alt=""
                   aria-hidden
                   className="size-4 shrink-0"
+                  onError={e => {
+                    e.currentTarget.style.visibility = 'hidden'
+                  }}
                 />
                 <span className="flex-1 truncate font-medium">{model.label}</span>
                 {active ? <CheckIcon size={14} className="shrink-0" /> : null}
@@ -94,6 +106,7 @@ export function ModelPicker() {
                 {model.pricing.cachedInput
                   ? ` · ${formatPrice(model.pricing.cachedInput)}/M cached`
                   : ''}
+                {model.value.startsWith('byok:') ? ' · your key' : ''}
               </p>
             </DropdownMenuItem>
           )

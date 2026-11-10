@@ -191,6 +191,8 @@ export interface ResolvedModel {
   model: SioraModel
   /** Ready-to-use language model with reasoning tags parsed. */
   languageModel: LanguageModel
+  /** True when the model runs on the user's own key — never billed. */
+  byok?: boolean
 }
 
 /**
@@ -200,8 +202,23 @@ export interface ResolvedModel {
  * Bedrock Mantle slugs resolve through `BEDROCK_MODELS` (optionally wrapped in
  * an `ai-retry` fallback to their Workers AI twin); everything else runs on
  * Workers AI.
+ *
+ * `byok:` slugs are delegated to `lib/ai/byok.ts`, which owns user keys and
+ * registered models. They get no fallback on purpose — a fallback would move
+ * the cost back onto Siora, which is what BYOK exists to prevent.
  */
-export async function resolveLanguageModel(slug: string | null | undefined): Promise<ResolvedModel> {
+export async function resolveLanguageModel(
+  slug: string | null | undefined,
+  userId?: string | null,
+): Promise<ResolvedModel> {
+  // `byok:` slugs belong to a user's own key. The module is imported lazily
+  // because it pulls in drizzle and the provider SDKs, none of which may reach
+  // the client bundle.
+  if (slug?.startsWith('byok:')) {
+    const { resolveByokForUser } = await import('./byok.ts')
+    return resolveByokForUser(slug, userId)
+  }
+
   const model = getModelOrDefault(slug)
 
   let base: LanguageModel

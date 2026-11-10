@@ -155,7 +155,10 @@ export function hydrateStoredPreferences() {
       const parsed = JSON.parse(stored)
       const slug = parsed.selectedModelSlug
       if (slug && typeof slug === 'string') {
-        if (getPublicModelBySlug(slug)) {
+        // A `byok:` slug is not in the static catalog — it belongs to the
+        // user's own registered models, fetched from the server. Accept it here
+        // so a BYOK choice survives a reload; the server validates it on use.
+        if (getPublicModelBySlug(slug) || slug.startsWith('byok:')) {
           useChatStore.setState({ selectedModelSlug: slug })
         } else {
           const fallback = getPublicModelBySlug(DEFAULT_MODEL_SLUG)

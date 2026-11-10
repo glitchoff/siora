@@ -811,20 +811,29 @@ export class ChatGeneration {
 			// Billing gate: decide ONCE per request whether it runs on the free
 			// daily allowance or is billed per-step. Guests resolve to null (never
 			// billed — governed by the IP rate-limiter).
+			//
+			// A BYOK request also resolves to null: the user's own provider key
+			// pays for the tokens, so Siora has no cost to recover and must not
+			// reserve, settle, or consume free-request allowance. This is the
+			// whole point of TICKET-078.
+			//
 			// Assigns the function-scoped `billing` (declared above) — NOT a new
 			// const. Shadowing it here left the outer var null, so the `finally`
 			// below never ran `settleAll()` and stranded reserves were never
 			// refunded on abort/error (TICKET-041 / ask.md A-3).
-			billing = await RequestBilling.forRequest({
-				userId,
-				threadId,
-				model,
-				// Guests resolve to null above, so the tier lookup is signed-in only.
-				planTier: userId ? await getUserTier(userId) : "free",
-			});
+			billing = prepared.byok
+				? null
+				: await RequestBilling.forRequest({
+						userId,
+						threadId,
+						model,
+						// Guests resolve to null above, so the tier lookup is signed-in only.
+						planTier: userId ? await getUserTier(userId) : "free",
+					});
 			log.info("billing gate", {
 				threadId,
 				userId,
+				byok: prepared.byok,
 				free: billing?.isFree ?? "guest",
 			});
 

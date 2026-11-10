@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronRightIcon,
+  KeyRoundIcon,
   LogOutIcon,
   PaintbrushIcon,
   PuzzleIcon,
@@ -18,17 +19,19 @@ import { GeneralTab } from '#/components/settings/tabs/general-tab'
 import { AppearanceTab } from '#/components/settings/tabs/appearance-tab'
 import { AccountTab } from '#/components/settings/tabs/account-tab'
 import { IntegrationsTab } from '#/components/settings/tabs/integrations-tab'
+import { ByokTab } from '#/components/settings/tabs/byok-tab'
 
 export const Route = createFileRoute('/(app)/settings')({
   component: SettingsPage,
 })
 
-type SettingsTab = 'general' | 'appearance' | 'integrations' | 'account'
+type SettingsTab = 'general' | 'appearance' | 'integrations' | 'byok' | 'account'
 
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
   { id: 'appearance', label: 'Appearance', icon: PaintbrushIcon },
   { id: 'integrations', label: 'Integrations', icon: PuzzleIcon },
+  { id: 'byok', label: 'Your models', icon: KeyRoundIcon },
   { id: 'account', label: 'Account', icon: UserIcon },
 ]
 
@@ -47,6 +50,7 @@ const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = 
   { tab: 'appearance', label: 'Chat outline', keywords: 'outline dot rail jump between user messages beta' },
   { tab: 'integrations', label: 'Skills', keywords: 'skills pdf pptx docx word powerpoint sandbox enable disable search' },
   { tab: 'integrations', label: 'MCP tool policies', keywords: 'mcp connector tools policy always deny approval block allow' },
+  { tab: 'byok', label: 'Your models', keywords: 'byok bring your own key api key provider openai anthropic nvidia openrouter groq gemini mistral xai cloudflare custom model' },
   { tab: 'account', label: 'Personal profile', keywords: 'name email account id copy verified login method member since' },
 ]
 
@@ -242,6 +246,7 @@ function SettingsPage() {
           {activeTab === 'general' && <GeneralTab />}
           {activeTab === 'appearance' && <AppearanceTab />}
           {activeTab === 'integrations' && <IntegrationsTab />}
+          {activeTab === 'byok' && <ByokTab />}
           {activeTab === 'account' && <AccountTab />}
         </div>
       </div>

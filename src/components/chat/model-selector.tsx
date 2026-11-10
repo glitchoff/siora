@@ -49,6 +49,7 @@ import {
 import { useBilling, useFeatureLimits, useUser } from '#/lib/use-user'
 import { canAccess } from '#/lib/ai/pricing'
 import { useAuthModal } from '#/lib/stores/auth-modal'
+import { useByokModels } from '#/lib/use-byok-models'
 import { useIsMobile } from '#/hooks/use-mobile'
 import { goTo } from '#/lib/router'
 import { cn } from '#/lib/utils'
@@ -70,9 +71,11 @@ const PROVIDER_NAMES: Record<string, string> = {
 
 function ProviderLogo({ providerId, className }: { providerId: string; className?: string }) {
   const isMono = ['openai', 'moonshot', 'moonshotai', 'xai'].includes(providerId.toLowerCase())
+  // models.dev ids do not always match our logo files.
+  const logoId = providerId === 'cloudflare-workers-ai' ? 'cloudflare' : providerId
   return (
     <img
-      src={`/logos/providers/${providerId}.svg`}
+      src={`/logos/providers/${logoId}.svg`}
       alt={providerId}
       className={cn(
         'shrink-0 object-contain transition-transform duration-300 group-hover/item:scale-105',
@@ -141,6 +144,11 @@ export function ModelSelector({
   const isMobile = useIsMobile()
   const featureLimits = useFeatureLimits()
   const billing = useBilling()
+  const byokModels = useByokModels()
+
+  // BYOK models lead: they are the user's own, already paid for, and the list
+  // is short. Hosted models follow in catalog order.
+  const allModels = useMemo(() => [...byokModels, ...publicModels], [byokModels])
 
   // Gate model access on the active subscription plan. Billing reports a plan
   // ("pro") plus a status; only an active subscription unlocks Pro-tier models.
@@ -150,10 +158,13 @@ export function ModelSelector({
       ? 'pro'
       : 'free'
 
-  const isModelLocked = (model: SioraModel) =>
-    isAnon
+  const isModelLocked = (model: SioraModel) => {
+    // A BYOK model is never locked — the user's own key pays for it.
+    if (model.value.startsWith('byok:')) return false
+    return isAnon
       ? !(ANON_ALLOWED_MODELS as readonly string[]).includes(model.value)
       : !canAccess(model.tier ?? 'free', userPlan)
+  }
 
   const isModelExhausted = (model: SioraModel) => {
     if (isModelLocked(model)) return false
@@ -162,7 +173,7 @@ export function ModelSelector({
   }
 
   const selected =
-    getPublicModelBySlug(value) ??
+    allModels.find(m => m.value === value) ??
     getPublicModelBySlug(DEFAULT_MODEL_SLUG) ??
     publicModels[0]!
 
@@ -202,25 +213,25 @@ export function ModelSelector({
 
   const activeProviders = useMemo(() => {
     const set = new Set<string>()
-    for (const m of publicModels) {
+    for (const m of allModels) {
       if (m.providerId) set.add(m.providerId)
     }
     return Array.from(set)
-  }, [])
+  }, [allModels])
 
   const providerModelCounts = useMemo(() => {
     const counts: Record<string, number> = { all: 0 }
-    counts.all = publicModels.length
-    for (const m of publicModels) {
+    counts.all = allModels.length
+    for (const m of allModels) {
       if (m.providerId) {
         counts[m.providerId] = (counts[m.providerId] || 0) + 1
       }
     }
     return counts
-  }, [])
+  }, [allModels])
 
   const displayModels = useMemo(() => {
-    let list = publicModels
+    let list = allModels
     if (selectedProvider !== 'all') {
       list = list.filter((m) => m.providerId === selectedProvider)
     }
@@ -244,11 +255,15 @@ export function ModelSelector({
     }
     const tierOrder: Record<string, number> = { free: 0, pro: 1, max: 2 }
     return list.slice().sort((a, b) => {
+      // BYOK models always lead: they are the user's own, already paid for.
+      const aByok = a.value.startsWith('byok:') ? 0 : 1
+      const bByok = b.value.startsWith('byok:') ? 0 : 1
+      if (aByok !== bByok) return aByok - bByok
       const tierDiff = (tierOrder[a.tier ?? 'free'] ?? 3) - (tierOrder[b.tier ?? 'free'] ?? 3)
       if (tierDiff !== 0) return tierDiff
       return (MODEL_SORT_ORDER[a.value] ?? Infinity) - (MODEL_SORT_ORDER[b.value] ?? Infinity)
     })
-  }, [selectedProvider, searchQuery, activeTab, starredSlugs])
+  }, [selectedProvider, searchQuery, activeTab, starredSlugs, allModels])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
