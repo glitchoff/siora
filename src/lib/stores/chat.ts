@@ -220,7 +220,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setActiveOutlineMsgId: (id) => set({ activeOutlineMsgId: id }),
 
   setSelectedModel: (slug) => {
-    if (!getModelBySlug(slug)) return
+    // A `byok:` slug belongs to a user-registered model, which lives on the
+    // server and is not in the static catalog — `getModelBySlug` would reject
+    // it and the click would silently do nothing. The server validates the slug
+    // when the request is made, so accepting the prefix here is safe.
+    if (!getModelBySlug(slug) && !slug.startsWith('byok:')) return
     persistToStorage({ selectedModelSlug: slug })
     set({ selectedModelSlug: slug, selectedReasoning: '' })
   },

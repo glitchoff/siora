@@ -5,7 +5,7 @@
  * writes the choice to the chat store — no server round-trip, and the pick
  * survives a reload (the store rehydrates it after mount).
  */
-import { CheckIcon, ChevronDownIcon, LockIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, KeyRoundIcon, LockIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -94,6 +94,12 @@ export function ModelPicker() {
                   }}
                 />
                 <span className="flex-1 truncate font-medium">{model.label}</span>
+                {model.value.startsWith('byok:') && (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--lagoon)]/20 bg-[var(--lagoon)]/10 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-[var(--lagoon-deep)] uppercase">
+                    <KeyRoundIcon size={9} />
+                    Your key
+                  </span>
+                )}
                 {active ? <CheckIcon size={14} className="shrink-0" /> : null}
                 {locked ? <LockIcon size={13} className="shrink-0 opacity-60" /> : null}
               </div>

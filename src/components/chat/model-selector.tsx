@@ -21,6 +21,7 @@ import {
   FileText,
   Flame,
   TriangleAlert,
+  KeyRound,
 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import {
@@ -563,6 +564,16 @@ export function ModelSelector({
                           </span>
 
                           {!locked && <SignalStrength rating={speedRating} />}
+
+                          {/* A BYOK model is the user's own: their key, their
+                              provider, their bill. It must be distinguishable
+                              from a hosted model at a glance. */}
+                          {model.value.startsWith('byok:') && (
+                            <span className="shrink-0 rounded px-1.5 py-0.5 text-[8.5px] font-semibold uppercase tracking-wide border leading-none inline-flex items-center gap-0.5 bg-[var(--lagoon)]/10 text-[var(--lagoon-deep)] border-[var(--lagoon)]/20">
+                              <KeyRound className="size-2.5" />
+                              Your key
+                            </span>
+                          )}
 
                           {model.wildcard && (
                             <Tooltip>
