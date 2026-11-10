@@ -12,6 +12,9 @@ import { modeConfig as chessTeacher } from './chess-teacher/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 import { modeConfig as newspaper } from './newspaper/agent'
 import { modeConfig as modelCouncil } from './model-council/agent'
+import { modeConfig as documentGenerator } from './document-generator/agent'
+import { modeConfig as trendResearcher } from './trend-researcher/agent'
+import { modeConfig as execSummary } from './exec-summary/agent'
 
 const MODE_CATALOG: ModeConfig[] = [
   siora,
@@ -19,6 +22,9 @@ const MODE_CATALOG: ModeConfig[] = [
   movieGuide,
   newspaper,
   modelCouncil,
+  documentGenerator,
+  trendResearcher,
+  execSummary,
 ]
 
 export const ACTIVE_MODES: string[] = [
@@ -27,6 +33,9 @@ export const ACTIVE_MODES: string[] = [
   'movie-guide',
   'newspaper',
   'model-council',
+  'document-generator',
+  'trend-researcher',
+  'exec-summary',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'

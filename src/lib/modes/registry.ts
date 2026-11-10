@@ -15,15 +15,24 @@ import { modeConfig as chessTeacher } from './chess-teacher/agent'
 import { modeConfig as movieGuide } from './movie-guide/agent'
 import { modeConfig as newspaper } from './newspaper/agent'
 import { modeConfig as modelCouncil } from './model-council/agent'
+import { modeConfig as documentGenerator } from './document-generator/agent'
+import { modeConfig as trendResearcher } from './trend-researcher/agent'
+import { modeConfig as execSummary } from './exec-summary/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
 import { buildNewspaperInstructions } from './newspaper/instructions'
+import { buildDocumentGeneratorInstructions } from './document-generator/instructions'
+import { buildTrendResearcherInstructions } from './trend-researcher/instructions'
+import { buildExecSummaryInstructions } from './exec-summary/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
 import { resolveNewspaperTools } from './newspaper/tools'
 import { resolveModelCouncilTools } from './model-council/tools'
+import { resolveDocumentGeneratorTools } from './document-generator/tools'
+import { resolveTrendResearcherTools } from './trend-researcher/tools'
+import { resolveExecSummaryTools } from './exec-summary/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
 /** The capped roster shown in the composer picker. Keep ~5-6 (cost). */
@@ -33,6 +42,9 @@ export const ACTIVE_MODES: string[] = [
   'movie-guide',
   'newspaper',
   'model-council',
+  'document-generator',
+  'trend-researcher',
+  'exec-summary',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -42,6 +54,9 @@ const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   'chess-teacher': buildChessTeacherInstructions,
   'movie-guide': buildMovieGuideInstructions,
   newspaper: buildNewspaperInstructions,
+  'document-generator': buildDocumentGeneratorInstructions,
+  'trend-researcher': buildTrendResearcherInstructions,
+  'exec-summary': buildExecSummaryInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
@@ -50,6 +65,9 @@ const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   'movie-guide': resolveMovieGuideTools,
   newspaper: resolveNewspaperTools,
   'model-council': resolveModelCouncilTools,
+  'document-generator': resolveDocumentGeneratorTools,
+  'trend-researcher': resolveTrendResearcherTools,
+  'exec-summary': resolveExecSummaryTools,
 }
 
 const MODE_CATALOG: ModeConfig[] = [
@@ -58,6 +76,9 @@ const MODE_CATALOG: ModeConfig[] = [
   movieGuide,
   newspaper,
   modelCouncil,
+  documentGenerator,
+  trendResearcher,
+  execSummary,
 ]
 
 export function getModeConfig(id: string): ModeConfig | undefined {

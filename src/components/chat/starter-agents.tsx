@@ -1,73 +1,58 @@
-"use client";
+'use client'
 
-import { getStarterModes } from "#/lib/modes/catalog";
-import { touchRecentAgent } from "#/lib/modes/recent-agents";
-import { goToThread } from "#/lib/router";
-import { useChatStore } from "#/lib/stores/chat";
+import { useChatStore } from '#/lib/stores/chat'
+import { goToThread } from '#/lib/router'
+import { getStarterModes } from '#/lib/modes/catalog'
+import { touchRecentAgent } from '#/lib/modes/recent-agents'
 
 /**
  * The first screen's entry points.
  *
- * `/c/new` used to offer a greeting and an empty composer, which asked a
- * visitor to invent the use case. These rows are the answer: each one is a
- * real job with a prompt already written, and clicking it starts that chat
- * immediately — the same `pendingMessage` path the composer and the agent page
- * already use, so there is nothing new between here and a running model.
+ * Deliberately quiet. The composer is the product and Siora is the default, so
+ * this is a suggestion line, not a menu: a muted sentence of agent names, no
+ * cards, no icons, no second heading competing with the greeting. It exists so
+ * a newcomer can see the roster without being told to pick from it.
  *
- * Deliberately not a card grid: a list of five short promises reads as a menu
- * of things you can have, where a grid of tiles reads as a feature catalogue.
+ * One click starts that agent's chat with its starter prompt already sent,
+ * through the same `pendingMessage` path the composer and the agent page use.
  */
 export function StarterAgents() {
-	const setSelectedMode = useChatStore((s) => s.setSelectedMode);
-	const modes = getStarterModes();
+  const setSelectedMode = useChatStore((s) => s.setSelectedMode)
+  const modes = getStarterModes()
 
-	if (modes.length === 0) return null;
+  if (modes.length === 0) return null
 
-	function start(modeId: string, prompt: string) {
-		setSelectedMode(modeId);
-		touchRecentAgent(modeId);
-		const title = prompt.length > 50 ? `${prompt.slice(0, 47)}...` : prompt;
-		goToThread({
-			threadId: crypto.randomUUID(),
-			title,
-			pendingMessage: { text: prompt },
-		});
-	}
+  function start(modeId: string, prompt: string) {
+    setSelectedMode(modeId)
+    touchRecentAgent(modeId)
+    const title = prompt.length > 50 ? `${prompt.slice(0, 47)}...` : prompt
+    goToThread({ threadId: crypto.randomUUID(), title, pendingMessage: { text: prompt } })
+  }
 
-	return (
-		<section className="w-full" aria-labelledby="starter-agents-heading">
-			<h2
-				id="starter-agents-heading"
-				className="mb-2 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70"
-			>
-				Or start with one of these
-			</h2>
-			<ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-				{modes.map((mode) => (
-					<li key={mode.id} className="min-w-0">
-						<button
-							type="button"
-							onClick={() => start(mode.id, mode.starterPrompt ?? "")}
-							className="tap-44 group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-						>
-							<span
-								aria-hidden
-								className={`flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${mode.gradient} text-foreground`}
-							>
-								<mode.icon className="size-3.5" />
-							</span>
-							<span className="min-w-0 flex-1">
-								<span className="block truncate text-[13px] font-medium text-foreground">
-									{mode.name}
-								</span>
-								<span className="block truncate text-[12px] text-muted-foreground">
-									{mode.tagline}
-								</span>
-							</span>
-						</button>
-					</li>
-				))}
-			</ul>
-		</section>
-	);
+  return (
+    <nav aria-label="Agents" className="w-full">
+      <ul className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-[12.5px] text-muted-foreground">
+        <li aria-hidden className="text-muted-foreground/50">
+          Or try
+        </li>
+        {modes.map((mode, i) => (
+          <li key={mode.id} className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => start(mode.id, mode.starterPrompt ?? '')}
+              title={mode.starterPrompt}
+              className="tap-44 rounded px-1 py-1.5 text-foreground/70 underline decoration-transparent underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {mode.name}
+            </button>
+            {i < modes.length - 1 && (
+              <span aria-hidden className="text-muted-foreground/30">
+                ·
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
 }
