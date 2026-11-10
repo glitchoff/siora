@@ -316,6 +316,12 @@ export function toSioraModel(row: ByokModelRow): SioraModel {
 /**
  * Verifies a credential by asking the provider for its model list. Cheap,
  * universally supported, and does not consume tokens.
+ *
+ * `/models` is not actually universal: Cloudflare Workers AI answers 405 on
+ * `…/ai/v1/models` because its OpenAI-compatible surface only implements
+ * `/chat/completions`. So a missing listing is not a bad key — when the
+ * listing 404s or 405s we fall back to the one endpoint every compatible
+ * provider must implement, a minimal chat completion.
  */
 export async function testProviderKey(
   providerId: string,
@@ -327,6 +333,7 @@ export async function testProviderKey(
 
   try {
     let url: string
+    let fallback: { url: string; body: unknown } | null = null
     const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}` }
     switch (def.kind) {
       case 'anthropic':
@@ -343,16 +350,50 @@ export async function testProviderKey(
         url = 'https://api.openai.com/v1/models'
         break
       default: {
+        let base: string
         if (def.api.includes('${accountId}')) {
           if (!accountId) return { ok: false, message: 'Account ID is required for this provider' }
-          url = `${def.api.replace('${accountId}', accountId)}/models`
+          base = def.api.replace('${accountId}', accountId)
         } else {
-          url = `${def.api.replace(/\/$/, '')}/models`
+          base = def.api
+        }
+        base = base.replace(/\/$/, '')
+        url = `${base}/models`
+        // A provider that does not implement /models still implements chat.
+        const firstModel = def.models[0]?.id
+        if (firstModel) {
+          fallback = {
+            url: `${base}/chat/completions`,
+            body: {
+              model: firstModel,
+              messages: [{ role: 'user', content: 'ping' }],
+              max_tokens: 1,
+              stream: false,
+            },
+          }
         }
       }
     }
 
     const res = await fetch(url, { headers })
+
+    // 404/405 means "this provider has no model listing", not "bad key".
+    if ((res.status === 404 || res.status === 405) && fallback) {
+      const probe = await fetch(fallback.url, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify(fallback.body),
+      })
+      if (probe.ok) return { ok: true, message: 'Connected' }
+      if (probe.status === 401 || probe.status === 403) {
+        return { ok: false, message: 'Key rejected by the provider' }
+      }
+      // 400 with a valid key usually means the model id is unavailable on this
+      // account, which is still a working credential.
+      if (probe.status === 400) return { ok: true, message: 'Connected' }
+      return { ok: false, message: `Provider responded ${probe.status}` }
+    }
+
     if (res.ok) return { ok: true, message: 'Connected' }
     if (res.status === 401 || res.status === 403) {
       return { ok: false, message: 'Key rejected by the provider' }
