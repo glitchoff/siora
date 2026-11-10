@@ -14,7 +14,7 @@
  *     a lie. It reports tokens and lets the user see their own provider's rate.
  */
 import * as React from "react";
-import { Copy, Check, Info } from "lucide-react";
+import { Copy, Check, Info, KeyRound } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +44,10 @@ interface Usage {
   durationSec: number
   cost: number
   modelSlug: string
+  modelLabel: string
+  modelId: string
+  modelProvider: string
+  byok: boolean
   steps: number
   finishReason: string
   billedTo: 'byok' | 'free' | 'credits' | 'guest' | null
@@ -72,6 +76,10 @@ function readUsage(message: UIMessage): Usage | null {
     durationSec: typeof meta.durationSec === 'number' ? meta.durationSec : 0,
     cost: typeof meta.cost === 'number' ? meta.cost : 0,
     modelSlug,
+    modelLabel: typeof meta.modelLabel === 'string' ? meta.modelLabel : '',
+    modelId: typeof meta.modelId === 'string' ? meta.modelId : '',
+    modelProvider: typeof meta.modelProvider === 'string' ? meta.modelProvider : '',
+    byok: meta.byok === true || modelSlug.startsWith('byok:'),
     steps: typeof meta.steps === 'number' ? meta.steps : 0,
     finishReason: typeof meta.finishReason === 'string' ? meta.finishReason : '',
     billedTo: (meta.billing as Usage['billedTo']) ?? null,
@@ -84,12 +92,15 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
 
   const usage = React.useMemo(() => readUsage(message), [message.metadata]);
 
-  const isByok = usage?.modelSlug.startsWith("byok:") ?? false;
+  // Everything is read from the message's own metadata, captured when the
+  // request ran. No lookup, no API call, and it still names a model the user
+  // has since deleted.
+  const isByok = usage?.byok ?? false;
   const modelConfig = usage ? getModelBySlug(usage.modelSlug) : undefined;
-  // A BYOK slug is not in the catalog; its label is not needed to be useful.
-  const modelName = isByok
-    ? "Your own model"
-    : (modelConfig?.label ?? usage?.modelSlug.split("/").pop() ?? "Unknown model");
+  const modelName =
+    usage?.modelLabel || modelConfig?.label || usage?.modelId || 'Unknown model';
+  const modelProvider = usage?.modelProvider || modelConfig?.provider || '';
+  const modelId = usage?.modelId || (isByok ? '' : usage?.modelSlug) || '';
 
   const copy = async () => {
     if (!usage?.modelSlug) return;
@@ -205,11 +216,30 @@ export function MessageAnalyticsModal({ message, ttftSec }: { message: UIMessage
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-foreground">{modelName}</p>
+              <div className="flex items-start justify-between gap-2 border-t border-border/60 pt-3">
+                {/* Wraps rather than truncating: the model name is the point of
+                    this block, and a tag beside it used to push it off-screen
+                    on a phone. */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 break-words text-sm text-foreground">
+                      {modelName}
+                    </span>
+                    {isByok && (
+                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--lagoon)]/20 bg-[var(--lagoon)]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--lagoon-deep)]">
+                        <KeyRound className="size-2.5" />
+                        Your key
+                      </span>
+                    )}
+                  </div>
+                  {modelId && modelId !== modelName && (
+                    <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground/70">
+                      {modelId}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {isByok ? 'Billed by your provider · no Siora credits' : paidBy}
+                    {modelProvider && <span>{modelProvider} · </span>}
+                    {isByok ? 'no Siora credits' : paidBy}
                   </p>
                 </div>
                 {usage.modelSlug && (

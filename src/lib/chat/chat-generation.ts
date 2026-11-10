@@ -18,6 +18,7 @@
  */
 
 import { buildSystemPrompt } from "#/lib/ai/system";
+import type { SioraModel } from "#/lib/ai/model.ts";
 import { getSession } from "#/lib/auth.ts";
 import {
 	BillingInsufficientError,
@@ -1195,6 +1196,16 @@ export class ChatGeneration {
 
 								return {
 									model: model.value,
+									// The name, provider and real model id travel WITH the
+									// message, captured when the request runs. A BYOK slug is
+									// not in the static catalog, so resolving it later would
+									// mean an extra request per message — and it would break
+									// for a model the user later deleted.
+									modelLabel: model.label,
+									modelProvider: model.provider,
+									modelId:
+										(model as SioraModel & { modelId?: string }).modelId ?? model.value,
+									byok: prepared.byok === true,
 									usage: {
 										// Kept under the old names too, so anything already
 										// reading promptTokens keeps working.

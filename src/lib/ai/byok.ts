@@ -283,11 +283,14 @@ export async function resolveByokForUser(
  * paying for it directly. `pricing` is the provider's published rate, shown as
  * information ("what this costs *you*"), never billed by Siora.
  */
-export function toSioraModel(row: ByokModelRow): SioraModel {
+export function toSioraModel(row: ByokModelRow): SioraModel & { modelId: string } {
   const def = getProvider(row.provider)
   const meta = def?.models.find(m => m.id === row.modelId)
   return {
     value: byokSlugFor(row.id),
+    // The provider's own model id, surfaced so the UI can show the real name
+    // rather than the internal `byok:<uuid>` slug.
+    modelId: row.modelId,
     label: row.name || meta?.name || row.modelId,
     description: meta?.description || `${def?.name ?? row.provider} · your key`,
     provider: def?.name ?? row.provider,
