@@ -82,6 +82,24 @@ const STORAGE_THREAD_ID = "threadId";
 const MAX_STEPS = 20;
 
 /** Build the user turn for a scheduled run from its action + inputs. */
+/**
+ * Tools a scheduled run gets.
+ *
+ * A schedule is unattended, so the tool set must be predictable: `web` is
+ * always on (a scheduled research prompt without search is useless), and a
+ * non-generic agent keeps whatever its own action declares. Memory tools are
+ * added downstream for authenticated users and are not listed here.
+ */
+function scheduledSources(action: unknown): string[] {
+	const act = action as { generic?: boolean; sources?: unknown } | undefined
+	if (Array.isArray(act?.sources)) {
+		const declared = act.sources.filter((s): s is string => typeof s === "string")
+		if (declared.length > 0) return declared
+	}
+	// Generic scheduled chats (no agent behind them) always get web search.
+	return ["web"]
+}
+
 function buildScheduledPrompt(
 	agentId: string | undefined,
 	action: unknown,
@@ -660,7 +678,15 @@ export class ChatGeneration {
 				modelSlug: body.model,
 				title: body.title ?? "Scheduled run",
 				isNew: body.isNew ?? true,
-				sources: [],
+				// A scheduled run has no composer, so it carries its own sources.
+				// Hardcoding [] left every schedule with only datetime+weather, so
+				// a research prompt correctly answered "I have no web search" —
+				// the model was right, the tool set was wrong.
+				//
+				// `web` gives web_search + retrieve. Memory tools (add_memory,
+				// delete_memory) are added automatically for an authenticated user
+				// by getToolsForSources, so they need no entry here.
+				sources: scheduledSources(body.action),
 				// Switches the agent to its unattended persona. Honoured only when the
 				// internal userId header is present (see prepare-request).
 				isScheduled: true,

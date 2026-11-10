@@ -6,10 +6,12 @@
  * showed the "View thread" link). The two copies also used a raw
  * `text-emerald-600` for success while the rest of the app uses the semantic
  * `text-success` token (TICKET-068).
+ *
+ * Rendered as a plain `<li>`: both callers list runs inside a divided list, so
+ * a card here was a box inside a box.
  */
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from 'lucide-react'
-import { Card, CardContent } from '#/components/ui/card'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import type { ScheduleRunView } from '#/lib/use-schedules'
@@ -39,39 +41,41 @@ export function RunRow({
   showThreadLink?: boolean
 }) {
   const { Icon, className, label } = presentation(run.status)
+  const when = new Date(run.scheduledFor)
   return (
-    <Card className="py-0">
-      {/* Mobile: status on top, time + link beneath. Side-by-side squeezed the
-          status label to nothing at 320px (the timestamp plus a "View thread"
-          button already fill the row). */}
-      <CardContent className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Icon className={cn('size-4 shrink-0', className)} aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sm">{label}</p>
-            {run.error && <p className="text-xs break-words text-muted-foreground">{run.error}</p>}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:shrink-0 sm:justify-end">
-          <div className="text-right text-xs text-muted-foreground sm:text-right">
-            <p>{new Date(run.scheduledFor).toLocaleString()}</p>
-            {run.creditsSpent != null && (
-              <p>
-                {run.creditsSpent} {run.creditsSpent === '1' ? 'credit' : 'credits'}
-              </p>
-            )}
-          </div>
-          {showThreadLink && run.threadId && (
-            <Link
-              to="/c/$id"
-              params={{ id: run.threadId }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-11 sm:h-8')}
-            >
-              View thread
-            </Link>
+    <li className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Icon className={cn('size-4 shrink-0', className)} aria-hidden />
+        <div className="min-w-0">
+          <p className="text-sm text-foreground">{label}</p>
+          {run.error && (
+            <p className="text-xs break-words text-muted-foreground">{run.error}</p>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:shrink-0 sm:justify-end">
+        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          {when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}{' '}
+          {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })}
+          {run.creditsSpent != null && (
+            <span className="ml-2">
+              {run.creditsSpent} {run.creditsSpent === '1' ? 'credit' : 'credits'}
+            </span>
+          )}
+        </p>
+        {showThreadLink && run.threadId && (
+          <Link
+            to="/c/$id"
+            params={{ id: run.threadId }}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              'h-11 px-2 text-xs sm:h-7',
+            )}
+          >
+            View thread
+          </Link>
+        )}
+      </div>
+    </li>
   )
 }

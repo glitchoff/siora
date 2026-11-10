@@ -155,30 +155,30 @@ function NewSchedulePage() {
         All schedules
       </Link>
 
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+      <header className="mb-6">
+        <h1 className="text-xl font-medium tracking-tight text-foreground">
           {editing ? 'Edit schedule' : 'New schedule'}
         </h1>
-        <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          A prompt that runs on its own, as Siora, with the sources you have turned on. No agent
-          needed.
+        <p className="mt-1 max-w-lg text-sm leading-relaxed text-secondary-foreground">
+          A prompt that runs on its own, as Siora, with web search on. No agent needed.
         </p>
       </header>
 
       {!isSubscriber && (
-        <Card className="mb-6 border-primary/30 bg-primary/5">
-          <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium">Scheduled runs are a Pro feature</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                You can fill this in now — you will need Pro to save it.
-              </p>
-            </div>
-            <Link to="/pricing" className={cn(buttonVariants({ size: 'sm' }), 'h-11 shrink-0 sm:h-9')}>
-              See Pro
-            </Link>
-          </CardContent>
-        </Card>
+        <div className="mb-6 flex flex-col gap-3 rounded-[10px] bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-foreground">Scheduled runs are a Pro feature</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              You can fill this in now — you will need Pro to save it.
+            </p>
+          </div>
+          <Link
+            to="/pricing"
+            className={cn(buttonVariants({ size: 'sm' }), 'h-11 shrink-0 px-3 sm:h-8')}
+          >
+            See Pro
+          </Link>
+        </div>
       )}
 
       <div className="space-y-8">
@@ -205,7 +205,7 @@ function NewSchedulePage() {
                 key={ex}
                 type="button"
                 onClick={() => setPrompt(ex)}
-                className="tap-44 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground sm:py-0.5"
+                className="tap-44 rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:text-foreground sm:py-0.5"
               >
                 {ex.split(' ').slice(0, 4).join(' ')}…
               </button>
