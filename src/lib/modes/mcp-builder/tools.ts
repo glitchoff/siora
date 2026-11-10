@@ -11,11 +11,19 @@ import type { ModeToolsResolver } from '../types'
  * The step budget is the largest in the roster because a build/test loop takes
  * many turns.
  */
-export const resolveMcpBuilderTools: ModeToolsResolver = async ({ userId, threadId, country }) => {
+export const resolveMcpBuilderTools: ModeToolsResolver = async ({
+  userId,
+  threadId,
+  country,
+  enabledSkills,
+}) => {
   const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
+    // Keep the resolved set (user's + bundled) rather than the core-skill
+    // fallback, so `writing-for-agents` is guaranteed and the roster stays narrow.
+    enabledSkills,
   })
   return { tools, toolsContext, closeSandbox }
 }

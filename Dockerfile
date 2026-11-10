@@ -29,7 +29,7 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 RUN pip3 install --no-cache-dir --break-system-packages \
 	numpy scipy matplotlib pandas scikit-learn seaborn statsmodels
 
-RUN npm install -g docx pptxgenjs
+RUN npm install -g docx pptxgenjs vercel@latest
 
 COPY --from=docker.io/cloudflare/sandbox:1.0.0 /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
 

@@ -36,6 +36,13 @@ export type ModeToolsResolver = (opts: {
   streamId?: string | null
   /** `false` omits memory tools (user turned memory off). */
   memoryEnabled?: boolean
+  /**
+   * The skills this request may load: the user's enabled set unioned with the
+   * mode's bundled set (see `resolveModeSkills`). A resolver that forwards this
+   * to `buildToolsFromNames` keeps the agent's skill surface narrow; one that
+   * drops it silently falls back to every core skill.
+   */
+  enabledSkills?: import('#/lib/skills/catalog').SkillDef[]
   /** ISO-3166 alpha-2 from the edge — the regional default for web_search. */
   country?: string
   /**

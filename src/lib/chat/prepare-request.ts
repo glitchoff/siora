@@ -144,7 +144,7 @@ async function resolveModeTools(
   opts: {
     userId?: string
     threadId?: string | null
-    enabledSkills?: unknown[]
+    enabledSkills?: SkillDef[]
     memoryEnabled?: boolean
     /** ISO-3166 alpha-2 from the edge — regional default for web_search. */
     country?: string
@@ -173,6 +173,10 @@ async function resolveModeTools(
     memoryEnabled: opts.memoryEnabled,
     country: opts.country,
     modelSlug: opts.modelSlug,
+    // Skills are part of an agent's definition, not decoration. Dropping this
+    // made every fixed-tool agent fall back to every core skill, which quietly
+    // turned specialists back into generalists.
+    enabledSkills: opts.enabledSkills,
   })
 }
 

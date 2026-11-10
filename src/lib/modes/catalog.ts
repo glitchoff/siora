@@ -19,6 +19,7 @@ import { modeConfig as mcpBuilder } from './mcp-builder/agent'
 import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
 import { modeConfig as contractReview } from './contract-review/agent'
 import { modeConfig as workflowArchitect } from './workflow-architect/agent'
+import { modeConfig as deployer } from './deployer/agent'
 
 const MODE_CATALOG: ModeConfig[] = [
   siora,
@@ -33,6 +34,7 @@ const MODE_CATALOG: ModeConfig[] = [
   pricingAnalyst,
   contractReview,
   workflowArchitect,
+  deployer,
 ]
 
 export const ACTIVE_MODES: string[] = [
@@ -48,6 +50,7 @@ export const ACTIVE_MODES: string[] = [
   'pricing-analyst',
   'contract-review',
   'workflow-architect',
+  'deployer',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'

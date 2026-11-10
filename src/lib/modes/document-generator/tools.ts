@@ -14,11 +14,17 @@ export const resolveDocumentGeneratorTools: ModeToolsResolver = async ({
   userId,
   threadId,
   country,
+  enabledSkills,
 }) => {
   const { tools, toolsContext, closeSandbox } = await buildToolsFromNames(modeConfig.tools, {
     userId,
     threadId,
     country,
+    // Passing the resolved set is what makes the bundled skills the only ones
+    // on offer. Without it, `resolveEnabledSkills` falls back to every core
+    // skill in the catalog — which is the whole "everything on" behaviour this
+    // agent exists to avoid.
+    enabledSkills,
   })
   return { tools, toolsContext, closeSandbox }
 }
