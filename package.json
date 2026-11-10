@@ -22,7 +22,10 @@
     "db:pull": "drizzle-kit pull",
     "db:studio": "drizzle-kit studio",
     "cf-typegen": "wrangler types",
-    "seed:skills": "tsx scripts/seed-skills.mjs"
+    "seed:skills": "tsx scripts/seed-skills.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:browser": "vitest run src/lib/ai/byok.browser.test.ts"
   },
   "dependencies": {
     "@ai-sdk-tools/store": "^1.2.0",
@@ -142,6 +145,7 @@
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
+    "vitest": "^5.1.0",
     "wrangler": "^4.141.0"
   },
   "pnpm": {

@@ -1286,7 +1286,7 @@ declare module '@tanstack/react-router' {
     '/(app)': {
       id: '/(app)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof appRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
