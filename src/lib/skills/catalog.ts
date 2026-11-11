@@ -172,6 +172,13 @@ export const SKILL_CATALOG: SkillDef[] = [
     repo: 'resciencelab/opc-skills',
     category: 'writing',
   },
+  {
+    skillId: 'x-phoenix-post-scorer',
+    description:
+      "Score and rewrite posts against X's open-source ranking algorithm (Phoenix, January 2026): the 19 engagement signals, their weights, and which formats the For You feed actually favours. Use when drafting or critiquing a post, a thread, or a reply for reach.",
+    repo: 'marcusdavidc/x-open-source-algorithm-skill',
+    category: 'writing',
+  },
   // ── planning ───────────────────────────────────────────────────────────
   {
     skillId: 'teach',

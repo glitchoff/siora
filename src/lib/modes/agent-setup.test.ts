@@ -18,7 +18,7 @@ const SEEDED_SKILLS = new Set([
   'antislop-copywriting', 'resume-tailor', 'ai-seo', 'seo-geo', 'teach',
   'wayfinder', 'prototype', 'brainstorming', 'grill-me', 'grilling',
   'grill-with-docs', 'writing-sql', 'deslop', 'latex-paper-en', 'latex-formatting',
-  'newspaper-broadsheet', 'news-acquisition',
+  'newspaper-broadsheet', 'news-acquisition', 'x-phoenix-post-scorer',
 ])
 
 describe('agent setup', () => {

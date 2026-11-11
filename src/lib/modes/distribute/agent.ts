@@ -49,8 +49,13 @@ export const modeConfig: ModeConfig = {
     // chosen — no connector to add, no dialog, no permission step. The
     // catalogue still carries teapawt for anyone who wants it as a connector.
     //
+    // `send_to_contact` is the optional one: it uses whichever delivery channel
+    // the user already connected in Settings (Telegram, Slack, webhook). No
+    // channel means the tool is absent and the drafts stay in the chat — the
+    // agent says so rather than failing at the end of a run.
+    //
     // The anti-slop skill is the difference between a reply and an ad.
-    skills: ['antislop-copywriting', 'unslop'],
+    skills: ['antislop-copywriting', 'unslop', 'x-phoenix-post-scorer'],
     inputs: [
       {
         key: 'product',
