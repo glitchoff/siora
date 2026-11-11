@@ -17,16 +17,21 @@ export const Route = createFileRoute('/(app)')({
 function AppGroupLayout() {
   const { loading } = useUser()
   const location = useLocation()
-  const isChatRoute = location.pathname.startsWith('/c/')
+  // Trailing slashes are real: `/c/new/` is a live URL (shared, bookmarked,
+  // typed). Every layout decision below compares paths, so normalise once
+  // rather than letting `/c/new/` fall through as if it were a thread — which
+  // painted the "Untitled chat" pill on a screen that has no thread.
+  const pathname = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, '') : location.pathname
+  const isChatRoute = pathname.startsWith('/c/')
   // The new-chat screen has no thread yet, so there is no title to show and no
   // rename/export/delete to offer. Its own header (sources pill) takes that space.
-  const isNewChat = location.pathname === '/c/new'
+  const isNewChat = pathname === '/c/new'
   // Connector guides are public marketing/SEO pages and read nothing from the
   // session. They live in this group so they keep the app chrome, but they must
   // NOT be blanked by the loading gate below -- during prerender there is no
   // session and `loading` never resolves, which would emit a correct <head>
   // wrapped around an empty <body> for all 76 of them.
-  const isSessionFree = location.pathname.startsWith('/apps/') || location.pathname.startsWith('/agents')
+  const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents')
 
   // Real threads wait for the session before rendering their *content*:
   // ChatTitleBar branches on `user` (plain pill vs. rename/export/delete menu),
