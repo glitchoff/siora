@@ -73,9 +73,45 @@ export function modeCapabilities(modeId: string | undefined): NonNullable<ModeCo
   return mode?.capabilities ?? {}
 }
 
-/** Required MCP catalogIds, or an empty array. */
+/**
+ * Required MCP catalogIds, or an empty array.
+ *
+ * Required means "the agent is unusable without it": the chat is refused until
+ * the user connects it.
+ */
 export function modeRequiredConnections(modeId: string | undefined): string[] {
   return modeCapabilities(modeId).connections ?? []
+}
+
+/**
+ * Optional MCP catalogIds, or an empty array.
+ *
+ * Optional means "use it if the user has it, carry on if not". Distinct from
+ * `connections`, which blocks.
+ */
+export function modeOptionalConnections(modeId: string | undefined): string[] {
+  return modeCapabilities(modeId).connectors ?? []
+}
+
+/**
+ * The full set of catalogIds a sealed agent may reach: required ∪ optional.
+ *
+ * This is the allow-list. An agent gets exactly what it declares — a connector
+ * the user added for some other task is not in scope here, which is the point:
+ * the alternative is every agent inheriting every connection.
+ *
+ * Returns `undefined` for an open mode, meaning "no narrowing" — open modes
+ * keep the user's whole connector set.
+ */
+export function modeConnectorAllowList(
+  modeId: string | undefined,
+): string[] | undefined {
+  if (modeAllowsMcp(modeId)) return undefined
+  const allow = [
+    ...modeRequiredConnections(modeId),
+    ...modeOptionalConnections(modeId),
+  ]
+  return allow.length > 0 ? [...new Set(allow)] : []
 }
 
 /**

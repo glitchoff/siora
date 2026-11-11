@@ -45,6 +45,7 @@ import {
   modeDefaultModel,
   modeCapabilities,
   modeRequiredConnections,
+  modeConnectorAllowList,
   missingRequiredConnections,
   resolveModeSkills,
 } from '#/lib/modes/resolve'
@@ -410,6 +411,14 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // so a sealed agent got its connector when scheduled and not when chatting —
   // the opposite of useful, since that is where the user tests it first.
   const requiredConnections = modeRequiredConnections(modeId)
+  // The allow-list for a sealed agent: required ∪ optional, or undefined for an
+  // open mode (which keeps every connector the user has). An empty array means
+  // the agent declared neither, so it reaches no connectors at all — the sealed
+  // default it had before this existed.
+  const connectorAllowList = modeConnectorAllowList(modeId)
+  // Undefined = open mode, keep everything. A non-empty list = exactly those.
+  // An empty list means the agent declared neither, so it reaches nothing.
+  const reachesMcp = connectorAllowList === undefined || connectorAllowList.length > 0
   // Refuse at the door when a required connector is missing. Silent degradation
   // is the worst outcome: the agent still answers, still sounds confident, and
   // its whole premise (reading the timeline) is quietly false. Guests never have
@@ -444,7 +453,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
       }
     }
   }
-  const allowMcp = modeAllowsMcp(modeId) || requiredConnections.length > 0
+  const allowMcp = modeAllowsMcp(modeId) || reachesMcp
   if (userId && allowMcp) {
     const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
     const elicitContext =
@@ -454,9 +463,9 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
       previousDbMessagesRaw,
       tools,
       elicitContext,
-      // Narrow a sealed mode to exactly the connectors it requires. An open
-      // mode passes nothing and keeps every connector the user connected.
-      requiredConnections.length > 0 ? requiredConnections : undefined,
+      // Narrow a sealed mode to its allow-list (required ∪ optional). An open
+      // mode passes undefined and keeps every connector the user connected.
+      connectorAllowList && connectorAllowList.length > 0 ? connectorAllowList : undefined,
     )
     Object.assign(tools, mcp.tools)
     mcpConnectors = mcp.connectors

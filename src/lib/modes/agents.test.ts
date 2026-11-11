@@ -208,6 +208,48 @@ describe('agent capability contract', () => {
       ).toBeDefined()
     }
   })
+
+  it('an OAuth credential names the catalogue entry it authorises', () => {
+    // The OAuth flow needs a provider to redirect to, so `satisfies` is not
+    // optional for it — without one there is nothing to authorise against.
+    for (const m of agents) {
+      for (const c of m.capabilities?.credentials ?? []) {
+        if (c.kind !== 'oauth') continue
+        expect(c.satisfies, `${m.id}: oauth credential '${c.key}' has no satisfies`).toBeTruthy()
+      }
+    }
+  })
+
+  it('every credential satisfies a catalogue entry that exists', async () => {
+    const { getCatalogItem } = await import('#/lib/mcp/catalogue')
+    for (const m of agents) {
+      for (const c of m.capabilities?.credentials ?? []) {
+        if (!c.satisfies) continue
+        expect(
+          getCatalogItem(c.satisfies),
+          `${m.id}: credential '${c.key}' satisfies unknown catalogue id '${c.satisfies}'`,
+        ).toBeDefined()
+      }
+    }
+  })
+
+  it('a credential that satisfies a connector is also in the allow-list', () => {
+    // Otherwise the user pastes a token, a row is created, and the agent is
+    // still not allowed to use it — the token appears to do nothing.
+    for (const m of agents) {
+      const allow = new Set([
+        ...(m.capabilities?.connections ?? []),
+        ...(m.capabilities?.connectors ?? []),
+      ])
+      for (const c of m.capabilities?.credentials ?? []) {
+        if (!c.satisfies) continue
+        expect(
+          allow.has(c.satisfies),
+          `${m.id}: credential '${c.key}' satisfies '${c.satisfies}' but the agent cannot reach it`,
+        ).toBe(true)
+      }
+    }
+  })
 })
 
 describe('first-screen entry points', () => {

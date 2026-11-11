@@ -98,6 +98,43 @@ export interface ModeInputSpec {
 /** Specialized schedule-action type an agent supports. `prompt` is implicit. */
 export type ModeActionType = string
 
+/** A credential an agent accepts in place of (or alongside) a connection. */
+export interface ModeCredentialSpec {
+  /** Stable key, namespaced per agent when stored. e.g. `token`. */
+  key: string
+  /** What the user is pasting, e.g. "GitHub personal access token". */
+  label: string
+  /** Where to get one. */
+  hintText?: string
+  hintUrl?: string
+  /** Whether the agent is unusable without it. Defaults to false. */
+  required?: boolean
+  /**
+   * How the credential is obtained.
+   *
+   * - `token` (default) — the user pastes a value. Stored write-only.
+   * - `oauth` — a redirect flow; the token is minted, not typed. The agent does
+   *   not hold the token itself: OAuth mints a normal MCP server row, and the
+   *   existing refresh logic keeps it alive. `satisfies` is required, because
+   *   the flow needs a catalogue entry to know the provider.
+   *
+   * Both kinds end in the same place — a healthy server row for `satisfies` —
+   * so nothing downstream branches on how it was obtained.
+   */
+  kind?: 'token' | 'oauth'
+  /**
+   * A catalogue id this credential stands in for. Saving it provisions a
+   * server row for that catalogue entry (auth `apikey`, header `Authorization`
+   * with a `Bearer` prefix unless `headerName` says otherwise), so the agent's
+   * MCP path works unchanged.
+   */
+  satisfies?: string
+  /** Override the header the token is sent in. Defaults per `satisfies`. */
+  headerName?: string
+  /** Prefix for the header value, e.g. `Bearer `. Defaults to `Bearer ` for `satisfies`. */
+  headerPrefix?: string
+}
+
 /** Capability metadata for a mode — connections, inputs, scheduling, execution. */
 export interface ModeCapabilities {
   /**
@@ -105,6 +142,33 @@ export interface ModeCapabilities {
    * unusable until the user's own connection for that catalogId is healthy.
    */
   connections?: string[]
+  /**
+   * MCP `catalogId`s this agent may use **if the user has them connected**, but
+   * does not require. Used when a fixed-tool agent is useful with extra
+   * sources — e.g. a research agent that reads GitHub when GitHub is present.
+   *
+   * The agent's MCP surface is exactly `connections ∪ connectors`: anything
+   * else the user has connected stays out of reach, so a connector added for
+   * one task cannot leak into an agent that never asked for it.
+   *
+   * Ignored when the mode is open (`allowMcp: true`), which keeps every
+   * connector by design.
+   */
+  connectors?: string[]
+  /**
+   * Credentials this agent can use in place of a full MCP connection.
+   *
+   * The distinction the user actually cares about is not "did you add the app"
+   * but "does the agent have what it needs". Someone may have no GitHub MCP
+   * connection and still hold a GitHub token; an agent that needs GitHub should
+   * accept either.
+   *
+   * A credential is stored write-only (`putSecret`, AES-256-GCM) and never
+   * returned to the client. When it declares `satisfies`, saving it also
+   * provisions a matching server row, so the agent reaches the tools through
+   * the same path as any connection — one code path, not two.
+   */
+  credentials?: ModeCredentialSpec[]
   /** Typed setup inputs collected at setup and stored on the binding/schedule. */
   inputs?: ModeInputSpec[]
   /**
