@@ -130,3 +130,25 @@ export function modeAllowsConnector(
   // Not a required connection — fall back to the existing allowMcp gate.
   return modeAllowsMcp(modeId)
 }
+
+/**
+ * The required connectors a mode declares, with the ids the user actually has.
+ *
+ * Used to block a chat before it starts. A sealed agent whose job depends on a
+ * connector is not a degraded agent when that connector is missing — it is a
+ * different agent, one that will confidently search the web for conversations
+ * it cannot open and then say so in the middle of an answer. Better to refuse
+ * at the door and name what to connect.
+ *
+ * A mode with no `connections` returns `{ missing: [] }`, so callers need no
+ * special case for the common path.
+ */
+export function missingRequiredConnections(
+  modeId: string | undefined,
+  connectedCatalogIds: Iterable<string>,
+): { required: string[]; missing: string[] } {
+  const required = modeRequiredConnections(modeId)
+  if (required.length === 0) return { required, missing: [] }
+  const have = new Set(connectedCatalogIds)
+  return { required, missing: required.filter((id) => !have.has(id)) }
+}

@@ -11,6 +11,7 @@ import {
 	History,
 	Pencil,
 	Play,
+	Plug,
 	Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +21,9 @@ import { Button, buttonVariants } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Switch } from "#/components/ui/switch";
 import { getPublicModelBySlug } from "#/lib/ai/model";
+import { getCatalogItem } from "#/lib/mcp/catalogue";
+import { useMcpStore } from "#/lib/mcp/store";
+import { useConnectionGate } from "#/lib/mcp/use-connection-gate";
 import { getModeConfig } from "#/lib/modes/catalog";
 import { MODE_CATEGORY_LABEL } from "#/lib/modes/types";
 import { goTo, goToThread } from "#/lib/router";
@@ -86,15 +90,39 @@ function AgentDetailPage() {
 
 	const { data, update, del } = useAgentSchedules(agentId);
 
+	// Required connections gate every way into a chat — the button, the
+	// suggestion chips, and the schedule form. Checking only on send meant the
+	// user typed a prompt, waited, and then got an error; the page knew the
+	// connection was missing the whole time. The server still enforces it (a
+	// stale tab can slip past), but this is the surface that should have said so.
+	const mcpServers = useMcpStore((s) => s.servers);
+	const gate = useConnectionGate();
+	const requiredConnections = mode?.capabilities?.connections ?? [];
+	const connectedIds = new Set(
+		mcpServers.filter((s) => s.isEnabled).map((s) => s.catalogId ?? ""),
+	);
+	// Connected but switched off is a different problem from never connected:
+	// the user has already done the hard part and needs a toggle, not a setup
+	// flow. Naming it wrong sends them to re-add a server they already have.
+	const connectedButOff = new Set(
+		mcpServers.filter((s) => !s.isEnabled).map((s) => s.catalogId ?? ""),
+	);
+	const missingConnections = requiredConnections.filter((id) => !connectedIds.has(id));
+	const disabledConnections = requiredConnections.filter(
+		(id) => connectedButOff.has(id) && !connectedIds.has(id),
+	);
+
 	if (!mode) return null;
 
 	const startChat = () => {
+		if (gate.blocked(mode)) return;
 		setSelectedMode(mode.id);
 		goTo("/c/new");
 	};
 
 	/** Open a new chat with the prompt pre-filled and auto-sent. */
 	const tryPrompt = (prompt: string) => {
+		if (gate.blocked(mode)) return;
 		setSelectedMode(mode.id);
 		const id = crypto.randomUUID();
 		const title = prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt;
@@ -176,6 +204,19 @@ function AgentDetailPage() {
 				</div>
 			)}
 
+			{/* Required connections — the agent refuses to run without these, so
+          say so here rather than letting the user find out from a failed send.
+          Read from the same store the Apps page uses, so it reflects a
+          connection made in another tab after a refresh. */}
+			{mode.capabilities?.connections?.length ? (
+				<RequiredConnections
+					mode={mode}
+					missing={missingConnections}
+					disabled={disabledConnections}
+					onConnect={() => gate.blocked(mode)}
+				/>
+			) : null}
+
 			{/* Primary actions */}
 			{/* Full-width primary on mobile: "Chat as Chess Reviewer" plus Schedule
           is ~300px of content in a 288px column at 320px. */}
@@ -249,11 +290,83 @@ function AgentDetailPage() {
 					onToggle={(s, on) => update(s.id, { enabled: on })}
 				/>
 			)}
+
+			{/* The requirement dialog, opened by any blocked start on this page. */}
+			{gate.dialog}
 		</div>
 	);
 }
 
-/** The schedule summary block on a schedulable agent's page. */
+/** Shows which connectors the agent requires and whether they are usable. */
+function RequiredConnections({
+	mode,
+	missing,
+	disabled,
+	onConnect,
+}: {
+	mode: NonNullable<ReturnType<typeof getModeConfig>>;
+	missing: string[];
+	disabled: string[];
+	onConnect: () => void;
+}) {
+	const required = mode.capabilities?.connections ?? [];
+	const allDisabled = missing.length > 0 && disabled.length === missing.length;
+
+	/** "Connected · on", "Connected · off", or nothing. */
+	const state = (id: string) => {
+		if (missing.includes(id)) return disabled.includes(id) ? " · off" : "";
+		return " · on";
+	};
+
+	return (
+		<Card
+			className={cn(
+				"mt-5",
+				missing.length > 0 ? "border-[var(--lagoon)]/40 bg-[var(--lagoon)]/5" : undefined,
+			)}
+		>
+			<CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+				<div className="min-w-0">
+					<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+						<Plug className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+						{required.length === 1 ? "Needs one connection" : "Needs connections"}
+						{required.map((id) => (
+							<Badge
+								key={id}
+								variant={missing.includes(id) ? "outline" : "secondary"}
+								className="shrink-0 rounded-full font-normal"
+							>
+								{getCatalogItem(id)?.name ?? id}
+								{state(id)}
+							</Badge>
+						))}
+					</p>
+					<p className="mt-1 text-xs text-muted-foreground">
+						{missing.length === 0
+							? "Connected and on. This agent can read from it."
+							: allDisabled
+								? "It is connected but switched off. Turn it on and the agent can run."
+								: `${mode.name} reads from it directly. Without it the agent will not run — it cannot do its job on guesses.`}
+					</p>
+				</div>
+				{missing.length > 0 && (
+					<button
+						type="button"
+						onClick={onConnect}
+						className={cn(
+							buttonVariants({ variant: "outline", size: "sm" }),
+							"h-11 w-full shrink-0 gap-1.5 sm:h-9 sm:w-auto",
+						)}
+					>
+						<Plug className="size-3.5" aria-hidden />
+						{allDisabled ? "Turn on" : "Connect"}
+					</button>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
 function ScheduleBlock({
 	mode,
 	data,

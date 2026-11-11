@@ -1315,6 +1315,23 @@ export const CATALOG: readonly CatalogItem[] = [
     lastVerified: "2026-10-21",
     protocol: 'unknown',
   },
+  {
+    id: 'nitter',
+    name: "X reader (nitter)",
+    category: 'search',
+    url: "https://nitter.cf/mcp",
+    transport: 'streamable-http',
+    auth: 'open',
+    maintainer: "teapawt",
+    maintainerUrl: "https://nitter.cf",
+    description: "Read public X posts, profiles and replies without an X account or API key. A nitter instance (teapawt) — search is rate-limited, profile and post reads are not.",
+    // Hand-verified (not from the generator: this entry is not in the reference
+    // catalogue, so build-catalogue.ts cannot carry it and re-running it would
+    // drop the entry entirely). Probed 2026-11-11: reachable, stateless,
+    // protocol 2025-06-18, no auth required.
+    lastVerified: "2026-11-11",
+    protocol: "2025-06-18",
+  },
 ]
 
 export const FEATURED_IDS: readonly string[] = [

@@ -23,7 +23,7 @@
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createMCPClient } from '@ai-sdk/mcp'
-import { SOURCE, transport, sdkTransport } from './catalogue-source'
+import { SOURCE, EXTRAS, transport, sdkTransport } from './catalogue-source'
 
 const PROBE_CACHE = resolve('.cache/mcp-probe.json')
 const TIMEOUT_MS = 15_000
@@ -40,7 +40,8 @@ const GONE_STATUS_CODES = new Set([404, 410, 451])
 const NETWORK_FAILURE = /fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|certificate|TLS|self.signed|timeout \d+ms|getaddrinfo/i
 
 const only = process.argv.slice(2)
-const targets = only.length ? SOURCE.filter(s => only.includes(s.id)) : [...SOURCE]
+const ALL = [...SOURCE, ...EXTRAS]
+const targets = only.length ? ALL.filter(s => only.includes(s.id)) : [...ALL]
 
 interface ProbeEntry {
   url: string

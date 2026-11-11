@@ -288,14 +288,26 @@ export function extractLoadedMcpIds(messages: unknown[], window = 5): string[] {
 /**
  * Build the MCP chat surface: a `load_mcp_tool` proxy plus auto-reinjected
  * tools for connectors loaded in the last few messages.
+ *
+ * `onlyCatalogIds` narrows the surface to specific catalogue servers. A sealed
+ * agent that requires one connector passes its `capabilities.connections` here,
+ * so it gets that connector and nothing else — not every app the user ever
+ * connected. Omit it (the default) for the open Siora mode, which gets all.
  */
 export async function buildMcpChatTools(
 	userId: string,
 	previousMessages: unknown[] = [],
 	tools: ToolSet = {},
 	elicitContext?: ElicitationContext,
+	onlyCatalogIds?: string[],
 ): Promise<McpChatTools> {
-	const servers = (await listUserMcpServers(userId)).filter((s) => s.isEnabled);
+	const allowed =
+		onlyCatalogIds && onlyCatalogIds.length > 0
+			? new Set(onlyCatalogIds)
+			: null
+	const servers = (await listUserMcpServers(userId)).filter(
+		(s) => s.isEnabled && (!allowed || (s.catalogId != null && allowed.has(s.catalogId))),
+	);
 	const byId = new Map(servers.map((s) => [s.id, s]));
 	const clients = new Map<string, MCPClient>();
 

@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip
 import { Card, CardContent } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
+import { useConnectionGate } from '#/lib/mcp/use-connection-gate'
 import { getPublicModes, getModeConfig } from '#/lib/modes/catalog'
 import { getRecentAgentModes, touchRecentAgent } from '#/lib/modes/recent-agents'
 import { useChatStore } from '#/lib/stores/chat'
@@ -33,9 +34,20 @@ function startChat(modeId: string, setMode: (id: string) => void, prompt?: strin
   goToThread({ threadId: id, title, pendingMessage: { text: prompt } })
 }
 
+/**
+ * Refuse to start a chat when a required connector is missing.
+ *
+ * Shared by every entry point (catalogue card, recently-used chip, agent page)
+ * so the rule cannot drift between them. Returns true when the start was
+ * blocked, so callers read as `if (blockedByConnections(...)) return`.
+ *
+ * The server enforces the same thing; this exists so the user is stopped before
+ * they type a prompt, not after they send it.
+ */
 function AgentsPage() {
   const setSelectedMode = useChatStore((s) => s.setSelectedMode)
   const modes = getPublicModes()
+  const gate = useConnectionGate()
 
   const [query, setQuery] = useState('')
 
@@ -44,6 +56,15 @@ function AgentsPage() {
   // gates the Add/Active toggle so it never flashes the wrong state.
   const { enabled, toggleAgent, isAnon, agentsLoaded } = useAgents()
   const [toggling, setToggling] = useState<string | null>(null)
+
+  // Connection state for the gate. Fetched once when the page opens, so a card
+  // for an agent that needs a connector can refuse before the chat starts.
+  /** Start a chat, unless the agent's required connection is missing. */
+  const tryStart = (modeId: string) => {
+    const mode = modes.find((m) => m.id === modeId)
+    if (mode && gate.blocked(mode)) return
+    startChat(modeId, setSelectedMode)
+  }
 
   // Recently used — local (localStorage), works for anon too.
   const recentModes = getRecentAgentModes()
@@ -118,7 +139,7 @@ function AgentsPage() {
             {recentModes.slice(0, 8).map((m) => (
               <button
                 key={m.id}
-                onClick={() => startChat(m.id, setSelectedMode)}
+                onClick={() => tryStart(m.id)}
                 className="tap-44 flex h-11 shrink-0 items-center gap-2 rounded-full border border-border/70 bg-background px-3 text-xs text-foreground/80 transition-colors hover:border-[var(--lagoon)]/60 hover:text-foreground sm:h-8"
               >
                 <span
@@ -144,7 +165,7 @@ function AgentsPage() {
             agentsLoaded={agentsLoaded}
             toggling={toggling === mode.id}
             onToggle={onToggle}
-            onChat={() => startChat(mode.id, setSelectedMode)}
+            onChat={() => tryStart(mode.id)}
           />
         ))}
       </div>
@@ -158,6 +179,9 @@ function AgentsPage() {
           </Button>
         </div>
       )}
+
+      {/* The requirement dialog, opened by any blocked start on this page. */}
+      {gate.dialog}
     </div>
   )
 }

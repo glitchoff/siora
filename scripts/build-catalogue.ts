@@ -22,7 +22,7 @@
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { SOURCE, OVERRIDES, transport } from './catalogue-source'
+import { SOURCE, EXTRAS, OVERRIDES, transport } from './catalogue-source'
 
 /** Date the vendor-docs endpoint research was done, for research-confirmed URLs. */
 const RESEARCH_DATE = '2026-09-28'
@@ -58,7 +58,7 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-const items = SOURCE.flatMap(({ id, item, url, auth, name, description }) => {
+const items = [...SOURCE, ...EXTRAS].flatMap(({ id, item, url, auth, name, description }) => {
   const probe = cache[id]
 
   // Probed and did not answer: drop it rather than ship a card that fails.

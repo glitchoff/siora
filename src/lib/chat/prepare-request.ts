@@ -44,6 +44,8 @@ import {
   modeAllowsMcp,
   modeDefaultModel,
   modeCapabilities,
+  modeRequiredConnections,
+  missingRequiredConnections,
   resolveModeSkills,
 } from '#/lib/modes/resolve'
 import { normaliseCouncilModels } from '#/lib/modes/model-council/synthesis'
@@ -56,6 +58,7 @@ import { checkAnonRateLimit } from '#/lib/services/anon.ts'
 import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
 import { canAccess } from '#/lib/ai/pricing.ts'
 import { getUserTier } from '#/lib/billing/subscriptions.ts'
+import { listUserMcpServers } from '#/lib/db/mcp-servers.ts'
 
 /** How many historical messages to include as context. */
 export const RECENT_MESSAGES_LIMIT = 30
@@ -399,12 +402,62 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   let closeMcpClients: () => Promise<void> = async () => {}
   // Modes with a fixed tool budget are sealed from MCP connectors (e.g. Chess
   // Teacher, Movie Guide) — their tool set is the only one they get.
-  const allowMcp = modeAllowsMcp(modeId)
+  //
+  // A mode that declares `capabilities.connections` is the exception: those are
+  // the connectors its job depends on (Distribute needs the X reader, or it can
+  // only search the web for conversations it cannot open). The schedule path
+  // already honoured this via `modeRequiredConnections`; the chat path did not,
+  // so a sealed agent got its connector when scheduled and not when chatting —
+  // the opposite of useful, since that is where the user tests it first.
+  const requiredConnections = modeRequiredConnections(modeId)
+  // Refuse at the door when a required connector is missing. Silent degradation
+  // is the worst outcome: the agent still answers, still sounds confident, and
+  // its whole premise (reading the timeline) is quietly false. Guests never have
+  // connectors, so they hit the same refusal with a sign-in message.
+  if (requiredConnections.length > 0) {
+    const servers = userId ? await listUserMcpServers(userId) : []
+    const connected = new Set(
+      servers
+        .filter((s) => s.isEnabled && s.catalogId != null)
+        .map((s) => s.catalogId as string),
+    )
+    const { missing } = missingRequiredConnections(modeId, connected)
+    if (missing.length > 0) {
+      const names = missing.join(', ')
+      // Connected but disabled is the user's own toggle, not a missing setup
+      // step. Telling them to "connect" a server they already added sends them
+      // round the same loop.
+      const off = new Set(
+        servers.filter((s) => !s.isEnabled && s.catalogId != null).map((s) => s.catalogId as string),
+      )
+      const allOff = missing.every((id) => off.has(id))
+      return {
+        error: jsonError(
+          isAnon
+            ? `This agent needs the ${names} connection. Sign in to connect it.`
+            : allOff
+              ? `This agent needs ${names} switched on. It is connected but disabled — turn it on in Apps.`
+              : `This agent needs the ${names} connection. Connect it in Apps, then try again.`,
+          400,
+          API_ERROR_CODES.FORBIDDEN,
+        ),
+      }
+    }
+  }
+  const allowMcp = modeAllowsMcp(modeId) || requiredConnections.length > 0
   if (userId && allowMcp) {
     const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
     const elicitContext =
       threadId && !isAnon ? { streamId: threadId, userId } : undefined
-    const mcp = await buildMcpChatTools(userId, previousDbMessagesRaw, tools, elicitContext)
+    const mcp = await buildMcpChatTools(
+      userId,
+      previousDbMessagesRaw,
+      tools,
+      elicitContext,
+      // Narrow a sealed mode to exactly the connectors it requires. An open
+      // mode passes nothing and keeps every connector the user connected.
+      requiredConnections.length > 0 ? requiredConnections : undefined,
+    )
     Object.assign(tools, mcp.tools)
     mcpConnectors = mcp.connectors
     closeMcpClients = mcp.closeAll

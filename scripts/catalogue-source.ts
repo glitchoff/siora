@@ -107,3 +107,37 @@ export const SOURCE: ReadonlyArray<{
     description: fix?.description ?? item.description,
   }
 })
+
+/**
+ * Servers that are not in the siora-chat reference at all.
+ *
+ * Kept here rather than in the reference repo because they are this product's
+ * needs: an agent that has to read a timeline cannot wait for an upstream list
+ * to grow. Same shape as `SOURCE`, so the generator does not special-case them.
+ */
+export const EXTRAS: ReadonlyArray<{
+  id: string
+  item: Pick<ReferenceItem, 'category' | 'icon'> & {
+    maintainer: string
+    maintainerUrl: string
+    fields?: ReferenceItem['fields']
+  }
+  url: string
+  auth: 'oauth' | 'apikey' | 'open'
+  name: string
+  description: string
+}> = [
+  {
+    id: 'nitter',
+    item: {
+      category: 'search',
+      maintainer: 'teapawt',
+      maintainerUrl: 'https://nitter.cf',
+    },
+    url: 'https://nitter.cf/mcp',
+    auth: 'open',
+    name: 'X reader (nitter)',
+    description:
+      'Read public X posts, profiles and replies without an X account or API key. A nitter instance (teapawt) — search is rate-limited, profile and post reads are not.',
+  },
+]
