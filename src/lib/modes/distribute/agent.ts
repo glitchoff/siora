@@ -31,6 +31,9 @@ export const modeConfig: ModeConfig = {
   tools: [
     'web_search',
     'retrieve',
+    'read_x_profile',
+    'read_x_post',
+    'search_x_posts',
     'datetime',
     'sandbox_bash',
     'sandbox_create_file',
@@ -41,20 +44,11 @@ export const modeConfig: ModeConfig = {
   ],
   allowMcp: false,
   capabilities: {
-    /**
-     * The one connector this agent must have.
-     *
-     * A sealed agent (`allowMcp: false`) normally gets no MCP at all, but a
-     * *required* connection is allowed through anyway — see `modeAllowsConnector`
-     * in `resolve.ts`. That is deliberate: the agent's whole job is reading X,
-     * and without this it can only search the public web for conversations it
-     * cannot actually open.
-     *
-     * teapawt (nitter.cf) is free and needs no account: `get_profile` and
-     * `get_post` work anonymously, `search_posts` is rate-limited per IP. It is
-     * a read-only frontend, so the agent still cannot post — see the prompt.
-     */
-    connections: ['nitter'],
+    // No required connection. The X reader is a built-in tool (`read_x_profile`,
+    // `read_x_post`, `search_x_posts`), so this agent works the moment it is
+    // chosen — no connector to add, no dialog, no permission step. The
+    // catalogue still carries teapawt for anyone who wants it as a connector.
+    //
     // The anti-slop skill is the difference between a reply and an ad.
     skills: ['antislop-copywriting', 'unslop'],
     inputs: [

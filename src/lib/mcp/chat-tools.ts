@@ -68,45 +68,77 @@ export async function getMcpClient(
 	server: McpServerRow,
 	clients: Map<string, MCPClient>,
 	elicitContext?: ElicitationContext,
+	inflight: Map<string, Promise<MCPClient>> = new Map(),
 ): Promise<MCPClient> {
 	const existing = clients.get(server.id);
 	if (existing) return existing;
-	const auth =
-		server.authType === "none"
-			? null
-			: await resolveAuthHeader(userId, server.id);
-	const headers: Record<string, string> = {};
-	if (auth) headers[auth.headerName] = auth.value;
-	const client = await createMCPClient({
-		transport: {
-			type: server.transportType,
-			url: server.url,
-			// workerd fixes: bound fetch + 'error' redirect is invalid there.
-			fetch: globalThis.fetch.bind(globalThis),
-			redirect: "follow",
-			...(Object.keys(headers).length > 0 ? { headers } : {}),
-		},
-		// Advertise MCP Apps support so the server exposes `ui://` resources, plus
-		// elicitation so servers may request in-band form input or out-of-band URL
-		// interactions mid-tool-call.
-		capabilities: {
-			...mcpAppClientCapabilities,
-			elicitation: { form: {}, url: {} },
-		},
-	});
-	// Fulfil `elicitation/create` requests by asking the human user in the
-	// browser (see lib/mcp/elicitation.ts). The MCP SDK driver then sends the
-	// user's response back to the server so it can continue the tool call.
-	client.onElicitationRequest(ElicitationRequestSchema, (request) => {
-		const ctx = elicitContext;
-		if (!ctx) {
-			log.warn("[chat-tools] elicitation request with no context — declining");
-			return { action: "decline" } as ElicitResult;
-		}
-		return elicitInContext(request, ctx);
-	});
-	clients.set(server.id, client);
-	return client;
+
+	// Join an in-flight connect instead of starting a second one.
+	//
+	// The model can call two tools from one server in the same step, and both
+	// land here before either has finished connecting. Caching only the result
+	// meant both missed, both connected, and the second `set` orphaned the
+	// first client — a leaked connection per concurrent call, and later calls
+	// in the same request talking to a different session than the one just
+	// opened.
+	//
+	// The promise lives in its own map, not in `clients`: `closeAll` iterates
+	// `clients` and calls `.close()` on every value, so a promise stored there
+	// would be silently skipped (the error is caught) and its client leaked.
+	const pendingInFlight = inflight.get(server.id);
+	if (pendingInFlight) return pendingInFlight;
+
+	const pending = (async () => {
+		const auth =
+			server.authType === "none"
+				? null
+				: await resolveAuthHeader(userId, server.id);
+		const headers: Record<string, string> = {};
+		if (auth) headers[auth.headerName] = auth.value;
+		const client = await createMCPClient({
+			transport: {
+				type: server.transportType,
+				url: server.url,
+				// workerd fixes: bound fetch + 'error' redirect is invalid there.
+				fetch: globalThis.fetch.bind(globalThis),
+				redirect: "follow",
+				...(Object.keys(headers).length > 0 ? { headers } : {}),
+			},
+			// Advertise MCP Apps support so the server exposes `ui://` resources, plus
+			// elicitation so servers may request in-band form input or out-of-band URL
+			// interactions mid-tool-call.
+			capabilities: {
+				...mcpAppClientCapabilities,
+				elicitation: { form: {}, url: {} },
+			},
+		});
+		// Fulfil `elicitation/create` requests by asking the human user in the
+		// browser (see lib/mcp/elicitation.ts). The MCP SDK driver then sends the
+		// user's response back to the server so it can continue the tool call.
+		client.onElicitationRequest(ElicitationRequestSchema, (request) => {
+			const ctx = elicitContext;
+			if (!ctx) {
+				log.warn("[chat-tools] elicitation request with no context — declining");
+				return { action: "decline" } as ElicitResult;
+			}
+			return elicitInContext(request, ctx);
+		});
+		return client;
+	})();
+
+	inflight.set(server.id, pending);
+
+	try {
+		const client = await pending;
+		clients.set(server.id, client);
+		return client;
+	} catch (err) {
+		// A failed connect must not poison the cache: drop it so the next call
+		// retries instead of awaiting a rejected promise forever.
+		throw err;
+	} finally {
+		inflight.delete(server.id);
+	}
 }
 
 /**
@@ -180,8 +212,17 @@ async function buildServerTools(
 	server: McpServerRow,
 	clients: Map<string, MCPClient>,
 	elicitContext?: ElicitationContext,
+	inflight?: Map<string, Promise<MCPClient>>,
+	builtCache?: Map<string, ToolSet>,
 ): Promise<ToolSet> {
-	const client = await getMcpClient(userId, server, clients, elicitContext);
+	// A second `load_mcp_tool` for the same server in one request is a no-op:
+	// re-listing costs a round trip and rebuilds every tool object for nothing.
+	// The set is immutable once built (disabledTools is read from the row at
+	// build time), so returning the cached one is safe.
+	const cached = builtCache?.get(server.id);
+	if (cached) return cached
+
+	const client = await getMcpClient(userId, server, clients, elicitContext, inflight);
 	const definitions = await client.listTools();
 	const { modelVisible } = splitMCPAppTools(definitions);
 	const injected = client.toolsFromDefinitions(modelVisible);
@@ -256,6 +297,7 @@ async function buildServerTools(
 			tools[name] = toolWithExecute as never;
 		}
 	}
+	builtCache?.set(server.id, tools)
 	return tools;
 }
 
@@ -310,6 +352,11 @@ export async function buildMcpChatTools(
 	);
 	const byId = new Map(servers.map((s) => [s.id, s]));
 	const clients = new Map<string, MCPClient>();
+	// One in-flight map per request, shared by every call site, so concurrent
+	// tool calls from the same server join a single connect instead of racing.
+	const inflight = new Map<string, Promise<MCPClient>>();
+	// Built tool sets, so a repeat load is free.
+	const built = new Map<string, ToolSet>();
 
 	const loadOne = async (server: McpServerRow): Promise<string[]> => {
 		try {
@@ -318,6 +365,8 @@ export async function buildMcpChatTools(
 				server,
 				clients,
 				elicitContext,
+				inflight,
+				built,
 			);
 			const names = Object.keys(serverTools);
 			Object.assign(tools, serverTools);
@@ -328,24 +377,62 @@ export async function buildMcpChatTools(
 		}
 	};
 
-	tools.load_mcp_tool = tool({
-		description:
-			"Load the tools of an MCP connector (app) by its id. Returns the now-available tool names. Once loaded, you can call them directly (they are registered as `mcp_<name>_<tool>`).",
-		inputSchema: z.object({
-			id: z.string().describe("The MCP connector/app id to load"),
-		}),
-		execute: async ({ id }) => {
-			const server = byId.get(id);
-			if (!server) return `Unknown MCP connector id: ${id}`;
-			const names = await loadOne(server);
-			return {
-				id: server.id,
-				name: server.name,
-				loaded: names.length,
-				available_tools: names.map((n) => `- ${n}`).join("\n"),
-			};
-		},
-	});
+	/**
+	 * Narrowed to an allow-list: connect now, expose the real tools.
+	 *
+	 * `load_mcp_tool` exists so the open mode does not connect every connector a
+	 * user ever added on every message. That reason does not apply here — a
+	 * sealed agent declares one or two connectors, so one `initialize` +
+	 * `tools/list` at request start is cheap, and the alternative costs the
+	 * model a meta-tool hop before it can call anything real. That hop was also
+	 * where "No tools exposed by this connector" came from: the model asked to
+	 * load, the connect failed, and the failure surfaced as an empty list rather
+	 * than an error.
+	 *
+	 * Eager connect fails loudly instead: a server that cannot be reached is
+	 * logged, and the model simply does not see its tools.
+	 */
+	const eager = Boolean(onlyCatalogIds && onlyCatalogIds.length > 0)
+	if (eager) {
+		const loaded = await Promise.all(
+			servers.map(async (server) => ({ server, names: await loadOne(server) })),
+		)
+		for (const { server, names } of loaded) {
+			if (names.length === 0) {
+				log.warn(
+					"[mcp] connector %s (%s) exposed no tools — not reachable, or it lists none",
+					server.name,
+					server.id,
+				)
+			}
+		}
+	}
+
+	// The proxy only exists for the open mode. A narrowed agent gets the real
+	// tools directly, so it never has to know this indirection is a thing.
+	if (!eager) {
+		tools.load_mcp_tool = tool({
+			description:
+				"Load the tools of an MCP connector (app) by its id. Returns the now-available tool names. Once loaded, you can call them directly (they are registered as `mcp_<name>_<tool>`).",
+			inputSchema: z.object({
+				id: z.string().describe("The MCP connector/app id to load"),
+			}),
+			execute: async ({ id }) => {
+				const server = byId.get(id);
+				if (!server) return `Unknown MCP connector id: ${id}`;
+				const names = await loadOne(server);
+				if (names.length === 0) {
+					return `Could not load ${server.name}: the connector did not respond, or exposes no tools. Nothing was added.`
+				}
+				return {
+					id: server.id,
+					name: server.name,
+					loaded: names.length,
+					available_tools: names.map((n) => `- ${n}`).join("\n"),
+				};
+			},
+		});
+	}
 
 	// Auto-reinject connectors that were loaded in the last few messages so the
 	// model can keep calling their tools directly across serverless requests.

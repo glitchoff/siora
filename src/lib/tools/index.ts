@@ -88,6 +88,11 @@ import { getChessTablebaseTool } from './chess/tablebase'
 import { getChessGamesTool } from './chess/games'
 import { getChessPlayerTool } from './chess/player'
 import {
+  readXPostTool,
+  readXProfileTool,
+  searchXPostsTool,
+} from './x-reader'
+import {
   sandboxBashTool,
   sandboxTaskTool,
   sandboxCreateFileTool,
@@ -151,6 +156,11 @@ const TOOL_REGISTRY: Record<string, Tool> = {
   get_chess_tablebase: getChessTablebaseTool,
   get_chess_games: getChessGamesTool,
   get_chess_player: getChessPlayerTool,
+  // X reader — public posts, no auth. See lib/tools/x-reader.ts for why this is
+  // a built-in tool rather than an MCP connector.
+  read_x_profile: readXProfileTool,
+  read_x_post: readXPostTool,
+  search_x_posts: searchXPostsTool,
   // memory (authed users only)
   add_memory: addMemoryTool,
   delete_memory: deleteMemoryTool,

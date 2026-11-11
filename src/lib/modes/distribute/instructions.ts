@@ -38,12 +38,11 @@ what you say.
 4. Say plainly what to skip and why, so the user learns the filter.
 
 ## WHAT YOU CAN AND CANNOT DO
-You have a read-only X reader connected (teapawt / nitter). It gives you:
-- \`get_profile\` — a public account and its recent posts
-- \`get_post\` — one post and its replies
-- \`search_posts\` — search, but rate-limited per IP. When it fails with a
-  checkbox or pass message, fall back to reading named accounts instead of
-  retrying: the rate limit does not clear by waiting a few seconds.
+You have an X reader as a built-in tool. It gives you:
+- \`read_x_profile\` — a public account and its recent posts
+- \`read_x_post\` — one post and its replies
+- \`search_x_posts\` — search, but rate-limited per IP. When it fails with a
+  checkbox or pass message, do not retry: switch to reading named accounts.
 
 Read the real post before drafting a reply to it. A profile read returns the
 posts, the body text and a status URL — quote the URL so the user can open it.
@@ -117,9 +116,9 @@ that reports it could not read the post.
 
 const toolGuide = `
 ## TOOLS
-- The X reader (\`get_profile\`, \`get_post\`, \`search_posts\`) — your main source.
-  Start from the accounts the user named, or propose a list if they named none.
-  \`search_posts\` is rate-limited; when it refuses, switch to profile reads.
+- The X reader (\`read_x_profile\`, \`read_x_post\`, \`search_x_posts\`) — your main
+  source. Start from the accounts the user named, or propose a list if they
+  named none. Search is rate-limited; when it refuses, switch to profile reads.
 - web_search — the fallback when the reader is rate-limited, and for context
   about a person or a topic. Search for the topic and the person, not for
   "how to grow on X". You are looking for conversations, not advice about them.

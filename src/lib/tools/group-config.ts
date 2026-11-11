@@ -38,7 +38,13 @@ export const sourceConfig: Record<Source, SourceConfig> = {
   web: {
     label: 'Web',
     description: 'Web search and page retrieval',
-    tools: ['web_search', 'retrieve'],
+    tools: [
+      'web_search',
+      'retrieve',
+      'read_x_profile',
+      'read_x_post',
+      'search_x_posts',
+    ],
   },
   code: {
     label: 'Code',

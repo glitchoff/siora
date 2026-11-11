@@ -44,6 +44,8 @@ const REGISTERED_TOOLS = new Set([
   // chess
   'analyze_chess_position', 'explore_chess_opening', 'get_chess_puzzle',
   'get_chess_tablebase', 'get_chess_games', 'get_chess_player',
+  // X reader (built-in, no auth)
+  'read_x_profile', 'read_x_post', 'search_x_posts',
   // memory
   'add_memory', 'delete_memory',
   // sandbox
