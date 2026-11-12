@@ -13,7 +13,6 @@ import { sourceIcons } from "#/components/chat/source-visuals";
 import { Kbd } from "#/components/ui/kbd";
 import { cn } from "#/lib/utils";
 import { ChatInput } from "#/components/chat/chat-input";
-import { ChatBackground } from "#/components/chat/chat-background";
 import { Greeting } from "#/components/chat/greeting";
 import { StarterAgents } from "#/components/chat/starter-agents";
 import { ConnectApps } from "#/components/chat/connect-apps";
@@ -210,8 +209,7 @@ export function NewChat() {
   );
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
-      <ChatBackground />
+    <div className="relative flex flex-1 flex-col overflow-hidden">
       <main className="safe-x relative z-10 flex flex-1 flex-col px-2 md:px-6 [--safe-min:0.5rem]">        {/* Desktop: floats top-center over the greeting. Mobile: flows at the
             top of the page so it never overlaps the greeting. */}
         <div className="flex justify-center pt-2 md:absolute md:left-1/2 md:top-2.5 md:-translate-x-1/2 md:pt-0">

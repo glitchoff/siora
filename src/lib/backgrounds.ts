@@ -27,7 +27,10 @@ export interface BackgroundPreset {
 export const BACKGROUNDS: BackgroundPreset[] = [
   { id: 'none', label: 'None', src: '', scrim: 0 },
   // The file comes from IndexedDB; this entry is only the label and the wash.
-  { id: 'custom', label: 'Your image', src: '', scrim: 0.72 },
+  // A custom image is whatever the account picked, and most pictures are darker
+  // than a bundled landscape, so the wash is light. Too heavy and the page reads
+  // as plain black, which is exactly how a correct background looks broken.
+  { id: 'custom', label: 'Your image', src: '', scrim: 0.45 },
 ]
 
 export const DEFAULT_BACKGROUND: BackgroundId = 'none'

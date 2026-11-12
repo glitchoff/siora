@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useNavigate, useLocation } from "@tanstack/react-router";
 import { NAVIGATE_EVENT, threadHref, type NavigateTarget } from "#/lib/router";
 import { useChatStore } from "#/lib/stores/chat";
+import { rememberComposerRect } from "#/lib/composer-transition";
 
 /**
  * The single consumer of the central navigation event. It owns the real
@@ -49,6 +50,11 @@ export function NavigationHandler() {
       // kind: "thread"
       const href = threadHref(target);
       if (isChatArea(pathname)) {
+        // Record where the composer sits before the swap, so the next screen can
+        // animate its own composer out of that exact rect. See
+        // `#/lib/composer-transition` — this is a one-element FLIP, not a page
+        // crossfade.
+        rememberComposerRect();
         window.history.pushState({}, "", href);
         void useChatStore.getState().switchToThread(target.threadId, {
           title: target.title,

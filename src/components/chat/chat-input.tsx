@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -36,6 +37,7 @@ import { useImagePaste } from '#/lib/use-image-paste'
 import { useAutoResize } from '#/lib/use-auto-resize'
 import { useHaptics } from '#/lib/use-haptics'
 import { useIsMobile } from '#/hooks/use-mobile'
+import { takeComposerRect } from '#/lib/composer-transition'
 import { ModePicker } from '#/components/chat/mode-picker'
 import { useChatStore } from '#/lib/stores/chat'
 import { useUser } from '#/lib/use-user'
@@ -129,6 +131,35 @@ export const ChatInput = memo(
     const fileInputRef = useRef<HTMLInputElement>(null)
     const formRef = useRef<HTMLFormElement>(null)
     const slashRef = useRef<ComposerSlashHandle>(null)
+    const rootRef = useRef<HTMLDivElement>(null)
+
+    // FLIP: if the previous screen left us its composer rect, start this one
+    // there and animate to where it really sits. Runs before paint, so the card
+    // never flashes at its final position first.
+    useLayoutEffect(() => {
+      const el = rootRef.current
+      const from = takeComposerRect()
+      if (!el || !from) return
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+      const to = el.getBoundingClientRect()
+      const dx = from.left - to.left
+      const dy = from.top - to.top
+      // Sub-pixel moves are not worth an animation.
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return
+
+      el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px)` },
+          { transform: 'translate(0, 0)' },
+        ],
+        {
+          duration: 420,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'both',
+        },
+      )
+    }, [])
 
     const handlePaste = useImagePaste((file) => addFile(file, autoUploadFiles))
 
@@ -198,7 +229,10 @@ export const ChatInput = memo(
     const isRunning = status === 'submitted' || status === 'streaming'
 
     return (
-      <div className="w-full relative">
+      // `data-composer` marks the one element that travels between /c/new and a
+      // thread. The new screen measures itself on mount and animates out of the
+      // old position; see `#/lib/composer-transition`.
+      <div ref={rootRef} data-composer className="w-full relative">
         <input
           ref={fileInputRef}
           type="file"

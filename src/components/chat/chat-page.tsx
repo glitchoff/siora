@@ -9,6 +9,9 @@ import {
 	ResizablePanelGroup,
 } from "#/components/ui/resizable";
 import { useIsMobile } from "#/hooks/use-mobile";
+import { cn } from "#/lib/utils";
+import { useSwapEntry } from "#/lib/use-swap-entry";
+import { ChatBackground } from "#/components/chat/chat-background";
 import { ChatSkeleton } from "#/components/chat/chat-box/chat-skeleton";
 import { goToNewChat } from "#/lib/router";
 import {
@@ -112,11 +115,11 @@ export function ChatPage({ id }: { id: string }) {
 		hydrateStoredPreferences();
 	}, []);
 
-	// Preload the chat engine chunk during idle — but only for a real thread.
-	// On /c/new ChatBox never renders, so prefetching it there just burns
-	// bandwidth the composer and greeting need instead.
+	// Preload the chat engine chunk during idle. This used to be skipped on
+	// /c/new to keep bandwidth for the composer, but the send transition needs
+	// the thread's composer on screen in the frame the view swaps — a lazy load
+	// would leave the FLIP nothing to animate.
 	useEffect(() => {
-		if (id === "new") return;
 		const preload = () => {
 			void import("#/components/chat/chat-box");
 		};
@@ -195,61 +198,77 @@ export function ChatPage({ id }: { id: string }) {
 	}, [setCurrentTitle, updateThreadTitleLocally]);
 
 	const isNewChatView = view === "new" && id === "new";
-	if (isNewChatView) {
-		return (
-			<Suspense fallback={<div className="flex-1" />}>
-				<NewChat />
-			</Suspense>
-		);
-	}
+	// One-shot: true for ~420ms after /c/new swaps to a thread. Drives the
+	// arrival fade on the thread surface; see `#/lib/use-swap-entry`.
+	const arriving = useSwapEntry(!isNewChatView);
 
 	if (threadError) return <ThreadErrorScreen />;
 
 	return (
-		<>
-			<ResizablePanelGroup
-				orientation="horizontal"
-				defaultLayout={DEFAULT_SPLIT}
-				className="min-h-0 flex-1"
-			>
-				<ResizablePanel id="chat" minSize={30} className="flex min-h-0">
-					<Suspense fallback={<ThreadLoading />}>
-						<ChatBox />
-					</Suspense>
-				</ResizablePanel>
+		// One shell for both views. The background sits here rather than inside
+		// `NewChat` so it survives the swap and can fade out as the thread
+		// arrives; `bg-background` underneath it is the page the picture covers.
+		<div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+			<ChatBackground fading={!isNewChatView} />
 
-				{!isMobile && previewOpen && (
-					<ResizableHandle
-						withHandle
-						className="after:w-3 hover:bg-accent/40 [&>div]:bg-border [&>div]:transition-colors hover:[&>div]:bg-foreground/40"
-					/>
-				)}
-
-				{!isMobile && previewOpen && (
-					<ResizablePanel id="preview" minSize={22} className="flex min-h-0">
-						<Suspense fallback={null}>
-							<FilePreviewPane />
-						</Suspense>
-					</ResizablePanel>
-				)}
-			</ResizablePanelGroup>
-
-			{/* On mobile there is no room to split, so the preview takes over the
-			    whole app. Mounted only while open, so it can never sit invisible
-			    over the chat swallowing taps. */}
-			{isMobile && previewOpen && (
-				<div className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in-0 duration-150 ease-out motion-reduce:animate-none">
-					<Suspense
-						fallback={
-							<div className="flex flex-1 items-center justify-center">
-								<Loader2 className="size-6 animate-spin text-muted-foreground" />
-							</div>
-						}
+			{isNewChatView ? (
+				<Suspense fallback={<div className="flex-1" />}>
+					<NewChat />
+				</Suspense>
+			) : (
+				<>
+					<ResizablePanelGroup
+						orientation="horizontal"
+						defaultLayout={DEFAULT_SPLIT}
+						className={cn(
+							"relative z-10 min-h-0 flex-1",
+							// The arrival after a send: a short fade and rise, once. The
+							// background fades out underneath it at the same time, so the
+							// page reads as one motion rather than a cut.
+							arriving &&
+								"animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
+						)}
 					>
-						<FilePreviewPane />
-					</Suspense>
-				</div>
+						<ResizablePanel id="chat" minSize={30} className="flex min-h-0">
+							<Suspense fallback={<ThreadLoading />}>
+								<ChatBox />
+							</Suspense>
+						</ResizablePanel>
+
+						{!isMobile && previewOpen && (
+							<ResizableHandle
+								withHandle
+								className="after:w-3 hover:bg-accent/40 [&>div]:bg-border [&>div]:transition-colors hover:[&>div]:bg-foreground/40"
+							/>
+						)}
+
+						{!isMobile && previewOpen && (
+							<ResizablePanel id="preview" minSize={22} className="flex min-h-0">
+								<Suspense fallback={null}>
+									<FilePreviewPane />
+								</Suspense>
+							</ResizablePanel>
+						)}
+					</ResizablePanelGroup>
+
+					{/* On mobile there is no room to split, so the preview takes over the
+					    whole app. Mounted only while open, so it can never sit invisible
+					    over the chat swallowing taps. */}
+					{isMobile && previewOpen && (
+						<div className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in-0 duration-150 ease-out motion-reduce:animate-none">
+							<Suspense
+								fallback={
+									<div className="flex flex-1 items-center justify-center">
+										<Loader2 className="size-6 animate-spin text-muted-foreground" />
+									</div>
+								}
+							>
+								<FilePreviewPane />
+							</Suspense>
+						</div>
+					)}
+				</>
 			)}
-		</>
+		</div>
 	);
 }
