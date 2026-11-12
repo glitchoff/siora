@@ -4,6 +4,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
 import { getSession } from '#/lib/auth.ts'
+import { getThread } from '#/lib/db/threads.ts'
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
   try {
@@ -27,6 +28,15 @@ export const Route = createFileRoute('/api/chat/$id/stop')({
         const { id: threadId } = params
         if (!threadId) {
           return Response.json({ error: 'Missing thread id' }, { status: 400 })
+        }
+
+        // Authenticating is not the same as authorising: without this, any
+        // signed-in user who knew a thread id could abort someone else's
+        // in-flight reply. 404 rather than 403 so the response does not confirm
+        // that the id exists (TICKET-097).
+        const thread = await getThread(userId, threadId)
+        if (!thread) {
+          return Response.json({ error: 'Not found' }, { status: 404 })
         }
 
         const binding = await getChatGenerationBinding()

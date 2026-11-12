@@ -37,6 +37,7 @@ import type { SioraModel } from '#/lib/ai/model.ts'
 import { resolveReasoningEffort, getModelBySlug, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
 import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
+import { getThread } from '#/lib/db/threads.ts'
 import { getToolsForSources } from '#/lib/tools'
 import type { Source } from '#/lib/tools/group-config'
 import {
@@ -233,6 +234,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   const isAnon = userId === null
 
   // Guests are IP-rate-limited; failing open is handled inside the helper.
+  //
+  // Counted exactly once per request: a guest request never reaches the DO, so
+  // `prepareChatRequest` does not run a second time for it (TICKET-094). The DO
+  // path is signed-in only.
   if (isAnon) {
     const { allowed, limit, remaining, reset } = await checkAnonRateLimit(req)
     if (!allowed) {
@@ -315,8 +320,25 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
 
   // History is a DB read owned by a user. A guest's transcript arrives in
   // `clientMessages` instead, so the query is skipped entirely for them.
-  const previousDbMessagesRaw =
-    userId && threadId && !isNew ? await listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT }) : []
+  //
+  // Ownership is checked BEFORE the read: `threadId` comes straight from the
+  // request body and `listMessages` filters on thread id alone, so without this
+  // a signed-in user who knew someone else's id would have that thread's last
+  // 30 messages loaded as context and answered from them. The WS path already
+  // guards this (`chat-generation.ts`); the POST path did not (TICKET-093).
+  //
+  // 404 rather than 403 on purpose: a 403 confirms the id exists, which is
+  // itself a disclosure. A new thread genuinely has no row yet, so `isNew`
+  // skips the check.
+  let previousDbMessagesRaw: StoredMessage[] = []
+  if (userId && threadId && !isNew) {
+    const thread = await getThread(userId, threadId)
+    if (!thread) {
+      console.log('[api/chat] rejected: thread not owned by caller', { userId, threadId })
+      return { error: jsonError('Thread not found', 404) }
+    }
+    previousDbMessagesRaw = await listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT })
+  }
 
   if (!message && !clientMessages?.length) {
     return { error: jsonError('No message in request', 400) }

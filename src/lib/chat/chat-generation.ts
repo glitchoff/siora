@@ -233,10 +233,18 @@ export class ChatGeneration {
 		const text = formatTaskResult(body);
 		const synthetic = new Request("https://chat-generate.internal/api/chat", {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
+			// The userId must travel as the internal HEADER, not as a body field:
+			// `prepareChatRequest` resolves identity from the session or that
+			// header and never reads a body `userId`. Without it this turn ran
+			// anonymously — no history, no user tools, nothing persisted — and
+			// after the ownership guard landed it would have been rejected
+			// outright. `/start-scheduled` already does this correctly.
+			headers: {
+				"Content-Type": "application/json",
+				...(userId ? { [INTERNAL_USER_ID_HEADER]: userId } : {}),
+			},
 			body: JSON.stringify({
 				threadId: body.threadId,
-				userId,
 				messages: [{ role: "user", content: text }],
 				// Not a user-authored message: the model should treat it as an event
 				// that arrived, not as a new instruction from the person.
