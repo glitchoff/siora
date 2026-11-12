@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { DEFAULT_BACKGROUND, type BackgroundId } from '#/lib/backgrounds'
 
 const STORAGE_KEY = 'siora-settings'
 
@@ -16,6 +17,12 @@ interface SettingsState {
   setFontSize: (size: FontSize) => void
   toolGroupStyle: ToolGroupStyle
   setToolGroupStyle: (style: ToolGroupStyle) => void
+  /** Image behind the new-chat screen. See `#/lib/backgrounds`. */
+  background: BackgroundId
+  setBackground: (id: BackgroundId) => void
+  /** Whether a custom image exists in IndexedDB, for the picker. */
+  hasCustomBackground: boolean
+  setHasCustomBackground: (has: boolean) => void
 }
 
 const FONT_SIZES: Record<FontSize, string> = {
@@ -35,12 +42,14 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
-function persist(patch: Record<string, unknown>) {
+function persist(patch: Record<string, unknown>): boolean {
   try {
     const current = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
+    return true
   } catch {
-    // storage unavailable
+    // storage unavailable or full
+    return false
   }
 }
 
@@ -69,5 +78,17 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setToolGroupStyle: (style) => {
     set({ toolGroupStyle: style })
     persist({ toolGroupStyle: style })
+  },
+  background: load<BackgroundId>('background', DEFAULT_BACKGROUND),
+  setBackground: (id) => {
+    set({ background: id })
+    persist({ background: id })
+  },
+  // Only a flag here. The image itself is a blob in IndexedDB, read by
+  // `ChatBackground` and the picker; see `#/lib/background-storage`.
+  hasCustomBackground: load<boolean>('hasCustomBackground', false),
+  setHasCustomBackground: (has) => {
+    set({ hasCustomBackground: has })
+    persist({ hasCustomBackground: has })
   },
 }))
