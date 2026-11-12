@@ -1,7 +1,7 @@
 "use client";
 
 import { Home, Loader2, MessageSquareOff } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
 	ResizableHandle,
@@ -202,13 +202,35 @@ export function ChatPage({ id }: { id: string }) {
 	// arrival fade on the thread surface; see `#/lib/use-swap-entry`.
 	const arriving = useSwapEntry(!isNewChatView);
 
+	// EXPERIMENT: the wallpaper lingers under the thread and fades out over
+	// 600ms, rather than going with the /c/new screen. Two things make it visible
+	// at all: the thread surface has to be transparent while it plays, and the
+	// background has to outlive the arrival flag — hence a second, longer timer.
+	// `null` means "not fading": on a thread opened by URL or by switching
+	// threads there is nothing to fade, and the layer simply stays hidden.
+	const [wallpaperFading, setWallpaperFading] = useState(false);
+	useEffect(() => {
+		if (!arriving) return;
+		setWallpaperFading(true);
+		const t = setTimeout(() => setWallpaperFading(false), 600);
+		return () => clearTimeout(t);
+	}, [arriving]);
+	const showWallpaper = isNewChatView || wallpaperFading;
+
 	if (threadError) return <ThreadErrorScreen />;
 
 	return (
 		// One shell for both views. The background sits here rather than inside
 		// `NewChat` so it survives the swap and can fade out as the thread
 		// arrives; `bg-background` underneath it is the page the picture covers.
-		<div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+		<div
+			className={cn(
+				"relative flex min-h-0 flex-1 flex-col overflow-hidden",
+				// EXPERIMENT: no page colour while the wallpaper is still showing,
+				// or the thread would sit on an opaque surface and hide it.
+				!showWallpaper && "bg-background",
+			)}
+		>
 			<ChatBackground fading={!isNewChatView} />
 
 			{isNewChatView ? (
@@ -222,14 +244,19 @@ export function ChatPage({ id }: { id: string }) {
 						defaultLayout={DEFAULT_SPLIT}
 						className={cn(
 							"relative z-10 min-h-0 flex-1",
-							// The arrival after a send: a short fade and rise, once. The
-							// background fades out underneath it at the same time, so the
-							// page reads as one motion rather than a cut.
+							// EXPERIMENT: the thread used to fade in, which made it look
+							// like the wallpaper was arriving with it. It is now in place
+							// immediately and only the wallpaper fades, so the picture
+							// reads as something being revealed underneath.
 							arriving &&
-								"animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
+								"animate-in slide-in-from-bottom-2 fill-mode-both duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
 						)}
 					>
-						<ResizablePanel id="chat" minSize={30} className="flex min-h-0">
+						<ResizablePanel
+							id="chat"
+							minSize={30}
+							className={cn("flex min-h-0", !showWallpaper && "bg-background")}
+						>
 							<Suspense fallback={<ThreadLoading />}>
 								<ChatBox />
 							</Suspense>
