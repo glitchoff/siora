@@ -44,6 +44,11 @@ export function ChatTitleBar() {
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const currentMessages = useChatStore((s) => s.currentMessages);
+  // A thread that failed to load has no title and no menu worth offering.
+  // Without this the bar printed "Untitled chat" with a rename/export/delete
+  // dropdown over the not-found screen — a title for a conversation the page
+  // had just said does not exist.
+  const threadError = useChatStore((s) => s.threadError);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const exportMessages = useMemo(() => {
@@ -116,7 +121,8 @@ export function ChatTitleBar() {
 
   return (
     <div className="flex h-11 min-w-0 max-w-full flex-1 items-center justify-center px-1 md:justify-start">
-      <DropdownMenu>
+      {threadError ? null : (
+        <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <button
@@ -149,6 +155,7 @@ export function ChatTitleBar() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
 
       {/* Balances the 32px account button on the right so the title is
           optically centred on mobile. Desktop is left-aligned beside the

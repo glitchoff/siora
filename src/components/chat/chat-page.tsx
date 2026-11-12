@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Loader2, MessageSquareOff } from "lucide-react";
+import { Loader2, MessageSquareOff, Plus } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
@@ -72,17 +72,29 @@ function ThreadErrorScreen() {
 			<div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-muted">
 				<MessageSquareOff className="size-8 text-muted-foreground" />
 			</div>
-			<div className="space-y-1.5 max-w-sm">
+			<div className="max-w-sm space-y-1.5">
 				<h2 className="text-base font-semibold">Chat not found</h2>
+				{/*
+				 * One sentence, deliberately vague. The server returns the same
+				 * 404 for "never existed", "deleted" and "not yours" so an id
+				 * cannot be probed — which means this copy must not imply which
+				 * one happened. It used to list all three possibilities, which
+				 * read as a legal disclaimer rather than help: the reader only
+				 * needs to know the link is dead and what to do next.
+				 */}
 				<p className="text-sm text-muted-foreground">
-					This conversation doesn&apos;t exist, was deleted, or you don&apos;t
-					have access to it.
+					This link may be out of date, or the chat may have been deleted.
 				</p>
 			</div>
-			<Button variant="outline" size="sm" onClick={() => goToNewChat()}>
-				<Home className="size-4 mr-2" />
-				Go to home
-			</Button>
+			<div className="flex flex-wrap items-center justify-center gap-2">
+				<Button variant="outline" size="sm" onClick={() => goToNewChat()}>
+					<Plus className="mr-2 size-4" />
+					Start a new chat
+				</Button>
+				<Button variant="ghost" size="sm" onClick={() => window.history.back()}>
+					Go back
+				</Button>
+			</div>
 		</div>
 	);
 }
