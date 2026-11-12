@@ -56,6 +56,9 @@ export function MobilePickerSheet() {
   const [tab, setTab] = useState<'sources' | 'models'>('sources')
   const sources = useSourceStore((s) => s.sources)
   const setSources = useSourceStore((s) => s.setSources)
+  // Sandbox is a control, not a data source, so it must not be counted in the
+  // "sources" badges here — the same rule the composer pill and `+` menu follow.
+  const dataSourceCount = sources.filter((s) => s !== 'sandbox').length
   const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
   const setSelectedModel = useChatStore((s) => s.setSelectedModel)
   const { user } = useUser()
@@ -86,9 +89,9 @@ export function MobilePickerSheet() {
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
           {model?.label ?? 'Model'}
         </span>
-        {sources.length > 0 && (
+        {dataSourceCount > 0 && (
           <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-            {sources.length}
+            {dataSourceCount}
           </span>
         )}
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden />
@@ -129,8 +132,8 @@ export function MobilePickerSheet() {
                 )}
               >
                 {label}
-                {key === 'sources' && sources.length > 0 && (
-                  <span className="ml-1.5 tabular-nums text-[10px] text-primary">{sources.length}</span>
+                {key === 'sources' && dataSourceCount > 0 && (
+                  <span className="ml-1.5 tabular-nums text-[10px] text-primary">{dataSourceCount}</span>
                 )}
               </button>
             ))}

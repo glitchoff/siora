@@ -29,15 +29,18 @@ function HeaderCommandPill() {
   const sources = useSourceStore((s) => s.sources);
   const isMenuOpen = useCommandMenuStore((s) => s.isOpen);
 
-  const label = sources.length === 1 ? sourceConfig[sources[0]].label : "Sources";
-  const shown = sources.slice(0, STACK_ICONS_MAX);
-  const overflow = sources.length - shown.length;
+  // Sandbox is a control, not a source: it must not appear as a source name or
+  // inflate the count here. The pill reads as "what the model searches".
+  const dataSources = sources.filter((s) => s !== "sandbox");
+  const label = dataSources.length === 1 ? sourceConfig[dataSources[0]].label : "Sources";
+  const shown = dataSources.slice(0, STACK_ICONS_MAX);
+  const overflow = dataSources.length - shown.length;
   const buttonLabel =
-    sources.length === 0
+    dataSources.length === 0
       ? "Sources and commands"
-      : sources.length === 1
-        ? `Source: ${sourceConfig[sources[0]].label}. Opens sources and commands`
-        : `Sources: ${sources.length} selected. Opens sources and commands`;
+      : dataSources.length === 1
+        ? `Source: ${sourceConfig[dataSources[0]].label}. Opens sources and commands`
+        : `Sources: ${dataSources.length} selected. Opens sources and commands`;
 
   return (
     <button
@@ -51,7 +54,7 @@ function HeaderCommandPill() {
       className="group inline-flex max-w-full items-center gap-3 rounded-lg border border-border/50 bg-card/80 py-2.5 pl-4 pr-3.5 text-sm font-medium text-foreground shadow-sm backdrop-blur transition-[border-color,background-color] duration-150 hover:border-border hover:bg-muted/60 active:scale-[0.97] cursor-pointer select-none"
     >
       <span className="flex min-w-0 items-center gap-2">
-        {sources.length === 0 ? (
+        {dataSources.length === 0 ? (
           <Layers className="size-[18px] shrink-0 text-muted-foreground" />
         ) : (
           <span className="flex shrink-0 -space-x-1">

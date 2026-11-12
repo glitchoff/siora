@@ -16,10 +16,20 @@ interface SourceState {
   toggleSource: (source: Source) => void
 }
 
+/**
+ * Default source set for a fresh install.
+ *
+ * `sandbox` is on by default: it is compute, not a data source — the thing that
+ * runs code and produces downloadable files — so a user should not have to
+ * discover and enable it before asking for a PDF or a chart. It stays
+ * toggleable from the `+` menu like every other source.
+ */
+export const DEFAULT_SOURCES: Source[] = ['web', 'sandbox']
+
 export const useSourceStore = create<SourceState>()(
   persist(
     (set) => ({
-      sources: ['web'],
+      sources: DEFAULT_SOURCES,
       setSources: (sources) => set({ sources: sanitizeSources(sources) }),
       toggleSource: (source) =>
         set((s) => ({

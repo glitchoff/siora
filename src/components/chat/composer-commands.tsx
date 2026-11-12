@@ -53,13 +53,17 @@ const GROUP_LABELS: Record<ComposerCommandGroup, string> = {
   navigate: 'Go to',
 }
 
+/**
+ * Data sources offered in the command menu. `sandbox` is absent on purpose: it
+ * is compute, not a source, and lives on its own row in the `+` menu instead
+ * (see `chat-tools-popover.tsx`).
+ */
 const ALL_SOURCES: Source[] = [
   'web',
   'academic',
   'code',
   'entertainment',
   'sports',
-  'sandbox',
   'crypto',
 ]
 

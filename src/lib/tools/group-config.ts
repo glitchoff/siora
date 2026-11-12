@@ -124,8 +124,23 @@ export const allToolNames = [
   ]),
 ]
 
-export function getActiveToolNames(sources: Source[]): string[] {
-  const active = new Set<string>()
+/**
+ * Sources a signed-out guest may run.
+ *
+ * This is a capability rule, not a UI preference, and it lives here so admission
+ * (`prepareChatRequest`) and the composer read the same answer. Sandbox is
+ * excluded because a session needs a user id and a thread row to attach to — a
+ * guest would get tools that throw mid-stream. Everything else is a plain
+ * outbound lookup and is safe for a guest.
+ */
+export const GUEST_SOURCES: Source[] = ['web']
+
+/** Whether `source` may run for a signed-out caller. */
+export function sourceAllowsGuest(source: Source): boolean {
+  return GUEST_SOURCES.includes(source)
+}
+
+export function getActiveToolNames(sources: Source[]): string[] {  const active = new Set<string>()
   for (const t of commonTools) active.add(t)
   for (const source of sources) {
     const config = sourceConfig[source]

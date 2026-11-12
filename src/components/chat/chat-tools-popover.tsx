@@ -33,6 +33,7 @@ import {
   Lock,
   Layers,
   Brain,
+  TerminalSquare,
 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip'
@@ -100,13 +101,20 @@ const comingSoonList: ComingSoonItem[] = [
   { id: 'prediction', label: 'Prediction', icon: LineChart },
 ]
 
+/**
+ * Data sources — things the model reaches out to for information.
+ *
+ * `sandbox` is deliberately absent: it is compute, not a source, so it gets its
+ * own row in the menu root rather than sitting in this list as if it were
+ * another place to search. It is still a `Source` in the tool config and still
+ * resolves to tools; only its presentation differs.
+ */
 const allSources: Source[] = [
   'web',
   'academic',
   'code',
   'entertainment',
   'sports',
-  'sandbox',
   'crypto',
 ]
 
@@ -206,11 +214,18 @@ function SourceCheckboxList({
   sources,
   onChange,
   isAnon = false,
+  readOnly = false,
 }: {
   sources: Source[]
   onChange: (sources: Source[]) => void
   className?: string
   isAnon?: boolean
+  /**
+   * A thread's sources are frozen at creation, so its list is shown but not
+   * editable — toggling would change nothing (admission reads the frozen set)
+   * and would misrepresent what the conversation actually used.
+   */
+  readOnly?: boolean
 }) {
   const { open: openAuthModal } = useAuthModal()
 
@@ -239,7 +254,7 @@ function SourceCheckboxList({
         }
 
         const isSelected = sources.includes(source)
-        const canToggle = !isAnon
+        const canToggle = !isAnon && !readOnly
         return (
           <button
             key={source}
@@ -251,7 +266,7 @@ function SourceCheckboxList({
               canToggle &&
               onChange(isSelected ? sources.filter((s) => s !== source) : [...sources, source])
             }
-            title={config.description}
+            title={readOnly ? 'Fixed for this chat — start a new chat to change it' : config.description}
             className={cn(
               ROW,
               canToggle ? 'cursor-pointer' : 'cursor-default',
@@ -394,6 +409,8 @@ export function ChatToolsPopover({
   const { user } = useUser()
   const sources = useSourceStore((s) => s.sources)
   const setSources = useSourceStore((s) => s.setSources)
+  const view = useChatStore((s) => s.view)
+  const currentMetadata = useChatStore((s) => s.currentMetadata)
   const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
   const selectedReasoning = useChatStore((s) => s.selectedReasoning)
   const setSelectedReasoning = useChatStore((s) => s.setSelectedReasoning)
@@ -435,7 +452,25 @@ export function ChatToolsPopover({
     if (toolsOpen && user && !user.anon) void mcpRefresh()
   }, [toolsOpen, user, mcpRefresh])
 
-  const shownSource = allSources.find((s) => sources.includes(s)) ?? sources[0]
+  // Sandbox has its own row in the menu root, so it is not part of `allSources`.
+  //
+  // On a thread page the value is the thread's, not the composer's: sources are
+  // frozen on `threads.metadata` at creation, and the store holds the *new-chat*
+  // selection. Showing the store here would claim a thread had sandbox when it
+  // did not (or vice versa), and toggling it would change nothing — admission
+  // reads the frozen set. So a thread shows its frozen value, read-only, and the
+  // control explains why.
+  const isThreadView = view === 'chat'
+  const frozenSources: Source[] | null = Array.isArray(
+    (currentMetadata as { sources?: unknown } | null)?.sources,
+  )
+    ? ((currentMetadata as { sources: Source[] }).sources)
+    : null
+  // A thread shows what it started with; only a new chat shows the live toggle.
+  const effectiveSources: Source[] = isThreadView && frozenSources ? frozenSources : sources
+  const sandboxOn = effectiveSources.includes('sandbox')
+  // Sandbox is fixed once the thread exists, and a guest can never run it at all.
+  const sandboxLocked = Boolean(user?.anon) || isThreadView
   const activeConnectionCount = useMcpStore(
     (s) => s.servers.filter((server) => s.activeServers[server.id]).length,
   )
@@ -485,9 +520,59 @@ export function ChatToolsPopover({
           <NavRow
             icon={Globe}
             label="Sources"
-            value={sources.length === 0 ? 'Off' : sources.length > 1 ? `${sources.length} on` : sourceConfig[sources[0]].label}
+            value={(() => {
+              // A thread shows what it was started with; only a new chat shows
+              // the composer's current selection.
+              const data = effectiveSources.filter((s) => s !== 'sandbox')
+              if (data.length === 0) return 'Off'
+              if (data.length > 1) return `${data.length} on`
+              return sourceConfig[data[0]].label
+            })()}
             onClick={() => setPanel('sources')}
           />
+          {/*
+            Sandbox is compute, not a source — it runs code and produces files
+            rather than reaching out for information — so it gets a direct
+            toggle here instead of a row in the Sources list. It is a default-on
+            control: a user should not have to discover it before asking for a
+            chart or a PDF.
+          */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={sandboxOn}
+            disabled={sandboxLocked}
+            onClick={() => {
+              if (sandboxLocked) return
+              setSources(
+                sandboxOn ? sources.filter((s) => s !== 'sandbox') : [...sources, 'sandbox'],
+              )
+            }}
+            title={
+              user?.anon
+                ? 'Sign in to run code'
+                : isThreadView
+                  ? 'Fixed for this chat — it was chosen when the chat started. Start a new chat to change it.'
+                  : 'Run code and produce downloadable files in this chat'
+            }
+            className={cn(
+              ROW,
+              sandboxLocked ? 'cursor-default' : 'cursor-pointer',
+              sandboxLocked
+                ? 'text-muted-foreground'
+                : 'text-foreground hover:bg-muted/60',
+              sandboxOn ? 'bg-muted' : '',
+            )}
+          >
+            {sandboxOn ? <ActiveRail /> : null}
+            <RowIcon icon={TerminalSquare} />
+            <span className="min-w-0 flex-1 truncate font-medium">Sandbox</span>
+            {sandboxLocked ? (
+              <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            ) : (
+              <Switch checked={sandboxOn} size="sm" tabIndex={-1} aria-hidden className="pointer-events-none" />
+            )}
+          </button>
           <NavRow icon={LayoutGrid} label="Connections" onClick={() => setPanel('connections')} />
           <NavRow
             icon={Layers}
@@ -508,7 +593,12 @@ export function ChatToolsPopover({
         <div className="flex min-h-0 flex-1 flex-col">
           <PanelHeader title="Sources" onBack={() => setPanel(null)} />
           <div className="min-h-0 flex-1 overflow-y-auto p-1">
-            <SourceCheckboxList sources={sources} onChange={setSources} isAnon={user?.anon} />
+            <SourceCheckboxList
+              sources={effectiveSources}
+              onChange={setSources}
+              isAnon={user?.anon}
+              readOnly={isThreadView}
+            />
           </div>
         </div>
       ) : panel === 'connections' ? (
@@ -571,11 +661,14 @@ export function ChatToolsPopover({
     </>
   )
 
+  // The badge reports data sources only — sandbox is a control, not a source, so
+  // counting it here made the pill read "2" for one real source.
+  const badgeSources = effectiveSources.filter((s) => s !== 'sandbox')
   const sourceLabel = user?.anon
     ? 'Sources — sign in for more'
-    : sources.length === 0
+    : badgeSources.length === 0
       ? 'No sources'
-      : sources.map((s) => sourceConfig[s].label).join(', ')
+      : badgeSources.map((s) => sourceConfig[s].label).join(', ')
 
   return (
     <Popover
@@ -628,17 +721,17 @@ export function ChatToolsPopover({
                     />
                   }
                 >
-                  {sources.length === 0 ? (
+                  {badgeSources.length === 0 ? (
                     <Layers className="size-3.5 text-muted-foreground" />
                   ) : (
                     <>
                       {(() => {
-                        const Shown = sourceIcons[shownSource]
+                        const Shown = sourceIcons[badgeSources[0]]
                         return <Shown className="size-3.5 text-muted-foreground" />
                       })()}
-                      {sources.length > 1 ? (
+                      {badgeSources.length > 1 ? (
                         <span className="text-xs tabular-nums text-foreground">
-                          +{sources.length - 1}
+                          +{badgeSources.length - 1}
                         </span>
                       ) : null}
                     </>

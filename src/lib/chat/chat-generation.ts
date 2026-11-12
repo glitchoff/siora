@@ -909,6 +909,9 @@ export class ChatGeneration {
 				title,
 				modeId,
 				modelSlug: model.value,
+				// Frozen onto the thread row at creation. `prepared.body.sources`
+				// is what the composer sent, already filtered by admission.
+				sources: prepared.body.sources ?? [],
 				message,
 				clientMessages,
 				previousDbMessagesRaw,

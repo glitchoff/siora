@@ -333,16 +333,28 @@ async function buildTools(
   // Sandbox session: only when the sandbox source is active, the user is
   // authenticated, and a thread exists. One session object is shared by all
   // five sandbox tools (mirrors siora-chat). DO-RPC has nothing to close.
-  let closeSandbox: () => Promise<void> = async () => {}
-  let sandboxSessionRef: import('#/lib/sandbox/session').SandboxSession | undefined
+  //
   // A sandbox tool needs a session whether the user turned the sandbox source on
   // or a fixed-tool agent simply names `sandbox_*` in its list. Keying only off
   // `sources` left every agent tool with no session, and the first call threw
   // "No sandbox session in context" — which killed the stream with a canceled
   // socket rather than a visible error.
-  const needsSandbox =
+  //
+  // `sandbox` is now a default source, so a guest arrives with it on. A guest
+  // has no session to attach, so the tools would be callable with no
+  // `toolsContext` — the same mid-stream throw. Drop them rather than offer a
+  // tool that cannot run.
+  const wantsSandbox =
     sources.includes('sandbox' as Source) || names.some((n) => n.startsWith('sandbox_'))
-  if (needsSandbox && userId && threadId) {
+  const hasSandbox = wantsSandbox && Boolean(userId && threadId)
+  if (wantsSandbox && !hasSandbox) {
+    for (const name of Object.keys(tools)) {
+      if (name.startsWith('sandbox_')) delete tools[name]
+    }
+  }
+  let closeSandbox: () => Promise<void> = async () => {}
+  let sandboxSessionRef: import('#/lib/sandbox/session').SandboxSession | undefined
+  if (wantsSandbox && userId && threadId) {
     const { SandboxSession } = await import('#/lib/sandbox/session')
     const session = new SandboxSession(userId, threadId)
     sandboxSessionRef = session

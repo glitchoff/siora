@@ -39,7 +39,7 @@ import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getThread } from '#/lib/db/threads.ts'
 import { getToolsForSources } from '#/lib/tools'
-import type { Source } from '#/lib/tools/group-config'
+import { sourceConfig, sourceAllowsGuest, type Source } from '#/lib/tools/group-config'
 import {
   modeHasFixedTools,
   modeAllowsMcp,
@@ -331,14 +331,49 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // itself a disclosure. A new thread genuinely has no row yet, so `isNew`
   // skips the check.
   let previousDbMessagesRaw: StoredMessage[] = []
+  // Sources are frozen on the thread row at creation (see `prepareConversation`),
+  // so an existing thread ignores whatever the composer currently has toggled.
+  // The composer's source control is a new-chat decision; honouring a later
+  // toggle here would change the tool set mid-conversation. Null means "no
+  // frozen set" (a thread created before this shipped) — fall back to the
+  // request in that case rather than stripping every source.
+  let frozenSources: Source[] | null = null
   if (userId && threadId && !isNew) {
     const thread = await getThread(userId, threadId)
     if (!thread) {
       console.log('[api/chat] rejected: thread not owned by caller', { userId, threadId })
       return { error: jsonError('Thread not found', 404) }
     }
+    const stored = (thread.metadata as { sources?: unknown } | null)?.sources
+    if (Array.isArray(stored)) {
+      frozenSources = stored.filter((s): s is Source => typeof s === 'string') as Source[]
+    }
     previousDbMessagesRaw = await listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT })
   }
+
+  // The sources this turn actually runs with.
+  //
+  // Three rules, in order:
+  //
+  // 1. A frozen thread wins over the request. The composer's source control is
+  //    a new-chat decision; honouring a later toggle would change the tool set
+  //    mid-conversation. `frozenSources` is null for a thread created before
+  //    this shipped, so those fall back to the request rather than losing every
+  //    source.
+  // 2. Unknown names are dropped. `sources` comes straight from the request
+  //    body, and anything not in `sourceConfig` has no tools behind it — better
+  //    to ignore it than to carry it into metadata or a prompt section.
+  // 3. A guest only gets `GUEST_SOURCES`. `sandbox` is default-on now, so a
+  //    signed-out visitor arrives with it set, but a sandbox session needs a
+  //    user id and a thread row; without one the tools throw mid-stream.
+  //
+  // This is admission, so it is the only place that decides — downstream code
+  // trusts `effectiveSources` rather than re-filtering.
+  const effectiveSources: Source[] = (frozenSources ?? sources ?? []).filter(
+    (s): s is Source =>
+      Object.prototype.hasOwnProperty.call(sourceConfig, s) &&
+      (!isAnon || sourceAllowsGuest(s)),
+  )
 
   if (!message && !clientMessages?.length) {
     return { error: jsonError('No message in request', 400) }
@@ -387,7 +422,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         modelSlug: model.value,
       })
     : await getToolsForSources(
-        sources ?? [],
+        effectiveSources,
         userId ?? undefined,
         threadId ?? null,
         enabledSkills,
