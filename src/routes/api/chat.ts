@@ -9,6 +9,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
 import { prepareChatRequest, COUNTRY_HEADER } from '#/lib/chat/prepare-request.ts'
+import { streamGuestGeneration } from '#/lib/chat/guest-generation.ts'
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
   try {
@@ -25,6 +26,14 @@ export const Route = createFileRoute('/api/chat')({
       POST: async ({ request }: ServerRouteContext) => {
         const prepared = await prepareChatRequest(request)
         if ('error' in prepared) return prepared.error
+
+        // A guest owns nothing — no thread row, no history, no transcript — so
+        // there is nothing for a Durable Object to host. Stream straight back
+        // from the Worker instead. See `#/lib/chat/guest-generation` for why
+        // this is the right boundary and what the DO route cost guests.
+        if (prepared.isAnon) {
+          return streamGuestGeneration(prepared)
+        }
 
         const { threadId } = prepared
         if (!threadId) {

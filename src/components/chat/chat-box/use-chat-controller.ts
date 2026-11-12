@@ -21,6 +21,7 @@ import { useTaskStore } from "#/lib/stores/tasks";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
+import { readGuestStream } from "#/lib/chat/guest-stream.ts";
 import { fetchThreadPayload } from "#/lib/chat-api";
 import { useSourceStore } from "#/lib/stores/source";
 import { isCouncilMode } from "#/lib/modes/catalog";
@@ -276,7 +277,10 @@ useEffect(() => {
       // in the DO's getWebSockets() when the generation's first chunk
       // broadcasts. Connecting after the POST races the generation and can
       // miss every chunk (the "second message gets nothing" bug).
-      ensureStream(threadId);
+      //
+      // Guests have no socket at all — their reply comes back on the POST
+      // response (see `#/lib/chat/guest-stream`).
+      if (!user?.anon) ensureStream(threadId);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -296,17 +300,51 @@ useEffect(() => {
             ...(isNew ? { isNew: true, title: currentTitle } : {}),
           }),
         });
+
+        // A guest streams from the response body. `readGuestStream` handles a
+        // non-OK status itself, so this returns before the shared checks below.
+        if (user?.anon) {
+          setStatus("streaming");
+          await readGuestStream(res, {
+            onMessage: (message) => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              upsertAssistant(message);
+            },
+            onDone: () => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              setStatus("ready");
+            },
+            onError: (err) => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              setStatus("error");
+              setError(err);
+            },
+          });
+          return;
+        }
+
         if (!res.ok) {
           const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errBody.error ?? "Failed to start generation");
+          // A 409 means this thread is already generating (double send, retry,
+          // another tab). The socket opened before the POST never received a
+          // `start` frame, so leaving it attached strands the next send —
+          // `ensureStream` would reuse a socket with no stream on it.
+          throw new Error(
+            res.status === 409
+              ? "A reply is already being generated in this thread."
+              : errBody.error ?? "Failed to start generation",
+          );
         }
       } catch (err) {
         console.error("[chat] send failed", err);
+        // Nothing was started: drop the pre-POST socket so the next send opens
+        // a clean one (TICKET-095).
+        closeStream();
         setStatus("error");
         setError(err instanceof Error ? err.message : "Failed to start generation");
       }
     },
-    [status, ensureStream, user?.anon],
+    [status, ensureStream, closeStream, user?.anon, upsertAssistant],
   );
 
   // ── Regenerate ────────────────────────────────────────────────────────────
@@ -330,8 +368,9 @@ useEffect(() => {
       const sources = useSourceStore.getState().sources;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-      // Attach the socket BEFORE the POST — same race as sendMessage.
-      ensureStream(threadId);
+      // Attach the socket BEFORE the POST — same race as sendMessage. Guests
+      // have no socket; their reply streams from the response.
+      if (!user?.anon) ensureStream(threadId);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -350,17 +389,45 @@ useEffect(() => {
             ...(selectedReasoning ? { reasoning: selectedReasoning } : {}),
           }),
         });
+
+        if (user?.anon) {
+          setStatus("streaming");
+          await readGuestStream(res, {
+            onMessage: (message) => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              upsertAssistant(message);
+            },
+            onDone: () => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              setStatus("ready");
+            },
+            onError: (err) => {
+              if (useChatStore.getState().currentId !== threadId) return;
+              setStatus("error");
+              setError(err);
+            },
+          });
+          return;
+        }
+
         if (!res.ok) {
           const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errBody.error ?? "Failed to start generation");
+          throw new Error(
+            res.status === 409
+              ? "A reply is already being generated in this thread."
+              : errBody.error ?? "Failed to start generation",
+          );
         }
       } catch (err) {
         console.error("[chat] regenerate failed", err);
+        // Same cleanup as sendMessage: a socket that never started a stream
+        // must not be reused by the next attempt (TICKET-095).
+        closeStream();
         setStatus("error");
         setError(err instanceof Error ? err.message : "Failed to start generation");
       }
     },
-    [status, ensureStream],
+    [status, ensureStream, closeStream, user?.anon, upsertAssistant],
   );
 
   // ── Error surface ────────────────────────────────────────────────────────

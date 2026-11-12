@@ -143,6 +143,15 @@ export function connectChatStream(
   const partialToolCalls = new Map<string, PartialToolCall>()
   let received = 0
   let emptyReplayFired = false
+  /**
+   * True once this connection has seen the `start` chunk of a generation.
+   *
+   * Distinct from `received > 0` (chunks *applied*): the pacer lags the socket,
+   * so a `chat:done` can arrive while a replay is still draining. This flag is
+   * set synchronously from the frame itself, which is what makes it safe to
+   * decide "is this an idle listener or a finished stream" (TICKET-096).
+   */
+  let startedGeneration = false
 
   function resetDraft() {
     messageId = null
@@ -151,6 +160,9 @@ export function connectChatStream(
     partialToolCalls.clear()
     intake = []
     doneFrame = false
+    // A reconnect replays from frame 0 and will send `start` again; until it
+    // does, this connection has not started a generation.
+    startedGeneration = false
   }
 
   function findToolPart(toolCallId: string): DraftToolPart | undefined {
@@ -258,6 +270,7 @@ export function connectChatStream(
         if (messageId && c.messageId && c.messageId !== messageId) {
           resetDraft()
         }
+        startedGeneration = true
         messageId = c.messageId ?? messageId
         emit(true)
         break
@@ -452,20 +465,33 @@ export function connectChatStream(
           handlers.onTask?.(payload.data)
           break
         case "chat:done":
-        case "chat:ready":
-          // Terminate only if this connection rendered something; a pure
-          // listener stays open for the next generation.
-          doneFrame = received > 0
-          if (!doneFrame) {
+        case "chat:ready": {
+          // `chat:done` means the SERVER has nothing more, not that this client
+          // has consumed everything. It must not terminate a stream with frames
+          // still queued: the pacer applies a few chunks per tick, so on a long
+          // replay the done frame can arrive mid-drain and truncate the reply
+          // (TICKET-096). Setting the flag and letting the pacer exit when the
+          // intake empties is the only safe order.
+          //
+          // The one case that must NOT terminate: a plain listener that never
+          // started a generation. The DO sends `chat:done` on every settle, and
+          // that socket has to stay open for the next turn. "Never started" is
+          // tracked explicitly rather than inferred from `received`, which is a
+          // count of applied chunks.
+          if (!startedGeneration) {
             console.debug("[stream] idle done frame — listening on")
-            // A replay that comes back empty means the generation finished
-            // and the DO reclaimed its storage — the answer is in the DB.
+            // A replay that comes back empty means the generation finished and
+            // the DO reclaimed its storage — the answer is in the DB.
             if (replay && !emptyReplayFired) {
               emptyReplayFired = true
               handlers.onEmptyReplay?.()
             }
+            break
           }
+          doneFrame = true
+          if (intake.length === 0) finish("done")
           break
+        }
         default:
           break
       }
