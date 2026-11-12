@@ -88,6 +88,26 @@ const connectorPages = () => {
 const BUILD_ONLY_HYPERDRIVE_PLACEHOLDER =
   'postgresql://postgres:postgres@127.0.0.1:5432/postgres'
 
+/**
+ * Keep `standardwebhooks` out of the SSR dep optimizer.
+ *
+ * It is a CJS package (stablelib/base64, fast-sha256), so Vite pre-bundles it
+ * for the `ssr` environment into `node_modules/.vite/deps_ssr`. The Cloudflare
+ * plugin forces `ignoreOutdatedRequests: true` for that environment, and on
+ * Windows the optimizer commit renames `deps_ssr` on the event loop. That opens
+ * a window where a request for the entry fails with "The file does not exist at
+ * ... which is in the optimize deps directory" -- after which Vite's module
+ * runner caches the failed fetch and every request dies for the session.
+ *
+ * Imported from one dynamic route, so it is not worth a pre-bundle. Excluded,
+ * Vite transforms it per-request, which also resolves it from its real path so
+ * its `./timing_safe_equal` sibling import works.
+ *
+ * NOTE: only set for `serve`. The plugin merges this into `build` too, where an
+ * externalized dep would be a bare import workerd cannot resolve.
+ */
+const SSR_OPTIMIZE_DEPS_EXCLUDE = ['standardwebhooks']
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const isBuild = command === 'build'
@@ -113,6 +133,9 @@ export default defineConfig(({ command, mode }) => {
     resolve: { tsconfigPaths: true },
     environments: {
       ssr: {
+        optimizeDeps: {
+          ...(isBuild ? {} : { exclude: SSR_OPTIMIZE_DEPS_EXCLUDE }),
+        },
         build: {
           rolldownOptions: {
             output: {
