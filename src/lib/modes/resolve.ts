@@ -9,22 +9,21 @@ import { getMode } from './registry'
 import { isCouncilMode } from './catalog'
 import type { ModeActionType, ModeConfig } from './types'
 import { COUNCIL_MAX_STEPS } from './model-council/synthesis'
-import type { Source } from '#/lib/tools/group-config'
 import { buildSystemPrompt, type UserContext } from '#/lib/ai/system'
 
 /** Build the system prompt for a mode, falling back to the standard prompt. */
 export function buildModeSystemPrompt(
   modeId: string | undefined,
-  ctx: { sources: Source[]; user?: UserContext | null },
+  ctx: { user?: UserContext | null },
 ): string | null {
   if (!modeId) return null
   const mode = getMode(modeId)
   if (!mode) return null
-  if (mode.buildInstructions) return mode.buildInstructions({ sources: ctx.sources, user: ctx.user })
-  return buildSystemPrompt(ctx.sources, ctx.user)
+  if (mode.buildInstructions) return mode.buildInstructions({ user: ctx.user })
+  return buildSystemPrompt(ctx.user)
 }
 
-/** True when a mode has a fixed tool budget that overrides user sources. */
+/** True when a mode has a fixed tool budget that overrides the chat default. */
 export function modeHasFixedTools(modeId: string | undefined): boolean {
   if (!modeId) return false
   const mode = getMode(modeId)

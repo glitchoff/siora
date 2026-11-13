@@ -22,17 +22,12 @@ import {
   SquarePen,
 } from 'lucide-react'
 import { uuidv7 } from 'uuidv7'
-import { sourceConfig, type Source } from '#/lib/tools/group-config'
-import { useSourceStore } from '#/lib/stores/source'
 import { useCommandMenuStore } from '#/lib/stores/command-menu'
-import { useAuthModal } from '#/lib/stores/auth-modal'
-import { useUser } from '#/lib/use-user'
 import { goToNewChat, goTo, goToThread } from '#/lib/router'
-import { sourceIcons } from '#/components/chat/source-visuals'
 import { cn } from '#/lib/utils'
 import { Kbd } from '#/components/ui/kbd'
 
-type ComposerCommandGroup = 'actions' | 'sources' | 'navigate'
+type ComposerCommandGroup = 'actions' | 'navigate'
 
 export interface ComposerCommand {
   id: string
@@ -49,41 +44,16 @@ export interface ComposerCommand {
 
 const GROUP_LABELS: Record<ComposerCommandGroup, string> = {
   actions: 'Actions',
-  sources: 'Sources',
   navigate: 'Go to',
 }
-
-/**
- * Data sources offered in the command menu. `sandbox` is absent on purpose: it
- * is compute, not a source, and lives on its own row in the `+` menu instead
- * (see `chat-tools-popover.tsx`).
- */
-const ALL_SOURCES: Source[] = [
-  'web',
-  'academic',
-  'code',
-  'entertainment',
-  'sports',
-  'crypto',
-]
 
 const SLASH_QUERY_MAX = 20
 
 interface BuildArgs {
-  isAnon: boolean
-  sources: Source[]
-  toggleSource: (source: Source) => void
-  openAuthModal: () => void
   closeMenu: () => void
 }
 
-function buildCommands({
-  isAnon,
-  sources,
-  toggleSource,
-  openAuthModal,
-  closeMenu,
-}: BuildArgs): ComposerCommand[] {
+function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
   const commands: ComposerCommand[] = [
     {
       id: 'new-chat',
@@ -99,30 +69,6 @@ function buildCommands({
       },
     },
   ]
-
-  for (const source of ALL_SOURCES) {
-    const config = sourceConfig[source]
-    const locked = isAnon && source !== 'web'
-    commands.push({
-      id: `source-${source}`,
-      label: config.label,
-      description: isAnon && source === 'web' ? 'Always on for guests' : config.description,
-      group: 'sources',
-      icon: sourceIcons[source],
-      keywords: [source, 'source', 'toggle', 'search', ...config.label.toLowerCase().split(/\s+/)],
-      slash: `/${source}`,
-      active: sources.includes(source),
-      run: () => {
-        if (locked || (isAnon && source === 'web')) {
-          if (locked) openAuthModal()
-          closeMenu()
-          return
-        }
-        toggleSource(source)
-        closeMenu()
-      },
-    })
-  }
 
   const destinations: {
     id: string
@@ -158,23 +104,9 @@ function buildCommands({
 }
 
 export function useComposerCommands(): ComposerCommand[] {
-  const { user } = useUser()
-  const { open: openAuthModal } = useAuthModal()
-  const sources = useSourceStore((s) => s.sources)
-  const toggleSource = useSourceStore((s) => s.toggleSource)
   const close = useCommandMenuStore((s) => s.close)
 
-  return useMemo(
-    () =>
-      buildCommands({
-        isAnon: !!user?.anon,
-        sources,
-        toggleSource,
-        openAuthModal,
-        closeMenu: close,
-      }),
-    [user?.anon, sources, toggleSource, openAuthModal, close],
-  )
+  return useMemo(() => buildCommands({ closeMenu: close }), [close])
 }
 
 export function fuzzyScore(query: string, target: string): number | null {

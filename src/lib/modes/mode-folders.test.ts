@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
  * Structural tests over the mode folders on disk.
@@ -11,7 +12,9 @@ import { join } from 'node:path'
  * exactly the "everything on" behaviour these agents exist to avoid. Neither
  * failure throws, so nothing else catches it.
  */
-const MODES_DIR = new URL('.', import.meta.url).pathname
+// `new URL(...).pathname` yields `/D:/Projects/...` on Windows, and `join` then
+// produces `D:\D:\Projects\...`. `fileURLToPath` handles the drive letter.
+const MODES_DIR = fileURLToPath(new URL('.', import.meta.url))
 
 const MODE_DIRS = readdirSync(MODES_DIR).filter((name) => {
   const p = join(MODES_DIR, name)

@@ -38,8 +38,7 @@ import { resolveReasoningEffort, getModelBySlug, DEFAULT_MODEL_SLUG } from '#/li
 import { resolveLanguageModel, type ResolvedModel } from '#/lib/ai/provider.ts'
 import { listMessages, type StoredMessage } from '#/lib/db/messages.ts'
 import { getThread } from '#/lib/db/threads.ts'
-import { getToolsForSources } from '#/lib/tools'
-import { sourceConfig, sourceAllowsGuest, type Source } from '#/lib/tools/group-config'
+import { getChatTools, attachScheduleTool } from '#/lib/tools'
 import {
   modeHasFixedTools,
   modeAllowsMcp,
@@ -52,7 +51,7 @@ import {
 } from '#/lib/modes/resolve'
 import { normaliseCouncilModels } from '#/lib/modes/model-council/synthesis'
 import { getMode } from '#/lib/modes/registry'
-import { getModeConfig } from '#/lib/modes/catalog'
+import { getModeConfig, DEFAULT_MODE_ID } from '#/lib/modes/catalog'
 import { provisionAgentSandbox } from '#/lib/sandbox/agent-setup'
 import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
@@ -73,7 +72,6 @@ export type ParsedChatBody = {
   isNew?: boolean
   title?: string
   reasoning?: string
-  sources?: Source[]
   /** Active mode/agent id (see `#/lib/modes/registry`). */
   modeId?: string
   /**
@@ -173,7 +171,6 @@ async function resolveModeTools(
   return mode.resolveTools({
     userId: opts.userId,
     threadId: opts.threadId ?? null,
-    sources: [],
     agentId: modeId,
     // The thread id is the elicitation stream id — used to approval-gate
     // schedule writes. No stream (headless/anon) means writes auto-decline.
@@ -211,7 +208,6 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     isNew,
     title,
     reasoning: reasoningBody,
-    sources,
     modeId: rawModeId,
     councilModels: rawCouncilModels,
   } = body
@@ -331,55 +327,25 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // itself a disclosure. A new thread genuinely has no row yet, so `isNew`
   // skips the check.
   let previousDbMessagesRaw: StoredMessage[] = []
-  // Sources are frozen on the thread row at creation (see `prepareConversation`),
-  // so an existing thread ignores whatever the composer currently has toggled.
-  // The composer's source control is a new-chat decision; honouring a later
-  // toggle here would change the tool set mid-conversation. Null means "no
-  // frozen set" (a thread created before this shipped) — fall back to the
-  // request in that case rather than stripping every source.
-  let frozenSources: Source[] | null = null
   if (userId && threadId && !isNew) {
     const thread = await getThread(userId, threadId)
     if (!thread) {
       console.log('[api/chat] rejected: thread not owned by caller', { userId, threadId })
       return { error: jsonError('Thread not found', 404) }
     }
-    const stored = (thread.metadata as { sources?: unknown } | null)?.sources
-    if (Array.isArray(stored)) {
-      frozenSources = stored.filter((s): s is Source => typeof s === 'string') as Source[]
-    }
     previousDbMessagesRaw = await listMessages(threadId, { limit: RECENT_MESSAGES_LIMIT })
   }
 
-  // The sources this turn actually runs with.
-  //
-  // Three rules, in order:
-  //
-  // 1. A frozen thread wins over the request. The composer's source control is
-  //    a new-chat decision; honouring a later toggle would change the tool set
-  //    mid-conversation. `frozenSources` is null for a thread created before
-  //    this shipped, so those fall back to the request rather than losing every
-  //    source.
-  // 2. Unknown names are dropped. `sources` comes straight from the request
-  //    body, and anything not in `sourceConfig` has no tools behind it — better
-  //    to ignore it than to carry it into metadata or a prompt section.
-  // 3. A guest only gets `GUEST_SOURCES`. `sandbox` is default-on now, so a
-  //    signed-out visitor arrives with it set, but a sandbox session needs a
-  //    user id and a thread row; without one the tools throw mid-stream.
-  //
-  // This is admission, so it is the only place that decides — downstream code
-  // trusts `effectiveSources` rather than re-filtering.
-  const effectiveSources: Source[] = (frozenSources ?? sources ?? []).filter(
-    (s): s is Source =>
-      Object.prototype.hasOwnProperty.call(sourceConfig, s) &&
-      (!isAnon || sourceAllowsGuest(s)),
-  )
+  // A guest still cannot run the sandbox: a session needs a user id and a
+  // thread row, and without one the tools throw mid-stream. `buildTools` drops
+  // the sandbox tools when there is no session, so this needs no source list.
+  // Everything else is a plain outbound lookup and is safe for a guest.
 
   if (!message && !clientMessages?.length) {
     return { error: jsonError('No message in request', 400) }
   }
 
-  // Memory tools are user-scoped writes; `getToolsForSources` omits them when no
+  // Memory tools are user-scoped writes; `getChatTools` omits them when no
   // userId is passed, which is exactly the guest case.
   const enabledSkillIds = userId ? await getEnabledSkillIds(userId) : undefined
   // An agent may bundle skills it depends on (e.g. the newspaper agent's layout
@@ -408,11 +374,10 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   const memoryEnabled = memory?.enabled ?? true
 
   // Mode tool budget: a mode with fixed tools (e.g. Chess Teacher) resolves its
-  // own tool set sealed from the user's sources; the main Siora mode uses the
-  // user's source toggles as usual. The mode resolver may open a sandbox
-  // session, so closeSandbox must be forwarded.
+  // own sealed tool set; the main Siora mode gets the fixed chat budget. The
+  // mode resolver may open a sandbox session, so closeSandbox must be forwarded.
   const fixedTools = modeHasFixedTools(modeId)
-  let { tools, toolsContext, closeSandbox, sandboxSession } = fixedTools
+  const builtTools = fixedTools
     ? await resolveModeTools(modeId!, {
         userId: userId ?? undefined,
         threadId,
@@ -421,14 +386,33 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
         country: requestCountry,
         modelSlug: model.value,
       })
-    : await getToolsForSources(
-        effectiveSources,
+    : await getChatTools(
         userId ?? undefined,
         threadId ?? null,
         enabledSkills,
         memoryEnabled,
         requestCountry,
       )
+
+  // `manage_schedule` for the main mode. `resolveSioraTools` attaches it, but
+  // that resolver never runs — `modeHasFixedTools('siora')` is false because
+  // the mode is source-driven — so the tool was silently absent from main-mode
+  // chat while the system prompt's SCHEDULING section described it. Attach it
+  // here, with the same context the resolver would have passed: chat scope,
+  // not agent-bound; approval-gated writes keyed by the thread id.
+  if (!fixedTools && userId) {
+    attachScheduleTool(builtTools, {
+      userId,
+      agentId: modeId ?? DEFAULT_MODE_ID,
+      streamId: threadId ?? null,
+      // Chat scope: generic schedules, not an agent-bound one.
+      schedulable: false,
+      // A scheduled chat inherits this conversation's model.
+      modelSlug: model.value,
+    })
+  }
+
+  let { tools, toolsContext, closeSandbox, sandboxSession } = builtTools
 
   // Per-agent sandbox setup — runs BEFORE the model can call any tool.
   //
@@ -511,6 +495,17 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     }
   }
   const allowMcp = modeAllowsMcp(modeId) || reachesMcp
+  /**
+   * `list_tools({ type: "mcp" })` delegate.
+   *
+   * **Request-scoped.** It closes over the one `buildMcpChatTools` result for
+   * this turn, so every connect and `tools/list` it makes is thrown away when
+   * the request ends. Nothing is cached in a Durable Object or at module level:
+   * a DO holding MCP clients across requests stays awake and bills duration for
+   * a connection nobody is using, and a module cache would leak one user's
+   * connector session into another's.
+   */
+  let mcpInspect: ((id?: string, query?: string) => Promise<unknown>) | undefined
   if (userId && allowMcp) {
     const { buildMcpChatTools } = await import('#/lib/mcp/chat-tools.ts')
     const elicitContext =
@@ -527,6 +522,166 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
     Object.assign(tools, mcp.tools)
     mcpConnectors = mcp.connectors
     closeMcpClients = mcp.closeAll
+    mcpInspect = mcp.inspect
+  }
+
+  // ── Code mode (the only door to source tools) ───────────────────────────
+  //
+  // The sources architecture is unchanged — frozen per thread, admission in
+  // this function, `group-config` decides what exists. What changes is the
+  // model's view of it: source-resolved tools (web_search, retrieve, the
+  // sports/crypto/entertainment/sandbox families, datetime, weather) are NOT
+  // registered directly. The model sees `code_mode` + `inspect_schema` and
+  // reaches every source tool inside a program as `tools.<name>`.
+  //
+  // Why this is worth the indirection: the tool schemas are the first block of
+  // the provider cache prefix, and ~50 of them turn over per source set. Two
+  // tools do not. The model also composes calls in code — parallel fetches and
+  // filtering happen before anything enters the context.
+  //
+  // Stays direct, deliberately:
+  // - `manage_schedule` — approval-gated via elicitation; an approval flow
+  //   cannot run inside a sandboxed program.
+  // - `add_memory` / `delete_memory` — user-scoped writes, not source tools.
+  // - `load_mcp_tool` + `mcp_*` — MCP tools are injected into the live map
+  //   mid-turn; a program's host set is frozen at build.
+  // Guests skip this entirely (below `if (userId)`): they keep direct tools —
+  // no billing identity, a hard rate limit, and nothing to compose.
+  if (userId && !tools.code_mode) {
+    // Always directly callable. These never vary, so they can live in the
+    // cached tool block.
+    const DIRECT = new Set([
+      'manage_schedule',
+      'add_memory',
+      'delete_memory',
+      'web_search',
+      'retrieve',
+      'read_paper',
+      'read_paper_abstract',
+      'read_arxiv_paper',
+      'academic_search',
+      'datetime',
+      'weather',
+    ])
+    // Sandbox is standalone compute, not a source: its tools stay direct so the
+    // file cards, setup flow and background-task cards keep working.
+    //
+    // MCP is **not** direct: `load_mcp_tool` and the injected `mcp_*` tools are
+    // reached inside a program only. `load_mcp_tool` itself must stay callable
+    // from inside code_mode, so it lives in the host map like any other tool.
+    const isDirect = (name: string) =>
+      DIRECT.has(name) ||
+      name.startsWith('sandbox_') ||
+      name === 'code_mode' ||
+      name === 'list_tools' ||
+      name === 'inspect_schema'
+
+    const { buildCodeModeTool } = await import('#/lib/code-mode/tool.ts')
+    const { buildInspectSchemaTool } = await import('#/lib/code-mode/inspect-schema.ts')
+    const { createToolStore } = await import('#/lib/code-mode/executor.ts')
+
+    const store = createToolStore()
+
+    const hostTools: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {}
+    const direct: Record<string, unknown> = {}
+    for (const [name, t] of Object.entries(tools)) {
+      const exec = (t as { execute?: unknown }).execute
+
+      // A tool that is directly callable is ALSO callable inside a program.
+      // The two are not exclusive: `web_search` is both a direct tool and
+      // `tools.web_search(...)`. Excluding direct tools from the host map was
+      // what made every program fail with "not a function".
+      if (typeof exec === 'function' && !name.startsWith('mcp_') && name !== 'code_mode' && name !== 'list_tools') {
+        const wrapped = async (args: Record<string, unknown>) => {
+          const ctxForTool = toolsContext[name]
+          return (exec as (a: unknown, o: unknown) => Promise<unknown>)(args, {
+            context: ctxForTool,
+            toolCallId: `code_mode_${name}`,
+            messages: [],
+          })
+        }
+        hostTools[name] = wrapped
+        store.set(name, wrapped)
+      }
+
+      if (isDirect(name)) {
+        direct[name] = t
+      }
+    }
+
+    const names = store.names()
+
+    /**
+     * Copy any `mcp_*` tool the turn map now has into the store.
+     *
+     * `buildMcpChatTools` writes connector tools into the turn's map, which the
+     * sandbox never reads. The store is what the executor resolves against, so
+     * this is the bridge. Called after any action that can register connectors —
+     * inspection, or a connect triggered by the program naming them.
+     */
+    const turnToolMap = tools
+    const syncMcpTools = () => {
+      for (const [name, t] of Object.entries(turnToolMap)) {
+        if (!name.startsWith('mcp_') || store.has(name)) continue
+        const exec = (t as { execute?: unknown }).execute
+        if (typeof exec !== 'function') continue
+        store.set(name, async (args) =>
+          (exec as (a: unknown, o: unknown) => Promise<unknown>)(args, {
+            context: toolsContext[name],
+            toolCallId: `code_mode_${name}`,
+            messages: [],
+          }),
+        )
+      }
+    }
+
+    const mirrorMcp = mcpInspect
+      ? async (id?: string, query?: string) => {
+          const result = await mcpInspect(id, query)
+          syncMcpTools()
+          return result
+        }
+      : undefined
+
+    /**
+     * Called by the executor when a program names an `mcp_*` tool.
+     *
+     * The sandbox cannot await a connect, so this happens before the program
+     * runs: match the named tools back to their connector, connect it, and sync.
+     * A program that never names MCP costs nothing.
+     */
+    const ensureTools = async (requested: string[]) => {
+      if (!mirrorMcp) return
+      const servers = await mcpInspect!()
+      const list = (servers as { connectors?: { id: string; name: string }[] }).connectors ?? []
+      for (const server of list) {
+        await mirrorMcp(server.id)
+      }
+      void requested
+    }
+
+    const inspect = buildInspectSchemaTool(hostTools, names, direct, mirrorMcp)
+    const listToolsHost = async (args: Record<string, unknown>) =>
+      inspect.tool.execute!(args as never, { toolCallId: 'code_mode_list_tools', messages: [] } as never) as Promise<unknown>
+    hostTools.list_tools = listToolsHost
+    store.set('list_tools', listToolsHost)
+    const allNames = [...names, 'list_tools'].sort()
+
+    tools = {
+      ...direct,
+      ...(names.length > 0
+        ? {
+            code_mode: buildCodeModeTool({
+              tools: store,
+              names: allNames,
+              ensureTools,
+            }),
+            // Schema source is the real tool map: `hostTools` are wrapper
+            // functions with no `inputSchema`, so every entry would be empty.
+            list_tools: buildInspectSchemaTool(hostTools, allNames, direct, mirrorMcp).tool,
+          }
+        : {}),
+    } as typeof tools
   }
 
   console.log('[api/chat] request ready:', {

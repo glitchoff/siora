@@ -11,7 +11,7 @@
  *   connection gate.
  * - `chat` — the default Siora mode, which has no agent behind it. Creates a
  *   *generic* scheduled prompt (`action.generic = true`) that runs in the
- *   default mode with the user's own sources. Several may coexist.
+ *   default mode. Several may coexist.
  *
  * Reads run freely. Writes are approval-gated via the existing elicitation
  * pattern so the user confirms before a timer starts spending credits.

@@ -1,5 +1,5 @@
 import { type Tool, type ToolSet } from 'ai'
-import { getActiveToolNames, commonTools, type Source } from '#/lib/tools/group-config'
+import { getActiveToolNames, commonTools, ENABLED_SOURCES } from '#/lib/tools/group-config'
 import type { SkillDef } from '#/lib/skills/catalog'
 
 export { datetimeTool } from './datetime'
@@ -104,10 +104,10 @@ import {
 } from './shared/code-tools'
 
 /**
- * Tool name → tool object. All ported tools live here; sources pull their
- * subset via `getActiveToolNames`.
+ * Tool name → tool object. All ported tools live here; the chat budget pulls
+ * its subset via `getActiveToolNames`.
  */
-const TOOL_REGISTRY: Record<string, Tool> = {
+export const TOOL_REGISTRY: Record<string, Tool> = {
   // common
   datetime: datetimeTool,
   weather: weatherTool,
@@ -219,12 +219,14 @@ function withFeatureTracking(
 }
 
 /**
- * Build the tool set + context for a set of active sources. `commonTools` are
- * always included; memory tools (and their userId context) are added for
- * authenticated users. Returns the tools object to pass to `streamText`.
+ * Build the tool set + context for a chat.
+ *
+ * There is no source argument: every chat runs the same budget (all of
+ * `ENABLED_SOURCES` plus `commonTools`), which is what makes the tool block
+ * cache-stable. A mode with fixed tools calls `buildToolsFromNames` instead.
+ * Memory tools (and their userId context) are added for authenticated users.
  */
-export async function getToolsForSources(
-  sources: Source[],
+export async function getChatTools(
   userId?: string,
   threadId?: string | null,
   enabledSkills?: SkillDef[],
@@ -232,10 +234,9 @@ export async function getToolsForSources(
   /** ISO-3166 alpha-2 from the edge; `web_search`'s regional default. */
   country?: string,
 ): Promise<BuiltTools> {
-  return buildTools(getActiveToolNames(sources), {
+  return buildTools(getActiveToolNames(ENABLED_SOURCES), {
     userId,
     threadId,
-    sources,
     enabledSkills,
     memoryEnabled,
     country,
@@ -245,21 +246,20 @@ export async function getToolsForSources(
 /**
  * Build tools from an explicit name list (used by mode/agent resolvers). Always
  * includes memory tools for authenticated users; sets up a sandbox session when
- * the sandbox source is active.
+ * the list names a sandbox tool.
  */
 export async function buildToolsFromNames(
   names: string[],
   opts: {
     userId?: string
     threadId?: string | null
-    sources?: Source[]
     enabledSkills?: SkillDef[]
     memoryEnabled?: boolean
     country?: string
   } = {},
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills, memoryEnabled, country } = opts
-  return buildTools(names, { userId, threadId, sources, enabledSkills, memoryEnabled, country })
+  const { userId, threadId, enabledSkills, memoryEnabled, country } = opts
+  return buildTools(names, { userId, threadId, enabledSkills, memoryEnabled, country })
 }
 
 /**
@@ -302,7 +302,6 @@ async function buildTools(
   opts: {
     userId?: string
     threadId?: string | null
-    sources?: Source[]
     enabledSkills?: SkillDef[]
     /** `false` omits the memory tools entirely (user turned memory off). */
     memoryEnabled?: boolean
@@ -310,7 +309,7 @@ async function buildTools(
     country?: string
   },
 ): Promise<BuiltTools> {
-  const { userId, threadId, sources = [], enabledSkills, memoryEnabled = true, country } = opts
+  const { userId, threadId, enabledSkills, memoryEnabled = true, country } = opts
   const tools: ToolSet = {}
   const toolsContext: Record<string, unknown> = {}
   for (const name of [...commonTools, ...names]) {
@@ -330,22 +329,19 @@ async function buildTools(
     toolsContext.add_memory = { userId }
     toolsContext.delete_memory = { userId }
   }
-  // Sandbox session: only when the sandbox source is active, the user is
-  // authenticated, and a thread exists. One session object is shared by all
-  // five sandbox tools (mirrors siora-chat). DO-RPC has nothing to close.
+  // Sandbox session: only when the user is authenticated and a thread exists.
+  // One session object is shared by all the sandbox tools (mirrors siora-chat).
+  // DO-RPC has nothing to close.
   //
-  // A sandbox tool needs a session whether the user turned the sandbox source on
-  // or a fixed-tool agent simply names `sandbox_*` in its list. Keying only off
-  // `sources` left every agent tool with no session, and the first call threw
-  // "No sandbox session in context" — which killed the stream with a canceled
-  // socket rather than a visible error.
+  // Keyed off the tool list, not a source: a fixed-tool agent names `sandbox_*`
+  // directly, and keying off a source left every agent tool with no session —
+  // the first call threw "No sandbox session in context", which killed the
+  // stream with a canceled socket rather than a visible error.
   //
-  // `sandbox` is now a default source, so a guest arrives with it on. A guest
-  // has no session to attach, so the tools would be callable with no
+  // A guest has no session to attach, so the tools would be callable with no
   // `toolsContext` — the same mid-stream throw. Drop them rather than offer a
   // tool that cannot run.
-  const wantsSandbox =
-    sources.includes('sandbox' as Source) || names.some((n) => n.startsWith('sandbox_'))
+  const wantsSandbox = names.some((n) => n.startsWith('sandbox_'))
   const hasSandbox = wantsSandbox && Boolean(userId && threadId)
   if (wantsSandbox && !hasSandbox) {
     for (const name of Object.keys(tools)) {

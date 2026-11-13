@@ -132,7 +132,8 @@ export const webSearchTool = tool({
   description:
     'Search the web for information. Returns ranked results with titles, URLs, and snippets. ' +
     "Accepts up to 3 queries in one call — use them for distinct angles of one question (e.g. ['X review', 'X price', 'X alternatives']). " +
-    "Write natural-language queries with temporal context when freshness matters (e.g. 'best laptops 2026').",
+    "Write natural-language queries with temporal context when freshness matters (e.g. 'best laptops 2026'). " +
+    'Set type: "academic" to search research papers instead of the web — then source picks the database (arxiv, pubmed, crossref, semantic_scholar), or leave it as "all" for research-grade search across them.',
   // Supplied by `buildTools` from the request's country. A plain object, not
   // `.optional()` — the AI SDK's contextSchema type rejects an optional root.
   contextSchema: z.object({ country: z.string().optional() }),
@@ -144,6 +145,20 @@ export const webSearchTool = tool({
       .describe(
         '1 to 3 search queries. One query for simple lookups; up to 3 when the question has distinct facets.',
       ),
+    type: z
+      .enum(['web', 'academic'])
+      .optional()
+      .default('web')
+      .describe(
+        'What to search. "web" (default) searches the open web. "academic" searches research papers — titles, authors, abstracts, venue, year, citation counts and PDF links.',
+      ),
+    source: z
+      .enum(['all', 'arxiv', 'semantic_scholar', 'crossref', 'pubmed'])
+      .optional()
+      .default('all')
+      .describe(
+        'Database for academic search. IGNORED unless type is "academic". "all" uses research-grade search and falls back across the databases; pick one only when domain coverage matters (e.g. "pubmed" for clinical/biology, "arxiv" for CS/physics/math).',
+      ),
     maxResults: z.number().optional().default(8),
     location: z
       .string()
@@ -154,7 +169,36 @@ export const webSearchTool = tool({
     language: z.string().optional().default('en'),
   }),
   toModelOutput: ({ output }) => {
-    const { results } = output as WebSearchOutput
+    // Academic results have a different shape (authors, year, venue, pdfUrl),
+    // so they get their own rendering rather than being squeezed into the web
+    // one and silently losing the fields a citation needs.
+    const out = output as WebSearchOutput & {
+      academic?: boolean
+      papers?: {
+        title?: string
+        authors?: string[] | string
+        year?: number | string
+        venue?: string
+        url?: string
+        pdfUrl?: string
+        citations?: number
+        abstract?: string
+      }[]
+    }
+    if (out.academic) {
+      const papers = out.papers ?? []
+      if (papers.length === 0) return { type: 'text' as const, value: 'No papers found.' }
+      const lines = papers.map((p, i) => {
+        const authors = Array.isArray(p.authors) ? p.authors.slice(0, 3).join(', ') : (p.authors ?? '')
+        const meta = [authors, p.year, p.venue, p.citations != null ? `${p.citations} citations` : null]
+          .filter(Boolean)
+          .join(' · ')
+        const link = p.pdfUrl ?? p.url ?? ''
+        return `${i + 1}. ${p.title ?? 'Untitled'}\n   ${meta}\n   ${link}\n   ${(p.abstract ?? '').slice(0, 240)}`
+      })
+      return { type: 'text' as const, value: lines.join('\n') }
+    }
+    const { results } = out
     const lines = (results ?? []).map(
       (r: SearchResult, i: number) =>
         `${i + 1}. ${r.title}\n   ${r.url}\n   ${(r.snippet ?? '').slice(0, 240)}`,
@@ -164,7 +208,36 @@ export const webSearchTool = tool({
       value: lines.length > 0 ? lines.join('\n') : 'No results found.',
     }
   },
-  execute: async ({ queries, maxResults, location, language }, { context }: { context?: unknown }) => {
+  execute: async (
+    { queries, type, source, maxResults, location, language },
+    { context }: { context?: unknown },
+  ) => {
+    // Academic branch. `source` only has meaning here — for a web search it is
+    // ignored entirely, which is what the schema says and what the model is
+    // told. Delegating to the academic tool keeps one implementation of the
+    // provider fallback chain.
+    if (type === 'academic') {
+      const { academicSearchTool } = await import('#/lib/tools/academic/academic-search')
+      const exec = academicSearchTool.execute
+      if (typeof exec !== 'function') {
+        throw new Error('Academic search is unavailable')
+      }
+      const query = queries.join(' ')
+      // The academic tool declares no `contextSchema`, so its options type
+      // requires a `Context` that has no shape. A cast is the honest way to
+      // call it from here; the alternative is exporting an untyped wrapper.
+      const res = (await exec(
+        { query, source, maxResults: Math.min(maxResults ?? 5, 10) },
+        { toolCallId: 'web_search_academic', messages: [] } as never,
+      )) as { results?: unknown[]; source?: string }
+      return {
+        academic: true as const,
+        papers: res.results ?? [],
+        queries,
+        source: res.source ?? 'academic',
+      } as unknown as WebSearchOutput
+    }
+
     // Precedence: what the model asked for, then the country detected at the
     // edge, then a last-resort default. The old code went straight to 'US',
     // which is why a user in India got US-ranked results.

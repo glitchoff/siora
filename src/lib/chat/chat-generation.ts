@@ -87,20 +87,10 @@ const MAX_STEPS = 20;
 /**
  * Tools a scheduled run gets.
  *
- * A schedule is unattended, so the tool set must be predictable: `web` is
- * always on (a scheduled research prompt without search is useless), and a
- * non-generic agent keeps whatever its own action declares. Memory tools are
- * added downstream for authenticated users and are not listed here.
+ * A schedule is unattended, so the tool set must be predictable — but it is the
+ * same fixed chat budget every conversation gets, so there is nothing to choose
+ * here. Memory tools are added downstream for authenticated users.
  */
-function scheduledSources(action: unknown): string[] {
-	const act = action as { generic?: boolean; sources?: unknown } | undefined
-	if (Array.isArray(act?.sources)) {
-		const declared = act.sources.filter((s): s is string => typeof s === "string")
-		if (declared.length > 0) return declared
-	}
-	// Generic scheduled chats (no agent behind them) always get web search.
-	return ["web"]
-}
 
 function buildScheduledPrompt(
 	agentId: string | undefined,
@@ -688,15 +678,6 @@ export class ChatGeneration {
 				modelSlug: body.model,
 				title: body.title ?? "Scheduled run",
 				isNew: body.isNew ?? true,
-				// A scheduled run has no composer, so it carries its own sources.
-				// Hardcoding [] left every schedule with only datetime+weather, so
-				// a research prompt correctly answered "I have no web search" —
-				// the model was right, the tool set was wrong.
-				//
-				// `web` gives web_search + retrieve. Memory tools (add_memory,
-				// delete_memory) are added automatically for an authenticated user
-				// by getToolsForSources, so they need no entry here.
-				sources: scheduledSources(body.action),
 				// Switches the agent to its unattended persona. Honoured only when the
 				// internal userId header is present (see prepare-request).
 				isScheduled: true,
@@ -873,20 +854,18 @@ export class ChatGeneration {
 				free: billing?.isFree ?? "guest",
 			});
 
-			const sources = prepared.body.sources ?? [];
 			// Mode-aware system prompt: sealed modes (chess/movie) get their own
 			// persona (no MCP); the main mode uses the standard prompt with any
 			// connected MCP connectors. The portrait rides on `UserContext` so both
 			// paths get it (TICKET-055).
 			const userContext = { portrait };
 			const modePrompt = buildModeSystemPrompt(modeId, {
-				sources,
 				user: userContext,
 			});
 			const basePrompt =
 				modePrompt && !modeAllowsMcp(modeId)
 					? modePrompt
-					: buildSystemPrompt(sources, userContext, mcpConnectors);
+					: buildSystemPrompt(userContext, mcpConnectors, Boolean(tools.code_mode));
 			// Unattended runs get the agent's scheduled shape appended: no closing
 			// question, fixed sections (TICKET-067). Empty for agents that declare
 			// none, so an interactive-only agent keeps its chat voice.
@@ -909,9 +888,6 @@ export class ChatGeneration {
 				title,
 				modeId,
 				modelSlug: model.value,
-				// Frozen onto the thread row at creation. `prepared.body.sources`
-				// is what the composer sent, already filtered by admission.
-				sources: prepared.body.sources ?? [],
 				message,
 				clientMessages,
 				previousDbMessagesRaw,

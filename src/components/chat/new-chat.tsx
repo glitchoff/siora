@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback, useState, useRef, useEffect } from "react";
-import { Command, Layers, Search } from "lucide-react";
+import { Command, Search } from "lucide-react";
 import { useChatStore } from "#/lib/stores/chat";
 import { useUploadStore } from "#/lib/stores/upload";
 import { goToThread } from "#/lib/router";
 import { useUserStore } from "#/lib/use-user";
-import { useSourceStore } from "#/lib/stores/source";
 import { useCommandMenuStore } from "#/lib/stores/command-menu";
-import { sourceConfig } from "#/lib/tools/group-config";
-import { sourceIcons } from "#/components/chat/source-visuals";
 import { Kbd } from "#/components/ui/kbd";
 import { cn } from "#/lib/utils";
 import { ChatInput } from "#/components/chat/chat-input";
@@ -23,65 +20,22 @@ import {
 import { useKeyboardShortcutsStore } from "#/lib/stores/keyboard-shortcuts";
 import { useKeyboardInset } from "#/lib/use-keyboard-inset";
 
-const STACK_ICONS_MAX = 4;
-
 function HeaderCommandPill() {
-  const sources = useSourceStore((s) => s.sources);
   const isMenuOpen = useCommandMenuStore((s) => s.isOpen);
-
-  // Sandbox is a control, not a source: it must not appear as a source name or
-  // inflate the count here. The pill reads as "what the model searches".
-  const dataSources = sources.filter((s) => s !== "sandbox");
-  const label = dataSources.length === 1 ? sourceConfig[dataSources[0]].label : "Sources";
-  const shown = dataSources.slice(0, STACK_ICONS_MAX);
-  const overflow = dataSources.length - shown.length;
-  const buttonLabel =
-    dataSources.length === 0
-      ? "Sources and commands"
-      : dataSources.length === 1
-        ? `Source: ${sourceConfig[dataSources[0]].label}. Opens sources and commands`
-        : `Sources: ${dataSources.length} selected. Opens sources and commands`;
 
   return (
     <button
       type="button"
-      data-onboarding-sources
       onClick={() => useCommandMenuStore.getState().open()}
-      title="Sources and commands"
-      aria-label={buttonLabel}
+      title="Commands"
+      aria-label="Commands"
       aria-haspopup="dialog"
       aria-expanded={isMenuOpen}
       className="group inline-flex max-w-full items-center gap-3 rounded-lg border border-border/50 bg-card/80 py-2.5 pl-4 pr-3.5 text-sm font-medium text-foreground shadow-sm backdrop-blur transition-[border-color,background-color] duration-150 hover:border-border hover:bg-muted/60 active:scale-[0.97] cursor-pointer select-none"
     >
       <span className="flex min-w-0 items-center gap-2">
-        {dataSources.length === 0 ? (
-          <Layers className="size-[18px] shrink-0 text-muted-foreground" />
-        ) : (
-          <span className="flex shrink-0 -space-x-1">
-            {shown.map((source) => {
-              const Icon = sourceIcons[source];
-              return (
-                <span
-                  key={source}
-                  className="flex size-5 items-center justify-center rounded-none bg-transparent text-muted-foreground"
-                >
-                  <Icon className="size-[18px]" />
-                </span>
-              );
-            })}
-            {overflow > 0 && (
-              <span className="flex size-5 items-center justify-center rounded-none bg-transparent text-[10px] font-bold text-muted-foreground">
-                +{overflow}
-              </span>
-            )}
-          </span>
-        )}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="h-5 w-px shrink-0 bg-border/60" aria-hidden />
-      <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-        <Search className="size-[18px]" />
-        <span className="hidden sm:inline">Commands</span>
+        <Search className="size-[18px] shrink-0 text-muted-foreground" />
+        <span className="truncate">Commands</span>
       </span>
       <Kbd className="hidden shrink-0 h-7 min-w-7 sm:flex" aria-hidden>
         <Command className="size-3.5" />

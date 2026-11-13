@@ -69,13 +69,12 @@ export async function streamGuestGeneration(prepared: PreparedChatRequest): Prom
 		toUIMessageStream,
 	} = await import('ai');
 
-	const sources = prepared.body.sources ?? [];
 	const userContext = { portrait };
-	const modePrompt = buildModeSystemPrompt(modeId, { sources, user: userContext });
+	const modePrompt = buildModeSystemPrompt(modeId, { user: userContext });
 	const basePrompt =
 		modePrompt && !modeAllowsMcp(modeId)
 			? modePrompt
-			: buildSystemPrompt(sources, userContext, mcpConnectors);
+			: buildSystemPrompt(userContext, mcpConnectors);
 
 	// A guest has no thread row, so this returns a client-only transcript and
 	// null persistence promises — see `prepareConversation`.

@@ -37,7 +37,7 @@ export interface ScheduleActionPrompt {
   prompt: string
   /**
    * True for an agent-less schedule created from `/schedules`: it runs in the
-   * default mode (Siora) with the user's own sources, and several may exist.
+   * default mode (Siora), and several may exist.
    * Also the marker the partial unique index reads, so it must be persisted.
    */
   generic?: boolean
@@ -280,8 +280,8 @@ export async function getSchedule(userId: string, id: string): Promise<ScheduleR
 export async function createSchedule(input: ScheduleInput): Promise<Result<ScheduleRow>> {
   const isGeneric = isGenericPromptAction(input.action)
 
-  // A generic schedule has no agent behind it: it runs in the default mode
-  // with the user's own sources. Everything agent-specific (the persona, the
+  // A generic schedule has no agent behind it: it runs in the default mode.
+  // Everything agent-specific (the persona, the
   // connection gate, the one-per-agent rule) is skipped for it.
   const mode = getModeConfig(input.agentId)
   if (!mode && !isGeneric) return { ok: false, error: `Unknown agent: ${input.agentId}` }

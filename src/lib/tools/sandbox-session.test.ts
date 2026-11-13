@@ -5,8 +5,8 @@ import { getAllModes } from '#/lib/modes/catalog'
  * A sandbox tool must have a sandbox session.
  *
  * The bug this guards: `buildTools` only opened a `SandboxSession` when the
- * user's `sandbox` source was active. A fixed-tool agent passes `sources: []`
- * and names `sandbox_*` directly, so every one of its tools got a context with
+ * user's `sandbox` source was active. A fixed-tool agent names `sandbox_*`
+ * directly with no source list, so every one of its tools got a context with
  * no session — and the first call threw "No sandbox session in context" inside
  * the Durable Object, killing the stream with a canceled WebSocket instead of a
  * visible error. It looked like a network drop, not a bug.
@@ -72,7 +72,6 @@ describe('sandbox session availability', () => {
       const built = await mode.resolveTools({
         userId: 'test-user',
         threadId: 'test-thread',
-        sources: [],
         agentId: m.id,
       })
       if (!built.sandboxSession) dropped.push(m.id)

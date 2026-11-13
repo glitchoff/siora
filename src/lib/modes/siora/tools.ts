@@ -1,28 +1,24 @@
-import { attachScheduleTool, getToolsForSources } from '#/lib/tools'
+import { attachScheduleTool, getChatTools } from '#/lib/tools'
 import { DEFAULT_MODE_ID } from '../catalog'
 import type { ModeToolsResolver } from '../types'
 
 /**
- * Main Siora mode: full tool budget from the user's active sources, MCP
- * connectors included.
+ * Main Siora mode: the fixed chat tool budget, MCP connectors included.
  *
  * Also carries `manage_schedule` in **chat scope**: Siora is not a schedulable
  * *agent*, so the tool creates generic scheduled prompts (scheduled chats)
- * that run in this same default mode with the user's own sources. Several may
- * coexist. Pro-gated — the tool returns a clear message when there is no
- * subscription.
+ * that run in this same default mode. Several may coexist. Pro-gated — the
+ * tool returns a clear message when there is no subscription.
  */
 export const resolveSioraTools: ModeToolsResolver = async ({
   userId,
   threadId,
-  sources,
   agentId,
   streamId,
   memoryEnabled,
   modelSlug,
 }) => {
-  const built = await getToolsForSources(
-    sources,
+  const built = await getChatTools(
     userId,
     threadId,
     undefined,

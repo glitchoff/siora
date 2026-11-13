@@ -57,13 +57,6 @@ export function prepareConversation(opts: {
   modeId?: string
   /** Model slug for this turn — stamped onto the user message metadata. */
   modelSlug?: string
-  /**
-   * The sources this thread runs with, frozen onto thread metadata when the row
-   * is created. The composer's toggle is a new-chat control: whatever was on
-   * when the thread started is what the thread has, so later turns cannot
-   * change the tool set out from under a conversation that already used it.
-   */
-  sources?: string[]
   message: any
   clientMessages: any[] | undefined
   previousDbMessagesRaw: any[]
@@ -75,7 +68,6 @@ export function prepareConversation(opts: {
     title,
     modeId,
     modelSlug,
-    sources,
     message,
     clientMessages,
     previousDbMessagesRaw,
@@ -166,12 +158,8 @@ export function prepareConversation(opts: {
           await ensureThread(userId, {
             id: threadId!,
             title: title ?? 'New Chat',
-            // `sources` is frozen here, once, at creation — see the option's
-            // doc comment. `modeId` keeps its existing behaviour (refreshed on
-            // every turn below); sources deliberately do not.
             metadata: {
               ...(modeId ? { modeId } : {}),
-              ...(sources && sources.length > 0 ? { sources } : {}),
             },
           })
           console.log('[persist] thread row created', { threadId })

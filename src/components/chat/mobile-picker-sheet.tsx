@@ -1,20 +1,17 @@
 /**
- * MobilePickerSheet — mobile replacement for the sources badge + model selector.
+ * MobilePickerSheet — mobile replacement for the model selector.
  *
- * One trigger button that opens a bottom-anchored Dialog with two tabs:
- * "Sources" and "Models". The embedded ModelSelector renders its full picker
- * content in the Models tab; the sources list (plus "coming soon") renders in
- * the Sources tab. Desktop keeps the separate popover/selector controls.
+ * One trigger button that opens a bottom-anchored Dialog with the full model
+ * picker. Desktop keeps the separate popover/selector controls.
+ *
+ * It used to carry a Sources tab. Sources are gone, so the tabs went with them.
  */
 import { useState } from 'react'
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { ModelSelector } from '#/components/chat/model-selector'
-import { SourcesPanel } from '#/components/chat/chat-tools-popover'
-import { useSourceStore } from '#/lib/stores/source'
 import { useChatStore } from '#/lib/stores/chat'
 import { useHapticMoment } from '#/lib/use-haptics'
-import { useUser } from '#/lib/use-user'
 import { getPublicModelBySlug } from '#/lib/ai/model'
 import { useByokModels } from '#/lib/use-byok-models'
 import { cn } from '#/lib/utils'
@@ -53,15 +50,8 @@ function ProviderMark({ providerId }: { providerId?: string }) {
 export function MobilePickerSheet() {
   const [open, setOpen] = useState(false)
   const haptic = useHapticMoment()
-  const [tab, setTab] = useState<'sources' | 'models'>('sources')
-  const sources = useSourceStore((s) => s.sources)
-  const setSources = useSourceStore((s) => s.setSources)
-  // Sandbox is a control, not a data source, so it must not be counted in the
-  // "sources" badges here — the same rule the composer pill and `+` menu follow.
-  const dataSourceCount = sources.filter((s) => s !== 'sandbox').length
   const selectedModelSlug = useChatStore((s) => s.selectedModelSlug)
   const setSelectedModel = useChatStore((s) => s.setSelectedModel)
-  const { user } = useUser()
 
   // `getPublicModelBySlug` only searches the static catalog, so a BYOK model
   // resolved to undefined and the trigger fell back to the word "Models"
@@ -82,18 +72,13 @@ export function MobilePickerSheet() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Model and sources"
+        aria-label="Model"
         className="tap-44 flex h-8 max-w-[11rem] min-w-0 shrink cursor-pointer select-none items-center gap-1.5 rounded-lg border border-border/60 bg-muted/60 px-2 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
         <ProviderMark providerId={model?.providerId} />
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
           {model?.label ?? 'Model'}
         </span>
-        {dataSourceCount > 0 && (
-          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-            {dataSourceCount}
-          </span>
-        )}
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden />
       </button>
 
@@ -101,43 +86,16 @@ export function MobilePickerSheet() {
         showCloseButton={false}
         className="left-1/2 top-auto bottom-0 w-full max-w-md -translate-x-1/2 translate-y-0 rounded-b-none rounded-t-2xl h-[78dvh] max-h-[85dvh] flex flex-col gap-0 overflow-hidden bg-popover p-0 ring-0"
       >
-        <DialogTitle className="sr-only">Model and sources</DialogTitle>
+        <DialogTitle className="sr-only">Model</DialogTitle>
 
         {/* Drag handle affordance */}
         <div className="flex shrink-0 justify-center pt-2.5 pb-1">
           <span className="h-1 w-9 rounded-full bg-muted-foreground/25" aria-hidden />
         </div>
 
-        {/* Header: segmented tabs + close */}
+        {/* Header: title + close */}
         <div className="flex shrink-0 items-center gap-2 px-4 pt-1 pb-3">
-          <div className="flex min-w-0 flex-1 gap-1 rounded-full bg-muted p-1">
-            {(
-              [
-                ['sources', 'Sources'],
-                ['models', 'Models'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  if (key !== tab) haptic('select')
-                  setTab(key)
-                }}
-                className={cn(
-                  'flex-1 truncate rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer',
-                  tab === key
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {label}
-                {key === 'sources' && dataSourceCount > 0 && (
-                  <span className="ml-1.5 tabular-nums text-[10px] text-primary">{dataSourceCount}</span>
-                )}
-              </button>
-            ))}
-          </div>
+          <span className="min-w-0 flex-1 text-[13px] font-semibold text-foreground">Model</span>
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -153,13 +111,7 @@ export function MobilePickerSheet() {
 
         {/* Content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {tab === 'sources' ? (
-            <div className="flex min-h-0 flex-1 flex-col px-1 pt-2 pb-3">
-              <SourcesPanel sources={sources} onChange={setSources} isAnon={!!user?.anon} />
-            </div>
-          ) : (
-            <ModelSelector embedded value={selectedModelSlug} onValueChange={setSelectedModel} />
-          )}
+          <ModelSelector embedded value={selectedModelSlug} onValueChange={setSelectedModel} />
         </div>
 
         {/* Safe-area padding for home-indicator phones */}

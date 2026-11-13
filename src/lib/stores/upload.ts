@@ -16,9 +16,9 @@ export interface UploadItem {
   id: string
   file: File
   status: UploadStatus
-  /** 0â€“100 */
+  /** 0–100 */
   progress: number
-  /** Public URL â€” set after confirm */
+  /** Public URL — set after confirm */
   url?: string
   mediaType: string
   error?: string

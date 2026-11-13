@@ -1,10 +1,10 @@
 /**
- * Source/tool group config — ported from siora-chat.
+ * Source/tool group config.
  *
- * Only "web" is wired into the request pipeline for now (per the migration
- * scope); the other sources are defined so the composer UI can render the
- * full list, but their tools are not yet ported. `getActiveToolNames` maps
- * enabled sources to tool names for `streamText({ tools })`.
+ * A "source" is an internal grouping of tools, nothing more. There is no user
+ * toggle, no picker and no per-thread set: every chat runs with the same tool
+ * budget, which is what keeps the tool block (part of the provider cache prefix)
+ * byte-stable across turns.
  */
 export type Source =
   | 'web'
@@ -23,7 +23,29 @@ export interface SourceConfig {
 
 export const commonTools = ['datetime', 'weather']
 
-/** Sources selectable in the composer — excludes sources whose tools aren't ported. */
+/**
+ * Sources whose tools are **always directly callable** and whose instructions
+ * live permanently in the system prompt.
+ *
+ * The split exists for prompt caching: the tool block and system prompt are the
+ * provider cache prefix, so anything that varies per turn busts it. Web,
+ * academic and the common tools never vary, so they can live there. Everything
+ * else is reachable only inside a `code_mode` program.
+ */
+export const CORE_SOURCES: Source[] = ['web', 'academic']
+
+/** True when this source's tools go through `code_mode` instead of the model. */
+export function sourceIsCodeModeOnly(source: Source): boolean {
+  return !CORE_SOURCES.includes(source)
+}
+
+/**
+ * Every source, in the order the fixed tool set is built.
+ *
+ * There is no "enabled" subset any more — a chat gets all of them. Kept as a
+ * list (rather than derived from `sourceConfig`) so the tool block's order is
+ * explicit and cannot drift when a key is added.
+ */
 export const ENABLED_SOURCES: Source[] = [
   'web',
   'code',
@@ -128,10 +150,10 @@ export const allToolNames = [
  * Sources a signed-out guest may run.
  *
  * This is a capability rule, not a UI preference, and it lives here so admission
- * (`prepareChatRequest`) and the composer read the same answer. Sandbox is
- * excluded because a session needs a user id and a thread row to attach to — a
- * guest would get tools that throw mid-stream. Everything else is a plain
- * outbound lookup and is safe for a guest.
+ * (`prepareChatRequest`) and anything else that gates on identity read the same
+ * answer. Sandbox is excluded because a session needs a user id and a thread row
+ * to attach to — a guest would get tools that throw mid-stream. Everything else
+ * is a plain outbound lookup and is safe for a guest.
  */
 export const GUEST_SOURCES: Source[] = ['web']
 
@@ -140,7 +162,8 @@ export function sourceAllowsGuest(source: Source): boolean {
   return GUEST_SOURCES.includes(source)
 }
 
-export function getActiveToolNames(sources: Source[]): string[] {  const active = new Set<string>()
+export function getActiveToolNames(sources: Source[]): string[] {
+  const active = new Set<string>()
   for (const t of commonTools) active.add(t)
   for (const source of sources) {
     const config = sourceConfig[source]

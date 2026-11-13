@@ -5,7 +5,6 @@
  * as a chat. Agents are the first kind of mode; "mode-style" modes (model
  * council, etc.) slot in as the same unit.
  */
-import type { Source } from '#/lib/tools/group-config'
 import type { UserContext } from '#/lib/ai/system'
 import type { LucideIcon } from 'lucide-react'
 
@@ -19,9 +18,8 @@ export type ModeCategory =
   | 'entertainment'
   | 'productivity'
 
-/** Builds the mode's system prompt from runtime sources + user context. */
+/** Builds the mode's system prompt from user context. */
 export type ModeInstructionsBuilder = (ctx: {
-  sources: Source[]
   user?: UserContext | null
 }) => string
 
@@ -29,7 +27,6 @@ export type ModeInstructionsBuilder = (ctx: {
 export type ModeToolsResolver = (opts: {
   userId?: string
   threadId?: string | null
-  sources: Source[]
   /** The active agent/mode id — for self-scoped schedule tooling. */
   agentId?: string
   /** Elicitation stream id (threadId) for approval-gated tool writes. */
@@ -242,9 +239,9 @@ export interface ModeConfig {
   category: ModeCategory
   /** Default Siora model slug; undefined = user's selected model. */
   model?: string
-  /** Granular tool names this mode may call. Empty = from user sources. */
+  /** Granular tool names this mode may call. Empty = the fixed chat budget. */
   tools: string[]
-  /** When true, tools come from the user's active source toggles, not `tools`. */
+  /** When true, tools come from the fixed chat budget, not `tools`. */
   sourcesFromUser?: boolean
   /** When a mode has a fixed tool list, it is sealed from MCP apps. */
   allowMcp?: boolean

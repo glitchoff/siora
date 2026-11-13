@@ -254,9 +254,9 @@ export interface EmbedOptions {
 /**
  * Renders `![]()` markdown images. Embed prefixes differentiate media types:
  *
- *   ![](youtube:<url or video id>)      â†’ YouTube embed
- *   ![](twitter:<status url or id>)     â†’ X/Twitter embed
- *   ![alt](<plain url>)                 â†’ normal image
+ *   ![](youtube:<url or video id>)      → YouTube embed
+ *   ![](twitter:<status url or id>)     → X/Twitter embed
+ *   ![alt](<plain url>)                 → normal image
  *
  * Alt text is ignored for embeds (except in streaming mode, where it labels
  * the fallback link).

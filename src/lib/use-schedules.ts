@@ -257,7 +257,7 @@ export function isGenericSchedule(schedule: { action: unknown }): boolean {
  *
  * Separate from `useAgentSchedules.create` because there is no agent: the
  * request goes to `/api/schedules/create` and the schedule runs in the default
- * mode with the user's own sources.
+ * mode.
  */
 export async function createGenericSchedule(input: {
   trigger: { cadence: 'daily' | 'weekly'; timeLocal: string; weekday?: number; timezone: string }

@@ -5,7 +5,7 @@ import type { ServerRouteContext } from '#/lib/api-route.ts'
  * /api/schedules/create — a generic, agent-less scheduled prompt.
  *
  * The `/schedules` page's "New schedule" button uses this: a recurring prompt
- * that runs in the default mode (Siora) with the user's own sources, with no
+ * that runs in the default mode (Siora), with no
  * agent behind it. Agent-bound schedules still go through
  * `/api/agents/$agentId/schedules`.
  *
@@ -47,7 +47,7 @@ export const Route = createFileRoute('/api/schedules/create')({
           )
         }
 
-        // Generic schedules run in the default mode — no agent, user's sources.
+        // Generic schedules run in the default mode — no agent.
         const { DEFAULT_MODE_ID } = await import('#/lib/modes/catalog')
         const { createSchedule } = await import('#/lib/schedules/service')
         const res = await createSchedule({

@@ -52,6 +52,10 @@ const REGISTERED_TOOLS = new Set([
   'sandbox_bash', 'sandbox_task', 'sandbox_create_file', 'sandbox_str_replace',
   'sandbox_view', 'sandbox_present_files', 'sandbox_search_skill', 'sandbox_load_skill',
   'sandbox_setup',
+  // code mode — runs a program that calls the tools above
+  'code_mode',
+  'inspect_schema',
+  'list_tools',
 ])
 
 /** Skill ids the platform seeds. An agent may only bundle these. */

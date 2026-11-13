@@ -23,7 +23,6 @@ import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
 import { readGuestStream } from "#/lib/chat/guest-stream.ts";
 import { fetchThreadPayload } from "#/lib/chat-api";
-import { useSourceStore } from "#/lib/stores/source";
 import { isCouncilMode } from "#/lib/modes/catalog";
 import type { ElicitationRequest } from "@ai-sdk/mcp";
 
@@ -261,7 +260,6 @@ useEffect(() => {
       setStatus("submitted");
 
       const { selectedModelSlug, selectedReasoning, currentTitle } = useChatStore.getState();
-      const sources = useSourceStore.getState().sources;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
       if (isNew && !user?.anon) {
@@ -289,7 +287,6 @@ useEffect(() => {
             message: userMessage,
             modelSlug: selectedModelSlug,
             threadId,
-            sources,
             timezone: tz,
             modeId: useChatStore.getState().selectedModeId,
             ...(isCouncilMode(useChatStore.getState().selectedModeId) &&
@@ -365,7 +362,6 @@ useEffect(() => {
       setStatus("submitted");
 
       const { selectedModelSlug, selectedReasoning } = useChatStore.getState();
-      const sources = useSourceStore.getState().sources;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
       // Attach the socket BEFORE the POST — same race as sendMessage. Guests
@@ -379,7 +375,6 @@ useEffect(() => {
             message: lastUser,
             modelSlug: selectedModelSlug,
             threadId,
-            sources,
             timezone: tz,
             modeId: useChatStore.getState().selectedModeId,
             ...(isCouncilMode(useChatStore.getState().selectedModeId) &&

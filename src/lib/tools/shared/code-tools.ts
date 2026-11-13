@@ -38,7 +38,7 @@ function getSession(ctx: unknown): SandboxSession {
   const session = (ctx as SandboxToolContext | undefined)?.sandboxSession
   if (!session) {
     throw new Error(
-      'No sandbox session in context. Ensure sandbox source is active and user is authenticated.',
+      'No sandbox session in context. Sandbox tools need a signed-in user and an active thread.',
     )
   }
   return session

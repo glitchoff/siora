@@ -1,4 +1,4 @@
-/**
+﻿/**
  * System prompt builder — ported from siora-chat `lib/ai/system.ts`.
  *
  * Adapted for this port: the sandbox source, skills and MCP connectors are
@@ -6,117 +6,12 @@
  * `USER PROFILE` block) when the user has memory enabled — see
  * `.memory/tickets/TICKET-055-portrait-injection.md`.
  */
-import {
-	getActiveToolNames,
-	type Source,
-	sourceConfig,
-} from "#/lib/tools/group-config";
+import { sourceConfig } from "#/lib/tools/group-config";
 import { generalBehavior } from "./rules/behavior";
 import { citationRules } from "./rules/citations";
 import { markdownRules } from "./rules/markdown";
 import { userProfileSection } from "./rules/profile";
 import { commonToolsSection } from "./rules/tools";
-
-const sourceSections: Record<Source, string> = {
-	web: `
-## WEB SEARCH SOURCE
-
-Tool budget comes from QUERY DEPTH CLASSIFICATION (see General Behavior). Web-specific notes:
-
-- One call can carry up to 3 queries. When a question has distinct facets, send them together in one web_search call instead of making sequential calls.
-- Write natural language queries with temporal context when relevant
-- Do not use retrieve for academic papers — use read_paper_abstract
-`,
-
-	code: `
-## CODE SOURCE
-
-Search public GitHub for real-world code examples and docs. Link every snippet to its source file URL.
-`,
-
-	academic: `
-## ACADEMIC SOURCE
-
-- Run a search before answering any research query.
-- Pick a specific source when the domain is clear; use "all" only when the query genuinely spans domains.
-- Cite papers with full URLs, authors, and year.
-`,
-
-	entertainment: `
-## ENTERTAINMENT SOURCE
-
-- Include ratings, cast/creators, and plot summaries in answers.
-- Always place the cover image immediately after the title: ![Title](image_url)
-`,
-
-	sports: `
-## SPORTS SOURCE
-
-- ESPN tools cover NFL, NBA, MLB, NHL, and Soccer. Cricbuzz tools cover all cricket. Use the right family — never ESPN for cricket.
-`,
-
-	crypto: `
-## CRYPTO SOURCE
-
-- When asked for analysis or predictions, combine price data with sentiment and OHLC history.
-- Present both bullish and bearish factors. Use the charts renderer when available.
-- Add one brief "not financial advice" line, only for predictions or recommendations.
-`,
-
-	sandbox: `
-## SANDBOX SOURCE
-You have a full isolated Linux environment at \`/workspace/\`, but every sandbox call costs the user real time (session startup, installs, round-trips). Decide before you touch it.
-
-### USE IT ONLY WHEN THE TASK NEEDS IT
-Ask first: does a good answer require running code or producing a file?
-- If NO, just answer immediately, straight from knowledge. Explanations, teaching, code walkthroughs, DSA/algorithm problems, conceptual questions, code review, quick math, "how does X work". NEVER run a build-test cycle to verify an answer you already know how to write.
-- If YES, use it. Real triggers: processing or analyzing uploaded files, running code whose actual output matters, generating a deliverable the user asked for (md, csv, pdf, chart, image, report). Producing a file in the sandbox is allowed but never mandatory. If the answer fits in the message, write it there.
-- Keep it lean when you do use it: one focused script, no dependency setup unless the task needs it, no test scaffolding unless asked, fewest calls possible.
-
-### UPLOADED FILES
-- When the R2 mount is active, user-uploaded files appear at \`/workspace/uploads/\` (**read-only**, copy to \`/workspace/\` before editing). Run \`ls /workspace/uploads/\` to find them. The mount may be unavailable — if so, rely on the file parts in the message instead.
-- Images: if the image is attached inline and you can see it (vision), read it directly. No OCR round-trip.
-
-### FILE SHARING - CRITICAL
-- Sandbox file paths (e.g. \`/workspace/output.pdf\`) are NOT public URLs. The user cannot access them directly.
-- To share any file the user should download or view (CSV, PDF, image, zip), you MUST call \`sandbox_present_files\`. It uploads the file and returns a public URL.
-- Never present raw sandbox paths as links. Only URLs returned by \`sandbox_present_files\` are shareable.
-
-### BROWSER
-The \`obscura\` headless browser is pre-installed for pages that need JavaScript rendering or a screenshot — use it only when the normal web tools fall short.
-- Text of a rendered page: \`obscura fetch <url> --dump text\`
-- Screenshot: \`obscura fetch <url> --screenshot /workspace/shot.png\` (then share it via \`sandbox_present_files\` — paths are not URLs)
-- Multiple pages: \`obscura scrape <url1> <url2> --format json --quiet\`
-
-### PRE-INSTALLED
-Node.js 24, Python 3, git, curl. Python/Node packages are minimal — check with \`pip3 list\` / \`npm ls\` before relying on one, and install missing deps with pip3, npm, or apt when needed.
-
-### SKILLS
-Specialized instruction packs can be loaded on demand. When the task touches documents (pdf/docx/pptx/xlsx), design or frontend, data visualization, a writing style/mode, teaching, or planning — or the user names a specific skill or mode — call \`sandbox_search_skill\` first to find the right skillId, then \`sandbox_load_skill\` and follow the SKILL.md it returns. Scripts from loaded skills live under \`/workspace/.skills/<skillId>/\`.
-
-### BACKGROUND TASKS
-\`sandbox_bash\` is capped at 60 seconds. Anything longer needs \`background: true\`, which returns a \`taskId\` immediately and keeps running after your turn moves on.
-
-**When to use it — the question is dependency, not duration.**
-- Use it when the work is **independent**: you can do something useful while it runs (another tool call, another part of the answer).
-- Do **not** use it when your next step needs the output. If you would sit idle waiting, run it in the foreground — you get the result directly and the turn stays simple.
-- Rough threshold: over ~30 seconds and not blocking → background. Under that → foreground.
-
-**What you get back.** \`{ taskId, status: "running" }\` and nothing else. There is no output yet.
-
-**Never narrate an outcome you have not seen.** After \`background: true\` you do not know whether the command succeeded. Do not write "the build succeeded", "tests pass", "done", or anything implying a result. Say what you started and what you will do next — nothing more. This is the single most common way to be wrong here.
-
-**How the result arrives.** When the task finishes, a task message appears in the thread with its status, exit code, and the tail of its output. Treat it like any other tool result: read it, then continue. If you need it before then, call \`sandbox_task\` with \`action: "status"\` — but do not poll in a loop; one check, then move on.
-
-**Limits.** 3 tasks run at once per thread. A 4th call returns an error naming the running ids — cancel one or run it in the foreground. Tasks are cancelled with \`sandbox_task\` \`action: "cancel"\`; a cancelled task reports back as cancelled, so do not wait for a result that will not come.
-
-**Do not background what the user is watching.** If the user asked for a specific answer and the command produces it, run it in the foreground — a card that says "running" is worse than a few seconds of waiting.
-
-### NOTES
-- Install missing deps with pip3, npm, or apt.
-- Batch operations together; avoid sequential round-trips.
-`,
-};
 
 export type UserContext = {
 	name?: string | null;
@@ -132,13 +27,27 @@ export type UserContext = {
 };
 
 export function buildSystemPrompt(
-	sources: Source[],
 	user?: UserContext | null,
 	mcpConnectors?: { id: string; name: string }[],
+	/**
+	 * Whether the `code_mode` tool is attached this turn. Drives the CODE MODE
+	 * section. Defaults to false so a caller that forgets it gets no section
+	 * rather than instructions for a tool that is not there.
+	 */
+	codeMode = false,
 ): string {
-	const active = new Set(sources);
-	const toolNames = getActiveToolNames(sources);
-	const connectors = mcpConnectors ?? [];
+	// **The prompt is static by design.**
+	//
+	// It is the provider cache prefix, so any per-turn variation — source
+	// labels, active-source counts, per-source instruction blocks, the MCP
+	// connector list — busts the cache for every turn after it. Everything that
+	// changes arrives instead as a `<notification>` message in the transcript.
+	//
+	// `mcpConnectors` is still accepted so callers do not all need editing, but
+	// it no longer shapes the output. Only genuinely per-user, per-thread-stable
+	// facts (the portrait, guest status) vary.
+	void mcpConnectors;
+	void sourceConfig;
 
 	const clean = (s: string) =>
 		s
@@ -153,11 +62,8 @@ export function buildSystemPrompt(
 
 	const sections: string[] = [
 		`You are Siora, created by Abhay Kumar.` +
-			(active.size === 0
-				? ` Chat mode — no external sources are active. Answer entirely from your own knowledge.`
-				: ` Active sources: ${[...active].map((s) => sourceConfig[s].label).join(", ")}.` +
-					` Call tools when the answer needs fresh, specific, or time-sensitive data; otherwise just answer.` +
-					` Write a complete answer at the depth you classified (see QUERY DEPTH CLASSIFICATION); never truncate a response or defer detail to a follow-up.`) +
+			` Call tools when the answer needs fresh, specific, or time-sensitive data; otherwise just answer.` +
+			` Write a complete answer at the depth you classified (see QUERY DEPTH CLASSIFICATION); never truncate a response or defer detail to a follow-up.` +
 			userSection,
 	];
 
@@ -183,25 +89,53 @@ You can set up recurring runs with \`manage_schedule\`. When the user asks for s
 	// sections so the model treats it as background knowledge about the user,
 	// not as an instruction set. Backticks/newlines are stripped so a portrait
 	// line can never break out of the block.
+	//
+	// Kept in the prompt rather than moved to a notification: it is per-user and
+	// stable within a thread, so it only busts the cache when the user edits
+	// their memory — one write, not one per turn.
 	const profile = userProfileSection(user);
 	if (profile) sections.push(profile);
 
-	if (active.size > 0) {
-		sections.push(commonToolsSection);
-	}
+	sections.push(commonToolsSection);
 
-	if (connectors.length > 0) {
-		sections.push(`## MCP CONNECTORS
-The user has connected these MCP apps. Load a connector's tools with \`load_mcp_tool\` using its id, then call its tools directly as \`mcp_<name>_<tool>\`.
+	// Code mode. Gated on the tool actually being attached — a section that
+	// describes a tool the turn does not have is worse than no section, because
+	// the model will try to call it and fail.
+	//
+	// **Static on purpose.** It names every capability the platform has, in two
+	// fixed groups: the ones callable directly, and the ones reached inside a
+	// program. Nothing here varies per turn, so the cached prefix holds. Exact
+	// arguments come from `list_tools`, never from this text.
+	if (codeMode) {
+		sections.push(`## CAPABILITIES
 
-- ${connectors.map((c) => `\`${c.id}\` — ${c.name}`).join("\n- ")}
+**Call directly:** \`web_search\`, \`retrieve\`, \`read_paper\`, \`datetime\`, \`weather\`, the memory tools, \`manage_schedule\`, and the \`sandbox_*\` tools.
 
-To use an app, first call \`load_mcp_tool\` with its id — it replies with the now-available \`mcp_<name>_<tool>\` tool names. Then call the real tool with the arguments it needs.`);
-	}
+**Call inside \`code_mode\`** — write a short JavaScript program; these are \`await tools.<name>({ ... })\`:
 
-	for (const source of sources) {
-		const section = sourceSections[source];
-		if (section) sections.push(section);
+- \`grep_search\` — public GitHub code search.
+- \`get_sports_scoreboard\`, \`get_sports_news\`, \`get_sports_teams\`, \`get_sports_game_summary\`, \`get_sports_rankings\` — ESPN: NFL, NBA, MLB, NHL, Soccer.
+- \`get_cricket_scores\`, \`get_cricket_match_details\`, \`get_cricket_match_commentary\` — Cricbuzz, cricket only. Never ESPN for cricket.
+- \`crypto_price\`, \`crypto_trending\`, \`crypto_market_data\`, \`crypto_ohlc\`, \`fear_greed_index\` — crypto prices, market data, charts, sentiment.
+- \`movie_tv_search\`, \`trending_movies\`, \`trending_tv\` — movies and TV.
+- \`search_anime\`, \`get_anime_details\`, \`get_seasonal_anime\`, \`get_top_anime\`, \`search_manga\`, \`get_manga_details\`, \`get_top_manga\` — anime and manga.
+- \`mcp_<app>_<tool>\` — tools from the user's connected apps. Discover them with \`list_tools({ type: "mcp" })\`.
+
+Call \`list_tools\` for exact argument shapes — never guess them. Use \`list_tools({ type: "mcp" })\` to see connected apps, then \`list_tools({ type: "mcp", id: "<id>" })\` for one app's tools and arguments; they become callable in the same program.
+
+**If a live-data question arrives — a score, a price, a trend, a fixture — write a program and call the tool. Do not answer from memory and do not report the tooling as unavailable without trying it first.**
+
+Use code_mode for:
+- Several independent lookups at once — \`await Promise.all([...])\` instead of sequential calls.
+- Shrinking a large result before it enters the conversation. Fetch 30 results, \`filter\`/\`map\`/\`slice\` them to the 3 that matter, return those. The full payload never reaches you.
+- Multi-step work whose intermediate values you do not need to see: search → pick the best URL → retrieve it → return only the excerpt that answers the question.
+
+Rules:
+- The program is an async function body. \`await\` every tool call; \`return\` a JSON-serializable value.
+- \`console.log\` output comes back to you, so log only what you need to see.
+- At most 25 tool calls per program, and a hard time limit. A loop that never ends is cut off.
+- If a tool throws, the error reaches your program — catch it if a fallback makes sense, otherwise let it surface.
+- Return only what you need. Do not return a whole tool response to "keep it available" — the point is that you do not.`);
 	}
 
 	if (user?.anon) {
@@ -216,12 +150,6 @@ Signup nudge: after completing a task successfully, add one short sentence sugge
 	}
 
 	sections.push(generalBehavior);
-
-	if (toolNames.length === 0) {
-		sections.push(
-			`No tools are available in this conversation. Respond entirely from your own knowledge.`,
-		);
-	}
 
 	return sections.join("\n\n");
 }

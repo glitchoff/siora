@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { getAllModes } from '#/lib/modes/catalog'
 
 /**
@@ -16,7 +17,9 @@ import { getAllModes } from '#/lib/modes/catalog'
  * These tests encode that relationship so it cannot drift again.
  */
 
-const MODES_DIR = new URL('.', import.meta.url).pathname
+// `new URL(...).pathname` yields `/D:/Projects/...` on Windows, and `join` then
+// produces `D:\D:\Projects\...`. `fileURLToPath` handles the drive letter.
+const MODES_DIR = fileURLToPath(new URL('.', import.meta.url))
 const agents = getAllModes()
 
 /** Tools that only exist inside a sandbox session. */
@@ -119,10 +122,12 @@ describe('mode folders have all three parts', () => {
       } catch {
         continue // model-council has one; others are covered by mode-folders.test.ts
       }
-      // The main mode reads the user's own sources instead of a fixed list, so
-      // it goes through `getToolsForSources` — the same registry, different door.
+      // The main mode reads the fixed chat budget instead of a fixed list, so
+      // it goes through `getChatTools` — the same registry, different door.
       const viaSharedBuilder =
-        /buildToolsFromNames/.test(src) || /getToolsForSources/.test(src)
+        /buildToolsFromNames/.test(src) ||
+        /getChatTools/.test(src) ||
+        /getToolsForSources/.test(src)
       expect(viaSharedBuilder, `${dir}/tools.ts must build through the shared registry`).toBe(true)
     }
   })

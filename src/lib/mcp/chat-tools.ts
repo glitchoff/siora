@@ -32,8 +32,7 @@ import {
 	mcpAppClientCapabilities,
 	splitMCPAppTools,
 } from "@ai-sdk/mcp";
-import { type ToolSet, tool } from "ai";
-import { z } from "zod";
+import { type ToolSet } from "ai";
 import { getMcpToolPolicy, upsertMcpToolPolicy } from "#/lib/db/mcp-policy.ts";
 import { listUserMcpServers, type McpServerRow } from "#/lib/db/mcp-servers.ts";
 import { createLogger } from "#/lib/logger";
@@ -50,6 +49,20 @@ export interface McpChatTools {
 	tools: ToolSet;
 	closeAll: () => Promise<void>;
 	connectors: { id: string; name: string }[];
+	/**
+	 * Inspect one connector (or list all) and register its tools.
+	 *
+	 * **Request-scoped, deliberately.** The connect + `tools/list` result lives
+	 * in the local `clients` / `built` maps for the lifetime of this one
+	 * `buildMcpChatTools` call and is thrown away with it. No Durable Object, no
+	 * module-level cache: a DO holding MCP clients across requests keeps the
+	 * isolate awake and bills duration for a connection nobody is using, and a
+	 * module cache would leak one user's connector session into another's.
+	 *
+	 * The cost of reconnecting per request is bounded and paid only by turns
+	 * that actually touch MCP, because nothing connects until `inspect` runs.
+	 */
+	inspect: (id?: string, query?: string) => Promise<unknown>;
 }
 
 function toSafeSlug(value: string): string {
@@ -342,6 +355,12 @@ export async function buildMcpChatTools(
 	tools: ToolSet = {},
 	elicitContext?: ElicitationContext,
 	onlyCatalogIds?: string[],
+	/**
+	 * Called after a connector's tools are registered, so a caller can mirror
+	 * them into another map — the code-mode host map, which is a different
+	 * object from the turn's tool map.
+	 */
+	onRegister?: (serverId: string) => void,
 ): Promise<McpChatTools> {
 	const allowed =
 		onlyCatalogIds && onlyCatalogIds.length > 0
@@ -408,30 +427,120 @@ export async function buildMcpChatTools(
 		}
 	}
 
-	// The proxy only exists for the open mode. A narrowed agent gets the real
-	// tools directly, so it never has to know this indirection is a thing.
-	if (!eager) {
-		tools.load_mcp_tool = tool({
-			description:
-				"Load the tools of an MCP connector (app) by its id. Returns the now-available tool names. Once loaded, you can call them directly (they are registered as `mcp_<name>_<tool>`).",
-			inputSchema: z.object({
-				id: z.string().describe("The MCP connector/app id to load"),
-			}),
-			execute: async ({ id }) => {
-				const server = byId.get(id);
-				if (!server) return `Unknown MCP connector id: ${id}`;
-				const names = await loadOne(server);
-				if (names.length === 0) {
-					return `Could not load ${server.name}: the connector did not respond, or exposes no tools. Nothing was added.`
-				}
-				return {
-					id: server.id,
-					name: server.name,
-					loaded: names.length,
-					available_tools: names.map((n) => `- ${n}`).join("\n"),
-				};
-			},
-		});
+	/**
+	 * MCP inspection, exposed to `list_tools({ type: "mcp" })`.
+	 *
+	 * One inspection tool for the whole platform: the model already calls
+	 * `list_tools` for regular tools, so a second tool for connectors would be a
+	 * second mental model for the same question — "what can I call, and how?".
+	 *
+	 * Inspecting **registers** the connector's tools on the same pass, so the very
+	 * next call works. There is no separate "load" step and no state to carry:
+	 * `load_mcp_tool` is gone.
+	 *
+	 * No `id` lists every enabled connector, so the model can discover what exists
+	 * without knowing names up front.
+	 */
+	const inspectMcp = async (id?: string, query?: string) => {
+		if (!id) {
+			return {
+				connectors: servers.map((s) => ({ id: s.id, name: s.name })),
+				hint: "Pass an id to get that connector's tools and their arguments.",
+			}
+		}
+
+		const server = byId.get(id)
+		if (!server) {
+			return {
+				error: `Unknown connector id: ${id}`,
+				available: servers.map((s) => ({ id: s.id, name: s.name })),
+			}
+		}
+
+		const built = await loadOne(server)
+		if (built.length === 0) {
+			return {
+				error: `Could not reach ${server.name}: the connector did not respond, or exposes no tools.`,
+				id: server.id,
+			}
+		}
+
+		// Register into the sandbox's live host map.
+		//
+		// `loadOne` writes into the tool map `buildMcpChatTools` was handed, which
+		// is the turn's outer map — not the object the code-mode executor reads.
+		// Without this copy the model could inspect a connector and still get
+		// "not a function" on the very next line, which is exactly what happened
+		// with Neon's 141 tools.
+		onRegister?.(server.id)
+		// Names AND argument shapes. The old `load_mcp_tool` returned names only,
+		// which left the model guessing at arguments — the reason inspection is
+		// worth a round trip at all.
+		const described = built.map((name) => {
+			const def = (tools as Record<string, { description?: string; inputSchema?: unknown }>)[name]
+			return {
+				name,
+				description: (def?.description ?? "").split("\n")[0],
+				arguments: summariseSchema(def?.inputSchema),
+			}
+		})
+
+		// Cap what comes back. Neon exposes 141 tools; returning all of them with
+		// schemas is ~20K tokens in a single result and buries the five that
+		// matter. Anthropic caps tool search at 5 for the same reason.
+		//
+		// Matching is TOKEN-based, not substring: a tool name is
+		// `mcp_neon_get_database_tables`, so the query "get database tables" has
+		// no substring match but three token matches. Substring matching returned
+		// an empty list for exactly that query.
+		//
+		// Everything stays callable regardless — this only limits what is listed.
+		const tokens = (query ?? '')
+			.toLowerCase()
+			.split(/[^a-z0-9]+/)
+			.filter((t) => t.length > 1)
+		const scored = described
+			.map((t) => {
+				const haystack = `${t.name} ${t.description}`.toLowerCase()
+				const score = tokens.reduce((n, tok) => (haystack.includes(tok) ? n + 1 : n), 0)
+				return { t, score }
+			})
+			.filter((x) => (tokens.length === 0 ? true : x.score > 0))
+			.sort((a, b) => b.score - a.score)
+		const shown = scored.slice(0, 5).map((x) => x.t)
+
+		return {
+			id: server.id,
+			name: server.name,
+			// Callable immediately: this same call registered them.
+			tools: shown,
+			...(scored.length > shown.length
+				? {
+						truncated: true,
+						total: scored.length,
+						hint: `Showing 5 of ${scored.length} matches. Pass a narrower query, or call any tool by name — all ${described.length} are registered.`,
+					}
+				: {}),
+		}
+	}
+
+	/**
+	 * Render a Zod object schema as a compact `{ key: type }` string.
+	 *
+	 * Deliberately lossy — the model needs argument names, types and which are
+	 * optional, not a full JSON Schema. Keeps an inspect result small enough to
+	 * stay useful for a connector with twenty tools.
+	 */
+	function summariseSchema(schema: unknown): string {
+		const shape = (schema as { shape?: Record<string, unknown> } | undefined)?.shape
+		if (!shape) return "{}"
+		const parts = Object.entries(shape).map(([key, field]) => {
+			const f = field as { type?: string; isOptional?: () => boolean; _def?: { typeName?: string } }
+			const typeName = f._def?.typeName ?? f.type ?? "unknown"
+			const optional = typeof f.isOptional === "function" ? f.isOptional() : false
+			return `${key}${optional ? "?" : ""}: ${typeName}`
+		})
+		return `{ ${parts.join(", ")} }`
 	}
 
 	// Auto-reinject connectors that were loaded in the last few messages so the
@@ -452,5 +561,7 @@ export async function buildMcpChatTools(
 		tools,
 		closeAll,
 		connectors: servers.map((s) => ({ id: s.id, name: s.name })),
+		/** `list_tools({ type: "mcp" })` delegates here. */
+		inspect: inspectMcp,
 	};
 }

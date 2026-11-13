@@ -81,7 +81,14 @@ async function searchBeat(
     const { webSearchTool } = await import('#/lib/tools/web/web-search')
     const query = place ? `${beat} news ${place} ${dateLabel}` : `${beat} news ${dateLabel}`
     const result = (await webSearchTool.execute?.(
-      { queries: [query], maxResults: RESULTS_PER_BEAT, location, language: 'en' },
+      {
+        queries: [query],
+        type: 'web',
+        source: 'all',
+        maxResults: RESULTS_PER_BEAT,
+        location,
+        language: 'en',
+      },
       {} as never,
     )) as { results?: { title?: string; url?: string; snippet?: string }[] } | undefined
 
