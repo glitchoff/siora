@@ -32,6 +32,21 @@ import {
 	mcpAppClientCapabilities,
 	splitMCPAppTools,
 } from "@ai-sdk/mcp";
+
+/**
+ * One entry from an MCP `tools/list` response.
+ *
+ * Written out rather than derived: `ListToolsResult["tools"]` is a record with
+ * no string index signature, so both `["tools"][string]` and conditional-type
+ * derivations collapse to `never`. These are the fields we actually read, and
+ * `inputSchema` is `unknown` on purpose — it is JSON Schema, and the summariser
+ * narrows it.
+ */
+type ToolDefinition = {
+	name: string
+	description?: string
+	inputSchema?: unknown
+};
 import { type ToolSet } from "ai";
 import { getMcpToolPolicy, upsertMcpToolPolicy } from "#/lib/db/mcp-policy.ts";
 import { listUserMcpServers, type McpServerRow } from "#/lib/db/mcp-servers.ts";
@@ -227,14 +242,17 @@ async function buildServerTools(
 	elicitContext?: ElicitationContext,
 	inflight?: Map<string, Promise<MCPClient>>,
 	builtCache?: Map<string, ToolSet>,
-): Promise<ToolSet> {
+): Promise<{ tools: ToolSet; definitions: Map<string, ToolDefinition> }> {
 	// A second `load_mcp_tool` for the same server in one request is a no-op:
 	// re-listing costs a round trip and rebuilds every tool object for nothing.
 	// The set is immutable once built (disabledTools is read from the row at
 	// build time), so returning the cached one is safe.
+	//
+	// Definitions are not returned from the cached path: the caller's map was
+	// filled by reference on the first build, so re-populating it would only
+	// overwrite identical entries.
 	const cached = builtCache?.get(server.id);
-	if (cached) return cached
-
+	if (cached) return { tools: cached, definitions: new Map() };
 	const client = await getMcpClient(userId, server, clients, elicitContext, inflight);
 	const definitions = await client.listTools();
 	const { modelVisible } = splitMCPAppTools(definitions);
@@ -246,6 +264,12 @@ async function buildServerTools(
 	);
 	const tools: ToolSet = {};
 	const used = new Set<string>();
+	// Raw MCP definitions, keyed by the final `mcp_<slug>_<tool>` name. This is
+	// where argument shapes live: the handshake payload is JSON Schema, while the
+	// wrapped AI-SDK tool's `inputSchema` is a Zod object that only exposes
+	// `_def.typeName`. Reading shapes back out of the wrapper is how every tool
+	// came to report `arguments: "{}"`.
+	const byName = new Map<string, ToolDefinition>();
 	for (const [toolName, toolDef] of Object.entries(injected)) {
 		if (disabled.has(toolName)) continue;
 		let name = `mcp_${slug}_${toolName}`;
@@ -255,6 +279,11 @@ async function buildServerTools(
 			counter += 1;
 		}
 		used.add(name);
+
+		// The same object that produced this tool's description and schema.
+		// `tools` is an array — find by name, not by index.
+		const raw = modelVisible.tools.find((t) => t.name === toolName);
+		if (raw) byName.set(name, raw as ToolDefinition);
 
 		// `toolsFromDefinitions` sets `metadata.app` itself when the tool declares
 		// a `ui://` resource (with mimeType + resourceUri) — that is what the SDK
@@ -311,7 +340,7 @@ async function buildServerTools(
 		}
 	}
 	builtCache?.set(server.id, tools)
-	return tools;
+	return { tools, definitions: byName };
 }
 
 /**
@@ -376,17 +405,23 @@ export async function buildMcpChatTools(
 	const inflight = new Map<string, Promise<MCPClient>>();
 	// Built tool sets, so a repeat load is free.
 	const built = new Map<string, ToolSet>();
+	// Raw MCP definitions per server, filled in the same pass that builds the
+	// tools. There is no second `listTools()` call — the handshake payload that
+	// produces the tools is also the only accurate source of argument shapes.
+	const definitions = new Map<string, ToolDefinition>();
 
 	const loadOne = async (server: McpServerRow): Promise<string[]> => {
 		try {
-			const serverTools = await buildServerTools(
-				userId,
-				server,
-				clients,
-				elicitContext,
-				inflight,
-				built,
-			);
+			const { tools: serverTools, definitions: serverDefs } =
+				await buildServerTools(
+					userId,
+					server,
+					clients,
+					elicitContext,
+					inflight,
+					built,
+				);
+			for (const [name, def] of serverDefs) definitions.set(name, def);
 			const names = Object.keys(serverTools);
 			Object.assign(tools, serverTools);
 			return names;
@@ -478,10 +513,14 @@ export async function buildMcpChatTools(
 		// worth a round trip at all.
 		const described = built.map((name) => {
 			const def = (tools as Record<string, { description?: string; inputSchema?: unknown }>)[name]
+			const raw = definitions.get(name)
 			return {
 				name,
-				description: (def?.description ?? "").split("\n")[0],
-				arguments: summariseSchema(def?.inputSchema),
+				// The MCP definition's own description is the authoritative one; the
+				// wrapped tool's is the same text, but the raw one cannot be empty
+				// because of a wrapper bug.
+				description: (raw?.description ?? def?.description ?? "").split("\n")[0],
+				arguments: summariseSchema(raw?.inputSchema, def?.inputSchema),
 			}
 		})
 
@@ -525,16 +564,110 @@ export async function buildMcpChatTools(
 	}
 
 	/**
-	 * Render a Zod object schema as a compact `{ key: type }` string.
+	 * Render a tool's argument shape as a compact signature.
 	 *
-	 * Deliberately lossy — the model needs argument names, types and which are
-	 * optional, not a full JSON Schema. Keeps an inspect result small enough to
-	 * stay useful for a connector with twenty tools.
+	 * Prefers the raw MCP JSON Schema; falls back to the wrapped Zod schema. The
+	 * output is deliberately lossy — names, types, and which are optional. A full
+	 * JSON Schema for Neon's 141 tools would be ~20K tokens and bury the five that
+	 * matched.
+	 *
+	 * **Never returns `"{}"` for an unknown schema.** `{}` reads as "takes no
+	 * arguments" and the model then omits required ones; `"unavailable"` says the
+	 * truth and prompts a probe instead.
 	 */
-	function summariseSchema(schema: unknown): string {
+	function summariseSchema(rawSchema: unknown, zodSchema: unknown): string {
+		const fromJson = summariseJsonSchema(rawSchema)
+		if (fromJson) return fromJson
+		const fromZod = summariseZodSchema(zodSchema)
+		return fromZod ?? "unavailable"
+	}
+
+	/** JSON Schema → `{ project_id: string, sql: string }`. */
+	function summariseJsonSchema(schema: unknown): string | null {
+		const s = schema as
+			| {
+					type?: string
+					properties?: Record<string, unknown>
+					required?: string[]
+					anyOf?: unknown[]
+					oneOf?: unknown[]
+			  }
+			| undefined
+		if (!s || typeof s !== "object") return null
+
+		// Unwrap a top-level anyOf/oneOf to the first object branch.
+		if (!s.properties && (s.anyOf || s.oneOf)) {
+			const branch = (s.anyOf ?? s.oneOf ?? []).find(
+				(b) => (b as { properties?: unknown })?.properties,
+			)
+			if (branch) return summariseJsonSchema(branch)
+		}
+
+		const props = s.properties
+		if (!props || typeof props !== "object") {
+			// A valid schema with no properties is a genuine "no arguments".
+			return s.type === "object" ? "{ }" : null
+		}
+
+		const required = new Set(Array.isArray(s.required) ? s.required : [])
+		const parts = Object.entries(props).map(([key, prop]) => {
+			const p = prop as {
+				type?: string | string[]
+				enum?: unknown[]
+				description?: string
+				items?: unknown
+				anyOf?: unknown[]
+			}
+			return `${key}${required.has(key) ? "" : "?"}: ${jsonType(p)}`
+		})
+		return parts.length > 0 ? `{ ${parts.join(", ")} }` : "{ }"
+	}
+
+	function jsonType(p: {
+		type?: string | string[]
+		enum?: unknown[]
+		items?: unknown
+		anyOf?: unknown[]
+	}): string {
+		if (Array.isArray(p.enum) && p.enum.length > 0) {
+			const vals = p.enum.slice(0, 5).map((v) => JSON.stringify(v))
+			return p.enum.length > 5 ? `${vals.join(" | ")}, …` : vals.join(" | ")
+		}
+		if (Array.isArray(p.anyOf) && p.anyOf.length > 0) {
+			const types = p.anyOf.map((b) =>
+				jsonType((b ?? {}) as { type?: string; enum?: unknown[]; items?: unknown }),
+			)
+			return [...new Set(types)].join(" | ")
+		}
+		const t = Array.isArray(p.type) ? p.type[0] : p.type
+		switch (t) {
+			case "string":
+				return "string"
+			case "number":
+			case "integer":
+				return "number"
+			case "boolean":
+				return "boolean"
+			case "array": {
+				const item = p.items as { type?: string } | undefined
+				return `${item?.type ? jsonType(item) : "unknown"}[]`
+			}
+			case "object":
+				return "object"
+			case "null":
+				return "null"
+			default:
+				return "unknown"
+		}
+	}
+
+	/** Fallback: the wrapped Zod schema, which knows only type names. */
+	function summariseZodSchema(schema: unknown): string | null {
 		const shape = (schema as { shape?: Record<string, unknown> } | undefined)?.shape
-		if (!shape) return "{}"
-		const parts = Object.entries(shape).map(([key, field]) => {
+		if (!shape) return null
+		const entries = Object.entries(shape)
+		if (entries.length === 0) return "{ }"
+		const parts = entries.map(([key, field]) => {
 			const f = field as { type?: string; isOptional?: () => boolean; _def?: { typeName?: string } }
 			const typeName = f._def?.typeName ?? f.type ?? "unknown"
 			const optional = typeof f.isOptional === "function" ? f.isOptional() : false
