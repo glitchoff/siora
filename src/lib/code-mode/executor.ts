@@ -255,13 +255,21 @@ export async function executeCode(
     //
     // The bridge object holds the resolution callbacks; it lives on the
     // *host*, so generated code cannot reach or forge it.
-    const pending: {
+    type PendingCall = {
       id: number
       name: string
       args: Record<string, unknown>
       resolve: (h: QuickJSHandle) => void
       reject: (h: QuickJSHandle) => void
-    }[] = []
+    }
+    /**
+     * Calls the program has queued but whose host implementation has not been
+     * started. Drained as one batch per pump, so `Promise.all([a, b])` starts
+     * `a` and `b` together.
+     */
+    const pending: PendingCall[] = []
+    /** Calls already started on the host, awaiting their result. */
+    const inFlight = new Set<Promise<void>>()
     let nextCallId = 1
 
     const toolsObj = track(ctx.newObject())
@@ -393,7 +401,13 @@ export async function executeCode(
 
     const programPromise = track(evalResult.value)
 
-    // Pump: run microtasks, then service any host tool call the program made.
+    // Pump: run microtasks, then start whatever host calls the program queued.
+    //
+    // Only the *queue* is drained per pass — which calls are in it is decided
+    // entirely by the program's own control flow. `await a; await b` queues `b`
+    // only after `a` settles (still serial), `Promise.all([a, b])` queues both
+    // before any pump runs (parallel), and `if (c) await b` queues `b` only when
+    // the branch is taken. The executor imposes no ordering of its own.
     let settled: QuickJSHandle | null = null
     for (let i = 0; i < MAX_PUMP_ITERATIONS; i++) {
       const jobs = runtime.executePendingJobs()
@@ -403,9 +417,23 @@ export async function executeCode(
         return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
       }
 
-      // Service host calls in the order they were made.
-      while (pending.length > 0) {
-        const call = pending.shift()!
+      // ── start every queued call at once ───────────────────────────────
+      //
+      // This is the whole of the parallelism. QuickJS is synchronous, so a
+      // program can only *queue* host calls; the host decides when they run.
+      // Starting them one at a time and awaiting each to completion made
+      // `Promise.all([slow, fast])` take slow + fast — the model was told
+      // independent lookups run in parallel and they did not.
+      //
+      // Serial code is unaffected: its second call is not queued until the
+      // first has settled, so each pass drains a batch of one.
+      //
+      // So: drain the queue, kicking off every implementation before awaiting
+      // any of them. Settling the deferred happens in the `.then`, which also
+      // means a fast call's program continuation is pumped as soon as it lands,
+      // not when the slowest sibling finishes.
+      const batch = pending.splice(0, pending.length)
+      for (const call of batch) {
         const impl = opts.tools.get(call.name)
         if (!impl) {
           trace.push({
@@ -421,41 +449,54 @@ export async function executeCode(
           continue
         }
         const callStarted = Date.now()
-        try {
-          const value = await impl(call.args)
-          trace.push({
-            // `call.id` is assigned when the program *queues* the call, so the
-            // trace sorts back into invocation order even though entries are
-            // appended on completion.
-            id: call.id,
-            name: call.name,
-            args: traceArgs(call.args),
-            ok: true,
-            durationMs: Date.now() - callStarted,
-            result: traceResult(value),
-          })
-          const h = jsonToHandle(ctx, value)
-          call.resolve(h)
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          trace.push({
-            id: call.id,
-            name: call.name,
-            args: traceArgs(call.args),
-            ok: false,
-            durationMs: Date.now() - callStarted,
-            error: msg,
-          })
-          const h = ctx.newString(msg)
-          call.reject(h)
-        }
-        // A host call may have queued more jobs.
-        const after = runtime.executePendingJobs()
-        if (after.error) {
-          const message = describeError(ctx, after.error)
-          dispose(after.error)
-          return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
-        }
+        // `.then(onOk, onErr)` rather than try/catch around an await: the two
+        // callbacks must run in the same microtask as the settlement, so the
+        // sandbox sees the result before the next pump.
+        const job = impl(call.args).then(
+          (value) => {
+            trace.push({
+              // `call.id` is assigned when the program *queues* the call, so
+              // the trace sorts back into invocation order even though entries
+              // are appended on completion.
+              id: call.id,
+              name: call.name,
+              args: traceArgs(call.args),
+              ok: true,
+              durationMs: Date.now() - callStarted,
+              result: traceResult(value),
+            })
+            call.resolve(jsonToHandle(ctx!, value))
+          },
+          (err: unknown) => {
+            const msg = err instanceof Error ? err.message : String(err)
+            trace.push({
+              id: call.id,
+              name: call.name,
+              args: traceArgs(call.args),
+              ok: false,
+              durationMs: Date.now() - callStarted,
+              error: msg,
+            })
+            call.reject(ctx!.newString(msg))
+          },
+        )
+        inFlight.add(job)
+        void job.finally(() => inFlight.delete(job))
+      }
+
+      // Wait for the batch. `allSettled`, not `all`: one rejected call is the
+      // program's business, not the executor's — it is rejected inside the
+      // sandbox and caught there if the program catches it. Our callbacks above
+      // already handle every rejection, so nothing escapes.
+      if (inFlight.size > 0) {
+        await Promise.allSettled([...inFlight])
+      }
+      // A host call may have queued more jobs.
+      const after = runtime.executePendingJobs()
+      if (after.error) {
+        const message = describeError(ctx, after.error)
+        dispose(after.error)
+        return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
       }
 
       const state = ctx.getPromiseState(programPromise)
@@ -469,7 +510,7 @@ export async function executeCode(
         return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
       }
       // Still pending with nothing to service: one more pump, then give up.
-      if (pending.length === 0) {
+      if (pending.length === 0 && inFlight.size === 0) {
         const again = runtime.executePendingJobs()
         if (again.error) dispose(again.error)
         if (ctx.getPromiseState(programPromise).type === 'pending') break
