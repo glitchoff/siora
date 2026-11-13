@@ -28,6 +28,7 @@ import {
 	Sun,
 	Terminal,
 	Trophy,
+	Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChatStore } from "#/lib/stores/chat";
@@ -41,6 +42,14 @@ import {
 	ChainOfThoughtStep,
 } from "./chain-of-thought";
 import { ResultRow } from "./search-results";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
+import { CodeBlock as SyntaxCodeBlock } from "./code-block";
 import {
 	arr,
 	extractToolPartData,
@@ -57,6 +66,7 @@ import {
 	groupError,
 	groupTimelineParts,
 	isPartDone,
+	kindOfToolName,
 	summarize,
 	type TimelineGroup,
 	type TimelineKind,
@@ -70,6 +80,7 @@ export const KIND_ICON: Record<TimelineKind, LucideIcon> = {
 	retrieve: Link2,
 	academic: GraduationCap,
 	code: Code2,
+	code_mode: Code2,
 	entertainment: Clapperboard,
 	sports: Trophy,
 	crypto: BarChart3,
@@ -113,6 +124,7 @@ export const ACTION_BY_KIND: Record<TimelineKind, string> = {
 	retrieve: "Reading sources",
 	academic: "Searching papers",
 	code: "Searching code",
+	code_mode: "Running a program",
 	entertainment: "Looking up titles",
 	sports: "Checking scores",
 	crypto: "Pulling market data",
@@ -125,17 +137,19 @@ export const ACTION_BY_KIND: Record<TimelineKind, string> = {
 	other: "Working",
 };
 
+/**
+ * The one live mark in the transcript: a single dot that breathes.
+ *
+ * It used to be a 3×3 grid of pulsing dots with staggered delays, which is nine
+ * pieces of motion to say "busy". One dot in the muted role says the same thing
+ * and stays quiet next to the content.
+ */
 export function Live() {
 	return (
-		<span className="shrink-0 grid grid-cols-3 gap-[3px] w-4 h-4">
-			{Array.from({ length: 9 }).map((_, i) => (
-				<span
-					key={i}
-					className="w-[3px] h-[3px] rounded-full bg-primary animate-pulse"
-					style={{ animationDelay: `${i * 90}ms` }}
-				/>
-			))}
-		</span>
+		<span
+			className="size-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground motion-reduce:animate-none"
+			aria-label="working"
+		/>
 	);
 }
 
@@ -145,20 +159,7 @@ export function WorkingStep() {
 	return (
 		<ChainOfThoughtStep
 			last
-			iconNode={
-				<span
-					className="flex shrink-0 items-center gap-[3px]"
-					aria-label="working"
-				>
-					{[0, 1, 2].map((i) => (
-						<span
-							key={i}
-							className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse"
-							style={{ animationDelay: `${i * 200}ms` }}
-						/>
-					))}
-				</span>
-			}
+			iconNode={<Live />}
 			label={<span />}
 		/>
 	);
@@ -1232,10 +1233,10 @@ function McpStepContent({ part }: { part: TimelinePart }) {
 function ReasoningStep({ group, last, active }: StepProps) {
 	const [userOpen, setUserOpen] = useState(() => Boolean(active));
 	const open = userOpen;
-	const text = String(group.parts[0].text ?? "");
-	const firstLine = text.trim().split("\n").find(Boolean) ?? "Thinking";
+	const text = String(group.parts[0].text ?? "").trim();
+	const firstLine = text.split("\n").find(Boolean) ?? "Thinking";
 	const narrated =
-		firstLine.length > 90 ? `${firstLine.slice(0, 90)}…` : firstLine;
+		firstLine.length > 90 ? `${firstLine.slice(0, 90).trimEnd()}…` : firstLine;
 	return (
 		<ChainOfThoughtStep
 			last={last}
@@ -1245,13 +1246,316 @@ function ReasoningStep({ group, last, active }: StepProps) {
 			labelMuted
 			open={open}
 			onOpenChange={setUserOpen}
-			collapsible={Boolean(text.trim())}
+			collapsible={Boolean(text)}
 		>
-			{text.trim() && (
-				<div className="whitespace-pre-wrap text-muted-foreground text-xs italic leading-relaxed">
+			{text && (
+				// A note in the margin, not body copy: no italic (the model's words
+				// are not emphasis), muted, and capped so it never competes with the
+				// answer underneath.
+				<div className="max-w-[68ch] whitespace-pre-wrap text-muted-foreground text-xs leading-5">
 					{text}
 				</div>
 			)}
+		</ChainOfThoughtStep>
+	);
+}
+
+/**
+ * `code_mode` — the program the model wrote, with the calls it made inside it.
+ *
+ * **Parent, not a list.** A program is one step that *owns* its tool calls, so
+ * the calls nest under it rather than sitting beside it as siblings. A turn that
+ * ran three programs is three steps, each expandable to the calls it made — not
+ * one flat list of a dozen calls with no indication of which program made them.
+ *
+ * Each call is itself expandable, because "what did this call return?" is the
+ * question a trace exists to answer and a name plus a duration does not.
+ *
+ * Before this existed the step rendered as **nothing**: `code_mode` had no entry
+ * in `NODE_BY_KIND`, and `ToolTimelineSteps` silently drops a group whose node is
+ * undefined — so three programs showed three invisible steps while the header
+ * counted them.
+ */
+/**
+ * Does a call made *inside* a program have a card worth showing?
+ *
+ * A program's trace is a list of tool names. Most are plumbing — `run_sql`,
+ * `list_projects`, a connector handshake — and showing them adds nothing the
+ * dialog does not already say. A few produce something to look at: a price
+ * chart, a catalogue carousel.
+ *
+ * **No renderer, no entry.** Connector calls are excluded outright: their card
+ * says "Connector loaded / No tools exposed", which is a status, not a result.
+ * Fourteen of those under one program is noise, not information.
+ */
+function cardForToolName(
+	toolName: string,
+): ((p: StepProps) => JSX.Element) | undefined {
+	// Connectors are plumbing inside a program — the tools they expose are the
+	// interesting part, and those are what the program actually called.
+	if (toolName.startsWith("mcp_") || toolName === "load_mcp_tool") return undefined;
+
+	if (toolName === "crypto_price") return CryptoPriceStep;
+	if (toolName === "fear_greed_index") return FearGreedStep;
+	if (toolName.startsWith("get_cricket")) return CricketStep;
+	if (toolName.startsWith("sandbox_")) return SandboxStep;
+
+	// Everything else needs a *content* card. `ResultStep`, `DatetimeStep`,
+	// `MemoryStep`, `ReasoningStep` are row-shaped and add nothing here.
+	const kind = kindOfToolName(toolName);
+	if (kind === "entertainment" || kind === "weather") {
+		return NODE_BY_KIND[kind];
+	}
+	return undefined;
+}
+
+function CodeModeStep({ group, last, active }: StepProps) {
+	const data = extractToolPartData(group.parts[0]);
+	const [dialogOpen, setDialogOpen] = useState(false);
+	const output = (data?.output ?? {}) as {
+		ok?: boolean;
+		result?: unknown;
+		toolCalls?: number;
+		durationMs?: number;
+		trace?: {
+			name: string;
+			args?: string;
+			ok: boolean;
+			durationMs: number;
+			error?: string;
+			result?: string;
+		}[];
+	};
+	const trace = Array.isArray(output.trace) ? output.trace : [];
+	const n = typeof output.toolCalls === "number" ? output.toolCalls : trace.length;
+	const done = isPartDone(group.parts[0]);
+	const failed = data?.state === "output-error" || output.ok === false;
+	const code = String((data?.input as { code?: unknown })?.code ?? "");
+
+	// Only the calls that produced something to look at.
+	const cardCalls = trace.filter((c) => Boolean(cardForToolName(c.name)));
+
+	return (
+		<>
+			{/* One row per program. The calls it made that produced something to look
+			    at hang under this row — not under a second "N results" disclosure,
+			    which only added a level and said nothing. */}
+			<ChainOfThoughtStep
+				last={last}
+				icon={Code2}
+				iconNode={active && !done ? <Live /> : undefined}
+				label={
+					<button
+						type="button"
+						onClick={() => setDialogOpen(true)}
+						className="flex w-full min-w-0 items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						<span className="truncate">
+							{done ? "Ran program" : "Running program"}
+						</span>
+						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+							{n} tool call{n === 1 ? "" : "s"}
+						</span>
+					</button>
+				}
+				collapsible={cardCalls.length > 0}
+				defaultOpen
+			>
+				<div className="flex flex-col gap-2">
+					{cardCalls.map((call, i) => (
+						<TraceCard key={`${call.name}-${i}`} call={call} />
+					))}
+				</div>
+			</ChainOfThoughtStep>
+
+			<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+				<DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-3xl">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2 text-base">
+							<Code2 className="size-4 text-muted-foreground" />
+							{done ? "Program" : "Running program"}
+						</DialogTitle>
+						<DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+							<span>
+								{n} tool call{n === 1 ? "" : "s"}
+							</span>
+							{typeof output.durationMs === "number" && (
+								<span className="tabular-nums">
+									{Math.round(output.durationMs)}ms
+								</span>
+							)}
+							{failed && <span className="text-destructive">Failed</span>}
+						</DialogDescription>
+					</DialogHeader>
+
+					<div className="min-h-0 flex-1 overflow-auto">
+						{code ? (
+							<SyntaxCodeBlock code={code} language="javascript" />
+						) : (
+							<p className="text-muted-foreground text-sm">
+								Program source was not returned for this step
+							</p>
+						)}
+					</div>
+
+					{/* Output only. The calls live under the step, not here — this
+					    dialog answers "what did the program do?" */}
+					<div className="flex max-h-56 min-h-0 flex-col gap-2 overflow-auto border-t pt-3">
+						<h4 className="text-muted-foreground text-xs">Output</h4>
+						{failed && data?.errorText ? (
+							<pre className="whitespace-pre-wrap rounded-md border border-destructive/30 bg-destructive/10 p-2 font-mono text-[11px] text-destructive">
+								{String(data.errorText)}
+							</pre>
+						) : (
+							<pre className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-2 font-mono text-[11px]">
+								{output.result === undefined
+									? "(no output yet)"
+									: typeof output.result === "string"
+										? output.result
+										: JSON.stringify(output.result, null, 2)}
+							</pre>
+						)}
+					</div>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+}
+
+/**
+ * A call inside a program that produced something to look at — a price chart, a
+ * catalogue carousel — rendered as its real card, not as a row with a name.
+ *
+ * The card keeps its own row header. An earlier version tried to hide it with a
+ * descendant selector against `ChainOfThoughtStep`'s DOM and hid the card body
+ * along with it, which is exactly the class of bug that makes a transcript lie
+ * about what happened. The header is one short line and it names the tool.
+ */
+function TraceCard({
+	call,
+}: {
+	call: { name: string; ok: boolean; durationMs: number; error?: string; result?: string };
+}) {
+	const Card = cardForToolName(call.name);
+	if (!Card) return null;
+
+	// The cards take a `TimelineGroup`. The trace keeps the result as JSON text,
+	// so rebuild the part it expects.
+	const part = {
+		type: `tool-${call.name}`,
+		state: call.ok ? "output-available" : "output-error",
+		input: {},
+		output: parseTraceResult(call.result),
+		errorText: call.error,
+	} as TimelinePart;
+
+	return (
+		<Card
+			group={{ kind: kindOfToolName(call.name), parts: [part], key: call.name }}
+			last
+			active={false}
+		/>
+	);
+}
+
+/** Trace results are serialised; the cards want the original value. */
+function parseTraceResult(text: string | undefined): unknown {
+	if (!text) return undefined;
+	try {
+		return JSON.parse(text);
+	} catch {
+		return text;
+	}
+}
+
+/** One call inside a program: name, error if any, duration. */
+/**
+ * A connector tool call — `mcp_<slug>_<tool>`.
+ *
+ * Distinct from `load_mcp_tool` (the connector handshake, handled by `McpStep`).
+ * These are the actual calls made against a connected server, and they had no
+ * renderer at all, so every one of them was invisible.
+ */
+function McpToolStep({ group, last, active }: StepProps) {
+	const data = extractToolPartData(group.parts[0]);
+	const [userOpen, setUserOpen] = useState(false);
+	const toolName = data?.toolName ?? "";
+	const split = toolName.startsWith("mcp_") ? toolName.slice(4).split(/_(.*)/s) : null;
+	const slug = split?.[0] ?? "connector";
+	const tool = split?.[1] ?? toolName;
+	const done = isPartDone(group.parts[0]);
+	const failed = data?.state === "output-error";
+
+	return (
+		<ChainOfThoughtStep
+			last={last}
+			icon={Puzzle}
+			iconNode={active && !done ? <Live /> : undefined}
+			label={
+				<span className="flex min-w-0 items-center gap-2">
+					<span className="shrink-0 text-muted-foreground text-xs capitalize">
+						{slug}
+					</span>
+					<span className="truncate font-mono text-sm">{tool}</span>
+				</span>
+			}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
+		>
+			{data?.input !== undefined && (
+				<pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/60 p-2 font-mono text-[11px]">
+					{JSON.stringify(data.input, null, 2)}
+				</pre>
+			)}
+			{data?.output !== undefined && (
+				<pre className="max-h-64 overflow-auto rounded-lg border border-border bg-muted/40 p-2 font-mono text-[11px]">
+					{typeof data.output === "string"
+						? data.output
+						: JSON.stringify(data.output, null, 2)}
+				</pre>
+			)}
+			{failed && <p className="text-destructive text-xs">{String(data?.errorText ?? "")}</p>}
+		</ChainOfThoughtStep>
+	);
+}
+
+/**
+ * Fallback for a tool with no dedicated renderer.
+ *
+ * The point is that **nothing renders as nothing**. A step the header counted
+ * but the list skipped reads as a bug; a plain card with the name, arguments and
+ * output is always better than silence.
+ */
+function GenericStep({ group, last, active }: StepProps) {
+	const data = extractToolPartData(group.parts[0]);
+	const [userOpen, setUserOpen] = useState(false);
+	const done = isPartDone(group.parts[0]);
+	const failed = data?.state === "output-error";
+
+	return (
+		<ChainOfThoughtStep
+			last={last}
+			icon={Wrench}
+			iconNode={active && !done ? <Live /> : undefined}
+			label={<span className="truncate font-mono">{data?.toolName ?? "tool"}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
+		>
+			{data?.input !== undefined && (
+				<pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/60 p-2 font-mono text-[11px]">
+					{JSON.stringify(data.input, null, 2)}
+				</pre>
+			)}
+			{data?.output !== undefined && (
+				<pre className="max-h-64 overflow-auto rounded-lg border border-border bg-muted/40 p-2 font-mono text-[11px]">
+					{typeof data.output === "string"
+						? data.output
+						: JSON.stringify(data.output, null, 2)}
+				</pre>
+			)}
+			{failed && <p className="text-destructive text-xs">{String(data?.errorText ?? "")}</p>}
 		</ChainOfThoughtStep>
 	);
 }
@@ -1291,6 +1595,7 @@ const NODE_BY_KIND: Partial<Record<string, (p: StepProps) => JSX.Element>> = {
 	weather: WeatherStep,
 	memory: MemoryStep,
 	mcp: McpStep,
+	code_mode: CodeModeStep,
 	reasoning: ReasoningStep,
 };
 
@@ -1329,7 +1634,7 @@ export function ToolTimeline({
 	if (groups.length === 0) {
 		if (!isStreaming) return null;
 		return (
-			<div className="not-prose my-2 mb-3 w-full rounded-2xl border border-border/50 bg-card/30 px-3.5 py-3 shadow-sm">
+			<div className="not-prose mb-3 w-full py-1">
 				<WorkingStep />
 			</div>
 		);
@@ -1356,29 +1661,56 @@ export function ToolTimeline({
 		: summary;
 
 	return (
+		// Flat row, hairline, no card. The header says what ran in words; the
+		// pills say it again in counts, so the pills only appear while work is
+		// in flight — when "which kinds are running" is genuinely new.
 		<ChainOfThought
 			open={open}
 			onOpenChange={setOpen}
-			className="mb-3 space-y-0 rounded-2xl border border-border/50 bg-card/30 px-3.5 py-3 shadow-sm"
+			className="not-prose mb-4 w-full space-y-0"
 		>
 			<ChainOfThoughtHeader
-				className="font-medium text-foreground"
+				className="gap-2 pb-2 font-normal text-muted-foreground text-sm [&>svg:last-child]:size-3.5"
 				icon={headerIcon}
 			>
-				<span className="flex min-w-0 items-center gap-2 text-[15px]">
+				<span className="flex min-w-0 items-center gap-2">
 					<span className="truncate">{headerLabel}</span>
-					{working && (
-						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-							{summary}
-						</span>
-					)}
+					{working && <KindPills groups={groups} />}
 				</span>
 			</ChainOfThoughtHeader>
 
-			<ChainOfThoughtContent className="mt-3 space-y-3">
+			{/* The rule under the header. Hairline, not a border box. */}
+			<div className="mb-3 h-px w-full bg-border/60" />
+
+			<ChainOfThoughtContent className="space-y-3">
 				<ToolTimelineSteps groups={groups} working={working} />
 			</ChainOfThoughtContent>
 		</ChainOfThought>
+	);
+}
+
+/** Per-kind counts, highest first. Quiet text in a hairline box, not a pill. */
+function KindPills({ groups }: { groups: TimelineGroup[] }) {
+	const counts = new Map<TimelineKind, number>();
+	for (const g of groups) counts.set(g.kind, (counts.get(g.kind) ?? 0) + 1);
+	const tally = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+	if (tally.length === 0) return null;
+
+	return (
+		<span className="flex shrink-0 items-center gap-1">
+			{tally.map(([kind, count]) => {
+				const Icon = KIND_ICON[kind] ?? ListChecks;
+				return (
+					<span
+						key={kind}
+						className="inline-flex items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums"
+					>
+						<Icon className="size-3 shrink-0" />
+						{count}
+					</span>
+				);
+			})}
+		</span>
 	);
 }
 
@@ -1405,7 +1737,14 @@ export function ToolTimelineSteps({
 							? CryptoPriceStep
 							: g.kind === "sports" && firstTool?.startsWith("get_cricket")
 								? CricketStep
-								: NODE_BY_KIND[g.kind];
+								: // A real connector call (`mcp_<slug>_<tool>`) is not the
+									// handshake that `McpStep` renders — it needs its own card.
+									g.kind === "mcp" && firstTool?.startsWith("mcp_")
+									? McpToolStep
+									: // Never render nothing. An unknown tool with no dedicated
+										// card shows its name, arguments and output instead of
+										// vanishing while the header still counts it.
+										(NODE_BY_KIND[g.kind] ?? GenericStep);
 				const rendered = Node ? (
 					<Node group={g} last={i === lastIdx} active={working} />
 				) : null;

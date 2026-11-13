@@ -443,7 +443,10 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
 	return (
 		<div
 			id={`msg-${message.id}`}
-			className="w-full min-w-0 px-1 py-3 sm:px-2 md:px-3 rounded-xl transition-all duration-300"
+			// No horizontal padding. The column in `chat-layout` already owns the
+			// gutter, and `MessageItem` adding its own `px-1` on top of it pushed
+			// assistant text off the column's right edge on narrow screens.
+			className="w-full min-w-0 py-3 rounded-xl transition-all duration-300"
 		>
 			<Message
 				from={message.role}

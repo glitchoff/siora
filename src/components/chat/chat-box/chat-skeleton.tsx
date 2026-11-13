@@ -14,11 +14,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 
 export function ChatSkeleton() {
   return (
-    <div
-      className="mx-auto w-full max-w-3xl animate-pulse px-2 pt-3 md:px-4"
-      role="status"
-      aria-label="Loading conversation"
-    >
+    <div className="mx-auto w-full max-w-3xl animate-pulse px-4 pt-3 sm:px-6 md:px-8" role="status" aria-label="Loading conversation">
       <UserSkeleton width="w-40" />
       <AssistantSkeleton lines={["w-full", "w-[92%]", "w-[85%]", "w-[58%]"]} titleWidth="w-28" />
       <UserSkeleton width="w-56" />
@@ -53,8 +49,8 @@ function AssistantSkeleton({
   className?: string;
 }) {
   return (
-    <div className={`group mb-8 flex w-full max-w-[95%] flex-col gap-2 ${className ?? ""}`}>
-      <div className="flex w-fit max-w-full min-w-0 flex-col gap-2 overflow-hidden text-sm">
+    <div className={`group mb-8 flex w-full flex-col gap-2 ${className ?? ""}`}>
+      <div className="flex w-full max-w-full min-w-0 flex-col gap-2 overflow-hidden text-sm">
         <Skeleton className={`h-4 ${titleWidth} rounded-md bg-muted-foreground/10`} />
         <div className="w-full max-w-full space-y-2 pt-1">
           {lines.map((width, i) => (

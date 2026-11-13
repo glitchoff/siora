@@ -73,16 +73,26 @@ export function AnimeCardGrid({
 }) {
   if (!items.length) return null;
   return (
-    <div className={cn("flex gap-1.5 pb-1 thin-scrollbar -mx-1 px-1", disableScroll ? "overflow-x-hidden" : "overflow-x-auto")}>
+    <div
+      className={cn(
+        "gap-2",
+        // A catalogue is read, not scrolled through a peephole: wrap the cards
+        // into whole rows so nothing is clipped mid-poster. The `@container`
+        // query on the parent decides how many fit; no fixed widths.
+        disableScroll
+          ? "grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]"
+          : "thin-scrollbar flex overflow-x-auto pb-1 [&>a]:w-32 [&>a]:shrink-0",
+      )}
+    >
       {items.map((a, index) => (
         <a
           key={a.mal_id ?? `anime-${index}`}
           href={a.url || (a.mal_id ? `https://myanimelist.net/anime/${a.mal_id}` : "#")}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-32 shrink-0 rounded-lg overflow-hidden border border-border/30 bg-card/20 hover:bg-card/40 hover:-translate-y-0.5 transition-all duration-200 group flex flex-col shadow-xs hover:shadow-sm"
+          className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border/30 bg-card/20 shadow-xs transition-colors hover:bg-card/40"
         >
-          <div className="relative h-40 bg-muted/20 overflow-hidden">
+          <div className="relative h-40 overflow-hidden bg-muted/20">
             {(() => {
               const poster = a.image || a.coverImage;
               return poster ? (
@@ -90,34 +100,34 @@ export function AnimeCardGrid({
                   src={poster}
                   alt={a.title}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                   unoptimized
                   loading="lazy"
                 />
               ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground/20">
+                <div className="flex h-full items-center justify-center text-muted-foreground/20">
                   <Clapperboard className="h-7 w-7" />
                 </div>
               );
             })()}
-            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent" />
             {a.score != null && a.score > 0 && (
-              <div className="absolute bottom-1 left-1.5 flex items-center gap-0.5 text-[10px] font-semibold text-warning leading-none pointer-events-none">
+              <div className="pointer-events-none absolute bottom-1 left-1.5 flex items-center gap-0.5 font-semibold text-[10px] text-warning leading-none">
                 <span>&#9733;</span>
                 {a.score.toFixed(1)}
               </div>
             )}
             {a.rank != null && a.rank > 0 && (
-              <div className="absolute top-1 left-1.5 px-1 py-0.5 rounded-sm bg-black/60 text-[9px] font-bold text-info leading-none pointer-events-none">
+              <div className="pointer-events-none absolute top-1 left-1.5 rounded-sm bg-black/60 px-1 py-0.5 font-bold text-[9px] text-info leading-none">
                 #{a.rank}
               </div>
             )}
           </div>
-          <div className="p-1.5 flex flex-col gap-0.5 min-w-0 flex-1">
-            <span className="text-[11px] font-semibold text-foreground/85 leading-tight line-clamp-2 group-hover:text-foreground transition-colors">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-1.5">
+            <span className="line-clamp-2 font-semibold text-[11px] text-foreground/85 leading-tight transition-colors group-hover:text-foreground">
               {a.title_english || a.title}
             </span>
-            <div className="flex items-center gap-1 text-[9px] text-muted-foreground/50 mt-auto pt-0.5">
+            <div className="mt-auto flex items-center gap-1 pt-0.5 text-[9px] text-muted-foreground/50">
               {a.type && <span>{a.type}</span>}
               {a.episodes != null && <span>{a.episodes} eps</span>}
               {a.year && (

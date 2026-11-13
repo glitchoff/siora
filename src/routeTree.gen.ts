@@ -52,7 +52,6 @@ import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
 import { Route as appSchedulesIndexRouteImport } from './routes/(app)/schedules/index'
 import { Route as appSchedulesNewRouteImport } from './routes/(app)/schedules/new'
 import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/index'
-import { Route as AdminDesignToolGroupRouteImport } from './routes/admin/design/tool-group'
 import { Route as ApiAdminBlogRouteImport } from './routes/api/admin/blog'
 import { Route as ApiAdminConversationsRouteImport } from './routes/api/admin/conversations'
 import { Route as ApiAdminEmailRouteImport } from './routes/api/admin/email'
@@ -323,11 +322,6 @@ const appSchedulesNewRoute = appSchedulesNewRouteImport.update({
 const AdminDesignIndexRoute = AdminDesignIndexRouteImport.update({
   id: '/design/',
   path: '/design/',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminDesignToolGroupRoute = AdminDesignToolGroupRouteImport.update({
-  id: '/design/tool-group',
-  path: '/design/tool-group',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApiAdminBlogRoute = ApiAdminBlogRouteImport.update({
@@ -663,7 +657,6 @@ export interface FileRoutesByFullPath {
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/schedules/new': typeof appSchedulesNewRoute
-  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/email': typeof ApiAdminEmailRoute
@@ -760,7 +753,6 @@ export interface FileRoutesByTo {
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
   '/schedules/new': typeof appSchedulesNewRoute
-  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/email': typeof ApiAdminEmailRoute
@@ -864,7 +856,6 @@ export interface FileRoutesById {
   '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
   '/(app)/schedules/new': typeof appSchedulesNewRoute
-  '/admin/design/tool-group': typeof AdminDesignToolGroupRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
   '/api/admin/email': typeof ApiAdminEmailRoute
@@ -968,7 +959,6 @@ export interface FileRouteTypes {
     | '/agents/manage'
     | '/apps/$slug'
     | '/schedules/new'
-    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/email'
@@ -1065,7 +1055,6 @@ export interface FileRouteTypes {
     | '/agents/manage'
     | '/apps/$slug'
     | '/schedules/new'
-    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/email'
@@ -1168,7 +1157,6 @@ export interface FileRouteTypes {
     | '/(app)/agents/manage'
     | '/(app)/apps/$slug'
     | '/(app)/schedules/new'
-    | '/admin/design/tool-group'
     | '/api/admin/blog'
     | '/api/admin/conversations'
     | '/api/admin/email'
@@ -1588,13 +1576,6 @@ declare module '@tanstack/react-router' {
       path: '/design'
       fullPath: '/admin/design/'
       preLoaderRoute: typeof AdminDesignIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/design/tool-group': {
-      id: '/admin/design/tool-group'
-      path: '/design/tool-group'
-      fullPath: '/admin/design/tool-group'
-      preLoaderRoute: typeof AdminDesignToolGroupRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/api/admin/blog': {
@@ -2093,7 +2074,6 @@ interface AdminRouteRouteChildren {
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
-  AdminDesignToolGroupRoute: typeof AdminDesignToolGroupRoute
   AdminDesignIndexRoute: typeof AdminDesignIndexRoute
 }
 
@@ -2105,7 +2085,6 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
-  AdminDesignToolGroupRoute: AdminDesignToolGroupRoute,
   AdminDesignIndexRoute: AdminDesignIndexRoute,
 }
 

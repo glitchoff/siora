@@ -15,6 +15,7 @@ export type TimelineKind =
   | "retrieve"
   | "academic"
   | "code"
+  | "code_mode"
   | "entertainment"
   | "sports"
   | "crypto"
@@ -73,6 +74,8 @@ const KIND_BY_TOOL: Record<string, TimelineKind> = {
 };
 
 export function kindOfToolName(toolName: string): TimelineKind {
+  if (toolName === "code_mode") return "code_mode";
+  if (toolName.startsWith("mcp_")) return "mcp";
   return KIND_BY_TOOL[toolName] ?? "other";
 }
 
@@ -91,7 +94,25 @@ export type TimelineGroup = {
   key: string;
 };
 
-/** Every tool call and each consecutive reasoning run becomes its own step. */
+/** `mcp_neon_run_sql` → `{ slug: "neon", tool: "run_sql" }`. */
+export function splitMcpToolName(
+  toolName: string,
+): { slug: string; tool: string } | null {
+  if (!toolName.startsWith("mcp_")) return null;
+  const rest = toolName.slice(4);
+  const sep = rest.indexOf("_");
+  if (sep <= 0) return null;
+  return { slug: rest.slice(0, sep), tool: rest.slice(sep + 1) };
+}
+
+/**
+ * Every tool call and each consecutive reasoning run becomes its own step.
+ *
+ * This is the original grouping, restored. It was briefly changed to merge
+ * consecutive same-kind calls, which chained reasoning → search → reasoning
+ * into one group and rendered a two-phase turn as a single collapsed row.
+ * Per-call steps are the right unit: each one expands into its own UI.
+ */
 export function groupTimelineParts(parts: readonly TimelinePart[]): TimelineGroup[] {
   const groups: TimelineGroup[] = [];
   let reasoningRun: TimelinePart[] = [];
@@ -160,6 +181,76 @@ export function groupError(group: TimelineGroup): string | undefined {
   return undefined;
 }
 
+/** Collapse to one line: first sentence, capped. */
+function firstLine(text: string, max = 90): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (line.length <= max) return line;
+  return `${line.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * A one-line preview of what a step actually did.
+ *
+ * The count summary ("1 search · 1 note") says *how much* happened; this says
+ * *what*. For a search that is the query; for a retrieve it is the source title;
+ * for reasoning it is the first line of the thinking; for a program it is the
+ * tool names it called. A collapsed step with no preview is a step the reader
+ * has to open to understand, which defeats collapsing it.
+ */
+export function previewOf(group: TimelineGroup): string {
+  const first = group.parts[0];
+  if (!first) return "";
+
+  if (group.kind === "reasoning") {
+    const text = group.parts.map((p) => String((p as { text?: unknown }).text ?? "")).join(" ");
+    return firstLine(text);
+  }
+
+  const data = extractToolPartData(first);
+  if (!data) return "";
+
+  const input = (data.input ?? {}) as Record<string, unknown>;
+  const output = data.output as Record<string, unknown> | undefined;
+
+  // A search's query is the most useful thing to show.
+  const queries = queriesOf(first);
+  if (queries.length > 0) {
+    return firstLine(queries.join(", "));
+  }
+
+  // A retrieve: the page it read.
+  if (group.kind === "retrieve") {
+    const title =
+      String(output?.title ?? "") ||
+      String(input.title ?? "") ||
+      String(input.url ?? input.uri ?? "");
+    if (title) return firstLine(title);
+  }
+
+  // A program: which tools it reached for.
+  if (group.kind === "code_mode") {
+    const trace = (output?.trace ?? []) as { name?: string }[];
+    if (Array.isArray(trace) && trace.length > 0) {
+      const names = [...new Set(trace.map((t) => String(t.name ?? "")).filter(Boolean))];
+      return firstLine(names.join(", "));
+    }
+    return "";
+  }
+
+  // A connector call: what the tool returned, if it says.
+  if (group.kind === "mcp") {
+    const toolName = String((first as { toolName?: string }).toolName ?? "");
+    const split = splitMcpToolName(toolName);
+    return split ? firstLine(split.tool) : "";
+  }
+
+  // Fall back to a short field the tool echoed back.
+  const fallback =
+    String(output?.query ?? "") ||
+    String(input.query ?? input.q ?? input.name ?? "");
+  return fallback ? firstLine(fallback) : "";
+}
+
 export function queriesOf(part: TimelinePart): string[] {
   const data = extractToolPartData(part);
   if (!data) return [];
@@ -183,18 +274,39 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
     .filter((g) => g.kind === "retrieve")
     .reduce((sum, g) => sum + g.parts.length, 0);
   const others = groups
-    .filter((g) => !["reasoning", "search", "academic", "code", "retrieve", "mcp"].includes(g.kind))
+    .filter(
+      (g) =>
+        ![
+          "reasoning",
+          "search",
+          "academic",
+          "code",
+          "retrieve",
+          "mcp",
+          // Counted as programs above; without this a single program read
+          // "1 program · 1 step".
+          "code_mode",
+        ].includes(g.kind),
+    )
     .reduce((sum, g) => sum + g.parts.length, 0);
   const connectors = groups
     .filter((g) => g.kind === "mcp")
     .reduce((sum, g) => sum + g.parts.length, 0);
+  const programs = groups
+    .filter((g) => g.kind === "code_mode")
+    .reduce((sum, g) => sum + g.parts.length, 0);
 
-  const bits: string[] = [];
-  if (searches > 0) bits.push(`Ran ${searches} search${searches === 1 ? "" : "es"}`);
-  if (sources > 0) bits.push(`read ${sources} source${sources === 1 ? "" : "s"}`);
-  if (connectors > 0)
-    bits.push(`${connectors} connector${connectors === 1 ? "" : "s"}`);
-  if (notes > 0) bits.push(`${notes} note${notes === 1 ? "" : "s"}`);
+		const bits: string[] = [];
+		if (searches > 0)
+			bits.push(`Ran ${searches} search${searches === 1 ? "" : "es"}`);
+		if (sources > 0)
+			bits.push(`read ${sources} source${sources === 1 ? "" : "s"}`);
+		if (connectors > 0)
+			bits.push(`${connectors} connector${connectors === 1 ? "" : "s"}`);
+		// A program is the shape of the turn, so it leads the header.
+		if (programs > 0)
+			bits.unshift(`${programs} program${programs === 1 ? "" : "s"}`);
+		if (notes > 0) bits.push(`${notes} note${notes === 1 ? "" : "s"}`);
 
   // A single non-search step gets a descriptive label instead of "1 step".
   if (groups.length === 1 && connectors === 1 && bits.length === 0) {
@@ -203,6 +315,7 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
   if (groups.length === 1 && others === 1 && bits.length === 0) {
     const kind = groups[0].kind;
     const label: Partial<Record<TimelineKind, string>> = {
+      code_mode: "1 program",
       entertainment: "1 media lookup",
       sports: "1 score check",
       crypto: "1 market lookup",
@@ -214,7 +327,12 @@ export function summarize(groups: readonly TimelineGroup[]): string[] {
     const word = label[kind] ?? "1 tool call";
     return [word];
   }
-  if (others > 0) bits.push(`${others} step${others === 1 ? "" : "s"}`);
-  if (bits.length === 0) bits.push(`${groups.length} step${groups.length === 1 ? "" : "s"}`);
-  return bits;
+	// A program counts as a step too, so it never trails a stray "1 step".
+	if (others > 0)
+		bits.push(
+			`${others} step${others === 1 ? "" : "s"}`,
+		);
+	if (bits.length === 0)
+		bits.push(`${groups.length} step${groups.length === 1 ? "" : "s"}`);
+	return bits;
 }

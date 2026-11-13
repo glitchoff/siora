@@ -45,7 +45,6 @@ const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = 
   { tab: 'general', label: 'Location & weather', keywords: 'location weather gps dashboard city enable' },
   { tab: 'general', label: 'Memory', keywords: 'memory remember preferences personal details across chats' },
   { tab: 'general', label: 'Reasoning timer', keywords: 'timer elapsed time reasoning thinking tool steps hide show' },
-  { tab: 'general', label: 'Tool steps', keywords: 'tool steps pills rail inline card grouping display' },
   { tab: 'appearance', label: 'Theme', keywords: 'theme dark light mode color scheme' },
   { tab: 'appearance', label: 'Background', keywords: 'background image wallpaper new chat home picture' },
   { tab: 'appearance', label: 'Font size', keywords: 'font size text typography bigger smaller' },

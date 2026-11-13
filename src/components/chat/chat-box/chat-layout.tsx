@@ -301,7 +301,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
           <div
             key={chatId}
             ref={contentRef}
-            className="mx-auto flex w-full max-w-3xl flex-col px-1 pt-3 sm:px-2 md:px-4 [--chat-gutter:0.25rem]"
+            className="mx-auto flex w-full max-w-3xl flex-col px-4 pt-3 sm:px-6 md:px-8 [--chat-gutter:1rem]"
           >
             <Virtualizer>
               {uniqueMessages.map((message, index) => {
@@ -390,7 +390,7 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
             composer card lines up with the messages on every breakpoint. The
             horizontal safe-area minimum is the transcript gutter, not a second
             padding — otherwise the composer sits ~8px further in on phones. */}
-        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-1 pt-1 pb-3 sm:px-2 md:px-4 [--safe-min:var(--chat-gutter,0.25rem)]">
+        <div className="safe-b safe-x mx-auto w-full max-w-3xl px-4 pt-1 pb-3 sm:px-6 md:px-8 [--safe-min:var(--chat-gutter,1rem)]">
           <ChatInput
             ref={textareaRef}
             input={input}

@@ -86,6 +86,69 @@ export interface ExecutionResult {
   /** How many host tool calls the program made. */
   toolCalls: number
   durationMs: number
+  /**
+   * One entry per host call, in the order the program made them.
+   *
+   * This is what makes a program inspectable: `toolCalls: 7` says a program
+   * replaced seven round trips, but not *which* seven. The UI renders these as
+   * the individual tool cards, so a code_mode turn is as legible as seven
+   * direct calls would have been.
+   *
+   * Arguments are included, capped: a single call with a huge payload should
+   * not make the trace larger than the answer it produced.
+   */
+  trace: ToolCallTrace[]
+}
+
+export interface ToolCallTrace {
+  /** Queue position. Lets the UI sort back into invocation order. */
+  id: number
+  name: string
+  /** Serialised arguments, truncated for display. */
+  args: string
+  ok: boolean
+  durationMs: number
+  /** Error message when the call failed. */
+  error?: string
+  /**
+   * What the call returned, serialised and capped.
+   *
+   * Kept so each call can nest its own result on a sub-rail — "what did this
+   * step produce?" is the question a trace exists to answer, and a name plus a
+   * duration does not answer it.
+   */
+  result?: string
+}
+
+/** Cap on serialised arguments kept per call, in characters. */
+const MAX_TRACE_ARGS = 2000
+
+/** Cap on serialised result kept per call. Larger than args: results carry the answer. */
+const MAX_TRACE_RESULT = 4000
+
+function traceArgs(args: Record<string, unknown>): string {
+  let text: string
+  try {
+    text = JSON.stringify(args ?? {})
+  } catch {
+    return '{…}'
+  }
+  return text.length > MAX_TRACE_ARGS
+    ? `${text.slice(0, MAX_TRACE_ARGS)}… (${text.length} chars)`
+    : text
+}
+
+function traceResult(value: unknown): string {
+  let text: string
+  try {
+    text = typeof value === 'string' ? value : JSON.stringify(value ?? null)
+  } catch {
+    return '{…}'
+  }
+  if (typeof text !== 'string') return String(text)
+  return text.length > MAX_TRACE_RESULT
+    ? `${text.slice(0, MAX_TRACE_RESULT)}… (${text.length} chars)`
+    : text
 }
 
 /**
@@ -109,6 +172,8 @@ export async function executeCode(
     logs.push(line)
     opts.onLog?.(line)
   }
+  /** One entry per host call, in program order — the trace the UI renders. */
+  const trace: ToolCallTrace[] = []
 
   // ── connect what the program names, before it runs ────────────────────
   //
@@ -309,7 +374,7 @@ export async function executeCode(
       const errHandle = proxied.error
       const message = describeError(ctx, errHandle)
       dispose(errHandle)
-      return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+      return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
     }
     ctx.setProp(ctx.global, 'tools', track(proxied.value))
 
@@ -323,7 +388,7 @@ export async function executeCode(
       const errHandle = evalResult.error
       const message = describeError(ctx, errHandle)
       dispose(errHandle)
-      return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+      return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
     }
 
     const programPromise = track(evalResult.value)
@@ -335,7 +400,7 @@ export async function executeCode(
       if (jobs.error) {
         const message = describeError(ctx, jobs.error)
         dispose(jobs.error)
-        return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+        return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
       }
 
       // Service host calls in the order they were made.
@@ -343,16 +408,44 @@ export async function executeCode(
         const call = pending.shift()!
         const impl = opts.tools.get(call.name)
         if (!impl) {
+          trace.push({
+            id: call.id,
+            name: call.name,
+            args: traceArgs(call.args),
+            ok: false,
+            durationMs: 0,
+            error: `Unknown tool: ${call.name}`,
+          })
           const h = ctx.newString(`Unknown tool: ${call.name}`)
           call.reject(h)
           continue
         }
+        const callStarted = Date.now()
         try {
           const value = await impl(call.args)
+          trace.push({
+            // `call.id` is assigned when the program *queues* the call, so the
+            // trace sorts back into invocation order even though entries are
+            // appended on completion.
+            id: call.id,
+            name: call.name,
+            args: traceArgs(call.args),
+            ok: true,
+            durationMs: Date.now() - callStarted,
+            result: traceResult(value),
+          })
           const h = jsonToHandle(ctx, value)
           call.resolve(h)
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
+          trace.push({
+            id: call.id,
+            name: call.name,
+            args: traceArgs(call.args),
+            ok: false,
+            durationMs: Date.now() - callStarted,
+            error: msg,
+          })
           const h = ctx.newString(msg)
           call.reject(h)
         }
@@ -361,7 +454,7 @@ export async function executeCode(
         if (after.error) {
           const message = describeError(ctx, after.error)
           dispose(after.error)
-          return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+          return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
         }
       }
 
@@ -373,7 +466,7 @@ export async function executeCode(
       if (state.type === 'rejected') {
         const message = describeError(ctx, state.error)
         dispose(state.error)
-        return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+        return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
       }
       // Still pending with nothing to service: one more pump, then give up.
       if (pending.length === 0) {
@@ -391,15 +484,16 @@ export async function executeCode(
         error: 'Program did not finish. Did it await something that never resolves?',
         toolCalls,
         durationMs: Date.now() - started,
+        trace,
       }
     }
 
     const value = ctx.dump(settled)
     dispose(settled)
-    return { ok: true, result: value, logs, error: undefined, toolCalls, durationMs: Date.now() - started }
+    return { ok: true, result: value, logs, error: undefined, toolCalls, durationMs: Date.now() - started, trace }
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
-    return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started }
+    return { ok: false, result: undefined, logs, error: message, toolCalls, durationMs: Date.now() - started, trace }
   } finally {
     // Dispose in reverse creation order; QuickJS asserts if anything survives.
     for (const h of [...live].reverse()) {

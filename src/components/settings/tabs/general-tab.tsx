@@ -3,16 +3,9 @@ import { BrainIcon, CheckIcon, Loader2Icon, MapPinIcon, TimerIcon, TimerOffIcon,
 import { toast } from 'sonner'
 import { Switch } from '#/components/ui/switch'
 import { Button } from '#/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from '#/components/ui/select'
-import { useSettingsStore, type ToolGroupStyle } from '#/lib/stores/settings'
+import { useSettingsStore } from '#/lib/stores/settings'
 import { useUser, updateUserName } from '#/lib/use-user'
 import { SettingsHeader, SettingsCard, SettingsRow } from '#/components/settings/settings-ui'
-import { ToolGroupPreview, TOOL_GROUP_STYLES } from './tool-group-preview'
 
 /**
  * Rename the account, inline.
@@ -112,8 +105,6 @@ function NameCard() {
 export function GeneralTab() {
   const hideReasoningTimer = useSettingsStore((s) => s.hideReasoningTimer)
   const setHideReasoningTimer = useSettingsStore((s) => s.setHideReasoningTimer)
-  const toolGroupStyle = useSettingsStore((s) => s.toolGroupStyle)
-  const setToolGroupStyle = useSettingsStore((s) => s.setToolGroupStyle)
 
   const { user } = useUser()
   const [memoryEnabled, setMemoryEnabled] = useState(true)
@@ -258,48 +249,6 @@ export function GeneralTab() {
             }}
           />
         </SettingsRow>
-      </SettingsCard>
-
-      <SettingsCard
-        title="Tool steps"
-        description="How grouped tool activity is displayed in chat"
-      >
-        <div className="flex flex-col gap-4">
-          {/* A select, not four bordered tiles: this is one choice, and the
-              preview below already shows what it means. */}
-          <Select
-            value={toolGroupStyle}
-            onValueChange={(v) => {
-              setToolGroupStyle(v as ToolGroupStyle)
-              const label = TOOL_GROUP_STYLES.find((s) => s.id === v)?.label ?? v
-              toast.success(`Tool steps: ${label}`)
-            }}
-          >
-            <SelectTrigger className="w-full max-w-xs">
-              <span>
-                {TOOL_GROUP_STYLES.find((s) => s.id === toolGroupStyle)?.label ?? toolGroupStyle}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {TOOL_GROUP_STYLES.find((s) => s.id === toolGroupStyle)?.blurb}
-                </span>
-              </span>
-            </SelectTrigger>
-            <SelectContent>
-              {TOOL_GROUP_STYLES.map((style) => (
-                <SelectItem key={style.id} value={style.id}>
-                  <span className="flex items-baseline gap-2">
-                    <span>{style.label}</span>
-                    <span className="text-xs text-muted-foreground">{style.blurb}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div>
-            <p className="mb-2 text-xs text-muted-foreground">Preview</p>
-            <ToolGroupPreview style={toolGroupStyle as ToolGroupStyle} />
-          </div>
-        </div>
       </SettingsCard>
     </div>
   )

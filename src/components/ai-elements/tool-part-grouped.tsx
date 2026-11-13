@@ -1,26 +1,15 @@
 "use client";
 
 /**
- * tool-part-grouped.tsx - legacy entry point.
+ * tool-part-grouped.tsx - the entry point for the tool-step timeline.
  *
- * GroupedToolParts renders the tool-step timeline in whichever style the user
- * picked in Settings. The variant shells are lazy-loaded, so the default chat
- * bundle doesn't pay for the styles nobody selected, and every style stays
- * available if the user switches later.
+ * There used to be four shells (`pills`, `rail`, `inline`, `card`) behind a
+ * setting. Only `pills` was ever used, and four shells meant every polish pass
+ * had to be written four times — which is how the styles drifted apart. One
+ * shell now, no setting, no lazy chunk.
  */
 
-import { Suspense, lazy } from "react";
-
-import { useSettingsStore, type ToolGroupStyle } from "#/lib/stores/settings";
-import { ToolTimeline as ToolTimelineDefault } from "./tool-timeline";
-
-const ToolTimelineVariants = lazy(
-  () => import("./tool-timeline-variants").then((m) => ({ default: m.ToolTimelineVariant }))
-);
-
-function VariantFallback() {
-  return <div className="not-prose my-2 mb-3 h-9 w-full rounded-2xl bg-muted/20" />;
-}
+import { ToolTimeline } from "./tool-timeline";
 
 export function GroupedToolParts({
   parts,
@@ -29,16 +18,5 @@ export function GroupedToolParts({
   parts: any[];
   isStreaming?: boolean;
 }) {
-  const style = useSettingsStore((s) => s.toolGroupStyle);
-
-  // `card` is the original timeline, already in the main bundle.
-  if (style === ("card" satisfies ToolGroupStyle)) {
-    return <ToolTimelineDefault parts={parts} isStreaming={isStreaming} />;
-  }
-
-  return (
-    <Suspense fallback={<VariantFallback />}>
-      <ToolTimelineVariants variant={style} parts={parts} isStreaming={isStreaming} />
-    </Suspense>
-  );
+  return <ToolTimeline parts={parts} isStreaming={isStreaming} />;
 }

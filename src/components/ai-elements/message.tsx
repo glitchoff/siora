@@ -34,7 +34,11 @@ export type MessageProps = HTMLAttributes<HTMLDivElement> & {
 export const Message = ({ className, from, ...props }: MessageProps) => (
   <div
     className={cn(
-      "group flex w-full max-w-[95%] flex-col gap-2",
+      // No `max-w-[95%]`: that cap was applied *inside* an already-padded
+      // column, so assistant text ended short of the right edge while user
+      // bubbles sat flush right — the column looked lopsided. The column owns
+      // the width; a message just fills it.
+      "group flex w-full min-w-0 flex-col gap-2",
       from === "user" ? "is-user ml-auto justify-end" : "is-assistant",
       className
     )}

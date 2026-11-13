@@ -104,6 +104,8 @@ export const GROUPABLE_TOOLS = new Set([
   "read_paper_abstract",
   "read_arxiv_paper",
   "grep_search",
+  "code_mode",
+  "list_tools",
   "load_mcp_tool",
   "sandbox_bash",
   "sandbox_task",
@@ -141,5 +143,9 @@ export const GROUPABLE_TOOLS = new Set([
 
 /** Convenience predicate — mirrors the inline check in groupMessageParts. */
 export function isGroupableTool(toolName: string): boolean {
+  // MCP tools are namespaced `mcp_<slug>_<tool>` — the slug is dynamic, so an
+  // exact Set lookup can never match them. Without this, every connector call
+  // falls out of the run as a standalone part and the timeline fragments.
+  if (toolName.startsWith("mcp_")) return true;
   return GROUPABLE_TOOLS.has(toolName);
 }

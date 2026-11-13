@@ -13,13 +13,11 @@ export const Route = createFileRoute('/admin/design/')({
   component: AdminDesignIndex,
 })
 
-const GALLERIES = [
-  {
-    to: '/admin/design/tool-group' as const,
-    title: 'Tool group variants',
-    desc: 'card / inline / rail / pills — four shells over the shared step list.',
-  },
-]
+const GALLERIES: {
+  to: string
+  title: string
+  desc: string
+}[] = []
 
 function AdminDesignIndex() {
   return (
@@ -42,6 +40,12 @@ function AdminDesignIndex() {
             <span className="text-sm text-muted-foreground">{g.desc}</span>
           </Link>
         ))}
+        {GALLERIES.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No galleries. The tool-step variants were collapsed into a single
+            shell, so there is nothing left to compare.
+          </p>
+        )}
       </div>
     </PageShell>
   )
