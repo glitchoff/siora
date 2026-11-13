@@ -41,7 +41,8 @@ export function ChatTitleBar() {
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(currentTitle);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showExportDialog, setShowExportDialog] = useState(false);
+  const showExportDialog = useChatStore((s) => s.exportOpen);
+  const setShowExportDialog = useChatStore((s) => s.setExportOpen);
   const [deleting, setDeleting] = useState(false);
   const currentMessages = useChatStore((s) => s.currentMessages);
   // A thread that failed to load has no title and no menu worth offering.

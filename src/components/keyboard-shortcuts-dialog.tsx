@@ -86,13 +86,15 @@ export function KeyboardShortcutsDialog() {
         <div className="space-y-4">
           <ShortcutSection title="General">
             <ShortcutRow keys={['?']} label="Show keyboard shortcuts" />
-            <ShortcutRow keys={[mod, 'K']} label="Open command bar" />
+            <ShortcutRow keys={[mod, 'K']} label="Open the command bar" />
             <ShortcutRow keys={[mod, 'B']} label="Toggle sidebar" />
+            <ShortcutRow keys={[mod, 'Shift', 'E']} label="Export the current chat" />
             <ShortcutRow keys={['Alt', 'Shift', 'O']} label="Start a new chat" />
           </ShortcutSection>
 
           <ShortcutSection title="Composer">
             <ShortcutRow keys={['/']} label="Focus the composer" />
+            <ShortcutRow keys={['/', '…']} label="Open the slash menu while typing" />
             <ShortcutRow keys={['Ctrl', 'U']} label="Attach a file" />
             <ShortcutRow keys={['Enter']} label="Send message" />
             <ShortcutRow keys={['Shift', 'Enter']} label="New line" />

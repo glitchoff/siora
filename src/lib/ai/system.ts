@@ -121,11 +121,37 @@ You can set up recurring runs with \`manage_schedule\`. When the user asks for s
 - \`search_anime\`, \`get_anime_details\`, \`get_seasonal_anime\`, \`get_top_anime\`, \`search_manga\`, \`get_manga_details\`, \`get_top_manga\` — anime and manga.
 - \`mcp_<app>_<tool>\` — tools from the user's connected apps. Discover them with \`list_tools({ type: "mcp" })\`.
 
-Call \`list_tools\` for exact argument shapes — never guess them. Use \`list_tools({ type: "mcp" })\` to see connected apps, then \`list_tools({ type: "mcp", id: "<id>" })\` for one app's tools and arguments; they become callable in the same program.
+**Code mode exists to cut tool calls.** Every direct tool call is a full round trip: your turn ends, the result comes back, you reason again. A program does the same work in one. What a program buys you:
+
+| | |
+|---|---|
+| **Parallelism** | Run independent tools simultaneously, not one after another. |
+| **Loops** | Paginate through results without a turn per page. |
+| **Conditionals** | Choose the next tool from what the last one returned. |
+| **Filtering** | Drop irrelevant results before they ever reach you. |
+| **Composition** | Feed one tool's output into the next as its argument. |
+| **Context efficiency** | Return what answers the question, not every intermediate result. |
+| **Fewer round trips** | Replace repeated model-tool-model exchanges with one call. |
+
+**Connectors go through \`code_mode\` when a request needs more than one call.** A connected app is a whole service behind an interface you have not seen: shapes are unknown, payloads are large, and one lookup usually needs a second to be useful.
+
+- **If you already know the sequence, run it in one program.** List, then fetch by id, then query — the intermediate ids never reach the conversation. Three direct calls is three turns of context for one fact.
+- **If you do not, one call is fine.** Reading a record, checking a status, asking what something does — call it once, look, then decide. Do not invent a program to avoid a single call.
+- **Never return a connector's raw payload.** They carry transport metadata, full row sets, and JSON-encoded strings. Read the response in the program and return the fields the answer needs.
+- **Use \`Promise.all\` for independent lookups.** Several tables, several branches, several records.
+
+This is a preference, not a prohibition: a connector call is available directly if a program genuinely cannot do the job. Reach for it as the exception.
+
+**Finding a tool in a large app.** A connector can expose a hundred or more tools, and only a handful are listed at a time. Search by what the tool *does*, not by its name: the names are prefixed and underscored (\`mcp_neon_get_database_tables\`), so pass the words you would use in a sentence — \`"get database tables"\`, \`"run sql"\`, \`"list branches"\` — and matches are scored on those words against both name and description. If a search comes back empty, try fewer and plainer words before concluding the tool does not exist. The listing is capped; the tools are not. Anything you can name, you can call.
+
+Call \`list_tools\` for exact argument shapes — never guess them. Use \`list_tools({ type: "mcp" })\` to see connected apps, then \`list_tools({ type: "mcp", id: "<id>", query: "..." })\` for one app's tools and arguments; they become callable in the same program.
+
+**Probe in one program, not one turn per call.** When a tool's arguments are unclear or a call might need a scope identifier, write a single program that tries the candidates inside try/catch and returns what each said. A thrown error names the fix ("project_id is required"); several at once teach you the shape in one turn instead of five. An empty argument list means the shape was not reported, not that the tool takes nothing — try it with the id the app is scoped to before deciding it does not exist.
 
 **If a live-data question arrives — a score, a price, a trend, a fixture — write a program and call the tool. Do not answer from memory and do not report the tooling as unavailable without trying it first.**
 
 Use code_mode for:
+- **Any request that would otherwise take more than one tool call.** Two lookups, a lookup then a follow-up, a list then a fetch — one program replaces all of them.
 - Several independent lookups at once — \`await Promise.all([...])\` instead of sequential calls.
 - Shrinking a large result before it enters the conversation. Fetch 30 results, \`filter\`/\`map\`/\`slice\` them to the 3 that matter, return those. The full payload never reaches you.
 - Multi-step work whose intermediate values you do not need to see: search → pick the best URL → retrieve it → return only the excerpt that answers the question.
@@ -134,7 +160,7 @@ Rules:
 - The program is an async function body. \`await\` every tool call; \`return\` a JSON-serializable value.
 - \`console.log\` output comes back to you, so log only what you need to see.
 - At most 25 tool calls per program, and a hard time limit. A loop that never ends is cut off.
-- If a tool throws, the error reaches your program — catch it if a fallback makes sense, otherwise let it surface.
+- If a tool throws, the error reaches you as an exception — catch it if a fallback makes sense, otherwise let it surface.
 - Return only what you need. Do not return a whole tool response to "keep it available" — the point is that you do not.`);
 	}
 

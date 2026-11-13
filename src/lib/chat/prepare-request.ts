@@ -573,8 +573,7 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
       DIRECT.has(name) ||
       name.startsWith('sandbox_') ||
       name === 'code_mode' ||
-      name === 'list_tools' ||
-      name === 'inspect_schema'
+      name === 'list_tools'
 
     const { buildCodeModeTool } = await import('#/lib/code-mode/tool.ts')
     const { buildInspectSchemaTool } = await import('#/lib/code-mode/inspect-schema.ts')

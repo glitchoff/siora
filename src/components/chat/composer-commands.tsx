@@ -20,9 +20,11 @@ import {
   Info,
   Settings,
   SquarePen,
+  Download,
 } from 'lucide-react'
 import { uuidv7 } from 'uuidv7'
 import { useCommandMenuStore } from '#/lib/stores/command-menu'
+import { useChatStore } from '#/lib/stores/chat'
 import { goToNewChat, goTo, goToThread } from '#/lib/router'
 import { cn } from '#/lib/utils'
 import { Kbd } from '#/components/ui/kbd'
@@ -70,6 +72,25 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
     },
   ]
 
+  // Export only makes sense inside a thread, and only once it has messages —
+  // offering it on the new-chat screen would open a dialog with nothing in it.
+  const { currentId, currentMessages } = useChatStore.getState()
+  if (currentId && currentMessages.length > 0) {
+    commands.push({
+      id: 'export-chat',
+      label: 'Export chat',
+      description: 'Download this conversation as Markdown',
+      group: 'actions',
+      icon: Download,
+      keywords: ['export', 'download', 'save', 'markdown', 'md', 'copy'],
+      slash: '/export',
+      run: () => {
+        closeMenu()
+        useChatStore.getState().setExportOpen(true)
+      },
+    })
+  }
+
   const destinations: {
     id: string
     label: string
@@ -105,8 +126,12 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
 
 export function useComposerCommands(): ComposerCommand[] {
   const close = useCommandMenuStore((s) => s.close)
+  // Subscribed, not read via getState: `buildCommands` decides whether `/export`
+  // exists from these, so the list must rebuild when a thread loads or empties.
+  const currentId = useChatStore((s) => s.currentId)
+  const hasMessages = useChatStore((s) => s.currentMessages.length > 0)
 
-  return useMemo(() => buildCommands({ closeMenu: close }), [close])
+  return useMemo(() => buildCommands({ closeMenu: close }), [close, currentId, hasMessages])
 }
 
 export function fuzzyScore(query: string, target: string): number | null {
@@ -186,6 +211,7 @@ function buildRows(
 function CommandList({
   items,
   selectedId,
+  confirmedId,
   onHover,
   onPick,
   showGroups,
@@ -193,6 +219,8 @@ function CommandList({
 }: {
   items: ComposerCommand[]
   selectedId?: string
+  /** The row Enter has already confirmed once — drawn as chosen, not highlighted. */
+  confirmedId?: string | null
   onHover: (id: string) => void
   onPick: (command: ComposerCommand) => void
   showGroups: boolean
@@ -202,6 +230,7 @@ function CommandList({
     <div className="flex flex-col gap-0.5">
       {buildRows(items, showGroups).map(({ key, header, cmd }) => {
         const selected = cmd.id === selectedId
+        const confirmed = cmd.id === confirmedId
         return (
           <React.Fragment key={key}>
             {header && (
@@ -217,12 +246,19 @@ function CommandList({
               id={`${idPrefix}${cmd.id}`}
               role="option"
               aria-selected={selected}
+              // A confirmed row is one Enter away from acting, so screen readers
+              // must say so — the visual ring alone would hide the extra step.
+              aria-describedby={confirmed ? `${idPrefix}${cmd.id}-confirm` : undefined}
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => onHover(cmd.id)}
               onClick={() => onPick(cmd)}
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer',
-                selected ? 'bg-muted' : 'hover:bg-muted/60',
+                'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                confirmed
+                  ? 'bg-primary/10 ring-1 ring-inset ring-primary/40'
+                  : selected
+                    ? 'bg-muted'
+                    : 'hover:bg-muted/60',
               )}
             >
               <span
@@ -237,14 +273,26 @@ function CommandList({
                 <span className="block truncate text-[13px] font-medium text-foreground">
                   {cmd.label}
                 </span>
-                {cmd.description && (
+                {/* A confirmed row replaces its description with the nudge, so
+                    the thing Enter is about to do is stated in the row itself —
+                    not only in the footer, where it is easy to miss. */}
+                {confirmed ? (
+                  <span
+                    id={`${idPrefix}${cmd.id}-confirm`}
+                    className="block truncate text-[11px] font-medium text-primary"
+                  >
+                    Press Enter again to run
+                  </span>
+                ) : cmd.description ? (
                   <span className="block truncate text-[11px] text-muted-foreground">
                     {cmd.description}
                   </span>
-                )}
+                ) : null}
               </span>
               {cmd.active ? (
                 <Check className="size-3.5 shrink-0 text-primary stroke-[3]" />
+              ) : confirmed ? (
+                <Kbd className="shrink-0">&crarr;&crarr;</Kbd>
               ) : cmd.slash ? (
                 <Kbd className="shrink-0">{cmd.slash}</Kbd>
               ) : null}
@@ -309,6 +357,19 @@ export const ComposerSlashMenu = forwardRef<
 ) {
   const commands = useComposerCommands()
   const [index, setIndex] = useState(0)
+  /**
+   * The row the user has already pressed Enter on once.
+   *
+   * **Two Enters to run.** The composer menu opens while you are still typing a
+   * message that happens to start with `/`, so a single Enter firing a
+   * navigation would hijack a send. The first Enter confirms the row (it stops
+   * being a highlight and becomes a chosen action), the second runs it. Any
+   * change to the query, the arrows, or Escape drops the confirmation.
+   *
+   * The top command bar (`⌘K`) does NOT do this: it is opened deliberately, so
+   * there a single Enter runs.
+   */
+  const [confirmedId, setConfirmedId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   const range = useMemo(
@@ -327,6 +388,8 @@ export const ComposerSlashMenu = forwardRef<
   if (prevQuery !== query) {
     setPrevQuery(query)
     setIndex(0)
+    // A different query is a different list — never carry a confirmation across.
+    if (confirmedId !== null) setConfirmedId(null)
   }
 
   // Tell the page when the menu is showing so it can make room. Only fires on a
@@ -341,24 +404,37 @@ export const ComposerSlashMenu = forwardRef<
   useImperativeHandle(ref, () => ({
     handleKeyDown(e) {
       if (!isOpen || filtered.length === 0) return false
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
-        setIndex((i) => (Math.min(i, filtered.length - 1) + 1) % filtered.length)
-        return true
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setIndex((i) => (Math.min(i, filtered.length - 1) - 1 + filtered.length) % filtered.length)
+        const delta = e.key === 'ArrowDown' ? 1 : -1
+        setIndex(
+          (i) => (Math.min(i, filtered.length - 1) + delta + filtered.length) % filtered.length,
+        )
+        // Moving to a different row cancels any confirmation.
+        setConfirmedId(null)
         return true
       }
       if (e.key === 'Enter') {
         e.preventDefault()
         const cmd = filtered[Math.min(index, filtered.length - 1)]
-        if (cmd && range) onPick(cmd, range)
+        if (!cmd || !range) return true
+        // First Enter on this row: confirm. Second: run.
+        if (confirmedId !== cmd.id) {
+          setConfirmedId(cmd.id)
+          return true
+        }
+        setConfirmedId(null)
+        onPick(cmd, range)
         return true
       }
       if (e.key === 'Escape') {
         e.preventDefault()
+        // Escape backs out of a confirmation before it closes the menu, so a
+        // stray Enter does not force you to retype the command.
+        if (confirmedId !== null) {
+          setConfirmedId(null)
+          return true
+        }
         onDismiss(range)
         return true
       }
@@ -368,11 +444,22 @@ export const ComposerSlashMenu = forwardRef<
 
   if (!isOpen || filtered.length === 0) return null
 
+  const confirmedLabel = confirmedId
+    ? filtered.find((c) => c.id === confirmedId)?.label
+    : null
+
   return (
     <div
       className="absolute bottom-full left-0 z-30 mb-2 w-[min(24rem,calc(100vw-2.5rem))] rounded-lg border border-border/40 bg-popover text-popover-foreground shadow-xl backdrop-blur-md p-1.5 animate-in fade-in-0 slide-in-from-bottom-1 zoom-in-95 duration-150"
       onMouseDown={(e) => e.preventDefault()}
     >
+      {/* Announced, not focused: focus stays in the textarea, so the confirmation
+          reaches screen readers without interrupting typing. */}
+      <p aria-live="polite" className="sr-only">
+        {confirmedLabel
+          ? `${confirmedLabel} selected. Press Enter again to run.`
+          : `${filtered.length} commands.`}
+      </p>
       <div
         ref={listRef}
         // Capped so the menu can never climb into the greeting above the
@@ -382,11 +469,18 @@ export const ComposerSlashMenu = forwardRef<
         className="max-h-[min(18rem,32vh)] overflow-y-auto thin-scrollbar"
         role="listbox"
         aria-label="Command suggestions"
+        // The slash menu renders rows with bare ids (no prefix), so this must
+        // match them exactly — a prefixed value would point at no element.
+        aria-activedescendant={selectedId ?? undefined}
       >
         <CommandList
           items={filtered}
           selectedId={selectedId}
-          onHover={(id) => setIndex(filtered.findIndex((c) => c.id === id))}
+          confirmedId={confirmedId}
+          onHover={(id) => {
+            setIndex(filtered.findIndex((c) => c.id === id))
+            setConfirmedId(null)
+          }}
           onPick={(cmd) => {
             if (range) onPick(cmd, range)
           }}
@@ -397,11 +491,13 @@ export const ComposerSlashMenu = forwardRef<
         <span className="inline-flex items-center gap-1">
           <Kbd>&uarr;&darr;</Kbd> navigate
         </span>
+        {/* The hint follows the state: a confirmed row says what Enter will now
+            do, so the second press is never a surprise. */}
         <span className="inline-flex items-center gap-1">
-          <Kbd>&crarr;</Kbd> run
+          <Kbd>&crarr;</Kbd> {confirmedId ? 'run' : 'select'}
         </span>
         <span className="inline-flex items-center gap-1">
-          <Kbd>esc</Kbd> close
+          <Kbd>esc</Kbd> {confirmedId ? 'back' : 'close'}
         </span>
       </div>
     </div>

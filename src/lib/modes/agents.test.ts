@@ -54,7 +54,6 @@ const REGISTERED_TOOLS = new Set([
   'sandbox_setup',
   // code mode — runs a program that calls the tools above
   'code_mode',
-  'inspect_schema',
   'list_tools',
 ])
 

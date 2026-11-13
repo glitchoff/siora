@@ -1,5 +1,5 @@
 /**
- * `inspect_schema` — the model asks what a tool takes, instead of us guessing.
+ * `list_tools` — the model asks what a tool takes, instead of us guessing.
  *
  * **Why this exists.** Code mode gives the model a program that can call tools
  * by name. Names alone are not enough: it has to know the argument shape, or it
@@ -154,7 +154,24 @@ available or what arguments a tool takes. Cheap, and better than guessing — a
 wrong argument name fails the call.
 
 Ask for several at once. Returns each tool's signature and one-line purpose,
-plus the full list of what exists.`,
+plus the full list of what exists.
+
+Two things that save round trips:
+
+- **Probe in one program, not one turn per call.** When you are unsure of
+  argument names, write a single code_mode program that calls each candidate
+  inside try/catch and returns the errors. Errors are information: a message
+  like "project_id is required" names the fix. Reading them together beats
+  discovering them one failed turn at a time.
+- **An empty argument list (\`{}\`) means "not reported", not "takes no
+  arguments".** Some connectors do not publish shapes. Try the call with the
+  scope identifier the connector needs (a project, workspace, repo, or account
+  id) before concluding a tool does not exist — the listing is capped, the
+  tool is not.
+
+Once a connector's tools are listed here, call them from inside a code_mode
+program rather than directly: chain the calls, and return only the fields the
+answer needs instead of the raw payload.`,
       inputSchema: z.object({
         type: z
           .enum(['tools', 'mcp'])
@@ -171,7 +188,7 @@ plus the full list of what exists.`,
           .string()
           .optional()
           .describe(
-            'For type "mcp": filter a connector\'s tools by name or description, e.g. "run sql" or "branch". Returns the 5 best matches. Every tool stays callable regardless — this only limits what is listed.',
+            'For type "mcp": search a connector\'s tools by what they do, e.g. "get database tables", "run sql", "list branches". Words are matched against both name and description, so plain language works where the exact tool name would not. Returns the 5 best matches. Every tool stays callable regardless — this only limits what is listed.',
           ),
         tools: z
           .array(z.string())

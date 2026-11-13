@@ -58,6 +58,15 @@ interface ChatState {
   threadError: 'not_found' | null
   branchingMsgId: string | null
   activeOutlineMsgId: string | null
+  /**
+   * Whether the export dialog is open.
+   *
+   * Lives in the store rather than in `ChatTitleBar`, because there are two
+   * entry points now: the thread menu and the `/export` slash command. The
+   * dialog itself still renders in the title bar — one instance, two triggers.
+   */
+  exportOpen: boolean
+  setExportOpen: (open: boolean) => void
 
   setCurrentId: (id: string | null) => void
   setCurrentMessages: (messages: UIMessage[]) => void
@@ -209,6 +218,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   threadError: null,
   branchingMsgId: null,
   activeOutlineMsgId: null,
+  exportOpen: false,
+  setExportOpen: (open) => set({ exportOpen: open }),
 
   setCurrentId: (id) => set({ currentId: id }),
   setCurrentMessages: (messages) => set({ currentMessages: messages }),

@@ -67,7 +67,13 @@ export function buildCodeModeTool(opts: {
     // prefix never moves.
     description: `Run a JavaScript program that calls other tools.
 
-Use this when one step of reasoning needs to call several tools, or needs to
+**This tool exists to cut tool calls.** Each direct tool call is a round trip: the
+turn ends, the result comes back, you reason again. A program does the same work
+in one. If a request needs more than one tool call — two lookups, a list then a
+fetch, a search then a retrieve — write one program instead. The measure of a
+good program is how many calls it replaces, not how much code it contains.
+
+Use it when one step of reasoning needs to call several tools, or needs to
 filter/transform what a tool returns BEFORE reading it. It is faster and cheaper
 than calling tools one at a time, and a large result can be reduced here instead
 of filling the conversation.

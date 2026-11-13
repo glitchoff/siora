@@ -172,7 +172,7 @@ const thread = {
     { tool: 'sandbox_task', text: 'Background job · finished in 2m 14s' },
   ],
   answer:
-    'Churn held at 2.1% against 3.4% and 2.9%. The difference is concentrated in accounts that connected a source in week one.',
+    'Churn held at 2.1% against 3.4% and 2.9%. The difference is concentrated in accounts that connected their database in week one.',
   sources: ['Annual report, p. 14', 'Churn survey, n=1,204', 'Internal, Q3 cohort'],
 }
 
