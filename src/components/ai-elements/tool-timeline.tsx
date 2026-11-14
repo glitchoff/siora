@@ -138,29 +138,65 @@ export const ACTION_BY_KIND: Record<TimelineKind, string> = {
 };
 
 /**
- * The one live mark in the transcript: a single dot that breathes.
+ * The live mark in the transcript: a 3×3 matrix whose cells pulse on a
+ * staggered delay.
  *
- * It used to be a 3×3 grid of pulsing dots with staggered delays, which is nine
- * pieces of motion to say "busy". One dot in the muted role says the same thing
- * and stays quiet next to the content.
+ * This is the original implementation from `3cd6f73`, restored. A later pass
+ * replaced it with a single pulsing dot on the theory that "one dot says it in
+ * less" — that was wrong in practice. A lone dot reads as a disabled control;
+ * nine cells at different phases read unmistakably as *ongoing* work, and the
+ * stagger is what carries that, not the number of cells.
+ *
+ * `bg-primary` is deliberate: this is the one element in the transcript allowed
+ * to hold the accent while a turn is in flight.
  */
 export function Live() {
 	return (
 		<span
-			className="size-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground motion-reduce:animate-none"
-			aria-label="working"
-		/>
+			className="grid size-4 shrink-0 grid-cols-3 gap-[3px]"
+			role="status"
+			aria-label="Working"
+		>
+			{Array.from({ length: 9 }).map((_, i) => (
+				<span
+					className="size-[3px] animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+					key={i}
+					style={{ animationDelay: `${i * 90}ms` }}
+				/>
+			))}
+		</span>
 	);
 }
 
 // ── Compacted AI step tail ──────────────────────────────────────────────────
 
+/**
+ * The tail of a group while the model is still producing.
+ *
+ * Three small dots, not the 3×3 matrix: this sits directly under the header,
+ * which already carries `Live()`, so it must be the quieter of the two marks or
+ * the row reads as two loaders stacked. The dots are muted at half opacity and
+ * pulse on a 200ms stagger — the original behaviour from `3cd6f73`, kept.
+ */
 export function WorkingStep() {
 	return (
 		<ChainOfThoughtStep
 			last
-			iconNode={<Live />}
-			label={<span />}
+			iconNode={
+				<span
+					aria-label="working"
+					className="flex shrink-0 items-center gap-[3px]"
+				>
+					{[0, 1, 2].map((i) => (
+						<span
+							className="size-1.5 animate-pulse rounded-full bg-muted-foreground/50 motion-reduce:animate-none"
+							key={i}
+							style={{ animationDelay: `${i * 200}ms` }}
+						/>
+					))}
+				</span>
+			}
+			label={<span className="sr-only">Working</span>}
 		/>
 	);
 }
@@ -1241,9 +1277,12 @@ function ReasoningStep({ group, last, active }: StepProps) {
 		<ChainOfThoughtStep
 			last={last}
 			icon={Lightbulb}
-			iconNode={active ? <Live /> : undefined}
-			label={active ? "Thinking" : narrated}
-			labelMuted
+			// No live mark here. The group header already shows one, and a
+			// reasoning row is a *record* of a thought that has already been
+			// produced — it is never the thing currently waiting. It used to
+			// render `<Live />` while `active`, which is why one turn could show
+			// three separate loaders (header, this row, and the tail).
+			label={active ? "Thinking" : narrated}			labelMuted
 			open={open}
 			onOpenChange={setUserOpen}
 			collapsible={Boolean(text)}
@@ -1670,7 +1709,7 @@ export function ToolTimeline({
 			className="not-prose mb-4 w-full space-y-0"
 		>
 			<ChainOfThoughtHeader
-				className="gap-2 pb-2 font-normal text-muted-foreground text-sm [&>svg:last-child]:size-3.5"
+				className="items-center gap-2 pb-2 font-normal text-muted-foreground text-sm [&>svg:last-child]:size-3.5"
 				icon={headerIcon}
 			>
 				<span className="flex min-w-0 items-center gap-2">
