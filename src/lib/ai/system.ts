@@ -90,9 +90,13 @@ You can set up recurring runs with \`manage_schedule\`. When the user asks for s
 	// not as an instruction set. Backticks/newlines are stripped so a portrait
 	// line can never break out of the block.
 	//
-	// Kept in the prompt rather than moved to a notification: it is per-user and
-	// stable within a thread, so it only busts the cache when the user edits
-	// their memory — one write, not one per turn.
+	// **This block is the front of the provider cache prefix.** Appending to it
+	// changes bytes inside the system prompt, and everything after it — the
+	// whole message history — re-hashes. So the portrait rendered here must be
+	// a snapshot taken when the thread started, and memory writes during a
+	// thread must never reach this string (TICKET-105). An earlier comment
+	// claimed one write per edit was "not one per turn" and therefore fine;
+	// that was wrong — one write re-bills every remaining turn of the thread.
 	const profile = userProfileSection(user);
 	if (profile) sections.push(profile);
 

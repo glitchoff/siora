@@ -36,3 +36,32 @@ export async function savePortrait(userId: string, content: string): Promise<voi
       set: { content, updatedAt: new Date() },
     })
 }
+
+/**
+ * Append one entry to the portrait log. **The only write path.**
+ *
+ * The portrait is the front of the provider cache prefix, so a rewrite at
+ * position N invalidates every cached turn after it — the whole conversation,
+ * re-billed. Appending changes nothing above the new bytes, so the prefix the
+ * provider already has stays valid.
+ *
+ * That is why this function takes a note and not a document: there is
+ * deliberately no way to express "replace the content" here. `savePortrait`
+ * still exists for seeding, but nothing in the chat path may call it.
+ *
+ * A note is one line; embedded newlines are collapsed so a single write can
+ * never masquerade as several entries.
+ */
+export async function appendPortraitNote(
+  userId: string,
+  note: string,
+): Promise<string> {
+  const line = note.replace(/\s+/g, ' ').trim()
+  if (!line) return (await getPortrait(userId))?.content ?? ''
+
+  const current = await getPortrait(userId)
+  const base = current?.content?.trimEnd() ?? ''
+  const content = base ? `${base}\n${line}` : line
+  await savePortrait(userId, content)
+  return content
+}

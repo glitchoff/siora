@@ -44,7 +44,7 @@ export { getChessPuzzleTool } from './chess/puzzles'
 export { getChessTablebaseTool } from './chess/tablebase'
 export { getChessGamesTool } from './chess/games'
 export { getChessPlayerTool } from './chess/player'
-export { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+export { addMemoryTool, editMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
 export { manageScheduleTool } from './schedules/manage-schedule'
 export {
   sandboxBashTool,
@@ -80,7 +80,7 @@ import { cryptoTrendingTool } from './crypto/crypto-trending'
 import { cryptoMarketDataTool } from './crypto/crypto-market-data'
 import { fearGreedIndexTool } from './crypto/fear-greed-index'
 import { cryptoOHLCTool } from './crypto/crypto-ohlc'
-import { addMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
+import { addMemoryTool, editMemoryTool, deleteMemoryTool } from './memory/portrait-tools'
 import { analyzeChessPositionTool } from './chess/chessdb'
 import { exploreChessOpeningTool } from './chess/opening-explorer'
 import { getChessPuzzleTool } from './chess/puzzles'
@@ -163,6 +163,7 @@ export const TOOL_REGISTRY: Record<string, Tool> = {
   search_x_posts: searchXPostsTool,
   // memory (authed users only)
   add_memory: addMemoryTool,
+  edit_memory: editMemoryTool,
   delete_memory: deleteMemoryTool,
   // sandbox (authed users only)
   sandbox_bash: sandboxBashTool,
@@ -325,8 +326,10 @@ async function buildTools(
   if (tools.web_search) toolsContext.web_search = { country }
   if (userId && memoryEnabled) {
     tools.add_memory = TOOL_REGISTRY.add_memory
+    tools.edit_memory = TOOL_REGISTRY.edit_memory
     tools.delete_memory = TOOL_REGISTRY.delete_memory
     toolsContext.add_memory = { userId }
+    toolsContext.edit_memory = { userId }
     toolsContext.delete_memory = { userId }
   }
   // Sandbox session: only when the user is authenticated and a thread exists.
