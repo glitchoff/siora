@@ -7,20 +7,25 @@ import { useSettingsStore } from '#/lib/stores/settings'
 import { cn } from '#/lib/utils'
 
 /**
- * The image's ambient colour: the average of its brightest third, not the whole
- * frame.
+ * The image's ambient colour, as the page actually shows it.
  *
- * A plain average is dominated by whatever fills most of the picture, and most
- * backgrounds are mostly dark. The lantern scene averages to a muddy brown that
- * matches nothing you actually see in it. Averaging only the brightest pixels
- * picks the light the picture is built around — the lantern glow, the sky, the
- * swirl's blue — which is the colour the eye reads as the scene's own.
+ * Two wrong versions came before this one. A plain frame average is dominated
+ * by whatever fills most of the picture, and most backgrounds are mostly dark,
+ * so a lantern scene averaged to muddy brown matching nothing in it. Averaging
+ * only the brightest third fixed that and then broke the opposite case: on a
+ * pale image the brightest pixels are hair and highlights, so the rail came out
+ * near-white.
+ *
+ * Both were guessing at which pixels "represent" the scene. This version stops
+ * guessing: it composites the image under the same `background` wash the page
+ * applies (`scrim`), then averages everything. That is the colour a person sees
+ * when they look at the picture, which is the colour the rail should match.
  *
  * Returns null when the image cannot be read.
  */
-function ambientColour(img: HTMLImageElement): string | null {
+function ambientColour(img: HTMLImageElement, scrim: number): string | null {
   try {
-    const size = 32
+    const size = 16
     const canvas = document.createElement('canvas')
     canvas.width = size
     canvas.height = size
@@ -28,23 +33,28 @@ function ambientColour(img: HTMLImageElement): string | null {
     if (!ctx) return null
     ctx.drawImage(img, 0, 0, size, size)
 
+    // The page's own wash, read from the live token so the two cannot drift.
+    const pageBg =
+      getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || '#000'
+    ctx.globalAlpha = scrim
+    ctx.fillStyle = pageBg
+    ctx.fillRect(0, 0, size, size)
+    ctx.globalAlpha = 1
+
     const { data } = ctx.getImageData(0, 0, size, size)
-    const pixels: { r: number; g: number; b: number; l: number }[] = []
+    let r = 0
+    let g = 0
+    let b = 0
+    let n = 0
     for (let i = 0; i < data.length; i += 4) {
-      const r = data[i] ?? 0
-      const g = data[i + 1] ?? 0
-      const b = data[i + 2] ?? 0
-      // Rec. 709 luma: how bright the pixel reads, not how saturated it is.
-      pixels.push({ r, g, b, l: 0.2126 * r + 0.7152 * g + 0.0722 * b })
+      r += data[i] ?? 0
+      g += data[i + 1] ?? 0
+      b += data[i + 2] ?? 0
+      n++
     }
-    if (pixels.length === 0) return null
+    if (n === 0) return null
 
-    pixels.sort((a, b) => b.l - a.l)
-    const top = pixels.slice(0, Math.max(1, Math.floor(pixels.length / 3)))
-    const avg = (key: 'r' | 'g' | 'b') =>
-      Math.round(top.reduce((sum, p) => sum + p[key], 0) / top.length)
-
-    return `rgb(${avg('r')} ${avg('g')} ${avg('b')})`
+    return `rgb(${Math.round(r / n)} ${Math.round(g / n)} ${Math.round(b / n)})`
   } catch {
     // A tainted canvas: the rail keeps whatever colour it already had.
     return null
@@ -97,6 +107,28 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
 
   const [imgEl, setImgEl] = useState<HTMLImageElement | null>(null)
 
+  // Publish the source so the sidebar can paint the same picture behind itself,
+  // blurred. It cannot sample the real image — that one lives in the chat
+  // column, beside the rail rather than behind it — so it keeps its own copy.
+  // Same URL, so the browser fetches it once.
+  //
+  // Scoped to the new-chat view (`fading` is true everywhere else): the picture
+  // is only the subject there, and a thread should not carry the front door's
+  // colour.
+  useEffect(() => {
+    const root = document.documentElement
+    if (!src || fading) {
+      root.style.removeProperty('--bg-ambient-src')
+      return
+    }
+    // The URL contains quotes-unafe characters from a blob, so it is handed
+    // over as a CSS custom property value rather than interpolated into a rule.
+    root.style.setProperty('--bg-ambient-src', `url("${src}")`)
+    return () => {
+      root.style.removeProperty('--bg-ambient-src')
+    }
+  }, [src, fading])
+
   // Publish the picture's average colour as a CSS variable so the sidebar can
   // tint itself to match. The rail sits beside the chat column, not over it, so
   // it can never sample the image itself; this is the cheap way to make the two
@@ -115,7 +147,7 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
     }
 
     const publish = () => {
-      const colour = ambientColour(imgEl)
+      const colour = ambientColour(imgEl, preset.scrim)
       if (colour) root.style.setProperty('--bg-ambient', colour)
     }
 

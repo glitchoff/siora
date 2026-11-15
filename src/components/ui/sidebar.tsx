@@ -259,15 +259,22 @@ function Sidebar({
           // the collapsed state the inner panel is narrower than the container,
           // so tinting only the panel leaves a black band down the outside.
           //
-          // 60% toward the image's own colour: at 30% the tint was a whisper and
-          // the rail still read as a neutral panel. The inner panel must not
-          // paint `bg-sidebar` over this, or the tint disappears entirely.
-          ambient &&
-            "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_60%,var(--sidebar))]",
+          // Ambient paints the picture itself, blurred, behind the rail. The
+          // container is already `fixed inset-y-0`, which is its own containing
+          // block — adding `relative` here would override `fixed` (both are
+          // position utilities, last one wins) and collapse the rail to its
+          // content height, leaving the rest of the viewport black.
+          ambient && "overflow-hidden bg-[var(--sidebar)]",
           className
         )}
         {...props}
       >
+        {ambient ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[image:var(--bg-ambient-src,none)] bg-cover bg-left bg-no-repeat opacity-40 blur-2xl"
+          />
+        ) : null}
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
