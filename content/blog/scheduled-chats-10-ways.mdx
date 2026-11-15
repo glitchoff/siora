@@ -1,0 +1,161 @@
+---
+title: "10 Things Worth Scheduling in a Chat App (and How to Do Them)"
+description: "A scheduled chat is a prompt that runs on a timer while you are asleep. Here are ten that actually earn their place, how to write each one so it survives running unattended, and where ChatGPT and Siora both stand on the feature."
+date: "2026-11-16"
+tags: ["schedules", "automation", "chatgpt", "ai-agents", "productivity"]
+author: "Siora Team"
+---
+
+Most people who try scheduled chats set one up, get a vague paragraph at 7am, and never open the tab again. The feature is not the problem. The prompt was written for a conversation that never happened.
+
+A scheduled chat is a message you write once that gets sent at a fixed time with nobody present. That is the whole mechanic, and it is available in ChatGPT as scheduled tasks and in Siora as scheduled prompts. The interesting part is what you point it at.
+
+Here are ten jobs worth a timer, roughly ordered by how often people actually keep them.
+
+## 1. A morning digest of one narrow thing
+
+Not "the news". One thing you would otherwise check by hand: a release feed, a subreddit, a price, a competitor's changelog.
+
+```
+List everything published to the Cloudflare Workers changelog in the last 24 hours.
+One line each, breaking changes first. If there is nothing, say "no changes".
+```
+
+The narrowness is the feature. A broad digest gets skimmed and closed; a specific one gets acted on.
+
+## 2. Inbox triage
+
+Point it at what arrived overnight and ask for a decision, not a summary.
+
+```
+Summarise my unread email from the last 12 hours in at most five lines.
+For each, say reply / read / ignore and why in under ten words.
+```
+
+A summary is something you still have to triage. A decision is something you can act on while the coffee brews.
+
+## 3. A standing check on a long-running thing
+
+A deploy, a migration, an application. Ask every morning whether it moved.
+
+```
+Check the status of my open pull requests. List any that have new review comments
+or failing checks since yesterday. If nothing changed, say so in one line.
+```
+
+This is where "nothing happened" is the valuable answer, which is why you have to ask for it explicitly. Without that instruction the model pads.
+
+## 4. A weekly review of your own output
+
+Hard to write and worth the effort. Ask what you shipped, not what you planned.
+
+```
+Review the commits I made this week in these three repositories.
+Summarise what actually shipped, note anything started but not finished,
+and flag one thing that looks like it is drifting.
+```
+
+## 5. Market or metric watch
+
+A daily read on numbers you care about, with a stated threshold so the run can stay quiet.
+
+```
+Report yesterday's close for these five tickers with the percentage change.
+If every one moved less than 1%, reply "flat day" and nothing else.
+```
+
+## 6. Learning, spaced
+
+One concept a day, tied to something you are actually bad at.
+
+```
+Give me one SQL window function I am likely to misuse, a two-line explanation,
+and a query where the naive version is wrong. Different one each day.
+```
+
+Turn on memory for this one. Each run should know what it already gave you, or you get the same three examples forever.
+
+## 7. A paper or feed with a fixed shape
+
+The Daily in Siora is the worked example of this taken seriously: masthead, front page, sections, weather. You do not need a newspaper agent to steal the idea. Give any recurring output a fixed structure and it stops being a wall of text.
+
+```
+Every Sunday, write me a one-page brief on the AI tooling releases of the week.
+Sections, in this order: Shipped, Changed, Died, Worth Trying.
+Under 300 words total.
+```
+
+## 8. Follow-ups you would forget
+
+The simplest and most underrated use.
+
+```
+On Friday, remind me which of these five things I said I would finish this week,
+based on the notes I pasted below. Ask me about the ones I did not.
+```
+
+A scheduled chat cannot nag you in the way a reminder app does, but it can hold the list you forgot you made.
+
+## 9. A draft waiting for you in the morning
+
+Have the run produce a first draft overnight, not a summary of the day.
+
+```
+Draft three possible opening paragraphs for this week's newsletter about
+the release notes I pasted below. Different angles, under 60 words each.
+```
+
+You will throw two away. The third is cheaper than starting from blank at 9am.
+
+## 10. A quiet watch on something that should not change
+
+The one that pays for itself the first time it fires.
+
+```
+Check whether the pricing page of these three competitors changed since last week.
+Quote any changed line verbatim. If nothing changed, reply "unchanged".
+```
+
+---
+
+## Making any of these survive
+
+Five rules cover almost every failure. They apply to ChatGPT and Siora equally, because they are about writing for a reader who is not there.
+
+State the output shape. How many items, how long, whether you want links. The model will otherwise pick a shape and you will not like it.
+
+Say what to do when there is nothing. A quiet day is common. "Nothing worth reporting" is a complete answer and you have to permit it.
+
+Name the time window. "Last 24 hours" beats "today", because a missed run or a pause makes "today" ambiguous.
+
+Run it once by hand first. Both products let you. Refine the prompt on a real result rather than imagining one.
+
+Watch the first week. The second run is where a bad prompt shows itself, usually by repeating the first.
+
+## Where ChatGPT stands
+
+Scheduled tasks live in a **Scheduled** tab and are created by asking in plain language, either as a standalone task or inside an existing chat. The in-chat version returns to the same conversation with its context, which is the equivalent of Siora's **Keep run history**.
+
+The limits depend on your plan. Free and Go allow three active tasks with a once-a-day recurring limit and flexible windows like "morning"; Plus allows five and hourly cadences; Pro and Enterprise allow fifteen. Paid plans can use exact times and, on supported plans, event triggers from Gmail, Slack or GitHub instead of a clock. Tasks do not work in voice chats, custom GPTs, or locked chats, and OpenAI may pause a task that goes unread for a long stretch.
+
+The important restriction for anyone writing a digest: a task created in a project cannot read that project's uploaded files, and web tasks cannot work in a folder on your computer. Desktop tasks can use local files, but only while the app is running and the machine is on.
+
+## Where Siora stands
+
+Siora's version is at `/schedules` and is a Pro feature. You write the prompt in a form rather than by asking, pick daily or weekly, a wall-clock time and an IANA timezone, and choose the model up front because a run has nobody to pick one later.
+
+The differences worth knowing:
+
+Every run is a normal chat thread you can reopen, and you can send the result to Telegram, Slack or a webhook. ChatGPT reports into the Scheduled tab; Siora's runs also leave the app.
+
+There is a hard ceiling of five enabled schedules and ten runs a day, with one credit charged per run and refunded if the run fails. That is lower than ChatGPT's paid tiers, and it is a ceiling rather than a suggestion.
+
+Cadence is daily or weekly only. There is no hourly, no minute intervals, and no event triggers. If you need "every 15 minutes", neither product's simplest path does it, and you want a real cron job.
+
+A schedule can also run an agent rather than a bare prompt. The Daily is the one shipped example: it searches every beat you configured before any model call, and skips cleanly when there is no news. Everything else in this list is a plain prompt, and a plain prompt is usually enough.
+
+## The honest version
+
+A scheduled chat is not an assistant that thinks about your life. It is a prompt that gets sent on time, every time, with no one to correct it. That is a narrow tool, and it is genuinely useful for about five of the ten jobs above.
+
+Pick the one thing you check by hand every morning. Write it down as you would want it delivered. Run it once, fix it, then let it run.

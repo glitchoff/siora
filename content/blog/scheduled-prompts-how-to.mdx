@@ -1,0 +1,99 @@
+---
+title: "Scheduled Prompts: Make Siora Do the Same Job Every Morning"
+description: "A prompt, a time, and a delivery channel. How scheduled prompts work in Siora, what they cost, how to write one that survives running unattended, and the settings that decide whether it stays useful after the first week."
+date: "2026-11-16"
+tags: ["tutorial", "schedules", "automation", "ai-agents", "productivity"]
+author: "Siora Team"
+---
+
+A scheduled prompt is a message you write once that Siora sends to itself at a fixed time, every day or every week. It runs with no one at the keyboard, saves the answer as a normal chat you can open later, and can send the result to Telegram, Slack or a webhook.
+
+It costs one credit per run, plus whatever the model's usage costs. There is no separate subscription for it beyond Pro, which you need to save one.
+
+This guide covers the flow from the app, the settings that matter, and how to write a prompt that still works on day thirty.
+
+## Where it lives
+
+Go to `/schedules`. The page lists every schedule you have with its next run time, and a line at the top showing how many runs you have used today out of your daily limit.
+
+Press **New schedule** to open the form at `/schedules/new`. It has three parts: the prompt, the timing, and the run settings.
+
+## The prompt is the whole job
+
+There is no conversation to fall back on. When the run fires, the model gets your prompt and nothing else except the current date and, if you turned memory off, a short summary of its last run.
+
+So write for a reader who is not there. A prompt that works looks like this:
+
+```
+Summarise the AI news from the last 24 hours.
+List the three items that matter most, one line each, with a link.
+If nothing significant happened, say "quiet day" and stop.
+```
+
+A prompt that disappoints looks like this:
+
+```
+What's new?
+```
+
+The second one is fine in a chat, because you would follow up. At 7am nobody follows up, and you get a vague paragraph about the general state of the industry.
+
+Three habits that keep a scheduled prompt useful:
+
+State the output shape. Say how many items, how long each one is, and whether you want links. The form's examples all do this.
+
+Say what to do when there is nothing. Without it, a quiet day produces padding, because the model still has to answer. Tell it that "nothing worth reporting" is a complete answer.
+
+Name the time window. "Last 24 hours" is safer than "today", because the run may fire at a time you did not expect after a pause, and "today" then means something different to you than to the model.
+
+The form suggests three example prompts you can click to fill in. They are real starting points, not placeholder text, and you should edit them before saving.
+
+## Timing
+
+You pick **Daily** or **Weekly**, a time, and a timezone.
+
+The time is a wall-clock time in the timezone you enter, not UTC. The form defaults the timezone to your browser's, and you can type any IANA name such as `Asia/Kolkata` or `Europe/Berlin`. Below the fields it shows the first run it will do, computed the same way the scheduler computes it, so you can see the answer before saving.
+
+Weekly adds a day of the week. A weekly run on Monday at 09:00 is a different job from a daily one, and it is usually the better choice for anything you read once a week: a digest of a Slack channel, a review of a repo, a summary of a market you follow.
+
+There is no cron field and no "every 15 minutes" option. That is deliberate: a schedule is a small number of timers you can reason about, not a job queue.
+
+## Run settings
+
+The model is chosen here and stored with the schedule. A scheduled run has no one to pick a model at run time, so this is the only chance to decide, and it matters for cost: the per-run credit is flat but the model's token usage is billed on top. A large model on a daily schedule is a daily charge.
+
+**Keep run history** reuses one chat thread for every run instead of starting fresh each time. Turn it on when each run should build on the last, such as tracking whether the same problem keeps appearing. Turn it off when each run stands alone, such as a morning news digest, where last week's summary is noise. With it off, the run still sees a short summary of its previous conclusion, so it can avoid repeating itself.
+
+**Send the result to** lists only the channels you have already connected in settings. Telegram, Slack and webhook are available. The run is saved as a chat either way, so a channel is a convenience, not the storage.
+
+## Running it, pausing it, and what "held" means
+
+On `/schedules`, each row has four controls:
+
+The switch pauses and resumes the schedule without deleting it. A paused schedule does not fire, does not count against your five enabled schedules, and keeps its history.
+
+The play button runs it immediately. Use it to check a prompt before you trust it, rather than waiting until tomorrow morning to find out it produced three paragraphs of nothing.
+
+The pencil edits it. For a generic schedule this reopens the same form.
+
+The bin deletes it and its run history, after a confirmation.
+
+If a run fails, the schedule moves to a **held** state: it is disabled and marked held in red on its row. It will not fire again until you resume it. A held schedule is usually a real problem, such as a missing delivery channel or an unsupported model, so look at the recent runs before you switch it back on.
+
+Recent runs appear under the schedule list with a link to the chat each one produced.
+
+## The limits, stated plainly
+
+Five enabled schedules at a time. Paused ones do not count, so pause something rather than deleting it if you are rotating jobs.
+
+Ten runs per day across all your schedules. A schedule that would push you past it is skipped for that day and the skip is recorded, rather than silently dropping the run.
+
+One credit per run, reserved before the model call. If the run fails, the credit is refunded. If you do not have the credit, the run is skipped and marked as skipped.
+
+Scheduled prompts are a Pro feature. You can fill the form without Pro and it will tell you at save time, so the form is worth using to plan even if you are not ready to buy.
+
+## What this is not
+
+It is not an agent that decides what to do. The prompt is fixed and it runs once, in the default Siora mode with web search available. If you want a scheduled run to do something specialised, such as laying out a newspaper from today's news, that is an agent schedule, which is a separate thing with its own setup form and its own action.
+
+Start with one. Pick the thing you check every morning by hand, write down exactly what you want back, and run it with the play button before you let it fire on its own.

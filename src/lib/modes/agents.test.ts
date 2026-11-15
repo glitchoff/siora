@@ -9,6 +9,7 @@ import {
   STARTER_AGENTS_MAX,
   STARTER_MODE_ORDER,
 } from '#/lib/modes/catalog'
+import { SKILL_CATALOG } from '#/lib/skills/catalog'
 
 /**
  * Roster-wide invariants.
@@ -58,15 +59,7 @@ const REGISTERED_TOOLS = new Set([
 ])
 
 /** Skill ids the platform seeds. An agent may only bundle these. */
-const SEEDED_SKILLS = new Set([
-  'pdf', 'pptx', 'docx', 'ppt-visual', 'frontend-design', 'data-visualization',
-  'design-taste-frontend', 'animate-text', 'ux-heuristics', 'caveman',
-  'writing-for-agents', 'unslop', 'caveman-compress', 'i-have-adhd',
-  'antislop-copywriting', 'resume-tailor', 'ai-seo', 'seo-geo', 'teach',
-  'wayfinder', 'wizard', 'prototype', 'brainstorming', 'grill-me', 'grilling',
-  'grill-with-docs', 'writing-sql', 'deslop', 'latex-paper-en', 'latex-formatting',
-  'newspaper-broadsheet', 'news-acquisition', 'x-phoenix-post-scorer', 'obscura',
-])
+const SEEDED_SKILLS = new Set(SKILL_CATALOG.map((s) => s.skillId))
 
 describe('agent roster', () => {
   it('every agent in ACTIVE_MODES resolves to a config', () => {

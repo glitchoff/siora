@@ -25,6 +25,14 @@ export interface SkillDef {
    * the R2 key, so keep it a stable `owner/name` namespace.
    */
   sourceDir?: string
+  /**
+   * Pin the upstream commit (or tag/branch) the seeder clones. Without it the
+   * seeder takes the repo's latest default-branch commit, so an upstream
+   * refactor that moves or renames a SKILL.md silently breaks seeding and the
+   * agent's first turn. Set it to the full SHA that was verified to contain
+   * `skillId`. `sourceDir` skills are zipped from this repo and need no ref.
+   */
+  ref?: string
   /** Grouping shown in the /skills UI. */
   category: 'documents' | 'design' | 'writing' | 'planning' | 'analysis' | 'academic' | 'news'
   /** Enabled by default for brand-new users (row-less). */
@@ -32,6 +40,13 @@ export interface SkillDef {
 }
 
 const SKILL_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
+
+/**
+ * Commit every marketing skill below was verified against. The repo is large
+ * and edited constantly, so an unpinned clone could move a folder and leave
+ * the seeder with no matching SKILL.md.
+ */
+const MARKETING_SKILLS_REF = '1f837447b20bb6f0e72d87b80ece1c221c362c7d'
 
 export function isValidSkillId(skillId: string): boolean {
   return SKILL_ID_RE.test(skillId)
@@ -150,6 +165,15 @@ export const SKILL_CATALOG: SkillDef[] = [
       'Anti-AI-writing copy skill: headlines, tone, CTAs, value propositions, and patterns that make AI prose easy to spot. Use when writing or editing marketing copy, product copy, or landing-page text meant for people to read.',
     repo: 'miqdadbadjuber/anti-slop',
     category: 'writing',
+  },
+  {
+    skillId: 'humanizer',
+    description:
+      'Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler. Use for emails, essays, blog posts, reports and any text a person will read.',
+    repo: 'blader/humanizer',
+    ref: 'b48c832f0f809c1b5658edbb838c2521b72f2413',
+    category: 'writing',
+    core: true,
   },
   {
     skillId: 'resume-tailor',
@@ -273,10 +297,512 @@ export const SKILL_CATALOG: SkillDef[] = [
     repo: 'yuan1z0825/nature-skills',
     category: 'academic',
   },
+  // ── web ─────────────────────────────────────────────────────────────────
+  // TerminalSkills is a broad, consistently structured Apache-2.0 collection
+  // whose skills do their work on files and URLs rather than on a local repo,
+  // which is what makes them usable from a sandbox.
+  {
+    skillId: 'web-research',
+    description:
+      'Research a question across many sources: find them, extract the content, compare what they say, and cite. Use when the user wants a researched answer, a source-backed briefing, or a survey of what is written about a topic.',
+    repo: 'TerminalSkills/skills',
+    category: 'analysis',
+  },
+  {
+    skillId: 'web-scraper',
+    description:
+      'Extract structured data from web pages into a table or database. Use when the user wants fields pulled from a page or a set of pages, a comparison scraped from sites, or a dataset built from web listings.',
+    repo: 'TerminalSkills/skills',
+    category: 'analysis',
+  },
+  {
+    skillId: 'table-extractor',
+    description:
+      'Extract tables from PDFs and scanned documents with correct rows and columns. Use when the user needs a table out of a PDF, a financial statement read, or tabular data from a report.',
+    repo: 'TerminalSkills/skills',
+    category: 'documents',
+  },
+  {
+    skillId: 'pdf-ocr',
+    description:
+      'Read text from a scanned or image-only PDF. Use when a PDF has no selectable text, a document was photographed, or a scan needs to become searchable text.',
+    repo: 'TerminalSkills/skills',
+    category: 'documents',
+  },
+  {
+    skillId: 'report-generator',
+    description:
+      'Produce a finished report with charts, tables and visualisations from data or notes. Use when the user wants a business report, a monthly summary, or an analysis written up as a document.',
+    repo: 'TerminalSkills/skills',
+    category: 'analysis',
+  },
+  {
+    skillId: 'youtube-transcription',
+    description:
+      'Turn a video or audio file into text. Use when the user wants a transcript, notes or a summary of a video, a podcast, or a recording they uploaded.',
+    repo: 'TerminalSkills/skills',
+    category: 'analysis',
+  },
+  {
+    skillId: 'meeting-notes',
+    description:
+      'Turn a transcript or rough notes into decisions, action items and an owner for each. Use when the user uploads a meeting transcript or asks for notes and follow-ups from a call.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'proposal-writer',
+    description:
+      'Write a client proposal or quote from a brief: scope, approach, timeline and pricing. Use when the user wants a proposal, an estimate, or a pitch document for a client.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'content-writer',
+    description:
+      'Research a topic and write it up as a blog post, article or marketing page. Use when the user wants a piece of content written, a post drafted, or an article produced from a subject.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'email-drafter',
+    description:
+      'Draft an email for a business situation with the right tone and structure. Use when the user wants an email written, a reply composed, or a message phrased for a delicate situation.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'contract-review',
+    description:
+      'Read a contract or agreement and flag the risky, unusual or missing terms in plain language. Use when the user uploads a contract, NDA, lease or terms and wants to know what they are signing.',
+    repo: 'TerminalSkills/skills',
+    category: 'analysis',
+  },
+  {
+    skillId: 'schema-markup',
+    description:
+      'Add, repair and verify schema.org structured data (JSON-LD) so a page earns rich results. Use when the user wants schema markup, FAQ or breadcrumb markup, or their structured data validated.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'seo-audit',
+    description:
+      'Audit a live site for technical and on-page SEO problems and rank the fixes by impact. Use when the user asks why a site is not ranking, or wants an SEO review of their pages.',
+    repo: 'TerminalSkills/skills',
+    category: 'writing',
+  },
+  {
+    skillId: 'prd-writing',
+    description:
+      'Write a product requirements document: problem, success metrics, scope, user stories with acceptance criteria. Use when the user wants a PRD, a spec for a feature, or a scope written down before building.',
+    repo: 'TerminalSkills/skills',
+    category: 'planning',
+  },
+  {
+    skillId: 'launch-strategy',
+    description:
+      'Turn a ship date into a dated launch plan covering positioning, assets, channels and sequencing. Use when the user is launching a product or feature and wants a plan rather than a checklist.',
+    repo: 'TerminalSkills/skills',
+    category: 'planning',
+  },
+  // ── marketing ───────────────────────────────────────────────────────────
+  // `coreyhaines31/marketingskills` — one skill per folder, all text-and-
+  // analysis work that needs no local repo. Pinned: this repo is large and
+  // actively edited, and the ids below were verified at that commit.
+  {
+    skillId: 'copywriting',
+    description:
+      'Write or rewrite marketing copy for a page: homepage, landing page, pricing page, feature block. Use when the user wants copy written, tightened, or made more persuasive.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'cro',
+    description:
+      'Improve conversion on a page or form: diagnose why visitors leave and rank the fixes. Use when the user wants a page to convert better or asks why it is not converting.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'content-strategy',
+    description:
+      'Decide what content to create and in what order, from audience and search demand. Use when the user wants a content plan, a topic list, or to know what to write next.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'launch',
+    description:
+      'Plan a product or feature launch: positioning, assets, channel sequence and timing. Use when the user is shipping something and wants a launch plan.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'pricing',
+    description:
+      'Set or revise pricing and packaging. Use when the user wants to price a product, restructure tiers, or reason about what to charge.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'offers',
+    description:
+      'Design the thing actually being sold: value framing, guarantee, bonuses, risk reversal. Use when the user wants a stronger offer rather than better copy.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'marketing-psychology',
+    description:
+      'Apply behavioural science and mental models to a marketing decision. Use when the user wants to understand why people buy or how to frame a message.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'product-marketing',
+    description:
+      'Write the product marketing context document: product, ideal customer, positioning, voice. Use when the user wants positioning defined once so other marketing work stays consistent.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'competitor-profiling',
+    description:
+      'Profile competitors from their URLs: positioning, pricing, claims, gaps. Use when the user wants a competitor analysis or to know how a rival positions itself.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'analytics',
+    description:
+      'Set up or audit analytics and measurement. Use when the user wants to know what to track, whether tracking works, or how to measure a funnel.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'ab-testing',
+    description:
+      'Design an experiment: hypothesis, sample size, success metric, how to read the result. Use when the user wants to run an A/B test or plan a growth experiment.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'cold-email',
+    description:
+      'Write cold outreach and follow-up sequences that get replies. Use when the user wants cold emails, prospecting messages, or an outreach sequence.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'emails',
+    description:
+      'Build an email sequence or lifecycle flow. Use when the user wants a welcome series, nurture sequence, or automated email campaign.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'social',
+    description:
+      'Create social content for a platform, in that platform format and voice. Use when the user wants posts for LinkedIn, X, Instagram or similar.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'copy-editing',
+    description:
+      'Edit existing marketing copy: tighten, clarify, cut filler. Use when the user has copy and wants it improved rather than rewritten from scratch.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'lead-magnets',
+    description:
+      'Design a lead magnet worth an email address. Use when the user wants something to give away to capture signups.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'churn-prevention',
+    description:
+      'Reduce cancellations: save offers, cancellation flows, win-back. Use when the user wants to keep customers who are leaving.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'onboarding',
+    description:
+      'Improve first-run experience and time-to-value. Use when the user wants new users to reach the point where the product helps them sooner.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'signup',
+    description:
+      'Optimise the signup or registration flow. Use when the user wants more of the people who arrive to actually create an account.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'paywalls',
+    description:
+      'Design in-app paywalls, upgrade screens and feature gates. Use when the user wants to convert free users to paid inside the product.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'popups',
+    description:
+      'Design popups, modals and banners that convert without annoying. Use when the user wants an on-site capture or announcement surface.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'free-tools',
+    description:
+      'Plan a free tool as a marketing asset. Use when the user wants a lead-generating tool and needs the concept and scope.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'directory-submissions',
+    description:
+      'Find and submit to the directories worth listing in. Use when the user wants distribution for a new product launch.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'customer-research',
+    description:
+      'Turn interviews, reviews and support tickets into what customers actually want. Use when the user has raw customer material and needs the patterns.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'marketing-plan',
+    description:
+      'Write a full marketing plan for a product or company. Use when the user wants one document covering channels, budget and sequence.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'marketing-ideas',
+    description:
+      'Generate marketing ideas suited to a specific product and audience. Use when the user is stuck on what to try next.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'public-relations',
+    description:
+      'Plan earned media and journalist outreach. Use when the user wants press coverage rather than ads.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'referrals',
+    description:
+      'Design a referral or affiliate programme. Use when the user wants existing users to bring new ones.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'revops',
+    description:
+      'Fix the marketing-to-sales handoff and lead lifecycle. Use when the user leads are getting lost between teams or systems.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'sales-enablement',
+    description:
+      'Write sales collateral: one-pagers, objection handling, demo scripts. Use when the user wants material that helps someone sell.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'site-architecture',
+    description:
+      'Plan page hierarchy, navigation and internal linking. Use when the user site has grown messy or is being restructured.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'competitors',
+    description:
+      'Write comparison and alternative pages that are fair and substantiated. Use when the user wants X vs Y or alternatives-to-X pages.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'co-marketing',
+    description:
+      'Find and plan joint campaigns with partners. Use when the user wants to reach another company audience.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'community-marketing',
+    description:
+      'Build and use a community for growth. Use when the user wants to start or leverage a community around their product.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'influencer-marketing',
+    description:
+      'Plan creator and influencer partnerships. Use when the user wants to work with creators rather than run ads.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'link-building',
+    description:
+      'Earn links within search engine guidelines. Use when the user wants backlinks without buying them.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'attribution',
+    description:
+      'Work out which channel actually produced a conversion. Use when the user cannot tell what is working.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'conversion-tracking',
+    description:
+      'Instrument a funnel so conversions are measured correctly. Use when the user numbers do not add up or events are missing.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'aso',
+    description:
+      'Optimise an App Store or Play Store listing. Use when the user product is a mobile app and needs more installs.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'events',
+    description:
+      'Plan an event or webinar as a marketing channel. Use when the user wants to run one and needs the plan.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'image',
+    description:
+      'Brief or generate images for marketing use. Use when the user needs visuals for a page, post or ad.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'design',
+  },
+  {
+    skillId: 'sms',
+    description:
+      'Plan SMS or MMS campaigns and flows. Use when the user wants text-message marketing done properly.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'video',
+    description:
+      'Plan or produce video content for marketing. Use when the user wants video and needs the format and concept.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'ad-creative',
+    description:
+      'Write and iterate ad creative: headlines, descriptions, primary text. Use when the user is running paid ads.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
+  {
+    skillId: 'ads',
+    description:
+      'Plan and optimise paid campaigns across Google, Meta, LinkedIn and others. Use when the user is buying traffic.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'marketing-loops',
+    description:
+      'Design compounding growth loops rather than one-off campaigns. Use when the user wants growth that feeds itself.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'marketing-council',
+    description:
+      'Argue a marketing decision from several established frameworks and show where they disagree. Use when the user wants a decision stress-tested.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'planning',
+  },
+  {
+    skillId: 'reverse-engineer-marketing',
+    description:
+      'Work backwards from a competitor visible marketing to what they are actually doing. Use when the user wants to understand a rival strategy.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'analysis',
+  },
+  {
+    skillId: 'programmatic-seo',
+    description:
+      'Generate SEO pages at scale from templates and data. Use when the user has structured data and wants many pages from it.',
+    repo: 'coreyhaines31/marketingskills',
+    ref: MARKETING_SKILLS_REF,
+    category: 'writing',
+  },
   // ── news ────────────────────────────────────────────────────────────────
-  // Authored here, not upstream: these ship with the newspaper agent (see
-  // `modes/newspaper/agent.ts` → `capabilities.skills`). `repo` is only the R2
-  // namespace; the seeder reads `sourceDir`.
   {
     skillId: 'newspaper-broadsheet',
     description:

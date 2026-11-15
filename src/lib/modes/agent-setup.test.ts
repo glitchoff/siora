@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllModes } from '#/lib/modes/catalog'
+import { SKILL_CATALOG } from '#/lib/skills/catalog'
 
 /**
  * Runtime setup contract.
@@ -11,15 +12,7 @@ import { getAllModes } from '#/lib/modes/catalog'
  */
 
 const agents = getAllModes()
-const SEEDED_SKILLS = new Set([
-  'pdf', 'pptx', 'docx', 'ppt-visual', 'frontend-design', 'data-visualization',
-  'design-taste-frontend', 'animate-text', 'ux-heuristics', 'caveman',
-  'writing-for-agents', 'unslop', 'caveman-compress', 'i-have-adhd',
-  'antislop-copywriting', 'resume-tailor', 'ai-seo', 'seo-geo', 'teach',
-  'wayfinder', 'prototype', 'brainstorming', 'grill-me', 'grilling',
-  'grill-with-docs', 'writing-sql', 'deslop', 'latex-paper-en', 'latex-formatting',
-  'newspaper-broadsheet', 'news-acquisition',
-])
+const SEEDED_SKILLS = new Set(SKILL_CATALOG.map((s) => s.skillId))
 
 describe('agent setup', () => {
   it('every agent that declares setup has the tool that runs it', () => {

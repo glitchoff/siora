@@ -191,10 +191,12 @@ async function seedSkill(skill) {
     return
   }
 
-  // Clone just the current default branch, latest commit, no .git folder.
+  // Clone the pinned commit when the catalog names one, otherwise the latest
+  // default-branch commit, no .git folder.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'seed-'))
   try {
-    const emitter = degit(skill.repo, { force: true, cache: false })
+    const source = skill.ref ? `${skill.repo}#${skill.ref}` : skill.repo
+    const emitter = degit(source, { force: true, cache: false })
     await emitter.clone(tmp)
 
     const dir = await findSkillDir(tmp, skill.skillId)
