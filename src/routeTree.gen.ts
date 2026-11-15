@@ -43,6 +43,7 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as OgSplatRouteImport } from './routes/og.$'
+import { Route as SSlugRouteImport } from './routes/s/$slug'
 import { Route as appAgentsIndexRouteImport } from './routes/(app)/agents/index'
 import { Route as appAgentsAgentIdRouteImport } from './routes/(app)/agents/$agentId'
 import { Route as appAgentsManageRouteImport } from './routes/(app)/agents/manage'
@@ -99,8 +100,10 @@ import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$i
 import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
 import { Route as ApiSandboxTasksCancelRouteImport } from './routes/api/sandbox.tasks.cancel'
 import { Route as ApiSandboxTasksStartRouteImport } from './routes/api/sandbox.tasks.start'
+import { Route as ApiShareSlugForkRouteImport } from './routes/api/share/$slug.fork'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
+import { Route as ApiThreadsIdPublishRouteImport } from './routes/api/threads/$id.publish'
 import { Route as ApiUserChannelsTelegramChatRouteImport } from './routes/api/user/channels/telegram-chat'
 import { Route as ApiAdminUsersUserIdRunSchedulesRouteImport } from './routes/api/admin/users/$userId/run-schedules'
 import { Route as ApiAgentsAgentIdSchedulesIndexRouteImport } from './routes/api/agents/$agentId/schedules/index'
@@ -277,6 +280,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
 const OgSplatRoute = OgSplatRouteImport.update({
   id: '/og/$',
   path: '/og/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const appAgentsIndexRoute = appAgentsIndexRouteImport.update({
@@ -562,6 +570,11 @@ const ApiSandboxTasksStartRoute = ApiSandboxTasksStartRouteImport.update({
   path: '/api/sandbox/tasks/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiShareSlugForkRoute = ApiShareSlugForkRouteImport.update({
+  id: '/api/share/$slug/fork',
+  path: '/api/share/$slug/fork',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
   id: '/branch',
   path: '/branch',
@@ -570,6 +583,11 @@ const ApiThreadsIdBranchRoute = ApiThreadsIdBranchRouteImport.update({
 const ApiThreadsIdLoadRoute = ApiThreadsIdLoadRouteImport.update({
   id: '/load',
   path: '/load',
+  getParentRoute: () => ApiThreadsIdRoute,
+} as any)
+const ApiThreadsIdPublishRoute = ApiThreadsIdPublishRouteImport.update({
+  id: '/publish',
+  path: '/publish',
   getParentRoute: () => ApiThreadsIdRoute,
 } as any)
 const ApiUserChannelsTelegramChatRoute =
@@ -651,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
@@ -707,8 +726,10 @@ export interface FileRoutesByFullPath {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/threads/$id/publish': typeof ApiThreadsIdPublishRoute
   '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
@@ -747,6 +768,7 @@ export interface FileRoutesByTo {
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
@@ -803,8 +825,10 @@ export interface FileRoutesByTo {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/threads/$id/publish': typeof ApiThreadsIdPublishRoute
   '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/c/$id': typeof appCIdIndexRoute
   '/api/mcp/servers': typeof ApiMcpServersIndexRoute
@@ -850,6 +874,7 @@ export interface FileRoutesById {
   '/api/uploads': typeof ApiUploadsRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/og/$': typeof OgSplatRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/(app)/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
@@ -906,8 +931,10 @@ export interface FileRoutesById {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
+  '/api/threads/$id/publish': typeof ApiThreadsIdPublishRoute
   '/api/user/channels/telegram-chat': typeof ApiUserChannelsTelegramChatRoute
   '/(app)/c/$id/': typeof appCIdIndexRoute
   '/api/mcp/servers/': typeof ApiMcpServersIndexRoute
@@ -953,6 +980,7 @@ export interface FileRouteTypes {
     | '/api/uploads'
     | '/blog/$slug'
     | '/og/$'
+    | '/s/$slug'
     | '/admin/'
     | '/blog/'
     | '/agents/$agentId'
@@ -1009,8 +1037,10 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/threads/$id/publish'
     | '/api/user/channels/telegram-chat'
     | '/c/$id/'
     | '/api/mcp/servers/'
@@ -1049,6 +1079,7 @@ export interface FileRouteTypes {
     | '/api/uploads'
     | '/blog/$slug'
     | '/og/$'
+    | '/s/$slug'
     | '/admin'
     | '/blog'
     | '/agents/$agentId'
@@ -1105,8 +1136,10 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/threads/$id/publish'
     | '/api/user/channels/telegram-chat'
     | '/c/$id'
     | '/api/mcp/servers'
@@ -1151,6 +1184,7 @@ export interface FileRouteTypes {
     | '/api/uploads'
     | '/blog/$slug'
     | '/og/$'
+    | '/s/$slug'
     | '/admin/'
     | '/blog/'
     | '/(app)/agents/$agentId'
@@ -1207,8 +1241,10 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
+    | '/api/threads/$id/publish'
     | '/api/user/channels/telegram-chat'
     | '/(app)/c/$id/'
     | '/api/mcp/servers/'
@@ -1239,6 +1275,7 @@ export interface RootRouteChildren {
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
   OgSplatRoute: typeof OgSplatRoute
+  SSlugRoute: typeof SSlugRoute
   ApiAdminBlogRoute: typeof ApiAdminBlogRoute
   ApiAdminConversationsRoute: typeof ApiAdminConversationsRoute
   ApiAdminEmailRoute: typeof ApiAdminEmailRoute
@@ -1272,6 +1309,7 @@ export interface RootRouteChildren {
   ApiMcpServersBatchRoute: typeof ApiMcpServersBatchRoute
   ApiSandboxTasksCancelRoute: typeof ApiSandboxTasksCancelRoute
   ApiSandboxTasksStartRoute: typeof ApiSandboxTasksStartRoute
+  ApiShareSlugForkRoute: typeof ApiShareSlugForkRoute
   ApiMcpServersIndexRoute: typeof ApiMcpServersIndexRoute
 }
 
@@ -1513,6 +1551,13 @@ declare module '@tanstack/react-router' {
       path: '/og/$'
       fullPath: '/og/$'
       preLoaderRoute: typeof OgSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/agents/': {
@@ -1907,6 +1952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSandboxTasksStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/share/$slug/fork': {
+      id: '/api/share/$slug/fork'
+      path: '/api/share/$slug/fork'
+      fullPath: '/api/share/$slug/fork'
+      preLoaderRoute: typeof ApiShareSlugForkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/threads/$id/branch': {
       id: '/api/threads/$id/branch'
       path: '/branch'
@@ -1919,6 +1971,13 @@ declare module '@tanstack/react-router' {
       path: '/load'
       fullPath: '/api/threads/$id/load'
       preLoaderRoute: typeof ApiThreadsIdLoadRouteImport
+      parentRoute: typeof ApiThreadsIdRoute
+    }
+    '/api/threads/$id/publish': {
+      id: '/api/threads/$id/publish'
+      path: '/publish'
+      fullPath: '/api/threads/$id/publish'
+      preLoaderRoute: typeof ApiThreadsIdPublishRouteImport
       parentRoute: typeof ApiThreadsIdRoute
     }
     '/api/user/channels/telegram-chat': {
@@ -2202,11 +2261,13 @@ const ApiAdminUsersRouteWithChildren = ApiAdminUsersRoute._addFileChildren(
 interface ApiThreadsIdRouteChildren {
   ApiThreadsIdBranchRoute: typeof ApiThreadsIdBranchRoute
   ApiThreadsIdLoadRoute: typeof ApiThreadsIdLoadRoute
+  ApiThreadsIdPublishRoute: typeof ApiThreadsIdPublishRoute
 }
 
 const ApiThreadsIdRouteChildren: ApiThreadsIdRouteChildren = {
   ApiThreadsIdBranchRoute: ApiThreadsIdBranchRoute,
   ApiThreadsIdLoadRoute: ApiThreadsIdLoadRoute,
+  ApiThreadsIdPublishRoute: ApiThreadsIdPublishRoute,
 }
 
 const ApiThreadsIdRouteWithChildren = ApiThreadsIdRoute._addFileChildren(
@@ -2261,6 +2322,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,
   OgSplatRoute: OgSplatRoute,
+  SSlugRoute: SSlugRoute,
   ApiAdminBlogRoute: ApiAdminBlogRoute,
   ApiAdminConversationsRoute: ApiAdminConversationsRoute,
   ApiAdminEmailRoute: ApiAdminEmailRoute,
@@ -2294,6 +2356,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpServersBatchRoute: ApiMcpServersBatchRoute,
   ApiSandboxTasksCancelRoute: ApiSandboxTasksCancelRoute,
   ApiSandboxTasksStartRoute: ApiSandboxTasksStartRoute,
+  ApiShareSlugForkRoute: ApiShareSlugForkRoute,
   ApiMcpServersIndexRoute: ApiMcpServersIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -64,6 +64,16 @@ const isPublicPath = (path: string) => !path.startsWith('/admin')
  * directory through `import.meta.glob` in `src/lib/mcp-docs.ts`, because
  * `node:fs` does not exist in the Worker.
  */
+/**
+ * Published chats are NOT prerendered.
+ *
+ * They are the one server-rendered route (`ssr: true` on `/s/$slug`), because a
+ * share published after a deploy must be indexable immediately rather than at
+ * the next build — and because listing DB rows here would require a database
+ * credential in the build, which `BUILD_ONLY_HYPERDRIVE_PLACEHOLDER` exists to
+ * avoid. See the note on that constant below.
+ */
+
 const connectorPages = () => {
   const dir = join(process.cwd(), 'content', 'mcp')
   let slugs: string[] = []
@@ -147,9 +157,19 @@ export default defineConfig(({ command, mode }) => {
           filter: (page: { path: string }) => isPublicPath(page.path),
           ...(onPrerenderPage ? { onSuccess: onPrerenderPage } : {}),
         },
-        // Non-prerendered routes (e.g. cold /c/:id) serve the static shell
-        // instead of runtime SSR — the Worker only executes for /api/*.
-        spa: { enabled: true },
+        // SSR is ON app-wide.
+        //
+        // It used to be `spa: { enabled: true }`, which served a static shell
+        // for every non-prerendered route so the Worker only executed for
+        // `/api/*`. That made a per-route `ssr: true` inert: `/s/$slug` is
+        // published after the build, so it can never be prerendered, and under
+        // the shell it was served as empty HTML — a page Google sees as blank.
+        //
+        // Since `/s/$slug` exists to be found, the shell had to go. Routes that
+        // were prerendered (`/`, `/apps/*`, blog, legal) still ship as static
+        // HTML and never reach the Worker; only genuinely dynamic routes
+        // (`/c/$id`, `/s/$slug`, admin) render per request.
+        spa: { enabled: false },
       }),
       viteReact(),
       tailwindcss(),

@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+﻿import { create } from 'zustand'
 import { models, DEFAULT_MODEL_SLUG, getModelBySlug, getPublicModelBySlug } from '#/lib/ai/model'
 import type { UIMessage } from 'ai'
 import { messageCache, evictOldestIfNeeded, clearMessageCache } from '#/lib/message-cache'
@@ -19,7 +19,7 @@ export interface PendingMessage {
   /**
    * Set once the chat surface has started sending this message. Lives in the
    * store (not a component ref) because `ChatBoxInner` is remounted whenever
-   * `chatVersion` bumps — a ref-based guard is destroyed mid-send, the effect
+   * `chatVersion` bumps â€” a ref-based guard is destroyed mid-send, the effect
    * re-fires, and the first message of a new chat gets POSTed twice (two user
    * bubbles, one reply). A claimed message is never sent again.
    */
@@ -32,18 +32,22 @@ interface ChatState {
   currentId: string | null
   currentMessages: UIMessage[]
   currentTitle: string
+  /** Public slug when this thread is published, null when private. */
+  currentShareSlug: string | null
+  /** Published version number, when this thread has a live publication. */
+  currentShareVersion: number | null
   currentMetadata: Record<string, unknown> | null
   chatVersion: number
   view: View
   selectedModelSlug: string
   /** Reasoning-effort variant id for the selected model ("" = model default). */
   selectedReasoning: string
-  /** Active mode (agent/mode) id — see `#/lib/modes/registry`. Defaults to the main Siora mode. */
+  /** Active mode (agent/mode) id â€” see `#/lib/modes/registry`. Defaults to the main Siora mode. */
   selectedModeId: string
   /**
    * Council member model slugs, used only when `selectedModeId` is a council
    * mode. The selected model is the synthesizer; these are the members that
-   * answer in parallel. Not persisted across reloads — a council is chosen
+   * answer in parallel. Not persisted across reloads â€” a council is chosen
    * per conversation start, like Perplexity's.
    */
   councilModels: string[]
@@ -63,7 +67,7 @@ interface ChatState {
    *
    * Lives in the store rather than in `ChatTitleBar`, because there are two
    * entry points now: the thread menu and the `/export` slash command. The
-   * dialog itself still renders in the title bar — one instance, two triggers.
+   * dialog itself still renders in the title bar â€” one instance, two triggers.
    */
   exportOpen: boolean
   setExportOpen: (open: boolean) => void
@@ -71,6 +75,8 @@ interface ChatState {
   setCurrentId: (id: string | null) => void
   setCurrentMessages: (messages: UIMessage[]) => void
   setCurrentTitle: (title: string) => void
+  setShareSlug: (slug: string | null) => void
+  setShareVersion: (version: number | null) => void
   setCurrentMetadata: (metadata: Record<string, unknown> | null) => void
   incrementChatVersion: () => void
   setThreadLoading: (loading: boolean) => void
@@ -104,7 +110,7 @@ const STORAGE_KEY = 'siora-chat-store'
  * Module-level switch state (owned by the store, not React):
  * - switchController aborts any in-flight thread load when a new switch starts.
  * - newThreadIds tracks threads created this session via a pendingMessage that
- *   don't exist in the DB yet — we must never fire a load fetch for them.
+ *   don't exist in the DB yet â€” we must never fire a load fetch for them.
  *   Cleared once the thread appears in the cache (after the first response lands).
  */
 let switchController: AbortController | null = null
@@ -114,7 +120,7 @@ type ThreadLoadPayload = { messages: UIMessage[]; title?: string; metadata?: Rec
 
 /**
  * In-flight /load requests, shared by prefetch, switchToThread's uncached
- * path and its cache-hit revalidate — so hovering a sidebar row and then
+ * path and its cache-hit revalidate â€” so hovering a sidebar row and then
  * clicking it costs exactly one HTTP call.
  */
 const inflightLoads = new Map<string, Promise<ThreadLoadPayload | 'not_found' | null>>()
@@ -131,7 +137,7 @@ function loadPayload(id: string, signal?: AbortSignal): Promise<ThreadLoadPayloa
  * Warm the message cache for a thread ahead of navigation (sidebar hover /
  * pointer-down, ChatPage mount). Skips anything already cached, already in
  * flight, or not yet a real thread. Fire-and-forget; results land in the
- * cache only — view state is never touched from here.
+ * cache only â€” view state is never touched from here.
  */
 export function prefetchThread(id: string) {
   if (typeof window === 'undefined') return
@@ -164,7 +170,7 @@ export function hydrateStoredPreferences() {
       const parsed = JSON.parse(stored)
       const slug = parsed.selectedModelSlug
       if (slug && typeof slug === 'string') {
-        // A `byok:` slug is not in the static catalog — it belongs to the
+        // A `byok:` slug is not in the static catalog â€” it belongs to the
         // user's own registered models, fetched from the server. Accept it here
         // so a BYOK choice survives a reload; the server validates it on use.
         if (getPublicModelBySlug(slug) || slug.startsWith('byok:')) {
@@ -200,6 +206,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   currentId: null,
   currentMessages: [],
   currentTitle: '',
+  currentShareSlug: null,
+  currentShareVersion: null,
   currentMetadata: null,
   chatVersion: 0,
   view: 'new',
@@ -224,6 +232,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setCurrentId: (id) => set({ currentId: id }),
   setCurrentMessages: (messages) => set({ currentMessages: messages }),
   setCurrentTitle: (title) => set({ currentTitle: title }),
+  setShareSlug: (slug) => set({ currentShareSlug: slug }),
+  setShareVersion: (version) => set({ currentShareVersion: version }),
   setCurrentMetadata: (metadata) => set({ currentMetadata: metadata }),
   incrementChatVersion: () => set((s) => ({ chatVersion: s.chatVersion + 1 })),
   setThreadLoading: (loading) => set({ isThreadLoading: loading }),
@@ -232,7 +242,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setSelectedModel: (slug) => {
     // A `byok:` slug belongs to a user-registered model, which lives on the
-    // server and is not in the static catalog — `getModelBySlug` would reject
+    // server and is not in the static catalog â€” `getModelBySlug` would reject
     // it and the click would silently do nothing. The server validates the slug
     // when the request is made, so accepting the prefix here is safe.
     if (!getModelBySlug(slug) && !slug.startsWith('byok:')) return
@@ -248,7 +258,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set((s) => {
       const has = s.councilModels.includes(slug)
       if (has) {
-        // Never drop below the minimum — the user must deselect one and pick
+        // Never drop below the minimum â€” the user must deselect one and pick
         // another, not end up with a one-model "council".
         if (s.councilModels.length <= min) return s
         return { councilModels: s.councilModels.filter((m) => m !== slug) }
@@ -262,6 +272,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({
       currentId: id,
       currentTitle: title ?? '',
+      // Cleared until `loadThread` reads the real value: showing the previous
+      // thread's slug would offer "Copy public link" for a private chat.
+      currentShareSlug: null,
       currentMetadata: null,
       view: 'chat',
       pendingMessage: msg ?? null,
@@ -272,6 +285,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({
       currentId: null,
       currentTitle: '',
+      currentShareSlug: null,
       currentMetadata: null,
       view: 'new',
       pendingMessage: null,
@@ -299,7 +313,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     set({ threadError: null, isThreadLoading: false })
 
-    // ── Cache hit ─────────────────────────────────────────────────────
+    // â”€â”€ Cache hit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const cached = messageCache.get(id)
     if (cached) {
       newThreadIds.delete(id)
@@ -336,6 +350,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
           if (data.title && useChatStore.getState().currentTitle !== data.title) {
             set({ currentTitle: data.title })
           }
+          // Publishing state lives in `shared_threads`, not on the thread row,
+          // so it is fetched separately. Non-blocking: the menu shows "Publish"
+          // until this lands, which is the correct default for a private chat.
+          fetch(`/api/threads/${id}/publish`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((share: unknown) => {
+              if (useChatStore.getState().currentId !== id) return
+              const slug = (share as { shareSlug?: string | null } | null)?.shareSlug ?? null
+              set({ currentShareSlug: slug })
+            })
+            .catch(() => {})
           if (
             JSON.stringify(useChatStore.getState().currentMetadata) !== JSON.stringify(data.metadata)
           ) {
@@ -352,7 +377,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return
     }
 
-    // ── New thread (pending message) — thread doesn't exist in DB yet ─
+    // â”€â”€ New thread (pending message) â€” thread doesn't exist in DB yet â”€
     if (pendingMessage) {
       newThreadIds.add(id)
       set({
@@ -367,7 +392,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return
     }
 
-    // ── New thread ID called again (mount effect race) ──
+    // â”€â”€ New thread ID called again (mount effect race) â”€â”€
     if (newThreadIds.has(id)) {
       if (get().currentId === id && get().view === 'chat') return
       set({
@@ -382,7 +407,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return
     }
 
-    // ── Existing thread: uncached ─────────────────────────────────────
+    // â”€â”€ Existing thread: uncached â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Keep a just-parked pendingMessage: `chat-page.tsx` re-calls
     // `switchToThread(id)` with no options right after `tryPrompt` parks one,
     // and the thread has no DB row or cache entry yet, so this is the branch it

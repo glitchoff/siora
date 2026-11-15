@@ -7,6 +7,7 @@ import {
   PaintbrushIcon,
   PuzzleIcon,
   SearchIcon,
+  ShieldIcon,
   SlidersIcon,
   UserIcon,
   XIcon,
@@ -20,16 +21,18 @@ import { AppearanceTab } from '#/components/settings/tabs/appearance-tab'
 import { AccountTab } from '#/components/settings/tabs/account-tab'
 import { IntegrationsTab } from '#/components/settings/tabs/integrations-tab'
 import { ByokTab } from '#/components/settings/tabs/byok-tab'
+import { PrivacyTab } from '#/components/settings/tabs/privacy-tab'
 
 export const Route = createFileRoute('/(app)/settings')({
   component: SettingsPage,
 })
 
-type SettingsTab = 'general' | 'appearance' | 'integrations' | 'byok' | 'account'
+type SettingsTab = 'general' | 'appearance' | 'privacy' | 'integrations' | 'byok' | 'account'
 
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
   { id: 'appearance', label: 'Appearance', icon: PaintbrushIcon },
+  { id: 'privacy', label: 'Privacy', icon: ShieldIcon },
   { id: 'integrations', label: 'Integrations', icon: PuzzleIcon },
   { id: 'byok', label: 'Your models', icon: KeyRoundIcon },
   { id: 'account', label: 'Account', icon: UserIcon },
@@ -49,6 +52,7 @@ const SETTINGS_INDEX: { tab: SettingsTab; label: string; keywords: string }[] = 
   { tab: 'appearance', label: 'Background', keywords: 'background image wallpaper new chat home picture' },
   { tab: 'appearance', label: 'Font size', keywords: 'font size text typography bigger smaller' },
   { tab: 'appearance', label: 'Chat outline', keywords: 'outline dot rail jump between user messages beta' },
+  { tab: 'privacy', label: 'Profile picture', keywords: 'avatar photo picture image profile picture url device upload hide gummy bear privacy' },
   { tab: 'integrations', label: 'Skills', keywords: 'skills pdf pptx docx word powerpoint sandbox enable disable search' },
   { tab: 'integrations', label: 'MCP tool policies', keywords: 'mcp connector tools policy always deny approval block allow' },
   { tab: 'byok', label: 'Your models', keywords: 'byok bring your own key api key provider openai anthropic nvidia openrouter groq gemini mistral xai cloudflare custom model' },
@@ -257,6 +261,7 @@ function SettingsPage() {
         <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 sm:p-6 md:p-8">
           {activeTab === 'general' && <GeneralTab />}
           {activeTab === 'appearance' && <AppearanceTab />}
+          {activeTab === 'privacy' && <PrivacyTab />}
           {activeTab === 'integrations' && <IntegrationsTab />}
           {activeTab === 'byok' && <ByokTab />}
           {activeTab === 'account' && <AccountTab />}

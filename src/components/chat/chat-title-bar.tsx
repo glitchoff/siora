@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useChatStore } from "#/lib/stores/chat";
 import { messageCache } from "#/lib/message-cache";
-import { ChevronDown, Download, Loader2, Pencil, Settings, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, Download, Globe, Link2, Loader2, Lock, Pencil, Settings, Trash2, TriangleAlert } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { ChatExportDialog } from "#/components/chat/chat-export-dialog";
+import { PublishDialog } from "#/components/chat/publish-dialog";
 import { toast } from "sonner";
 import { cleanTitle } from "#/lib/clean-title";
 import { Link } from "@tanstack/react-router";
@@ -45,9 +46,20 @@ export function ChatTitleBar() {
   const setShowExportDialog = useChatStore((s) => s.setExportOpen);
   const [deleting, setDeleting] = useState(false);
   const currentMessages = useChatStore((s) => s.currentMessages);
+  // Publishing. `shareSlug` non-null means this thread has a public page; it is
+  // loaded with the thread and mirrored into the store so the menu can show
+  // "Copy link" instead of "Publish" without an extra round trip.
+  const shareSlug = useChatStore((s) => s.currentShareSlug);
+  const setShareSlug = useChatStore((s) => s.setShareSlug);
+  const shareVersion = useChatStore((s) => s.currentShareVersion);
+  const setShareVersion = useChatStore((s) => s.setShareVersion);
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+  const [showRetractDialog, setShowRetractDialog] = useState(false);
+  const [retracting, setRetracting] = useState(false);
+  const shareUrl = shareSlug ? `${window.location.origin}/s/${shareSlug}` : null;
   // A thread that failed to load has no title and no menu worth offering.
   // Without this the bar printed "Untitled chat" with a rename/export/delete
-  // dropdown over the not-found screen — a title for a conversation the page
+  // dropdown over the not-found screen â€” a title for a conversation the page
   // had just said does not exist.
   const threadError = useChatStore((s) => s.threadError);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -95,6 +107,45 @@ export function ChatTitleBar() {
     setDraft(currentTitle);
     setEditing(true);
   }, [currentTitle]);
+
+  // The publish studio owns the POST. All the title bar does with a success is
+  // record the slug so the menu flips to "Copy public link" / "Publish studio"
+  // without refetching the thread.
+  const handlePublished = useCallback(
+    (slug: string, version: number) => {
+      setShareSlug(slug);
+      setShareVersion(version);
+    },
+    [setShareSlug, setShareVersion],
+  );
+  const handleCopyLink = useCallback(async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not copy the link");
+    }
+  }, [shareUrl]);
+
+  const handleRetractConfirm = useCallback(async () => {
+    if (!currentId || retracting) return;
+    setRetracting(true);
+    try {
+      const res = await fetch(`/api/threads/${currentId}/publish`, { method: "DELETE" });
+      if (!res.ok) {
+        toast.error("Could not retract this chat");
+        return;
+      }
+      setShareSlug(null);
+      toast.success("Chat retracted â€” the link no longer works");
+      setShowRetractDialog(false);
+    } catch {
+      toast.error("Could not retract this chat");
+    } finally {
+      setRetracting(false);
+    }
+  }, [currentId, retracting, setShareSlug]);
 
   if (editing) {
     return (
@@ -145,6 +196,27 @@ export function ChatTitleBar() {
             <Download className="size-3.5" />
             Export chat
           </DropdownMenuItem>
+          {shareUrl ? (
+            <>
+              <DropdownMenuItem onClick={handleCopyLink}>
+                <Link2 className="size-3.5" />
+                Copy public link
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowPublishDialog(true)}>
+                <Globe className="size-3.5" />
+                Publish studio
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowRetractDialog(true)}>
+                <Lock className="size-3.5" />
+                Retract
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <DropdownMenuItem onClick={() => setShowPublishDialog(true)}>
+              <Globe className="size-3.5" />
+              Publish this chat
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem render={<Link to="/settings" />}>
             <Settings className="size-3.5" />
             Settings
@@ -190,11 +262,55 @@ export function ChatTitleBar() {
               onClick={handleDeleteConfirm}
               disabled={deleting}
             >
-              {deleting ? "Deleting…" : "Delete"}
+              {deleting ? "Deletingâ€¦" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={showRetractDialog} onOpenChange={setShowRetractDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia>
+              <Lock className="size-4 text-muted-foreground" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Retract this chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The public link stops working immediately. The chat stays in your threads, and
+              publishing again restores the same link.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowRetractDialog(false)} disabled={retracting}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleRetractConfirm} disabled={retracting}>
+              {retracting ? "Retractingâ€¦" : "Retract"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {currentId ? (
+        <PublishDialog
+          open={showPublishDialog}
+          onOpenChange={setShowPublishDialog}
+          threadId={currentId}
+          title={currentTitle}
+          messages={exportMessages.map((m) => ({
+            id: m.id,
+            role: m.role,
+            text: m.parts
+              .map((p) => (p.type === "text" ? p.text : ""))
+              .join(" ")
+              .trim(),
+          }))}
+          shareSlug={shareSlug}
+          currentVersion={shareVersion}
+          onPublished={handlePublished}
+        />
+      ) : null}
     </div>
   );
 }
+

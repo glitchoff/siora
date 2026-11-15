@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useMemo } from 'react'
 import type { McpServerInfo } from '#/lib/mcp/store'
 import type { SioraModel } from '#/lib/ai/model'
+import type { AvatarMode } from '#/lib/avatar-storage'
 
 export interface User {
   id: string
@@ -49,9 +50,23 @@ interface UserState {
    * agent setup forms (the "detect automatically" country option).
    */
   country: string | null
+  /**
+   * The avatar override (settings → Privacy), mirrored from storage so the
+   * header, the settings preview and anything else that shows a face read one
+   * value instead of each re-reading localStorage/IndexedDB on its own.
+   *
+   * `avatarBlobUrl` is an object URL for a device-local image. It is created
+   * here but owned by whoever created it: `setAvatar` replaces it without
+   * revoking, so a caller that swaps in a new blob URL must revoke the old one
+   * itself. Persistence stays in `avatar-storage.ts`.
+   */
+  avatarMode: AvatarMode
+  avatarUrl: string | null
+  avatarBlobUrl: string | null
   loading: boolean
   error: string | null
   setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
+  setAvatar: (next: { mode: AvatarMode; url?: string | null; blobUrl?: string | null }) => void
   /**
    * Patch the cached user in place after a profile write (name, image).
    *
@@ -76,10 +91,15 @@ export const useUserStore = create<UserState>((set) => ({
   agentsLoaded: false,
   byokModels: [],
   country: null,
+  avatarMode: 'default',
+  avatarUrl: null,
+  avatarBlobUrl: null,
   loading: true,
   error: null,
   setUser: (user, featureUsage = {}, billing = null) =>
     set({ user, featureUsage, billing, loading: false, error: null }),
+  setAvatar: ({ mode, url = null, blobUrl = null }) =>
+    set({ avatarMode: mode, avatarUrl: url, avatarBlobUrl: blobUrl }),
   patchUser: (patch) =>
     set((s) => (s.user ? { user: { ...s.user, ...patch } } : s)),
   setAgents: (enabled, recent) => set({ enabledAgents: enabled, recentAgents: recent ?? [], agentsLoaded: true }),
@@ -157,6 +177,34 @@ export async function fetchUser(attempt = 1) {
 if (typeof window !== 'undefined' && !started) {
   started = true
   void fetchUser()
+  void hydrateAvatarFromStorage()
+}
+
+/**
+ * Load the avatar override from storage into the store.
+ *
+ * Client-only: IndexedDB and `localStorage` are both absent during SSR, and
+ * `readAvatarSettings` already tolerates a missing `localStorage`. A failure
+ * here is not worth surfacing — the account default still renders.
+ */
+export async function hydrateAvatarFromStorage(): Promise<void> {
+  if (typeof window === 'undefined') return
+  const { readAvatarSettings, readLocalAvatar } = await import('#/lib/avatar-storage')
+  const settings = readAvatarSettings()
+  if (settings.mode === 'local') {
+    const blob = await readLocalAvatar()
+    if (blob) {
+      useUserStore.getState().setAvatar({
+        mode: 'local',
+        url: null,
+        blobUrl: URL.createObjectURL(blob),
+      })
+      return
+    }
+    // Mode says local but the blob is gone (cleared storage, another profile).
+    // Fall back rather than leaving the header pointing at nothing.
+  }
+  useUserStore.getState().setAvatar({ mode: settings.mode, url: settings.url, blobUrl: null })
 }
 
 export function useUser() {
@@ -231,6 +279,31 @@ export async function updateUserName(name: string): Promise<{ ok: boolean; error
   const data = (await res.json().catch(() => ({}))) as { user?: User; error?: string }
   if (!res.ok || !data.user) {
     return { ok: false, error: data.error ?? 'Could not update your name.' }
+  }
+  useUserStore.getState().patchUser(data.user)
+  return { ok: true }
+}
+
+/**
+ * Set or clear the account's avatar image URL.
+ *
+ * `null` clears it, which is what "Default" and "Hide my photo" both mean at the
+ * server: the override is a client-side choice, so the stored copy should not
+ * linger and reappear on another device. Mirrors `updateUserName` — returns
+ * `{ ok, error }`, never throws.
+ */
+export async function updateUserImage(image: string | null): Promise<{ ok: boolean; error?: string }> {
+  const { user } = useUserStore.getState()
+  if (!user || user.anon) return { ok: false, error: 'Sign in to change your picture.' }
+
+  const res = await fetch('/api/user/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image }),
+  })
+  const data = (await res.json().catch(() => ({}))) as { user?: User; error?: string }
+  if (!res.ok || !data.user) {
+    return { ok: false, error: data.error ?? 'Could not update your picture.' }
   }
   useUserStore.getState().patchUser(data.user)
   return { ok: true }

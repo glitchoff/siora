@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { useSidebar } from '#/components/ui/sidebar'
+import { GummyBearAvatar } from '#/components/chat/gummy-bear-avatar'
 
 /**
  * The account control, in the mobile chat header.
@@ -45,12 +46,17 @@ export function HeaderAccount() {
   const [avatarBroken, setAvatarBroken] = useState(false)
   const [dicebearBroken, setDicebearBroken] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  // One source of truth for the override: settings → Privacy writes the store,
+  // so the header follows without a reload or a second storage read.
+  const avatarMode = useUserStore((s) => s.avatarMode)
+  const avatarUrl = useUserStore((s) => s.avatarUrl)
+  const avatarBlobUrl = useUserStore((s) => s.avatarBlobUrl)
 
   /* A new image URL deserves a fresh attempt at each fallback tier. */
   useEffect(() => {
     setAvatarBroken(false)
     setDicebearBroken(false)
-  }, [user?.image, user?.name, user?.email])
+  }, [user?.image, user?.name, user?.email, avatarMode, avatarUrl, avatarBlobUrl])
 
   const avatarSeed = useMemo(
     () => Math.random().toString(36).slice(2, 10),
@@ -119,7 +125,25 @@ export function HeaderAccount() {
         }
       >
         <span className="relative size-6 shrink-0 overflow-hidden rounded-full bg-muted">
-          {user?.image && !avatarBroken ? (
+          {avatarMode === 'gummy' ? (
+            <span className="flex size-full items-center justify-center text-foreground/70">
+              <GummyBearAvatar className="size-full" />
+            </span>
+          ) : avatarMode === 'local' && avatarBlobUrl && !avatarBroken ? (
+            <img
+              src={avatarBlobUrl}
+              alt=""
+              className="size-full object-cover"
+              onError={() => setAvatarBroken(true)}
+            />
+          ) : avatarMode === 'url' && avatarUrl && !avatarBroken ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="size-full object-cover"
+              onError={() => setAvatarBroken(true)}
+            />
+          ) : user?.image && !avatarBroken ? (
             <img
               src={user.image}
               alt=""

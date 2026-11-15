@@ -70,6 +70,90 @@ export const verification = pgTable("verification", {
 });
 
 // ============================================================
+// SHARED THREADS — a frozen snapshot of a published conversation
+// ============================================================
+
+/**
+ * A published chat, copied at publish time.
+ *
+ * Deliberately NOT a pointer at `threads`. If the public page read the live
+ * thread, then continuing, editing or deleting the original would silently
+ * change or break a link that has already been handed out. Publishing copies
+ * the messages here instead, so the original can drift freely and the share
+ * link keeps serving exactly what was published.
+ *
+ * `sourceThreadId` is kept for provenance only — there is no foreign key and
+ * no cascade, because deleting the source must not touch this row.
+ */
+export const sharedThreads = pgTable(
+  "shared_threads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    /** Public URL segment. Unguessable, unrelated to any thread id. */
+    slug: text("slug").notNull(),
+    /** Who published it. Kept for retraction; never exposed on the public read. */
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Provenance only. No FK: the source may be deleted without affecting this. */
+    sourceThreadId: text("source_thread_id"),
+    title: text("title").notNull(),
+    /** The last source message id included, so a republish can be compared. */
+    uptoMessageId: text("upto_message_id"),
+    /** Frozen message list: [{ id, role, text }]. */
+    messages: jsonb("messages")
+      .$type<{ id: string; role: string; text: string }[]>()
+      .notNull()
+      .default([]),
+    indexable: boolean("indexable").default(true).notNull(),
+    /** Null once retracted; the row and slug survive so a republish is stable. */
+    retractedAt: timestamp("retracted_at", { withTimezone: true }),
+    /** Monotonic per publication. The slug serves the newest live version. */
+    currentVersion: integer("current_version").default(1).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  t => [
+    uniqueIndex("shared_threads_slug_uidx").on(t.slug),
+    index("shared_threads_user_id_idx").on(t.userId),
+    index("shared_threads_created_at_idx").on(t.createdAt),
+  ],
+);
+
+/**
+ * One frozen snapshot of a publication.
+ *
+ * Republishing appends a row rather than overwriting, so a link handed out for
+ * v1 keeps serving v1. The publication row points at the newest live version;
+ * retracting a version is a per-row `retracted_at`, so an old version can be
+ * withdrawn without touching the current one.
+ */
+export const sharedThreadVersions = pgTable(
+  "shared_thread_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    shareSlug: text("share_slug")
+      .notNull()
+      .references(() => sharedThreads.slug, { onDelete: "cascade" }),
+    /** 1-based, unique per publication. */
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    /** The last source message id included in this snapshot. */
+    uptoMessageId: text("upto_message_id"),
+    messages: jsonb("messages")
+      .$type<{ id: string; role: string; text: string }[]>()
+      .notNull()
+      .default([]),
+    /** Null once this specific version is retracted. */
+    retractedAt: timestamp("retracted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  t => [
+    uniqueIndex("shared_thread_versions_slug_version_uidx").on(t.shareSlug, t.version),
+    index("shared_thread_versions_slug_idx").on(t.shareSlug),
+  ],
+);
+
+// ============================================================
 // USER SETTINGS — 1:1 with user
 // ============================================================
 
