@@ -446,11 +446,11 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   // Teacher, Movie Guide) — their tool set is the only one they get.
   //
   // A mode that declares `capabilities.connections` is the exception: those are
-  // the connectors its job depends on (Distribute needs the X reader, or it can
-  // only search the web for conversations it cannot open). The schedule path
-  // already honoured this via `modeRequiredConnections`; the chat path did not,
-  // so a sealed agent got its connector when scheduled and not when chatting —
-  // the opposite of useful, since that is where the user tests it first.
+  // the connectors its job depends on (a sealed agent that reads a timeline is
+  // useless without its reader). The schedule path already honoured this via
+  // `modeRequiredConnections`; the chat path did not, so a sealed agent got its
+  // connector when scheduled and not when chatting — the opposite of useful,
+  // since that is where the user tests it first.
   const requiredConnections = modeRequiredConnections(modeId)
   // The allow-list for a sealed agent: required ∪ optional, or undefined for an
   // open mode (which keeps every connector the user has). An empty array means

@@ -23,7 +23,6 @@ import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
 import { modeConfig as contractReview } from './contract-review/agent'
 import { modeConfig as workflowArchitect } from './workflow-architect/agent'
 import { modeConfig as prototypeDeployer } from './prototype-deployer/agent'
-import { modeConfig as distribute } from './distribute/agent'
 import { buildSioraInstructions } from './siora/instructions'
 import { buildChessTeacherInstructions } from './chess-teacher/instructions'
 import { buildMovieGuideInstructions } from './movie-guide/instructions'
@@ -36,7 +35,6 @@ import { buildPricingAnalystInstructions } from './pricing-analyst/instructions'
 import { buildContractReviewInstructions } from './contract-review/instructions'
 import { buildWorkflowArchitectInstructions } from './workflow-architect/instructions'
 import { buildPrototypeDeployerInstructions } from './prototype-deployer/instructions'
-import { buildDistributeInstructions } from './distribute/instructions'
 import { resolveSioraTools } from './siora/tools'
 import { resolveChessTeacherTools } from './chess-teacher/tools'
 import { resolveMovieGuideTools } from './movie-guide/tools'
@@ -50,7 +48,6 @@ import { resolvePricingAnalystTools } from './pricing-analyst/tools'
 import { resolveContractReviewTools } from './contract-review/tools'
 import { resolveWorkflowArchitectTools } from './workflow-architect/tools'
 import { resolvePrototypeDeployerTools } from './prototype-deployer/tools'
-import { resolveDistributeTools } from './distribute/tools'
 import type { ModeInstructionsBuilder, ModeToolsResolver } from './types'
 
 /**
@@ -76,7 +73,6 @@ export const ACTIVE_MODES: string[] = [
   'contract-review',
   'workflow-architect',
   'prototype-deployer',
-  'distribute',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -94,7 +90,6 @@ const INSTRUCTION_BUILDERS: Record<string, ModeInstructionsBuilder> = {
   'contract-review': buildContractReviewInstructions,
   'workflow-architect': buildWorkflowArchitectInstructions,
   'prototype-deployer': buildPrototypeDeployerInstructions,
-  distribute: buildDistributeInstructions,
 }
 
 const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
@@ -111,7 +106,6 @@ const TOOL_RESOLVERS: Record<string, ModeToolsResolver> = {
   'contract-review': resolveContractReviewTools,
   'workflow-architect': resolveWorkflowArchitectTools,
   'prototype-deployer': resolvePrototypeDeployerTools,
-  distribute: resolveDistributeTools,
 }
 
 const MODE_CATALOG: ModeConfig[] = [
@@ -128,7 +122,6 @@ const MODE_CATALOG: ModeConfig[] = [
   contractReview,
   workflowArchitect,
   prototypeDeployer,
-  distribute,
 ]
 
 /**
