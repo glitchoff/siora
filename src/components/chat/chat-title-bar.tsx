@@ -230,6 +230,21 @@ export function ChatTitleBar() {
       </DropdownMenu>
       )}
 
+      {/* A published chat is public. The globe is its own button and opens the
+          studio directly, because the menu it used to hide in is one click
+          away from the thing you came to do. Only published chats get it. */}
+      {shareUrl && !threadError ? (
+        <button
+          type="button"
+          onClick={() => setShowPublishDialog(true)}
+          title="Published - open the publish studio"
+          className="ml-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Globe className="size-3.5" aria-hidden />
+          <span className="sr-only">Published, open the publish studio</span>
+        </button>
+      ) : null}
+
       {/* Balances the 32px account button on the right so the title is
           optically centred on mobile. Desktop is left-aligned beside the
           trigger, so it is hidden there. */}
@@ -296,7 +311,6 @@ export function ChatTitleBar() {
           open={showPublishDialog}
           onOpenChange={setShowPublishDialog}
           threadId={currentId}
-          title={currentTitle}
           messages={exportMessages.map((m) => ({
             id: m.id,
             role: m.role,
