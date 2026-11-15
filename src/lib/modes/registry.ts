@@ -132,9 +132,16 @@ const MODE_CATALOG: ModeConfig[] = [
  *
  * `deployer` → `prototype-deployer` (2026-11-10): "Deployer" read as a DevOps
  * tool rather than "prototype it and put it online".
+ *
+ * `distribute` → `siora` (2026-11-15): the agent was removed outright. Six
+ * threads still carry the id; without this they resolve to nothing and run with
+ * no mode at all. Pointing them at Siora is the honest landing place — the
+ * agent is gone, the history is not, and Siora is what they would have got by
+ * default anyway.
  */
 const MODE_ID_ALIASES: Record<string, string> = {
   deployer: 'prototype-deployer',
+  distribute: 'siora',
 }
 
 export function getModeConfig(id: string): ModeConfig | undefined {
