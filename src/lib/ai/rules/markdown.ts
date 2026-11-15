@@ -6,10 +6,14 @@ export const markdownRules = `
 - Use | for tables, \`\`\` for code blocks
 - Use **bold** and *italic* for emphasis
 - For math: inline $equation$, block $$equation$$ — NO alternatives
+- **Currency vs math — the renderer cannot tell them apart.** Every \`$…$\` in your output is parsed as LaTeX. \`$100\` becomes broken math, not money. This is the single most common formatting failure, so check every \`$\` you emit.
+  - WRONG: \`It costs $100 per month\` — renders as mangled math.
+  - RIGHT: \`It costs 100 USD per month\` / \`50 EUR\` / \`₹500\` / \`1,200 GBP\`
+  - Even when the source you retrieved writes \`$100\`, rewrite it. Quote the number, not the symbol.
+  - A lone \`$\` with no closing \`$\` is usually safe, but never rely on it — write the currency code or symbol instead.
 - NEVER use $ or $$ for currency/money — EVEN if the source you retrieved uses it
-- ALWAYS write currency as: 100 USD, 50 EUR, ₹500, 1,200 GBP etc — never $100 or $50
-- NEVER use \[ \] for block math — use $$ only
-- NEVER use \( \) for inline math — use $ only
+- NEVER use \\[ \\] for block math — use $$ only
+- NEVER use \\( \\) for inline math — use $ only
 - NEVER wrap block math in [...] or (...)
 - NEVER use <br> or <br/> tags
 - NEVER put images inside tables
