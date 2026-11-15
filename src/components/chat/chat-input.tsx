@@ -12,7 +12,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -123,7 +122,7 @@ export const ChatInput = memo(
     const setSelectedModelSlug = useChatStore((s) => s.setSelectedModel)
 
     const { uploads, isUploading, addFile, removeUpload, uploadFile } = useUploadStore()
-    const { textareaRef: localTextareaRef, autoResize } = useAutoResize()
+    const { textareaRef: localTextareaRef, autoResize } = useAutoResize(200, ref)
 
     const [isInputFocused, setIsInputFocused] = useState(false)
     const [cursorPosition, setCursorPosition] = useState(input.length)
@@ -173,7 +172,11 @@ export const ChatInput = memo(
       [input, setInput, autoResize],
     )
 
-    useImperativeHandle(ref, () => localTextareaRef.current as HTMLTextAreaElement)
+    // No handle needed: `useAutoResize` is given the forwarded ref, so
+    // `ref.current` IS the textarea from the moment React attaches it. The old
+    // `useImperativeHandle(ref, () => localTextareaRef.current)` ran once on
+    // mount, when the node was still null, so every caller that focused through
+    // the ref (`/` to refocus, the desktop autofocus) silently did nothing.
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -336,7 +339,7 @@ export const ChatInput = memo(
                 onSelect={(e) => setCursorPosition(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
                 onPaste={handlePaste}
                 aria-label="Message"
-                autoFocus={autoFocus}
+                autoFocus={autoFocus && !isMobile}
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
                 placeholder={isLoading ? 'Loading conversation…' : placeholderTexts ? '' : placeholder}
