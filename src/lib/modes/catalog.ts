@@ -20,6 +20,7 @@ import { modeConfig as pricingAnalyst } from './pricing-analyst/agent'
 import { modeConfig as contractReview } from './contract-review/agent'
 import { modeConfig as workflowArchitect } from './workflow-architect/agent'
 import { modeConfig as prototypeDeployer } from './prototype-deployer/agent'
+import { modeConfig as browser } from './browser/agent'
 
 const MODE_CATALOG: ModeConfig[] = [
   siora,
@@ -35,6 +36,7 @@ const MODE_CATALOG: ModeConfig[] = [
   contractReview,
   workflowArchitect,
   prototypeDeployer,
+  browser,
 ]
 
 export const ACTIVE_MODES: string[] = [
@@ -51,6 +53,7 @@ export const ACTIVE_MODES: string[] = [
   'contract-review',
   'workflow-architect',
   'prototype-deployer',
+  'browser',
 ]
 
 export const DEFAULT_MODE_ID = 'siora'
@@ -117,6 +120,7 @@ export const STARTER_AGENTS_MAX = 5
  */
 export const STARTER_MODE_ORDER: string[] = [
   'prototype-deployer',
+  'browser',
   'document-generator',
   'newspaper',
   'model-council',

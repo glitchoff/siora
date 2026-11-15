@@ -302,6 +302,18 @@ export const SKILL_CATALOG: SkillDef[] = [
     category: 'news',
     core: true,
   },
+  // ── browsing ────────────────────────────────────────────────────────────
+  // Authored here, ships with the Browser agent (`modes/browser/agent.ts`).
+  // Obscura is installed in the sandbox image, so the skill is the CLI
+  // reference — the model must not recall flags from training data.
+  {
+    skillId: 'obscura',
+    description:
+      'Open a real page in a headless browser: rendered text, a single value from the DOM, screenshots, PDFs, and many URLs at once. Use when the user wants the actual content of a URL, a page\u2019s pricing or table, proof that a site renders, or a screenshot of a site or its mobile layout.',
+    repo: 'siora-ai/skills',
+    sourceDir: 'src/skills/obscura',
+    category: 'analysis',
+  },
 ]
 
 export function getSkill(skillId: string): SkillDef | undefined {

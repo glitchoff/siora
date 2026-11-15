@@ -14,6 +14,7 @@ import {
   Search,
   History,
   GitBranchMinus,
+  Globe,
   LayoutGrid,
   FilePen,
   Files,
@@ -51,6 +52,15 @@ const GROUP_LABELS: Record<ComposerCommandGroup, string> = {
 
 const SLASH_QUERY_MAX = 20
 
+/**
+ * The Browser agent's id. `/browse` selects it rather than inventing a second
+ * way to reach a mode — the picker, this command and a thread's stored modeId
+ * all end at the same `selectedModeId`, so there is one path to the agent, not
+ * two. Kept as a literal, not an import: this file is in the client bundle and
+ * `#/lib/modes/catalog` would drag the mode graph in with it.
+ */
+const BROWSER_MODE_ID = 'browser'
+
 interface BuildArgs {
   closeMenu: () => void
 }
@@ -68,6 +78,24 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
       run: () => {
         closeMenu()
         goToNewChat()
+      },
+    },
+    {
+      id: 'browse',
+      label: 'Browse a page',
+      description: 'Open a real URL in a headless browser — text, tables, screenshots',
+      group: 'actions',
+      icon: Globe,
+      keywords: ['browse', 'browser', 'open', 'url', 'page', 'screenshot', 'scrape', 'visit'],
+      slash: '/browse',
+      active: useChatStore.getState().selectedModeId === BROWSER_MODE_ID,
+      run: () => {
+        // `/browse` selects the agent; the rest of the line stays as the
+        // instruction, so `/browse stripe.com/pricing` becomes a Browser turn
+        // about that URL. The slash range is removed by the caller before this
+        // runs, so the composer already holds only the instruction.
+        useChatStore.getState().setSelectedMode(BROWSER_MODE_ID)
+        closeMenu()
       },
     },
   ]
@@ -130,8 +158,13 @@ export function useComposerCommands(): ComposerCommand[] {
   // exists from these, so the list must rebuild when a thread loads or empties.
   const currentId = useChatStore((s) => s.currentId)
   const hasMessages = useChatStore((s) => s.currentMessages.length > 0)
+  // Subscribed so `/browse` redraws its tick when the mode changes.
+  const selectedModeId = useChatStore((s) => s.selectedModeId)
 
-  return useMemo(() => buildCommands({ closeMenu: close }), [close, currentId, hasMessages])
+  return useMemo(
+    () => buildCommands({ closeMenu: close }),
+    [close, currentId, hasMessages, selectedModeId],
+  )
 }
 
 export function fuzzyScore(query: string, target: string): number | null {
