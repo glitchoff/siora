@@ -1,18 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import {
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  Search,
-  Sparkles,
-  X,
-  Zap,
-} from 'lucide-react'
+import { ArrowRight, Search, X } from 'lucide-react'
 import { getBlogPosts } from '#/lib/source'
-import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 
 export const Route = createFileRoute('/blog/')({
@@ -20,6 +9,11 @@ export const Route = createFileRoute('/blog/')({
   component: BlogIndex,
 })
 
+/**
+ * The journal reads as a publication, not an app: a masthead, a lead story set
+ * like a front page, and an archive beneath it. Richness lives in the featured
+ * story's typography; everything else is quiet ink on paper.
+ */
 function BlogIndex() {
   const posts = Route.useLoaderData()
   const [query, setQuery] = useState('')
@@ -37,168 +31,182 @@ function BlogIndex() {
   const [featured, ...rest] = filtered
 
   return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(ellipse_at_top,_var(--hero-a),transparent_70%)]" />
-
-      <div className="mx-auto max-w-6xl px-4 pt-16 pb-24 sm:px-6 sm:pt-24">
-        <section className="mx-auto max-w-3xl text-center">
-          <Badge
-            variant="outline"
-            className="mb-6 inline-flex items-center gap-2 rounded-full border-[var(--chip-line)] bg-[var(--chip-bg)] px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[var(--kicker)] uppercase backdrop-blur"
-          >
-            <Sparkles className="size-3.5" />
-            The Siora AI Journal
-          </Badge>
-
-          <h1 className="text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-            Notes on <span className="text-[var(--lagoon-deep)]">agents</span>,{' '}
-            <span className="text-[var(--palm)]">models</span> &amp; the future of AI
+    <div className="mx-auto max-w-6xl px-6 pt-16 pb-24 sm:pt-20">
+      <header className="grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-8">
+          <p className="text-sm font-medium text-[var(--kicker)]">
+            The Siora Journal
+          </p>
+          <h1 className="mt-4 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-foreground sm:text-5xl">
+            Notes on agents, models and the future of AI
           </h1>
+        </div>
 
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
+        <div className="lg:col-span-4">
+          <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
             Deep dives into MCP protocols, agentic workflows, model releases, and product
             updates from the Siora team.
           </p>
 
-          <div className="relative mx-auto mt-9 max-w-lg">
-            <Search className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative mt-6 max-w-sm">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search articles, topics, or tags..."
-              className="h-12 rounded-full border-[var(--line)] bg-[var(--surface)] pr-10 pl-11 shadow-sm backdrop-blur-md"
+              placeholder="Search"
+              aria-label="Search articles"
+              className="h-10 rounded-lg border-[var(--line)] bg-transparent pr-9 pl-9"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
               >
-                <X className="size-4" />
+                <X className="size-3.5" />
               </button>
             ) : null}
           </div>
-        </section>
+        </div>
+      </header>
 
-        {!featured ? (
-          <Card className="mx-auto mt-20 max-w-md rounded-3xl border-[var(--line)] bg-[var(--surface)] py-16 text-center backdrop-blur-md">
-            <CardHeader className="items-center gap-2">
-              <BookOpen className="size-10 text-muted-foreground/40" />
-              <CardTitle className="text-lg">No articles found</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" className="rounded-full" onClick={() => setQuery('')}>
-                Clear search
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            <section className="mt-20">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                  <BookOpen className="size-3.5 text-[var(--lagoon-deep)]" />
-                  Featured
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {filtered.length} article{filtered.length === 1 ? '' : 's'}
-                </span>
-              </div>
+      {!featured ? (
+        <div className="mt-20 border-t border-[var(--line)] pt-16">
+          <p className="text-sm text-muted-foreground">
+            Nothing matches “{query}”.
+          </p>
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            className="mt-4 text-sm font-medium text-foreground underline underline-offset-4 hover:text-[var(--lagoon-deep)]"
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
+        <>
+          <SectionRule label="Lead" count={`${filtered.length} article${filtered.length === 1 ? '' : 's'}`} />
 
-              <Link
-                to="/blog/$slug"
-                params={{ slug: featured.slug }}
-                className="group block"
-              >
-                <Card className="relative overflow-hidden rounded-3xl border-[var(--chip-line)] bg-[var(--surface-strong)] p-0 backdrop-blur-xl transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-[var(--lagoon)]/40 group-hover:shadow-xl">
-                  <div className="pointer-events-none absolute -top-16 -right-16 size-72 rounded-full bg-[var(--hero-a)] blur-3xl transition-opacity group-hover:opacity-80" />
-
-                  <div className="relative grid gap-6 p-7 sm:p-9 md:grid-cols-12 md:items-center">
-                    <div className="space-y-4 md:col-span-8">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <Badge
-                          variant="outline"
-                          className="flex items-center gap-1.5 border-[var(--chip-line)] text-[var(--kicker)]"
-                        >
-                          <Calendar className="size-3.5" />
-                          <time dateTime={featured.date}>{formatDate(featured.date)}</time>
-                        </Badge>
-                        {featured.author ? (
-                          <span className="flex items-center gap-1.5">{featured.author}</span>
-                        ) : null}
-                      </div>
-
-                      <h2 className="text-2xl leading-tight font-bold tracking-tight transition-colors group-hover:text-[var(--lagoon-deep)] sm:text-3xl">
-                        {featured.title}
-                      </h2>
-
-                      <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                        {featured.description}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-4 border-t border-[var(--line)] pt-5 md:col-span-4 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-8">
-                      <div className="hidden size-12 items-center justify-center rounded-2xl border border-[var(--chip-line)] bg-[var(--chip-bg)] md:flex">
-                        <Zap className="size-5 text-[var(--lagoon-deep)]" />
-                      </div>
-                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--lagoon-deep)]">
-                        Read article
-                        <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            </section>
-
-            {rest.length > 0 ? (
-              <section className="mt-16 space-y-6">
-                <h2 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                  <Zap className="size-3.5 text-[var(--lagoon-deep)]" />
-                  More articles
-                </h2>
-
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {rest.map((post) => (
-                    <Link
-                      key={post.path}
-                      to="/blog/$slug"
-                      params={{ slug: post.slug }}
-                      className="group block h-full"
-                    >
-                      <Card className="flex h-full flex-col justify-between gap-6 rounded-2xl border-[var(--line)] bg-[var(--surface)] p-6 backdrop-blur-md transition-all duration-300 group-hover:-translate-y-1 group-hover:border-[var(--lagoon)]/30 group-hover:shadow-lg">
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span className="font-semibold text-[var(--lagoon-deep)]">
-                              {post.tags[0] ? post.tags[0].toUpperCase() : 'ARTICLE'}
-                            </span>
-                          </div>
-
-                          <CardTitle className="line-clamp-2 text-lg leading-snug font-bold tracking-tight transition-colors group-hover:text-[var(--lagoon-deep)]">
-                            {post.title}
-                          </CardTitle>
-
-                          <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                            {post.description}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between border-t border-[var(--line)] pt-4 text-xs text-muted-foreground">
-                          <time dateTime={post.date}>{formatDate(post.date)}</time>
-                          <span className="flex items-center gap-1 font-semibold text-[var(--lagoon-deep)]">
-                            Read
-                            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                          </span>
-                        </div>
-                      </Card>
-                    </Link>
-                  ))}
+          <Link to="/blog/$slug" params={{ slug: featured.slug }} className="group block">
+            <article className="relative overflow-hidden rounded-xl border border-[var(--chip-line)] bg-[var(--surface)] p-6 transition-colors group-hover:border-[var(--lagoon)]/40 sm:p-8">
+              <div className="grid gap-8 md:grid-cols-12">
+                <div className="md:col-span-8">
+                  <p className="mb-3 text-xs font-medium text-[var(--kicker)]">
+                    Latest
+                  </p>
+                  <h2
+                    className="text-3xl leading-[1.15] font-semibold tracking-[-0.02em] text-foreground transition-colors group-hover:text-[var(--lagoon-deep)] sm:text-4xl"
+                  >
+                    {featured.title}
+                  </h2>
+                  <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                    {featured.description}
+                  </p>
                 </div>
-              </section>
-            ) : null}
-          </>
-        )}
-      </div>
+
+                <div className="flex flex-col justify-between gap-6 md:col-span-4 md:border-l md:border-[var(--line)] md:pl-8">
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-muted-foreground md:grid-cols-1">
+                    <div>
+                      <dt className="text-xs text-muted-foreground/70">Published</dt>
+                      <dd className="mt-0.5 text-foreground">
+                        <time dateTime={featured.date}>{formatDate(featured.date)}</time>
+                      </dd>
+                    </div>
+                    {featured.author ? (
+                      <div>
+                        <dt className="text-xs text-muted-foreground/70">By</dt>
+                        <dd className="mt-0.5 text-foreground">{featured.author}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--lagoon-deep)]">
+                    Read
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </div>
+              </div>
+            </article>
+          </Link>
+
+          {rest.length > 0 ? (
+            <>
+              <SectionRule label="Archive" />
+
+              <ol className="relative">
+                {/* One continuous rail for the whole archive, drawn behind the
+                    dots so it reads as a chronology rather than a table. */}
+                <span
+                  aria-hidden
+                  className="absolute top-2 bottom-2 left-[3px] w-px bg-[var(--line)]"
+                />
+                {rest.map((post) => (
+                  <li key={post.path}>
+                    <Link
+                      to={"/blog/$slug" as const}
+                      params={{ slug: post.slug }}
+                      className="group grid grid-cols-[1fr] items-baseline gap-x-8 gap-y-1 py-4 pl-7 sm:grid-cols-[6.5rem_1fr_auto]"
+                    >
+                      <div className="relative">
+                        <span
+                          aria-hidden
+                          className="absolute top-[7px] -left-7 size-[7px] rounded-full bg-[var(--surface-strong)] ring-1 ring-[var(--line)] transition-colors group-hover:bg-[var(--lagoon)] group-hover:ring-[var(--lagoon)]"
+                        />
+                        <time
+                          dateTime={post.date}
+                          className="block text-xs whitespace-nowrap text-muted-foreground/80 tabular-nums"
+                        >
+                          {formatDate(post.date)}
+                        </time>
+                      </div>
+
+                      <h3
+                        className="text-lg leading-snug font-semibold tracking-[-0.01em] text-foreground transition-colors group-hover:text-[var(--lagoon-deep)] sm:text-xl"
+                      >
+                        {post.title}
+                      </h3>
+
+                      {/* Preview on hover: the description is there if you
+                          linger, but it never pads out the list. Grid-rows
+                          animates from 0 to 1fr so nothing shifts abruptly. */}
+                      <div className="col-start-2 grid grid-rows-[0fr] overflow-hidden opacity-0 transition-[grid-template-rows,opacity] duration-200 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100 motion-reduce:transition-none">
+                        <p className="min-h-0 pt-1.5 text-sm leading-relaxed text-muted-foreground">
+                          {post.description}
+                        </p>
+                      </div>
+
+                      {post.tags[0] ? (
+                        <span className="col-start-3 row-start-1 text-xs text-muted-foreground/70 sm:text-right">
+                          {post.tags[0]}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The publication's one repeated detail: a hairline with the section name in
+ * mono beside it, like a slug at the top of a printed section. Used twice.
+ */
+function SectionRule({ label, count }: { label: string; count?: string }) {
+  return (
+    <div className="mt-16 mb-6 flex items-baseline justify-between border-t border-[var(--line)] pt-3">
+      <h2 className="text-xs font-medium text-muted-foreground">{label}</h2>
+      {count ? (
+        <span className="text-xs text-muted-foreground/70 tabular-nums">{count}</span>
+      ) : null}
     </div>
   )
 }

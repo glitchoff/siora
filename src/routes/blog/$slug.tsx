@@ -2,10 +2,9 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 import { DocsOutline } from "#/components/docs-outline";
 import { Markify } from "#/components/markify/config";
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { extractHeadings } from "#/lib/headings";
-import { getBlogPostContent, getBlogPostMeta } from "#/lib/source";
+import { getBlogPostContent, getBlogPostMeta, getBlogPosts } from "#/lib/source";
 
 export const Route = createFileRoute("/blog/$slug")({
 	loader: ({ params }) => {
@@ -13,18 +12,34 @@ export const Route = createFileRoute("/blog/$slug")({
 		if (!meta) throw notFound();
 		const content = getBlogPostContent(params.slug);
 		if (!content) throw notFound();
-		return { ...meta, content, headings: extractHeadings(content) };
+
+		// Related posts: score every other post by shared tags, then fall back
+		// to recency so the section is never empty on a single-tag article.
+		const others = getBlogPosts().filter((p) => p.slug !== params.slug);
+		const scored = others
+			.map((p) => ({
+				post: p,
+				score: p.tags.filter((t) => meta.tags.includes(t)).length,
+			}))
+			.sort((a, b) => b.score - a.score);
+
+		const related = scored.slice(0, 3).map(({ post: p }) => ({
+			slug: p.slug,
+			title: p.title,
+			description: p.description,
+		}));
+
+		return { ...meta, content, headings: extractHeadings(content), related };
 	},
 	component: BlogPostPage,
 });
 
 function BlogPostPage() {
 	const post = Route.useLoaderData();
+	const related = post.related;
 
 	return (
 		<div className="relative overflow-x-clip">
-			<div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px] bg-[radial-gradient(ellipse_at_top,_var(--hero-a),transparent_70%)]" />
-
 			{/* `overflow-x-clip` above, not `overflow-hidden` — a real overflow
 			    value would make this a scroll container and break `sticky`. */}
 			{/* Symmetric side columns keep the article centred in the viewport
@@ -39,19 +54,13 @@ function BlogPostPage() {
 					</Button>
 
 					<header className="space-y-5">
-						<div className="flex flex-wrap items-center gap-2">
-							{post.tags.slice(0, 3).map((tag) => (
-								<Badge
-									key={tag}
-									variant="outline"
-									className="rounded-full border-[var(--chip-line)] text-[var(--kicker)]"
-								>
-									{tag}
-								</Badge>
-							))}
-						</div>
+						{post.tags.length > 0 ? (
+							<p className="font-mono text-sm text-muted-foreground">
+								{post.tags.slice(0, 3).join(' · ')}
+							</p>
+						) : null}
 
-						<h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+						<h1 className="text-3xl leading-tight font-medium tracking-tight sm:text-4xl">
 							{post.title}
 						</h1>
 
@@ -78,6 +87,30 @@ function BlogPostPage() {
 					<div className="mt-12">
 						<Markify>{post.content}</Markify>
 					</div>
+
+					{related.length > 0 ? (
+						<section className="mt-20 border-t border-[var(--line)] pt-8">
+							<h2 className="text-xs font-medium text-muted-foreground">Related</h2>
+							<ul className="mt-5 space-y-5">
+								{related.map((item) => (
+									<li key={item.slug}>
+										<Link
+											to="/blog/$slug"
+											params={{ slug: item.slug }}
+											className="group block"
+										>
+											<h3 className="text-base font-semibold tracking-[-0.01em] text-foreground transition-colors group-hover:text-[var(--lagoon-deep)]">
+												{item.title}
+											</h3>
+											<p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+												{item.description}
+											</p>
+										</Link>
+									</li>
+								))}
+							</ul>
+						</section>
+					) : null}
 				</div>
 
 				<aside className="hidden xl:col-start-3 xl:block">
