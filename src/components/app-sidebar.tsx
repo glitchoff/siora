@@ -30,6 +30,7 @@ import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
 import { sidebarRowClasses } from '#/components/sidebar/row-classes'
 import { isFeatureEnabled } from '#/lib/feature-flags'
+import { useSettingsStore } from '#/lib/stores/settings'
 import { useBilling, useUser } from '#/lib/use-user'
 
 // The thread list fetches + renders the user's full conversation history below
@@ -89,13 +90,18 @@ export function AppSidebar() {
 
   const collapsed = state === 'collapsed' && !isMobile
 
+  // A chat background paints behind the page, so the rail must let it through
+  // instead of sitting on it as an opaque slab.
+  const background = useSettingsStore((s) => s.background)
+  const hasBackground = background !== 'none'
+
   // Which nav row is current. "New chat" is its own row; the pages follow.
   // Each row paints its own active tint via `data-active` (see row-classes),
   // so there is no separate sliding indicator to keep in sync.
   const isNewChatActive = isActivePath(pathname, '/c/new')
 
   return (
-    <Sidebar collapsible="icon" variant="floating">
+    <Sidebar collapsible="icon" variant="floating" ambient={hasBackground}>
       <SidebarHeader>
         <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           {collapsed ? (

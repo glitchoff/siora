@@ -154,11 +154,18 @@ function Sidebar({
   className,
   children,
   dir,
+  ambient = false,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
+  /**
+   * Let the page show through the rail: a light tint plus a soft blur instead
+   * of the opaque `bg-sidebar`. Set when a chat background image is behind the
+   * page, so the rail takes the image's colour rather than cutting it off.
+   */
+  ambient?: boolean
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   const haptic = useHapticMoment()
@@ -225,6 +232,7 @@ function Sidebar({
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      data-ambient={ambient ? "" : undefined}
     >
       {/* This is what handles the sidebar gap on desktop */}
       <div
@@ -254,7 +262,16 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
+          className={cn(
+            "flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border",
+            // The rail sits beside the chat column, not over it, so it cannot
+            // sample the image behind it — a backdrop blur would only blur the
+            // page colour. Instead it takes the picture's average colour, which
+            // `ChatBackground` publishes as `--bg-ambient`. Mixed dark so text
+            // stays legible; the fallback keeps the normal rail when unset.
+            ambient &&
+              "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_30%,var(--sidebar))]",
+          )}
         >
           {children}
         </div>

@@ -7,6 +7,35 @@ import { useSettingsStore } from '#/lib/stores/settings'
 import { cn } from '#/lib/utils'
 
 /**
+ * The image's average colour, as a CSS colour string.
+ *
+ * Drawn to a 1x1 canvas, which the browser averages for us: cheap, and close
+ * enough for a tint. Returns null when the image cannot be read, and the caller
+ * keeps the neutral rail.
+ */
+async function averageColour(src: string): Promise<string | null> {
+  try {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.drawImage(img, 0, 0, 1, 1)
+
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+    if (r === undefined || g === undefined || b === undefined) return null
+    return `rgb(${r} ${g} ${b})`
+  } catch {
+    // A tainted canvas or a broken image: the rail falls back to its own colour.
+    return null
+  }
+}
+
+/**
  * The image behind the chat area.
  *
  * Absolutely positioned and behind everything, so it is one extra element in
@@ -49,8 +78,29 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
   }, [background])
 
   const src = background === 'custom' ? customUrl : preset.src
-  if (!src) return null
 
+  // Publish the picture's average colour as a CSS variable so the sidebar can
+  // tint itself to match. The rail sits beside the chat column, not over it, so
+  // it can never sample the image itself; this is the cheap way to make the two
+  // read as one scene without a second paint of a large image.
+  useEffect(() => {
+    const root = document.documentElement
+    if (!src) {
+      root.style.removeProperty('--bg-ambient')
+      return
+    }
+    let cancelled = false
+    void averageColour(src).then((colour) => {
+      if (cancelled) return
+      if (colour) root.style.setProperty('--bg-ambient', colour)
+      else root.style.removeProperty('--bg-ambient')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  if (!src) return null
   return (
     <div
       aria-hidden
@@ -71,7 +121,11 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
         fetchPriority="high"
         decoding="async"
       />
+      {/* The flat wash keeps the picture readable as a picture. The second,
+          bottom-weighted layer is what makes text legible: the chat list sits
+          low on the page, over whatever the image happens to be there. */}
       <div className="absolute inset-0 bg-background" style={{ opacity: preset.scrim }} />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/40 to-background/80" />
     </div>
   )
 }
