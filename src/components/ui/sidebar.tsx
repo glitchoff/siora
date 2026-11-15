@@ -258,8 +258,12 @@ function Sidebar({
           // The rail's colour lives on the container, not the inner panel: in
           // the collapsed state the inner panel is narrower than the container,
           // so tinting only the panel leaves a black band down the outside.
+          //
+          // 60% toward the image's own colour: at 30% the tint was a whisper and
+          // the rail still read as a neutral panel. The inner panel must not
+          // paint `bg-sidebar` over this, or the tint disappears entirely.
           ambient &&
-            "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_30%,var(--sidebar))]",
+            "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_60%,var(--sidebar))]",
           className
         )}
         {...props}
@@ -268,14 +272,11 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
           className={cn(
-            "flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border",
-            // The rail sits beside the chat column, not over it, so it cannot
-            // sample the image behind it — a backdrop blur would only blur the
-            // page colour. Instead it takes the picture's average colour, which
-            // `ChatBackground` publishes as `--bg-ambient`. Mixed dark so text
-            // stays legible; the fallback keeps the normal rail when unset.
-            ambient &&
-              "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_30%,var(--sidebar))]",
+            "flex size-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border",
+            // The colour comes from the container above. This panel used to
+            // paint `bg-sidebar` over it, which covered the ambient tint
+            // entirely and made the rail look flat.
+            !ambient && "bg-sidebar",
           )}
         >
           {children}

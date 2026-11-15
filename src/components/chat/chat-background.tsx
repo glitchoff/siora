@@ -7,23 +7,44 @@ import { useSettingsStore } from '#/lib/stores/settings'
 import { cn } from '#/lib/utils'
 
 /**
- * The image's average colour, as a CSS colour string.
+ * The image's ambient colour: the average of its brightest third, not the whole
+ * frame.
  *
- * Drawn to a 1x1 canvas, which the browser averages for us: cheap, and close
- * enough for a tint. Returns null when the image cannot be read.
+ * A plain average is dominated by whatever fills most of the picture, and most
+ * backgrounds are mostly dark. The lantern scene averages to a muddy brown that
+ * matches nothing you actually see in it. Averaging only the brightest pixels
+ * picks the light the picture is built around — the lantern glow, the sky, the
+ * swirl's blue — which is the colour the eye reads as the scene's own.
+ *
+ * Returns null when the image cannot be read.
  */
-function averageColour(img: HTMLImageElement): string | null {
+function ambientColour(img: HTMLImageElement): string | null {
   try {
+    const size = 32
     const canvas = document.createElement('canvas')
-    canvas.width = 1
-    canvas.height = 1
-    const ctx = canvas.getContext('2d')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return null
-    ctx.drawImage(img, 0, 0, 1, 1)
+    ctx.drawImage(img, 0, 0, size, size)
 
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
-    if (r === undefined || g === undefined || b === undefined) return null
-    return `rgb(${r} ${g} ${b})`
+    const { data } = ctx.getImageData(0, 0, size, size)
+    const pixels: { r: number; g: number; b: number; l: number }[] = []
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] ?? 0
+      const g = data[i + 1] ?? 0
+      const b = data[i + 2] ?? 0
+      // Rec. 709 luma: how bright the pixel reads, not how saturated it is.
+      pixels.push({ r, g, b, l: 0.2126 * r + 0.7152 * g + 0.0722 * b })
+    }
+    if (pixels.length === 0) return null
+
+    pixels.sort((a, b) => b.l - a.l)
+    const top = pixels.slice(0, Math.max(1, Math.floor(pixels.length / 3)))
+    const avg = (key: 'r' | 'g' | 'b') =>
+      Math.round(top.reduce((sum, p) => sum + p[key], 0) / top.length)
+
+    return `rgb(${avg('r')} ${avg('g')} ${avg('b')})`
   } catch {
     // A tainted canvas: the rail keeps whatever colour it already had.
     return null
@@ -94,7 +115,7 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
     }
 
     const publish = () => {
-      const colour = averageColour(imgEl)
+      const colour = ambientColour(imgEl)
       if (colour) root.style.setProperty('--bg-ambient', colour)
     }
 
