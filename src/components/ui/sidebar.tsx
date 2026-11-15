@@ -255,6 +255,11 @@ function Sidebar({
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+          // The rail's colour lives on the container, not the inner panel: in
+          // the collapsed state the inner panel is narrower than the container,
+          // so tinting only the panel leaves a black band down the outside.
+          ambient &&
+            "bg-[color-mix(in_oklab,var(--bg-ambient,var(--sidebar))_30%,var(--sidebar))]",
           className
         )}
         {...props}

@@ -10,15 +10,10 @@ import { cn } from '#/lib/utils'
  * The image's average colour, as a CSS colour string.
  *
  * Drawn to a 1x1 canvas, which the browser averages for us: cheap, and close
- * enough for a tint. Returns null when the image cannot be read, and the caller
- * keeps the neutral rail.
+ * enough for a tint. Returns null when the image cannot be read.
  */
-async function averageColour(src: string): Promise<string | null> {
+function averageColour(img: HTMLImageElement): string | null {
   try {
-    const img = new Image()
-    img.src = src
-    await img.decode()
-
     const canvas = document.createElement('canvas')
     canvas.width = 1
     canvas.height = 1
@@ -30,7 +25,7 @@ async function averageColour(src: string): Promise<string | null> {
     if (r === undefined || g === undefined || b === undefined) return null
     return `rgb(${r} ${g} ${b})`
   } catch {
-    // A tainted canvas or a broken image: the rail falls back to its own colour.
+    // A tainted canvas: the rail keeps whatever colour it already had.
     return null
   }
 }
@@ -79,26 +74,37 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
 
   const src = background === 'custom' ? customUrl : preset.src
 
+  const [imgEl, setImgEl] = useState<HTMLImageElement | null>(null)
+
   // Publish the picture's average colour as a CSS variable so the sidebar can
   // tint itself to match. The rail sits beside the chat column, not over it, so
   // it can never sample the image itself; this is the cheap way to make the two
   // read as one scene without a second paint of a large image.
+  //
+  // Scoped to the new-chat view (`fading` is true everywhere else): the picture
+  // is only the subject there, and a thread should not carry the front door's
+  // colour. Sampled from the rendered element, not a second `new Image()`: a
+  // blob URL decoded twice can fail on the copy while the real one paints fine,
+  // and a failure must never clear the variable — that would flatten the rail.
   useEffect(() => {
     const root = document.documentElement
-    if (!src) {
+    if (!imgEl || fading) {
       root.style.removeProperty('--bg-ambient')
       return
     }
-    let cancelled = false
-    void averageColour(src).then((colour) => {
-      if (cancelled) return
+
+    const publish = () => {
+      const colour = averageColour(imgEl)
       if (colour) root.style.setProperty('--bg-ambient', colour)
-      else root.style.removeProperty('--bg-ambient')
-    })
-    return () => {
-      cancelled = true
     }
-  }, [src])
+
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      publish()
+      return
+    }
+    imgEl.addEventListener('load', publish)
+    return () => imgEl.removeEventListener('load', publish)
+  }, [imgEl, src, fading])
 
   if (!src) return null
   return (
@@ -113,6 +119,7 @@ export function ChatBackground({ fading = false }: { fading?: boolean }) {
       )}
     >
       <img
+        ref={setImgEl}
         src={src}
         alt=""
         className="size-full object-cover"
