@@ -181,8 +181,10 @@ export interface ModeCapabilities {
    * The container is one per thread and shared by every agent in it, so setup
    * runs *inside* that container once per thread — never a second container.
    * Most agents need none of this: the image already carries node, python,
-   * ffmpeg, vercel and the document stack. It exists for what the image cannot
-   * know in advance.
+   * ffmpeg and the document and data stacks. It exists for what the image
+   * cannot know in advance — and for tools that only one agent uses, which are
+   * installed here rather than baked into every sandbox (see
+   * `prototype-deployer`'s `wrangler`/`vercel`).
    */
   setup?: {
     /** npm packages to install globally. */

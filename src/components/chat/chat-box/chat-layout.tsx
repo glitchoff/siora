@@ -31,6 +31,7 @@ import {
 import type { ChatController } from "./use-chat-controller";
 import { SelectionQuoteToolbar } from "./selection-quote";
 import { ElicitationCard } from "./elicitation-card";
+import { SetupRow } from "#/components/ai-elements/setup-row";
 
 export function ChatLayout({ controller }: { controller: ChatController }) {
   const { chatId, messages, sendMessage, status, regenerate, stop, isLoading, onBranch, branchingMsgId, activeElicitation, elicitationPosition, elicitationTotal, answerElicitation } =
@@ -336,6 +337,12 @@ export function ChatLayout({ controller }: { controller: ChatController }) {
                 );
               })}
             </Virtualizer>
+            {/* Sandbox provisioning happens before the model's first tool call, so
+                it has no tool part to live in and no draft assistant message yet.
+                It renders at the list level for that reason: inside `MessageItem`
+                it would only appear once the message exists — i.e. after setup had
+                already finished. `SetupRow` returns null when nothing is setting up. */}
+            <SetupRow />
             {activeElicitation && (
               <div className="mt-3">
                 <ElicitationCard

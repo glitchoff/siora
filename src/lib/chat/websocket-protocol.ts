@@ -62,6 +62,28 @@ export type ServerToClientPayload =
 	| {
 			type: "chat:council";
 			data: { members: { modelId: string; label: string }[]; dropped: string[] };
+	  }
+	/**
+	 * Per-agent sandbox provisioning progress.
+	 *
+	 * Setup runs before the model's first tool call, so there is no tool part to
+	 * attach it to — the model has not called anything yet. The AI SDK's
+	 * preliminary generator yields do not reliably reach the UI on this path, so
+	 * progress is pushed over the socket instead: the client renders a setup row
+	 * at the head of the turn and clears it when the run starts.
+	 *
+	 * `done` frames are sent for the terminal state (ready or failed); the client
+	 * keeps the row briefly, then drops it.
+	 */
+	| {
+			type: "chat:setup";
+			data: {
+				phase: "warming" | "checking" | "installing" | "ready" | "failed";
+				message: string;
+				agentId?: string;
+				cached?: boolean;
+				installed?: string[];
+			};
 	  };
 
 export type ChatSocketPayload = ClientToServerPayload | ServerToClientPayload;

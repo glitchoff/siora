@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Check, Download, Eye, Loader2, Terminal, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { registerToolRenderer } from "#/lib/ai/tool-registry";
 import { formatSize, getFileMeta } from "#/lib/files/preview";
@@ -112,8 +112,69 @@ export function TaskCard({
 		return () => clearInterval(id);
 	}, [effectiveStatus]);
 
+	// While running, the WS frame only carries the tail on completion, so the
+	// card would otherwise sit on an empty stub. Poll the status route for the
+	// live tail; a status change here also ends the poll (status leaves running).
+	const polledInFlight = useRef(false);
+	useEffect(() => {
+		if (effectiveStatus !== "running" || !threadId) return;
+		let cancelled = false;
+		let timer: ReturnType<typeof setTimeout>;
+
+		const poll = async () => {
+			if (polledInFlight.current) return;
+			polledInFlight.current = true;
+			try {
+				const res = await fetch("/api/sandbox/tasks/status", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ threadId, taskId }),
+				});
+				// Route may be missing or error — status is best-effort, stay quiet.
+				if (!res.ok) return;
+				const data = (await res.json().catch(() => ({}))) as {
+					status?: unknown;
+					tail?: unknown;
+				};
+				if (cancelled) return;
+				const currentStatus = useTaskStore.getState().tasks[taskId]?.status;
+				if (typeof data.tail === "string") {
+					useTaskStore
+						.getState()
+						.apply({ taskId, status: currentStatus ?? "running", tail: data.tail });
+				}
+				if (data.status != null) {
+					const next = asTaskStatus(data.status);
+					if (next !== currentStatus) {
+						useTaskStore.getState().apply({ taskId, status: next });
+					}
+				}
+			} catch {
+				// Nothing useful to say — reconcile on the next tick or WS frame.
+			} finally {
+				polledInFlight.current = false;
+				if (!cancelled) timer = setTimeout(poll, 3000);
+			}
+		};
+
+		timer = setTimeout(poll, 3000);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+			polledInFlight.current = false;
+		};
+	}, [effectiveStatus, threadId, taskId]);
+
 	const [cancelling, setCancelling] = useState(false);
 	const [showLog, setShowLog] = useState(false);
+
+	// Keep an open log pinned to the newest output while the task runs.
+	const logRef = useRef<HTMLPreElement>(null);
+	useEffect(() => {
+		if (effectiveStatus !== "running" || !showLog) return;
+		const el = logRef.current;
+		if (el) el.scrollTop = el.scrollHeight;
+	}, [effectiveTail, showLog, effectiveStatus]);
 
 	// The store can hold a *newer* status than this card's part, so a stale
 	// "still running" here would offer Cancel on a finished task.
@@ -230,7 +291,10 @@ export function TaskCard({
 
 			{showLog && effectiveTail && (
 				<ArtifactContent className="border-t border-[var(--line)] px-3 py-2">
-					<pre className="max-h-64 min-w-0 overflow-x-auto overflow-y-auto overscroll-contain font-mono text-[11px] whitespace-pre text-[var(--sea-ink-soft)]">
+					<pre
+						ref={logRef}
+						className="max-h-64 min-w-0 overflow-x-auto overflow-y-auto overscroll-contain font-mono text-[11px] whitespace-pre text-[var(--sea-ink-soft)]"
+					>
 						{effectiveTail}
 					</pre>
 				</ArtifactContent>
@@ -240,12 +304,19 @@ export function TaskCard({
 }
 
 /**
- * `sandbox_bash` with `background: true` returns a taskId instead of output.
- * It renders as a task card rather than a shell transcript.
- */
-/**
- * "Run in background" — promotes a command the model ran in the foreground
- * into a queued task. Rendered under a finished `sandbox_bash` card.
+ * "Run in background" — offers a detached run of a command the model chose to
+ * run in the foreground.
+ *
+ * **It must render while the command is still running.** This was the bug: the
+ * caller gated it on `!loading`, so the button only appeared once the tool part
+ * was done — which is exactly the moment promoting it stops being useful. The
+ * user watched a slow command, could see it was slow, and had no control until
+ * it finished. It is now rendered throughout, with copy that matches the state.
+ *
+ * It starts a **new detached run** of the same command; it cannot adopt the
+ * foreground exec, because that process lives in the DO invocation that created
+ * it (`exec()` has no detach and no kill-by-id). The copy says so rather than
+ * implying a seamless handover.
  *
  * Disabled (not hidden) at the concurrency limit: a button that vanishes when
  * it would not work teaches the user nothing.
@@ -253,9 +324,12 @@ export function TaskCard({
 export function PromoteToBackground({
 	command,
 	threadId,
+	/** The foreground `sandbox_bash` call is still in flight. */
+	running = false,
 }: {
 	command: string;
 	threadId?: string | null;
+	running?: boolean;
 }) {
 	const [state, setState] = useState<"idle" | "starting" | "started" | "error">(
 		"idle",
@@ -322,7 +396,7 @@ export function PromoteToBackground({
 	return (
 		<div className="my-2 flex flex-wrap items-center gap-2">
 			<Button
-				variant="outline"
+				variant={running ? "default" : "outline"}
 				size="sm"
 				disabled={!threadId || state === "starting"}
 				onClick={start}
@@ -333,8 +407,17 @@ export function PromoteToBackground({
 				) : (
 					<Terminal className="size-3.5" />
 				)}
-				Run in background
+				{running ? "Run detached instead" : "Run in background"}
 			</Button>
+			{/* While the foreground call is still going, say plainly what the
+			    button does: it starts a second, detached run. It cannot adopt the
+			    in-flight one, so the user should cancel it if it is redundant. */}
+			{running && !message && (
+				<span className="text-[11px] text-muted-foreground">
+					Starts a detached copy — cancel the running one if you don&apos;t
+					need both.
+				</span>
+			)}
 			{message && (
 				<span className="text-[11px] text-destructive">{message}</span>
 			)}

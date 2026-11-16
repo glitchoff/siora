@@ -23,7 +23,9 @@ import {
 	TASK_DEFAULT_TIMEOUT_SEC,
 	TASK_DIR,
 	TASK_MAX_TIMEOUT_SEC,
+	TIMEOUT_EXIT_CODE,
 } from "./config";
+import { fromFileError } from "./errors";
 
 const BINARY_EXTENSIONS = new Set([
 	"pdf",
@@ -194,7 +196,12 @@ export class Sandbox extends DurableObject<AppBindings> {
 
 	private async run(
 		command: string,
-	): Promise<{ output: string; error: string; exitCode: number }> {
+	): Promise<{
+		output: string;
+		error: string;
+		exitCode: number;
+		timedOut: boolean;
+	}> {
 		await this.ensureRunning();
 		const process = await this.container.exec(
 			[
@@ -212,6 +219,7 @@ export class Sandbox extends DurableObject<AppBindings> {
 			output: this.decode(result.stdout),
 			error: this.decode(result.stderr),
 			exitCode: result.exitCode,
+			timedOut: result.exitCode === TIMEOUT_EXIT_CODE,
 		};
 	}
 
@@ -296,7 +304,7 @@ export class Sandbox extends DurableObject<AppBindings> {
 
 	async bash({ command }: { command: string }): Promise<SandboxRpcResult> {
 		const result = await this.run(`cd /workspace 2>/dev/null; ${command}`);
-		return result;
+		return { ...result };
 	}
 
 	async createFile({
@@ -328,8 +336,9 @@ export class Sandbox extends DurableObject<AppBindings> {
 		let content: string;
 		try {
 			content = await (await this.files.readFile(path)).text();
-		} catch {
-			return { error: "File not found" };
+		} catch (err: unknown) {
+			const e = fromFileError(err, path);
+			return { error: e.message, code: e.code, retryable: e.retryable };
 		}
 		if (!content.includes(target))
 			return { error: "Target string not found in file" };
@@ -363,8 +372,9 @@ export class Sandbox extends DurableObject<AppBindings> {
 		let content: string;
 		try {
 			content = await (await this.files.readFile(path)).text();
-		} catch {
-			return { error: "File not found" };
+		} catch (err: unknown) {
+			const e = fromFileError(err, path);
+			return { error: e.message, code: e.code, retryable: e.retryable };
 		}
 		if (startLine !== undefined && endLine !== undefined) {
 			const start = Math.max(0, Number(startLine) - 1);
@@ -404,8 +414,9 @@ export class Sandbox extends DurableObject<AppBindings> {
 					await (await this.files.readFile(path)).text(),
 				);
 			}
-		} catch {
-			return { error: "File not found" };
+		} catch (err: unknown) {
+			const e = fromFileError(err, path);
+			return { error: e.message, code: e.code, retryable: e.retryable };
 		}
 
 		if (bytes.byteLength > MAX_FILE_SIZE) {
@@ -458,8 +469,13 @@ export class Sandbox extends DurableObject<AppBindings> {
 				loadedPath: skillDir,
 				cached: true,
 			};
-		} catch {
-			// not yet loaded — fall through
+		} catch (err: unknown) {
+			const e = fromFileError(err, skillMdPath);
+			// Not yet loaded is expected — fall through to download. Any other
+			// failure must surface instead of silently re-downloading the skill.
+			if (e.code !== "ENOENT") {
+				return { error: e.message, code: e.code, retryable: e.retryable };
+			}
 		}
 
 		const skill = getSkill(skillId);
@@ -487,8 +503,9 @@ export class Sandbox extends DurableObject<AppBindings> {
 				loadedPath: skillDir,
 				cached: false,
 			};
-		} catch {
-			return { error: `Skill '${skillId}' has no SKILL.md after extraction` };
+		} catch (err: unknown) {
+			const e = fromFileError(err, skillMdPath);
+			return { error: e.message, code: e.code, retryable: e.retryable };
 		}
 	}
 
@@ -718,8 +735,11 @@ export class Sandbox extends DurableObject<AppBindings> {
 		const pidPath = `${TASK_DIR}/${taskId}.pid`;
 
 		// setsid puts the task in its own process group so `kill -- -<pid>` reaps
-		// grandchildren (a build spawning node processes). The launcher exits
-		// immediately, so this exec returns in milliseconds.
+		// grandchildren (a build spawning node processes). setsid forks when it
+		// is not already a group leader, so `$!` would name the short-lived
+		// launcher — not the session leader. The command therefore writes its
+		// own `$$` to `<id>.pid` from inside the session, which is exactly the
+		// pid `kill -- -<pid>` needs.
 		//
 		// A detached process cannot hand its exit code back to anyone, so the
 		// wrapper writes it to `<id>.exit` when the command finishes. That file
@@ -727,9 +747,8 @@ export class Sandbox extends DurableObject<AppBindings> {
 		// succeeded.
 		const launch = await this.run(
 			`mkdir -p ${TASK_DIR} && cd /workspace 2>/dev/null; ` +
-				`setsid nohup bash -c ${sq(`bash -c ${sq(command)}; echo $? > ${sq(`${TASK_DIR}/${taskId}.exit`)}`)} ` +
-				`> ${sq(logPath)} 2>&1 < /dev/null & ` +
-				`echo $! > ${sq(pidPath)}`,
+				`setsid bash -c ${sq(`echo $$ > ${sq(pidPath)}; bash -c ${sq(command)}; echo $? > ${sq(`${TASK_DIR}/${taskId}.exit`)}`)} ` +
+				`> ${sq(logPath)} 2>&1 < /dev/null &`,
 		);
 		if (launch.exitCode !== 0) {
 			return {
@@ -737,7 +756,13 @@ export class Sandbox extends DurableObject<AppBindings> {
 			};
 		}
 
-		const pidOut = await this.run(`cat ${sq(pidPath)} 2>/dev/null`);
+		// The session leader may not have written the pid file in the same tick
+		// the launcher returned. Give it one short retry before giving up.
+		let pidOut = await this.run(`cat ${sq(pidPath)} 2>/dev/null`);
+		if (!pidOut.output.trim()) {
+			await new Promise((r) => setTimeout(r, 150));
+			pidOut = await this.run(`cat ${sq(pidPath)} 2>/dev/null`);
+		}
 		const pid = Number.parseInt(pidOut.output.trim(), 10);
 		if (!Number.isFinite(pid) || pid <= 0) {
 			return { error: "Failed to capture task pid" };

@@ -53,6 +53,17 @@ export interface StreamHandlers {
     elapsedSec?: number
     tail?: string
   }) => void
+  /**
+   * Per-agent sandbox provisioning progress. Setup runs before the model's
+   * first tool call, so this arrives before any streamed content.
+   */
+  onSetup?: (data: {
+    phase: "warming" | "checking" | "installing" | "ready" | "failed"
+    message: string
+    agentId?: string
+    cached?: boolean
+    installed?: string[]
+  }) => void
 }
 
 export interface StreamHandle {
@@ -463,6 +474,9 @@ export function connectChatStream(
           break
         case "chat:task":
           handlers.onTask?.(payload.data)
+          break
+        case "chat:setup":
+          handlers.onSetup?.(payload.data)
           break
         case "chat:done":
         case "chat:ready": {

@@ -102,6 +102,7 @@ import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$i
 import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
 import { Route as ApiSandboxTasksCancelRouteImport } from './routes/api/sandbox.tasks.cancel'
 import { Route as ApiSandboxTasksStartRouteImport } from './routes/api/sandbox.tasks.start'
+import { Route as ApiSandboxTasksStatusRouteImport } from './routes/api/sandbox.tasks.status'
 import { Route as ApiShareSlugForkRouteImport } from './routes/api/share/$slug.fork'
 import { Route as ApiThreadsIdBranchRouteImport } from './routes/api/threads/$id.branch'
 import { Route as ApiThreadsIdLoadRouteImport } from './routes/api/threads/$id.load'
@@ -582,6 +583,11 @@ const ApiSandboxTasksStartRoute = ApiSandboxTasksStartRouteImport.update({
   path: '/api/sandbox/tasks/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSandboxTasksStatusRoute = ApiSandboxTasksStatusRouteImport.update({
+  id: '/api/sandbox/tasks/status',
+  path: '/api/sandbox/tasks/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiShareSlugForkRoute = ApiShareSlugForkRouteImport.update({
   id: '/api/share/$slug/fork',
   path: '/api/share/$slug/fork',
@@ -740,6 +746,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
   '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
@@ -841,6 +848,7 @@ export interface FileRoutesByTo {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
   '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
@@ -949,6 +957,7 @@ export interface FileRoutesById {
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
+  '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
   '/api/share/$slug/fork': typeof ApiShareSlugForkRoute
   '/api/threads/$id/branch': typeof ApiThreadsIdBranchRoute
   '/api/threads/$id/load': typeof ApiThreadsIdLoadRoute
@@ -1057,6 +1066,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/sandbox/tasks/status'
     | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
@@ -1158,6 +1168,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/sandbox/tasks/status'
     | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
@@ -1265,6 +1276,7 @@ export interface FileRouteTypes {
     | '/api/mcp/servers/batch'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
+    | '/api/sandbox/tasks/status'
     | '/api/share/$slug/fork'
     | '/api/threads/$id/branch'
     | '/api/threads/$id/load'
@@ -1334,6 +1346,7 @@ export interface RootRouteChildren {
   ApiMcpServersBatchRoute: typeof ApiMcpServersBatchRoute
   ApiSandboxTasksCancelRoute: typeof ApiSandboxTasksCancelRoute
   ApiSandboxTasksStartRoute: typeof ApiSandboxTasksStartRoute
+  ApiSandboxTasksStatusRoute: typeof ApiSandboxTasksStatusRoute
   ApiShareSlugForkRoute: typeof ApiShareSlugForkRoute
   ApiMcpServersIndexRoute: typeof ApiMcpServersIndexRoute
 }
@@ -1991,6 +2004,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSandboxTasksStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sandbox/tasks/status': {
+      id: '/api/sandbox/tasks/status'
+      path: '/api/sandbox/tasks/status'
+      fullPath: '/api/sandbox/tasks/status'
+      preLoaderRoute: typeof ApiSandboxTasksStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/share/$slug/fork': {
       id: '/api/share/$slug/fork'
       path: '/api/share/$slug/fork'
@@ -2398,6 +2418,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpServersBatchRoute: ApiMcpServersBatchRoute,
   ApiSandboxTasksCancelRoute: ApiSandboxTasksCancelRoute,
   ApiSandboxTasksStartRoute: ApiSandboxTasksStartRoute,
+  ApiSandboxTasksStatusRoute: ApiSandboxTasksStatusRoute,
   ApiShareSlugForkRoute: ApiShareSlugForkRoute,
   ApiMcpServersIndexRoute: ApiMcpServersIndexRoute,
 }

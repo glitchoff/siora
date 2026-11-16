@@ -44,7 +44,21 @@ export const modeConfig: ModeConfig = {
   ],
   allowMcp: false,
   capabilities: {
-    setup: { skills: ['prototype', 'frontend-design', 'design-taste-frontend'] },
+    setup: {
+      // Installed at runtime, in this thread's container, before the first tool
+      // call — NOT baked into the image. `wrangler` and `vercel` serve only this
+      // agent, and carrying them in the image cost every other sandbox a large
+      // dependency tree on pull and cold start.
+      //
+      // `wrangler` is pinned, not `latest`: `deploy --temporary` needs
+      // >= 4.102.0. Older builds drop the flag entirely (it is hidden from
+      // `--help`), and the agent then reports that deployment is impossible.
+      //
+      // `vercel` stays because it is the documented fallback, even though its
+      // `--temporary` path refuses datacenter egress from this container.
+      npm: ['wrangler@4.102.0', 'vercel@latest'],
+      skills: ['prototype', 'frontend-design', 'design-taste-frontend'],
+    },
     maxSteps: 30,
     // `prototype` first: it is the intent. The design skills are the second
     // pass, after the user has seen something live.

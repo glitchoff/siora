@@ -190,7 +190,28 @@ async function resolveModeTools(
  * in parallel before generation starts. Returns `{ error: Response }` on any
  * terminal rejection — callers must short-circuit on it.
  */
-export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
+export async function prepareChatRequest(
+  req: Request,
+  /**
+   * Progress sink for per-agent sandbox provisioning.
+   *
+   * Setup runs here, before the model's first tool call, so there is no tool
+   * part to attach progress to — the model has not called anything yet. The AI
+   * SDK's preliminary generator yields do not reliably reach the UI on this
+   * path either. So the caller passes a sink and the ChatGeneration DO forwards
+   * each phase to the client over the socket (`chat:setup`).
+   *
+   * Optional: a caller that does not care (a scheduled run with no browser)
+   * simply omits it, and setup still happens.
+   */
+  onSetup?: (phase: {
+    phase: 'warming' | 'checking' | 'installing' | 'ready' | 'failed'
+    message: string
+    agentId?: string
+    cached?: boolean
+    installed?: string[]
+  }) => void,
+): Promise<PrepareResult> {
   const startTime = Date.now()
 
   let body: ParsedChatBody
@@ -424,13 +445,18 @@ export async function prepareChatRequest(req: Request): Promise<PrepareResult> {
   const agentSetup = getModeConfig(modeId ?? '')?.capabilities?.setup
   if (agentSetup && sandboxSession && userId) {
     try {
-      for await (const _phase of provisionAgentSandbox(sandboxSession, modeId!, agentSetup, threadId)) {
-        // Progress is consumed by the streaming layer when the tool form is
-        // used; here we only need the side effect.
+      for await (const phase of provisionAgentSandbox(sandboxSession, modeId!, agentSetup, threadId)) {
+        // Forwarded to the client over the socket. Without this the user sees
+        // a blank turn for the length of an `npm install`, which for the
+        // Prototype Deployer is tens of seconds.
+        onSetup?.({ ...phase, agentId: modeId! })
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[api/chat] agent setup failed:', msg)
+      // Tell the client why the turn is about to fail, rather than leaving a
+      // setup row spinning and then a bare error.
+      onSetup?.({ phase: 'failed', message: msg, agentId: modeId! })
       return { error: jsonError(`Sandbox setup failed: ${msg}`, 500) }
     }
   }

@@ -457,13 +457,15 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
 						<UserBubble segments={segments} />
 					</MessageContent>
 				) : (
-					segments.map((segment) => (
-						<AssistantSegment
-							key={segment.key}
-							segment={segment}
-							isMessageStreaming={isMessageStreaming}
-						/>
-					))
+					<>
+						{segments.map((segment) => (
+							<AssistantSegment
+								key={segment.key}
+								segment={segment}
+								isMessageStreaming={isMessageStreaming}
+							/>
+						))}
+					</>
 				)}
 
 				{!isMessageStreaming && (

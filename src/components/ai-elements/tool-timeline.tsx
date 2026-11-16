@@ -381,9 +381,16 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
 						exit code {exitCode}
 					</div>
 				)}
-				{/* The model waited; the user can see it was slow. Promote it. */}
-				{!loading && command && (
-					<PromoteToBackground command={command} threadId={threadId} />
+				{/* Rendered throughout, not just after. A slow foreground command is
+				    the moment the user wants this button — gating it on `!loading`
+				    hid it until the command had already finished, which was the
+				    whole reason it went unused. */}
+				{command && (
+					<PromoteToBackground
+						command={command}
+						threadId={threadId}
+						running={loading}
+					/>
 				)}
 			</div>
 		);

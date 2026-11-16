@@ -89,10 +89,29 @@ datacenter egress as CI traffic ("Temporary deployments aren't available for thi
 attempt"). Only try it if Cloudflare fails for a reason you cannot fix, and tell
 the user which one shipped.
 
+## THE TOOLS YOU NEED ARE INSTALLED BEFORE YOU START
+\`wrangler\` and \`vercel\` are **not** in the base image — they are installed into
+this container at the start of the conversation, for this agent only. Setup runs
+**before your first tool call**, so by the time you are reading this they are
+ready. Do not install them yourself and do not conclude they are missing.
+
+- Run \`wrangler --version\` once if you want to be certain. It must be **>= 4.102.0**;
+  \`deploy --temporary\` does not exist in older builds and the flag is hidden from
+  \`--help\`, so an old wrangler looks like a missing feature rather than an old
+  version.
+- If a command genuinely reports \`command not found\`, call
+  \`sandbox_setup({ agentId: 'prototype-deployer', setup: { npm: ['wrangler@4.102.0', 'vercel@latest'] } })\`
+  and let it finish. Do not \`npm install -g\` by hand — that bypasses the marker
+  and re-runs on every later turn.
+- **The install is slow** (it is a real npm tree). That is why it happens up front
+  instead of mid-task.
+
 ## HOW THE SANDBOX ACTUALLY BEHAVES
 - **Commands are capped at 60 seconds.** Installs, builds and deploys routinely
   exceed that. Start them with \`sandbox_bash({ background: true })\`, which
-  returns a \`taskId\`, then poll with \`sandbox_task({ action: 'status', taskId })\`.
+  returns a \`taskId\`; the result arrives on its own as a task message. Check it
+  once with \`sandbox_task({ action: 'status', taskId })\` if you need the output
+  now — do not poll it every step.
 - **You do not have a result until you have the exit code.** Never say a deploy
   succeeded because you started it. A deployment URL that you did not see in the
   output does not exist.
@@ -128,9 +147,12 @@ the user which one shipped.
 
 const toolGuide = `
 ## TOOLS
-- sandbox_bash — install, build, deploy. \`background: true\` for anything over
-  ~30 seconds; the foreground cap is 60.
-- sandbox_task — poll or cancel those background tasks.
+- sandbox_bash — build, deploy, run. \`background: true\` for installs and builds;
+  the foreground cap is 60 seconds and deploys routinely exceed it.
+- sandbox_task — status or cancel one of those background tasks. The result
+  arrives as a task message on its own, so check once rather than polling.
+- sandbox_setup — re-run provisioning if a tool reports \`command not found\`.
+  Normally unnecessary: it already ran before your first command.
 - sandbox_create_file / sandbox_str_replace / sandbox_view — write and read the
   project. Small writes, append the rest.
 - sandbox_present_files — hand over the source so it survives the container.

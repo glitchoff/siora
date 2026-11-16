@@ -11,6 +11,7 @@ import { generalBehavior } from "./rules/behavior";
 import { citationRules } from "./rules/citations";
 import { markdownRules } from "./rules/markdown";
 import { userProfileSection } from "./rules/profile";
+import { sandboxSection } from "./rules/sandbox";
 import { commonToolsSection } from "./rules/tools";
 
 export type UserContext = {
@@ -35,6 +36,13 @@ export function buildSystemPrompt(
 	 * rather than instructions for a tool that is not there.
 	 */
 	codeMode = false,
+	/**
+	 * Whether any `sandbox_*` tool is attached this turn. Drives the SANDBOX
+	 * section, for the same reason as `codeMode`: a section describing tools the
+	 * turn does not have is worse than no section, because the model tries to
+	 * call them. Guests and signed-out turns never have these.
+	 */
+	sandbox = false,
 ): string {
 	// **The prompt is static by design.**
 	//
@@ -178,6 +186,11 @@ You are serving a guest user with a limited tool budget.
 
 Signup nudge: after completing a task successfully, add one short sentence suggesting the user sign up free in Siora. At most once per conversation, never on a failed or partial result.`);
 	}
+
+	// Sandbox habits. Static (interpolated only from `SANDBOX_FACTS`, which never
+	// varies per turn), so it holds the cache prefix. Gated on the tools actually
+	// being attached — see the `sandbox` param.
+	if (sandbox) sections.push(sandboxSection);
 
 	sections.push(generalBehavior);
 

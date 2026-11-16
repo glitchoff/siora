@@ -11,7 +11,7 @@ import { getDb } from '#/db'
 import { schema } from '#/db'
 import { SandboxSession } from '#/lib/sandbox/session'
 import { createLogger } from '#/lib/logger'
-import { MAX_TOOL_OUTPUT_CHARS } from '#/lib/sandbox/config'
+import { MAX_TOOL_OUTPUT_CHARS, SANDBOX_FACTS } from '#/lib/sandbox/config'
 import { getSkill, skillMdKey, getEnabledDefault, type SkillDef } from '#/lib/skills/catalog'
 import { rankSkills } from '#/lib/skills/ranker'
 
@@ -63,32 +63,12 @@ function truncateOutput(text: string, maxChars: number = MAX_TOOL_OUTPUT_CHARS):
   )
 }
 
-// ── Init guard — mount R2 exactly once per session ─────────────────────────
-const initMap = new WeakMap<SandboxSession, Promise<unknown>>()
-
-async function ensureInit(session: SandboxSession): Promise<void> {
-  if (!initMap.has(session)) {
-    initMap.set(
-      session,
-      session.init().then((r) => {
-        if (r.error) throw new Error(r.error as string)
-        return r
-      }),
-    )
-  }
-  await initMap.get(session)!
-}
-
 export const sandboxBashTool = tool({
   description:
-    "Run any bash command inside an isolated Linux sandbox. " +
-    "Use this to execute scripts, compile and run code, process data, or perform any shell operation. " +
-    "Try installing dependencies with pip3, npm, or apt if needed — most common packages are pre-installed. " +
-    "Returns stdout, stderr, and exitCode. Non-zero exitCode means failure — always check it. " +
-    "Commands are capped at 60 seconds; a longer command is killed. " +
-    "Output is capped at ~4k tokens — for long output, redirect to a file and page through it with sandbox_view. " +
-    "Set background: true for work over ~30s that does not block your next step — " +
-    "it returns a taskId immediately and the result arrives later as a task message.",
+    `Run a bash command in the sandbox. cwd is ${SANDBOX_FACTS.cwd}. ` +
+    `Returns output, error and exitCode — check exitCode before trusting output. ` +
+    `exitCode ${SANDBOX_FACTS.timeoutExitCode} means it hit the ${SANDBOX_FACTS.timeoutSec}s wall: ` +
+    `retry with background: true, or split the work into smaller commands.`,
   inputSchema: z.object({
     command: z
       .string()
@@ -99,11 +79,11 @@ export const sandboxBashTool = tool({
       .boolean()
       .optional()
       .describe(
-        "Run detached and return a taskId immediately instead of waiting. Use for work " +
-          "that will take longer than ~30 seconds and does not block your next step: builds, " +
-          "test suites, scrapes of many URLs, long installs. Do NOT use it for quick commands, " +
-          "or for work whose result you need to decide what to do next — waiting is simpler " +
-          "and you get the output directly.",
+        `Run detached and return a taskId immediately. Use this for these, always: ` +
+          `${SANDBOX_FACTS.slowCommands.join(', ')}. ` +
+          `Returns no output — do not claim an outcome until the result arrives. ` +
+          `Foreground is right for reads, greps, one-off scripts, and anything whose result ` +
+          `you need in order to decide your next step.`,
       ),
   }),
   contextSchema: sandboxContextSchema,
@@ -115,7 +95,6 @@ export const sandboxBashTool = tool({
       cmd: command.slice(0, 120),
       background: !!background,
     })
-    await ensureInit(session)
 
     if (background) {
       try {
@@ -170,8 +149,8 @@ export const sandboxTaskTool = tool({
   description:
     "Manage background tasks started with sandbox_bash({ background: true }). " +
     "list — every task in this thread with id, label, status and elapsed time. " +
-    "status — one task's status, exit code and log tail; use this when you need the " +
-    "output now rather than waiting for the result message. " +
+    "status — one task's status, exit code and log tail; the result message arrives on " +
+    "its own, so use this only when you need it now. " +
     "cancel — stop a running task, killing its whole process group.",
   inputSchema: z.object({
     action: z
@@ -191,7 +170,6 @@ export const sandboxTaskTool = tool({
     const ctx = getCtx(context)
     const session = getSession(context)
     slog.info('sandboxTaskTool:start', { threadId: ctx.threadId, action, taskId })
-    await ensureInit(session)
 
     if (action !== 'list' && !taskId) {
       throw new Error(`[sandbox_task] taskId is required for action "${action}"`)
@@ -222,7 +200,6 @@ export const sandboxCreateFileTool = tool({
   description:
     "Write a file at the given path inside the sandbox. " +
     "Parent directories are created automatically. " +
-    "Use this to write source code, config files, data, or any text content. " +
     "IMPORTANT — you can only emit a limited number of tokens per response, so a large " +
     "single write WILL be cut off mid-JSON. Keep each write small (roughly <=100 lines). " +
     "For bigger files: write the first chunk with this tool, then extend the file with bash " +
@@ -236,7 +213,6 @@ export const sandboxCreateFileTool = tool({
     const ctx = getCtx(context)
     const session = getSession(context)
     slog.info('sandboxCreateFileTool:start', { threadId: ctx.threadId, path, size: content.length })
-    await ensureInit(session)
     try {
       const result = await session.createFile(path, content)
       if (result.error) throw new Error(result.error as string)
@@ -255,8 +231,7 @@ export const sandboxStrReplaceTool = tool({
     "Surgically replace a unique string in an existing sandbox file. " +
     "The target must appear exactly once — make it more specific if not. " +
     "Prefer this over rewriting whole files for small edits. " +
-    "You can only emit a limited number of tokens per response — keep each " +
-    "replacement small and split large edits into sequential replacements.",
+    "Keep each replacement small and split large edits into sequential replacements.",
   inputSchema: z.object({
     path: z.string().describe('Path of the file to edit'),
     target: z.string().describe('Exact string to find — must appear exactly once in the file'),
@@ -267,7 +242,6 @@ export const sandboxStrReplaceTool = tool({
     const ctx = getCtx(context)
     const session = getSession(context)
     slog.info('sandboxStrReplaceTool:start', { threadId: ctx.threadId, path, targetLen: target.length })
-    await ensureInit(session)
     try {
       const result = await session.strReplace(path, target, replacement)
       if (result.error) throw new Error(result.error as string)
@@ -286,7 +260,8 @@ export const sandboxViewTool = tool({
     "Read a file's content or list a directory in the sandbox. " +
     "Append '/' to the path to list a directory. " +
     "Use startLine/endLine to read a slice of a large file. " +
-    "Large reads are capped at ~4k tokens — use startLine/endLine to page through. " +
+    `Large reads are capped at ${MAX_TOOL_OUTPUT_CHARS.toLocaleString()} chars — ` +
+    "use startLine/endLine to page through. " +
     "Binary files cannot be viewed — use sandbox_present_files instead.",
   inputSchema: z.object({
     path: z.string().describe("File path to read, or directory path ending with '/' to list"),
@@ -298,7 +273,6 @@ export const sandboxViewTool = tool({
     const ctx = getCtx(context)
     const session = getSession(context)
     slog.info('sandboxViewTool:start', { threadId: ctx.threadId, path, startLine, endLine })
-    await ensureInit(session)
     try {
       const result = await session.view(path, startLine, endLine)
       if (result.error) throw new Error(result.error as string)
@@ -322,6 +296,7 @@ export const sandboxViewTool = tool({
 export const sandboxPresentFilesTool = tool({
   description:
     "Upload a file from the sandbox to cloud storage and return a public URL. " +
+    `Files up to ${SANDBOX_FACTS.maxFileMb}MB. ` +
     "The file must already exist in the sandbox (created via bash or create_file). " +
     "Always call this for any output the user should download or view (CSV, PDF, image, zip, etc). " +
     "Present the returned URL to the user as a clickable link.",
@@ -333,7 +308,6 @@ export const sandboxPresentFilesTool = tool({
     const ctx = getCtx(context)
     const session = getSession(context)
     slog.info('sandboxPresentFilesTool:start', { threadId: ctx.threadId, path })
-    await ensureInit(session)
     try {
       const result = await session.presentFiles(path)
       if (result.error) throw new Error(result.error as string)
@@ -390,11 +364,7 @@ function resolveEnabledSkills(ctx: SandboxToolContext): SkillDef[] {
 
 export const sandboxSearchSkillTool = tool({
   description:
-    "Find a skill to load. Skills are specialized instruction packs the model can load " +
-    "for specific work (documents, design, data viz, writing style, teaching, planning). " +
-    "Search when a task might need a skill — it ranks the user's enabled skills against " +
-    "your query and returns the matching skillIds and their descriptions. " +
-    "Then call sandbox_load_skill with the chosen skillId and follow its instructions.",
+    "Search the user's enabled skills by intent. Returns matching skillIds; load one with sandbox_load_skill.",
   inputSchema: z.object({
     query: z.string().describe(
       "What the user wants to do, e.g. 'make a slideshow', 'generate a PDF report', 'draw a chart'",
@@ -419,11 +389,9 @@ export const sandboxSearchSkillTool = tool({
 
 export const sandboxLoadSkillTool = tool({
   description:
-    "Load a skill into the sandbox and get its instructions. Call this after " +
-    "sandbox_search_skill picks a skillId. It returns the skill's SKILL.md to follow, " +
-    "and extracts the skill's folder into /workspace/.skills/<skillId>/ so its scripts " +
-    "and any reference files are runnable/readable with sandbox_bash and sandbox_view. " +
-    "Every skill — including instruction-only packs — lands on disk the same way.",
+    "Extract a skill's folder into the sandbox so its scripts are runnable with " +
+    `sandbox_bash and its files readable with sandbox_view, landing in ` +
+    `${SANDBOX_FACTS.skillsPath}/<skillId>/. Returns the skill's SKILL.md to follow.`,
   inputSchema: z.object({
     skillId: z.string().describe(
       "The skillId to load, e.g. 'pdf' or 'frontend-design' (from sandbox_search_skill)",
@@ -444,7 +412,6 @@ export const sandboxLoadSkillTool = tool({
 
     const session = getSession(context)
     slog.info('sandboxLoadSkillTool:start', { threadId: ctx.threadId, skillId })
-    await ensureInit(session)
 
     // Read the instructions (fast, from the R2 SKILL.md sidecar) and extract the
     // full folder into /workspace/.skills/<skillId>/ in parallel. All skills are

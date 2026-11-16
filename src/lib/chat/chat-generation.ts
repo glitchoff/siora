@@ -794,7 +794,16 @@ export class ChatGeneration {
 			},
 		);
 		try {
-			const prepared = await prepareChatRequest(syntheticRequest);
+			const prepared = await prepareChatRequest(syntheticRequest, (phase) => {
+				// Per-agent sandbox provisioning runs before the first tool call, so
+				// there is no tool part to carry it. Push each phase straight to the
+				// client; the thread renders a setup row and clears it when the run
+				// starts streaming.
+				this.broadcast({
+					type: "chat:setup",
+					data: phase,
+				} as ChatSocketPayload);
+			});
 			if ("error" in prepared) {
 				this.broadcast({
 					type: "chat:error",
@@ -865,7 +874,14 @@ export class ChatGeneration {
 			const basePrompt =
 				modePrompt && !modeAllowsMcp(modeId)
 					? modePrompt
-					: buildSystemPrompt(userContext, mcpConnectors, Boolean(tools.code_mode));
+					: buildSystemPrompt(
+							userContext,
+							mcpConnectors,
+							Boolean(tools.code_mode),
+							// Sandbox habits only when the tools are actually attached —
+							// same rule as code_mode. Guests never have them.
+							Object.keys(tools).some((n) => n.startsWith("sandbox_")),
+						);
 			// Unattended runs get the agent's scheduled shape appended: no closing
 			// question, fixed sections (TICKET-067). Empty for agents that declare
 			// none, so an interactive-only agent keeps its chat voice.

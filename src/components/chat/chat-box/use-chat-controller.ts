@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useUserStore } from "#/lib/use-user";
 import { useChatStore } from "#/lib/stores/chat";
 import { useTaskStore } from "#/lib/stores/tasks";
+import { useSetupStore } from "#/lib/stores/setup";
 import { getPosthog } from "#/lib/posthog";
 import { parseApiError, presentApiError } from "#/lib/api-errors";
 import { connectChatStream, type ChatStreamStatus, type StreamHandle } from "#/lib/chat/stream-client.ts";
@@ -120,6 +121,17 @@ export function useChatController() {
             return;
           }
           setStatus((prev) => (prev === "streaming" ? prev : "streaming"));
+          // The setup row lives only until the run produces real output.
+          // Drop it on the first text delta or tool call so it hands off to
+          // the actual content. Guarded so an idle listener never writes.
+          if (useSetupStore.getState().setup !== null) {
+            const started = message.parts.some((part) =>
+              part.type === "text" || part.type === "reasoning"
+                ? Boolean(part.text)
+                : part.type === "dynamic-tool" || part.type.startsWith("tool-"),
+            );
+            if (started) useSetupStore.getState().clear();
+          }
           upsertAssistant(message);
         },
         onTitle: (title) => {
@@ -176,6 +188,9 @@ export function useChatController() {
           // thread, and the card reads by taskId. Switching back must not lose
           // a transition that landed while the user was elsewhere.
           useTaskStore.getState().apply(task);
+        },
+        onSetup: (data) => {
+          useSetupStore.getState().apply(data);
         },
         // Replay came back empty: the generation finished and the DO
         // reclaimed its storage — pull the persisted assistant from the DB.
