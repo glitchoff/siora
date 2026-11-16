@@ -24,11 +24,11 @@ export function Stat({
   format?: (n: number) => string
 }) {
   return (
-    <div className="rounded-2xl border border-[var(--line)]/40 bg-[var(--surface)]/60 px-4 py-3 shadow-sm backdrop-blur-xl">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p
-        className={`mt-0.5 text-xl font-bold tabular-nums ${
-          accent ? 'text-[var(--lagoon-deep)]' : ''
+        className={`mt-1 text-xl font-medium tabular-nums ${
+          accent ? 'text-[var(--lagoon-deep)]' : 'text-foreground'
         }`}
       >
         {value === null || value === undefined
@@ -91,12 +91,14 @@ export function Panel({
   children: ReactNode
 }) {
   return (
-    <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 shadow-sm backdrop-blur-xl">
-      <div className="flex flex-col gap-3 border-b border-[var(--line)]/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-semibold">
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)]">
+      <div className="flex flex-col gap-3 border-b border-[var(--line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-sm font-medium">
           {title}{' '}
           {count !== undefined && (
-            <span className="font-normal text-muted-foreground">({count})</span>
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {count}
+            </span>
           )}
         </h2>
         {action}
