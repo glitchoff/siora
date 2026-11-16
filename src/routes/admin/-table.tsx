@@ -84,25 +84,28 @@ export function useTableState<T, K extends string>(
     setDir(opts.columns[key].type === 'text' ? 'asc' : 'desc')
   }
 
+  const { columns, searchFields } = opts
+  const filters = opts.filters
+
   const result = useMemo(() => {
     let out = rows
 
-    if (filterKey && opts.filters?.[filterKey]) {
-      const pred = opts.filters[filterKey]
+    if (filterKey && filters?.[filterKey]) {
+      const pred = filters[filterKey]
       out = out.filter(pred)
     }
 
     const q = query.trim().toLowerCase()
-    if (q && opts.searchFields?.length) {
+    if (q && searchFields?.length) {
       out = out.filter((row) =>
-        opts.searchFields!.some((f) =>
+        searchFields.some((f) =>
           String(f(row) ?? '').toLowerCase().includes(q),
         ),
       )
     }
 
     if (sort) {
-      const { get, type } = opts.columns[sort]
+      const { get, type } = columns[sort]
       // Copy before sorting: `rows` is often store state, and sort() mutates.
       out = [...out].sort((a, b) => {
         const c = compare(get(a), get(b), type)
@@ -111,7 +114,11 @@ export function useTableState<T, K extends string>(
     }
 
     return out
-  }, [rows, sort, dir, query, filterKey, opts])
+    // Depend on the values, not on `opts`: every call site passes an inline
+    // object literal, so `opts` has a new identity on each render. Listing it
+    // here made the memo recompute (and re-sort the whole table) on every
+    // keystroke and every unrelated state change.
+  }, [rows, sort, dir, query, filterKey, columns, filters, searchFields])
 
   return {
     rows: result,

@@ -12,7 +12,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
-import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
+import { matchesSearch, consumeNdjson, useAdminStore, useVisibleRows } from '#/lib/admin-store'
 import { useTableState } from './-table'
 import type { AdminSubscription } from '#/lib/admin-queries'
 import {
@@ -44,7 +44,8 @@ function AdminSubscriptions() {
     return () => ac.abort()
   }, [])
 
-  const filtered = subs.rows.filter((s) =>
+  const visibleSubs = useVisibleRows(subs.rows)
+  const filtered = visibleSubs.filter((s) =>
     matchesSearch(search, s.name, s.email, s.plan, s.status),
   )
 

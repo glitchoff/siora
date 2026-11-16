@@ -14,8 +14,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
 import { Button } from '#/components/ui/button'
-import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
-import { useTestFilter } from '#/lib/admin-test-filter'
+import { matchesSearch, consumeNdjson, useAdminStore, useVisibleRows } from '#/lib/admin-store'
 import { useTableState } from './-table'
 import type { AdminUser } from '#/lib/admin-queries'
 import {
@@ -25,6 +24,7 @@ import {
   Panel,
   PlanBadge,
   SearchInput,
+  FilterChips,
   formatDate,
 } from './-_components'
 
@@ -83,12 +83,10 @@ function AdminUsers() {
     }
   }, [search])
 
-  // Narrow again client-side on fields the API can't sort cheaply. Harmless
-  // duplicate work: the server already filtered, so this only ever removes rows.
-  const isHidden = useTestFilter((s) => s.isHidden)
-  const filtered = users.rows
-    .filter((u) => !isHidden(u.email))
-    .filter((u) => matchesSearch(search, u.name, u.email))
+  // Hidden accounts are dropped at read time, not in the store, so toggling the
+  // filter off brings rows straight back.
+  const visible = useVisibleRows(users.rows)
+  const filtered = visible.filter((u) => matchesSearch(search, u.name, u.email))
 
   const table = useTableState(filtered, {
     columns: {
@@ -101,7 +99,22 @@ function AdminUsers() {
     },
     defaultSort: 'joined',
     defaultDir: 'desc',
+    filters: {
+      paying: (u) => !!u.plan && u.plan !== 'free',
+      free: (u) => !u.plan || u.plan === 'free',
+      active: (u) => u.message_count > 0,
+      never: (u) => u.message_count === 0,
+      hasCredits: (u) => u.credits > 0,
+    },
   })
+
+  const FILTERS = [
+    { key: 'paying', label: 'Paying' },
+    { key: 'free', label: 'Free' },
+    { key: 'active', label: 'Has chatted' },
+    { key: 'never', label: 'Never chatted' },
+    { key: 'hasCredits', label: 'Has credits' },
+  ]
 
   return (
     <PageShell>
@@ -112,13 +125,20 @@ function AdminUsers() {
 
       <Panel
         title="All users"
-        count={filtered.length}
+        count={table.rows.length}
         action={
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Search name or email…"
-          />
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+            <FilterChips
+              options={FILTERS}
+              active={table.filterKey}
+              onChange={table.setFilterKey}
+            />
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search name or email…"
+            />
+          </div>
         }
       >
         {users.error && (

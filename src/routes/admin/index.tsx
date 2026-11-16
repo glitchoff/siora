@@ -12,7 +12,7 @@
 import { createFileRoute, defer, Await, useLoaderData } from '@tanstack/react-router'
 import { Suspense, useEffect } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
-import { consumeNdjson, useAdminStore } from '#/lib/admin-store'
+import { consumeNdjson, useAdminStore, useVisibleRows } from '#/lib/admin-store'
 import {
   Loading,
   PageHeader,
@@ -69,6 +69,7 @@ async function fetchStats(): Promise<StatsResult> {
 function AdminOverview() {
   const { stats } = useLoaderData({ from: '/admin/' })
   const users = useAdminStore((s) => s.users)
+  const visible = useVisibleRows(users.rows)
 
   // Fetch the recent-users stream on mount, aborting if we unmount mid-stream.
   useEffect(() => {
@@ -124,14 +125,14 @@ function AdminOverview() {
 
       <Panel
         title="Newest users"
-        count={users.count}
+        count={visible.length}
         action={
           users.loading ? (
             <span className="text-xs text-muted-foreground">Streaming…</span>
           ) : null
         }
       >
-        {users.rows.length === 0 && users.loading ? (
+        {visible.length === 0 && users.loading ? (
           <Loading label="Loading users…" />
         ) : (
           <Table>
@@ -144,7 +145,7 @@ function AdminOverview() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.rows.map((u) => (
+              {visible.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell>
                     <p className="font-medium">{u.name || '—'}</p>

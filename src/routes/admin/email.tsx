@@ -29,6 +29,7 @@ import { Input } from '#/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '#/components/ui/native-select'
 import { Textarea } from '#/components/ui/textarea'
 import { buildEmailHtml } from '#/lib/email-html'
+import { useTestFilter } from '#/lib/admin-test-filter'
 import { useUser } from '#/lib/use-user'
 import { Loading, PageHeader, PageShell, Panel, Stat, StatGrid } from './-_components'
 
@@ -133,7 +134,7 @@ function AdminEmail() {
             // A partial frame — ignore it, the stream will deliver the rest.
           }
         }
-        setHits(rows.slice(0, 6))
+        setHits(useTestFilter.getState().filterRows(rows).slice(0, 6))
       } catch {
         // Aborted or offline — leave the previous results in place.
       }

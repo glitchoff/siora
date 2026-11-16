@@ -11,8 +11,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
-import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
-import { useTestFilter } from '#/lib/admin-test-filter'
+import { matchesSearch, consumeNdjson, useAdminStore, useVisibleRows } from '#/lib/admin-store'
 import { useTableState } from './-table'
 import type { AdminConversation } from '#/lib/admin-queries'
 import {
@@ -51,10 +50,11 @@ function AdminConversations() {
     return () => ac.abort()
   }, [userId])
 
-  const isHidden = useTestFilter((s) => s.isHidden)
-  const filtered = convos.rows
-    .filter((c) => !isHidden(c.email))
-    .filter((c) => matchesSearch(search, c.title, c.name, c.email))
+  // Read-time filter so the sidebar toggle is instant in both directions.
+  const visible = useVisibleRows(convos.rows)
+  const filtered = visible.filter((c) =>
+    matchesSearch(search, c.title, c.name, c.email),
+  )
 
   const table = useTableState(filtered, {
     columns: {

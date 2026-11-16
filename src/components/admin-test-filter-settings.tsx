@@ -37,24 +37,29 @@ export function TestFilterSettings() {
 
   return (
     <Sheet>
-      <SheetTrigger
-        render={
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          />
-        }
-      >
-        <EyeOffIcon className="size-3.5" />
-        <span className="group-data-[collapsible=icon]:hidden">
-          Test accounts
+      <div className="flex items-center gap-1.5 rounded-lg border border-[var(--line)]/60 px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:px-0">
+        <EyeOffIcon className="size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+        <span className="truncate text-xs font-medium group-data-[collapsible=icon]:hidden">
+          Hide accounts
         </span>
-        {enabled && accounts.length > 0 ? (
-          <span className="ml-auto rounded-full bg-[var(--lagoon)]/15 px-1.5 text-[10px] tabular-nums group-data-[collapsible=icon]:hidden">
-            {accounts.length}
-          </span>
-        ) : null}
-      </SheetTrigger>
+        <Switch
+          checked={enabled}
+          onCheckedChange={toggle}
+          aria-label="Hide accounts"
+          title={enabled ? 'Hiding accounts — click to show all' : 'Showing all — click to hide accounts'}
+          className="ml-auto scale-90 group-data-[collapsible=icon]:ml-0"
+        />
+        <SheetTrigger
+          render={
+            <button
+              type="button"
+              className="shrink-0 rounded px-1.5 text-xs text-[var(--lagoon-deep)] hover:underline group-data-[collapsible=icon]:hidden"
+            />
+          }
+        >
+          {accounts.length > 0 ? `${accounts.length}` : 'Add'}
+        </SheetTrigger>
+      </div>
 
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>

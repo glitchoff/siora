@@ -14,7 +14,19 @@
  * Stats are NOT here: they are a single row from a non-streaming endpoint and
  * belong to the route loader, not to a store that outlives the route.
  */
+import { useMemo } from 'react'
 import { create } from 'zustand'
+import { useTestFilter } from '#/lib/admin-test-filter'
+
+/**
+ * Drop rows whose owner email is on the hidden list.
+ *
+ * Delegates to the store so the rule exists once. Never mutates the store — see
+ * `useVisibleRows` for why rows must not be deleted at insert time.
+ */
+function withoutHidden<T extends { email?: string | null }>(rows: T[]): T[] {
+  return useTestFilter.getState().filterRows(rows)
+}
 
 export interface StreamState<T> {
   rows: T[]
@@ -120,6 +132,24 @@ export const useAdminStore = create<AdminState>((set) => ({
       } as Partial<AdminState>
     }),
 }))
+
+/**
+ * Read-time hide filter.
+ *
+ * Rows are NEVER removed from the store — only from what a page renders. That
+ * matters for the toggle: deleting at insert time meant switching the filter
+ * back off could not restore rows, because they no longer existed in memory.
+ * Filtering on read makes the switch instant in both directions.
+ *
+ * Consumers call this with the store's rows and render the result.
+ */
+export function useVisibleRows<T extends { email?: string | null }>(
+  rows: T[],
+): T[] {
+  const enabled = useTestFilter((s) => s.enabled)
+  const accounts = useTestFilter((s) => s.accounts)
+  return useMemo(() => withoutHidden(rows), [rows, enabled, accounts])
+}
 
 /**
  * Read an NDJSON admin response into the store, chunk by chunk.

@@ -17,7 +17,7 @@ import {
   type ChartConfig,
 } from '#/components/ui/chart'
 import type { AdminUserUsage, UsagePatterns } from '#/lib/admin-queries'
-import { useTestFilter } from '#/lib/admin-test-filter'
+import { useVisibleRows } from '#/lib/admin-store'
 import { useTableState } from './-table'
 
 const ACTIVITY_CONFIG = {
@@ -264,8 +264,9 @@ export function UsageCharts() {
  * between renders.
  */
 function UserUsageTable({ users }: { users: AdminUserUsage[] }) {
-  const isHidden = useTestFilter((s) => s.isHidden)
-  const visible = useMemo(() => users.filter((u) => !isHidden(u.email)), [users, isHidden])
+  // Same read-time filter every other tab uses. The usage rows come from a
+  // non-streamed endpoint, but the function only needs an `email` field.
+  const visible = useVisibleRows(users)
 
   const cols = useMemo(
     () => ({

@@ -141,6 +141,51 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
   )
 }
 
+export interface FilterOption {
+  key: string
+  label: string
+}
+
+/**
+ * A row of toggle chips that filter a table.
+ *
+ * `active` is the currently selected key, or `null` for "no filter". Clicking the
+ * active chip clears it, so there is always a way back to the full list without a
+ * separate Reset button.
+ */
+export function FilterChips({
+  options,
+  active,
+  onChange,
+}: {
+  options: FilterOption[]
+  active: string | null
+  onChange: (key: string | null) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter">
+      {options.map((o) => {
+        const isActive = active === o.key
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => onChange(isActive ? null : o.key)}
+            className={`h-8 rounded-lg border px-2.5 text-xs transition-colors ${
+              isActive
+                ? 'border-[var(--lagoon)] bg-[var(--lagoon)]/12 text-foreground'
+                : 'border-[var(--line)]/60 text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Shown when a table has rows upstream but the filter matched none. */
 export function NoMatches({ message = 'No matches.' }: { message?: string }) {
   return (

@@ -16,6 +16,13 @@ interface TestFilterState {
   remove: (email: string) => void
   /** True when this email should be hidden. */
   isHidden: (email?: string | null) => boolean
+  /**
+   * Drop hidden rows from any array of email-bearing records.
+   *
+   * The single place the rule lives. Hook form is `useVisibleRows` in
+   * `admin-store.ts`; this is for non-React callers (fetch handlers).
+   */
+  filterRows: <T extends { email?: string | null }>(rows: T[]) => T[]
 }
 
 export const useTestFilter = create<TestFilterState>()(
@@ -35,6 +42,13 @@ export const useTestFilter = create<TestFilterState>()(
       isHidden: (email) => {
         if (!get().enabled || !email) return false
         return get().accounts.includes(email.trim().toLowerCase())
+      },
+      filterRows: (rows) => {
+        const { enabled, accounts } = get()
+        if (!enabled || accounts.length === 0) return rows
+        return rows.filter(
+          (r) => !r.email || !accounts.includes(r.email.toLowerCase()),
+        )
       },
     }),
     { name: 'siora-admin-test-filter' },

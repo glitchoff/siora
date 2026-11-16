@@ -107,6 +107,10 @@ export function AdminSidebar() {
       <SidebarSeparator className="mt-1.5" />
 
       <SidebarContent>
+        <div className="px-2 pt-3 pb-1 group-data-[collapsible=icon]:hidden">
+          <TestFilterSettings />
+        </div>
+
         <SidebarGroup className="py-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
@@ -135,9 +139,6 @@ export function AdminSidebar() {
       <SidebarSeparator />
       <SidebarFooter>
         <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
-          <SidebarMenuItem className="px-1 group-data-[collapsible=icon]:hidden">
-            <TestFilterSettings />
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               render={<Link to="/" onClick={closeMobile} />}
