@@ -159,11 +159,11 @@ function ChartCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-4 shadow-sm backdrop-blur-xl">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold">{title}</h2>
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-sm font-medium">{title}</h2>
         {subtitle && (
-          <span className="text-xs text-muted-foreground">{subtitle}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{subtitle}</span>
         )}
       </div>
       {children}
@@ -173,9 +173,9 @@ function ChartCard({
 
 function ChartSkeleton() {
   return (
-    <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-4 shadow-sm backdrop-blur-xl">
-      <div className="h-4 w-24 animate-pulse rounded bg-[var(--line)]/30" />
-      <div className="mt-3 h-56 w-full animate-pulse rounded-xl bg-[var(--line)]/20" />
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
+      <div className="h-4 w-24 rounded bg-[var(--line)]/30" />
+      <div className="mt-3 h-56 w-full rounded-lg bg-[var(--line)]/20" />
     </div>
   )
 }

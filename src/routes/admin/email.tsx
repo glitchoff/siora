@@ -223,7 +223,7 @@ function AdminEmail() {
       ) : (
         <>
           <StatGrid>
-            <div className="rounded-2xl border border-[var(--line)]/40 bg-[var(--surface)]/60 px-4 py-3 shadow-sm backdrop-blur-xl">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3">
               <p className="text-xs font-medium text-muted-foreground">From</p>
               <p className="mt-0.5 truncate text-sm font-semibold">{config.from}</p>
               <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
@@ -325,7 +325,7 @@ function AdminEmail() {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Find a user by name or email…"
-                        className="pl-8.5"
+                        className="pl-9"
                       />
                     </div>
                     {hits.length > 0 && (

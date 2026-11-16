@@ -101,7 +101,7 @@ function AdminBlog() {
             <Stat label="Posts viewed" value={data.topPosts.length} />
           </StatGrid>
 
-          <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-4 shadow-sm backdrop-blur-xl">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="mb-2 text-sm font-semibold">Daily views</h2>
             <ChartContainer config={CHART_CONFIG} className="h-56 w-full">
               <AreaChart
@@ -165,7 +165,7 @@ function AdminBlog() {
 /** Analytics wired but no personal token yet. */
 function NotConfigured() {
   return (
-    <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-6 text-center">
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-6 text-center">
       <h2 className="text-sm font-semibold">PostHog not connected</h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
         Blog analytics needs a PostHog <strong>personal API token</strong> and
@@ -184,7 +184,7 @@ function NotConfigured() {
  */
 function NoViewsYet() {
   return (
-    <div className="rounded-3xl border border-[var(--line)]/40 bg-[var(--surface)]/60 p-6 text-center">
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-6 text-center">
       <h2 className="text-sm font-semibold">No blog views recorded yet</h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
         PostHog is connected but has captured nothing for{' '}

@@ -326,7 +326,7 @@ function UserUsageTable({ users }: { users: AdminUserUsage[] }) {
               key={f.key}
               type="button"
               onClick={() => table.setFilterKey(active ? null : f.key)}
-              className={`h-8 rounded-lg border px-2.5 text-xs transition-colors ${
+              className={`h-8 rounded-lg border px-3 text-xs transition-colors ${
                 active
                   ? 'border-[var(--lagoon)] bg-[var(--lagoon)]/12 text-foreground'
                   : 'border-[var(--line)] text-muted-foreground hover:text-foreground'

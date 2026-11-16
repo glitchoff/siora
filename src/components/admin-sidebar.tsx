@@ -85,7 +85,7 @@ export function AdminSidebar() {
               onClick={toggleSidebar}
               aria-label="Open sidebar"
               title="Open sidebar"
-              className="flex items-center gap-2 px-2 py-1 transition-transform hover:scale-105 active:scale-95"
+              className="flex items-center gap-2 px-2 py-1"
             >
               <SioraMark className="h-9 w-auto shrink-0 text-[var(--lagoon)]" />
             </button>

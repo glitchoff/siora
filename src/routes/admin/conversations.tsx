@@ -113,7 +113,7 @@ function AdminConversations() {
           <>
             {convos.loading && (
               <p className="px-4 pt-3 text-xs text-muted-foreground">
-                Streaming… {filtered.length} so far
+                Showing {filtered.length} so far
               </p>
             )}
             <Table>

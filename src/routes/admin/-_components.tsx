@@ -61,8 +61,8 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
       </div>
       {action}
     </div>
@@ -120,14 +120,14 @@ export function SearchInput({
 }) {
   return (
     <div className="relative w-full sm:w-64">
-      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full rounded-xl border border-[var(--line)]/40 bg-background pl-8.5 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/40"
+        className="h-9 w-full rounded-lg border border-[var(--line)] bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-[var(--lagoon)] focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/30"
       />
     </div>
   )
@@ -165,7 +165,7 @@ export function FilterChips({
   onChange: (key: string | null) => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter">
       {options.map((o) => {
         const isActive = active === o.key
         return (
@@ -174,10 +174,10 @@ export function FilterChips({
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(isActive ? null : o.key)}
-            className={`h-8 rounded-lg border px-2.5 text-xs transition-colors ${
+            className={`h-8 rounded-lg border px-3 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]/30 focus-visible:outline-none ${
               isActive
-                ? 'border-[var(--lagoon)] bg-[var(--lagoon)]/12 text-foreground'
-                : 'border-[var(--line)]/60 text-muted-foreground hover:text-foreground'
+                ? 'border-[var(--lagoon)] bg-[var(--lagoon)]/10 font-medium text-foreground'
+                : 'border-[var(--line)] text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
             {o.label}

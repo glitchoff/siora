@@ -175,7 +175,7 @@ function skeletonStats() {
   return Array.from({ length: 12 }, (_, i) => (
     <div
       key={i}
-      className="h-[70px] animate-pulse rounded-2xl border border-[var(--line)]/40 bg-[var(--surface)]/60"
+      className="h-[70px] rounded-xl border border-[var(--line)] bg-[var(--card)]"
     />
   ))
 }
