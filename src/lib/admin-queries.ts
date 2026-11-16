@@ -35,6 +35,187 @@ function toIso(value: unknown): string | null {
   return null
 }
 
+// ============================================================
+// USAGE PATTERNS
+// ============================================================
+
+export interface LastActivityBucket {
+  /** `never`, `today`, `1-7d`, `7-30d`, `30d+` */
+  bucket: string
+  users: number
+}
+
+export interface UsagePatterns {
+  /** Users grouped by how recently they sent their last message. */
+  lastActivity: LastActivityBucket[]
+  /** Users who signed up but never sent a message. */
+  neverActivated: number
+  /** Total signed-up users, for the denominators on the client. */
+  totalUsers: number
+  /** Median and mean messages per user who has at least one. */
+  messagesPerUser: { median: number; mean: number; p90: number }
+  /** Messages per thread, bucketed by depth. */
+  threadDepth: { bucket: string; threads: number }[]
+  /** Messages by UTC hour of day (0-23). */
+  hourOfDay: { hour: number; messages: number }[]
+  /** Which models people actually pick. */
+  modelMix: { model: string; category: string; requests: number; tokens: number }[]
+}
+
+/**
+ * Behavioural aggregates for the admin Usage tab.
+ *
+ * ONE round trip. Everything below is a CTE feeding a single result row, because
+ * the Neon HTTP driver pays a full network hop per `execute` — five queries
+ * meant five latencies for what is one screen.
+ *
+ * `messages` has no index on `created_at` alone (only `(thread_id, created_at)`),
+ * so the per-user and per-thread rollups drive off `threads` and join messages
+ * by `thread_id`, which uses the existing index. Counting user messages only
+ * (`role = 'user'`) keeps the numbers about what the *user* did.
+ *
+ * `days` bounds the time-series parts (hour of day, model mix). Last-activity
+ * and thread-depth are deliberately unbounded: "when did this user last show
+ * up" is only useful as an all-time fact.
+ */
+export async function queryUsagePatterns(days = 30): Promise<UsagePatterns> {
+  const d = await db()
+  const window = Math.min(Math.max(Number(days) || 30, 1), 365)
+
+  const result = await d.execute(sql`
+    WITH per_thread AS (
+      SELECT t.id, t.user_id, count(m.id)::int AS c
+      FROM threads t
+      LEFT JOIN messages m
+        ON m.thread_id = t.id AND m.role = 'user'
+      GROUP BY t.id, t.user_id
+    ),
+    per_user AS (
+      SELECT u.id,
+             coalesce(sum(pt.c), 0)::int        AS messages,
+             count(pt.id)::int                  AS threads
+      FROM "user" u
+      LEFT JOIN per_thread pt ON pt.user_id = u.id
+      GROUP BY u.id
+    ),
+    last_seen AS (
+      SELECT t.user_id, max(m.created_at) AS last_message_at
+      FROM threads t
+      JOIN messages m
+        ON m.thread_id = t.id AND m.role = 'user'
+      GROUP BY t.user_id
+    ),
+    activity AS (
+      SELECT
+        CASE
+          WHEN ls.last_message_at IS NULL                    THEN 'never'
+          WHEN ls.last_message_at > now() - interval '1 day' THEN 'today'
+          WHEN ls.last_message_at > now() - interval '7 days' THEN '1-7d'
+          WHEN ls.last_message_at > now() - interval '30 days' THEN '7-30d'
+          ELSE '30d+'
+        END AS bucket,
+        count(*)::int AS users
+      FROM "user" u
+      LEFT JOIN last_seen ls ON ls.user_id = u.id
+      GROUP BY 1
+    ),
+    depth AS (
+      SELECT
+        CASE
+          WHEN c <= 1  THEN '1'
+          WHEN c <= 3  THEN '2-3'
+          WHEN c <= 10 THEN '4-10'
+          WHEN c <= 30 THEN '11-30'
+          ELSE '30+'
+        END AS bucket,
+        count(*)::int AS threads
+      FROM per_thread
+      -- Threads with no user message at all are empty shells (created, never
+      -- used). Counting them as depth '1' would overstate one-shot usage.
+      WHERE c > 0
+      GROUP BY 1
+    ),
+    stats AS (
+      SELECT
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY messages) AS median,
+        avg(messages)                                         AS mean,
+        percentile_cont(0.9) WITHIN GROUP (ORDER BY messages) AS p90
+      FROM per_user
+      WHERE messages > 0
+    ),
+    hours AS (
+      SELECT extract(hour FROM created_at)::int AS hour,
+             count(*)::int AS messages
+      FROM messages
+      WHERE created_at > now() - (${window} * interval '1 day')
+      GROUP BY 1
+    ),
+    models AS (
+      SELECT model_id AS model,
+             category,
+             count(*)::int          AS requests,
+             coalesce(sum(tokens), 0)::bigint AS tokens
+      FROM token_usage
+      WHERE created_at > now() - (${window} * interval '1 day')
+      GROUP BY 1, 2
+      ORDER BY requests DESC
+      LIMIT 20
+    )
+    SELECT
+      (SELECT coalesce(json_agg(activity), '[]'::json)  FROM activity)  AS activity,
+      (SELECT coalesce(json_agg(depth), '[]'::json)     FROM depth)     AS depth,
+      (SELECT coalesce(json_agg(hours ORDER BY hour), '[]'::json) FROM hours) AS hours,
+      (SELECT coalesce(json_agg(models), '[]'::json)    FROM models)    AS models,
+      (SELECT median FROM stats) AS median,
+      (SELECT mean   FROM stats) AS mean,
+      (SELECT p90    FROM stats) AS p90
+  `)
+
+  const row = rowsOf<Record<string, unknown>>(result)[0] ?? {}
+  const asArray = (v: unknown): Record<string, unknown>[] =>
+    Array.isArray(v) ? (v as Record<string, unknown>[]) : []
+
+  const lastActivity = asArray(row.activity).map((r) => ({
+    bucket: String(r.bucket),
+    users: Number(r.users ?? 0),
+  }))
+
+  const totalUsers = lastActivity.reduce((sum, b) => sum + b.users, 0)
+  const neverActivated = lastActivity.find((b) => b.bucket === 'never')?.users ?? 0
+
+  // Hours with no messages are absent from the GROUP BY; the client needs all
+  // 24 so the chart has a continuous x-axis.
+  const hourMap = new Map(
+    asArray(row.hours).map((r) => [Number(r.hour), Number(r.messages ?? 0)]),
+  )
+  const hourOfDay = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    messages: hourMap.get(hour) ?? 0,
+  }))
+
+  return {
+    lastActivity,
+    neverActivated,
+    totalUsers,
+    messagesPerUser: {
+      median: Number(row.median ?? 0),
+      mean: Number(row.mean ?? 0),
+      p90: Number(row.p90 ?? 0),
+    },
+    threadDepth: asArray(row.depth).map((r) => ({
+      bucket: String(r.bucket),
+      threads: Number(r.threads ?? 0),
+    })),
+    hourOfDay,
+    modelMix: asArray(row.models).map((r) => ({
+      model: String(r.model),
+      category: String(r.category),
+      requests: Number(r.requests ?? 0),
+      tokens: Number(r.tokens ?? 0),
+    })),
+  }
+}
+
 export interface AdminStats {
   total_users: number
   new_users_7d: number
@@ -87,6 +268,18 @@ export interface AdminConversation {
   message_count: number
   created_at: string | null
   updated_at: string | null
+}
+
+export interface AdminUserUsage {
+  user_id: string
+  name: string
+  email: string
+  threads: number
+  messages: number
+  last_active: string | null
+  signed_up: string | null
+  /** Distinct `threads.metadata.modeId` values this user has used. */
+  modes: string[]
 }
 
 /**
@@ -384,8 +577,13 @@ export async function querySubscriptions(
 export async function queryConversations(
   offset = 0,
   limit = CHUNK_SIZE,
+  userId?: string,
 ): Promise<AdminConversation[]> {
   const d = await db()
+  // Filtering in SQL, not on the client: the stream caps at MAX_ROWS, so a
+  // client-side filter would silently search only the first page of threads.
+  const filter = userId ? sql`WHERE t.user_id = ${userId}` : sql``
+
   const result = await d.execute(sql`
     SELECT
       t.id AS thread_id, t.user_id, u.name, u.email, t.title,
@@ -393,6 +591,7 @@ export async function queryConversations(
       (SELECT count(*)::int FROM messages m WHERE m.thread_id = t.id) AS message_count
     FROM threads t
     JOIN "user" u ON u.id = t.user_id
+    ${filter}
     ORDER BY t.updated_at DESC
     LIMIT ${limit} OFFSET ${offset}
   `)
@@ -406,5 +605,56 @@ export async function queryConversations(
     message_count: Number(row.message_count ?? 0),
     created_at: toIso(row.created_at),
     updated_at: toIso(row.updated_at),
+  }))
+}
+
+/**
+ * Per-user usage, for the Usage tab's leaderboard and the per-user drill-down.
+ *
+ * One row per user who has ever sent a message. `last_active` is the timestamp
+ * of their most recent *user* message (assistant replies don't count as the
+ * user showing up).
+ *
+ * The mode list is a LEFT JOIN LATERAL rather than a correlated subquery: it
+ * runs once per surviving row instead of once per user before the join, and the
+ * `LIMIT` is applied before the array is built so a user with hundreds of
+ * threads doesn't aggregate them all to display a handful of names.
+ */
+export async function queryUserUsage(limit = 25): Promise<AdminUserUsage[]> {
+  const d = await db()
+  const result = await d.execute(sql`
+    SELECT
+      u.id AS user_id,
+      u.name,
+      u.email,
+      count(DISTINCT t.id)::int                        AS threads,
+      count(m.id)::int                                 AS messages,
+      max(m.created_at) FILTER (WHERE m.role = 'user') AS last_active,
+      u.created_at                                     AS signed_up,
+      coalesce(modes.list, '{}')                       AS modes
+    FROM "user" u
+    JOIN threads t  ON t.user_id = u.id
+    JOIN messages m ON m.thread_id = t.id
+    LEFT JOIN LATERAL (
+      SELECT array_agg(DISTINCT t2.metadata->>'modeId') AS list
+      FROM threads t2
+      WHERE t2.user_id = u.id
+        AND t2.metadata->>'modeId' IS NOT NULL
+    ) modes ON true
+    GROUP BY u.id, u.name, u.email, u.created_at, modes.list
+    HAVING count(m.id) > 0
+    ORDER BY max(m.created_at) FILTER (WHERE m.role = 'user') DESC NULLS LAST
+    LIMIT ${limit}
+  `)
+
+  return rowsOf<Record<string, unknown>>(result).map((row) => ({
+    user_id: String(row.user_id),
+    name: String(row.name ?? ''),
+    email: String(row.email ?? ''),
+    threads: Number(row.threads ?? 0),
+    messages: Number(row.messages ?? 0),
+    last_active: toIso(row.last_active),
+    signed_up: toIso(row.signed_up),
+    modes: Array.isArray(row.modes) ? (row.modes as string[]) : [],
   }))
 }

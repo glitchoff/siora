@@ -20,6 +20,7 @@ import {
   NewspaperIcon,
   PaletteIcon,
   UsersIcon,
+  ChartColumnIcon,
   FlaskConicalIcon,
 } from 'lucide-react'
 import {
@@ -40,6 +41,7 @@ import {
 import { SioraMark } from '#/components/siora-mark'
 import { ThemeMenu } from '#/components/theme-menu'
 import { SidebarAccount } from '#/components/sidebar/sidebar-account'
+import { TestFilterSettings } from '#/components/admin-test-filter-settings'
 import {
   sidebarRowActiveClasses,
   sidebarRowClasses,
@@ -48,6 +50,7 @@ import {
 const NAV_ITEMS = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboardIcon },
   { label: 'Users', to: '/admin/users', icon: UsersIcon },
+  { label: 'Usage', to: '/admin/usage', icon: ChartColumnIcon },
   { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCardIcon },
   { label: 'Conversations', to: '/admin/conversations', icon: MessagesSquareIcon },
   { label: 'Blog', to: '/admin/blog', icon: NewspaperIcon },
@@ -132,6 +135,9 @@ export function AdminSidebar() {
       <SidebarSeparator />
       <SidebarFooter>
         <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
+          <SidebarMenuItem className="px-1 group-data-[collapsible=icon]:hidden">
+            <TestFilterSettings />
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               render={<Link to="/" onClick={closeMobile} />}

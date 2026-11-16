@@ -15,6 +15,9 @@ import { useEffect, useState } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
 import { Button } from '#/components/ui/button'
 import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
+import { useTestFilter } from '#/lib/admin-test-filter'
+import { useTableState } from './-table'
+import type { AdminUser } from '#/lib/admin-queries'
 import {
   Loading,
   PageHeader,
@@ -82,9 +85,23 @@ function AdminUsers() {
 
   // Narrow again client-side on fields the API can't sort cheaply. Harmless
   // duplicate work: the server already filtered, so this only ever removes rows.
-  const filtered = users.rows.filter((u) =>
-    matchesSearch(search, u.name, u.email),
-  )
+  const isHidden = useTestFilter((s) => s.isHidden)
+  const filtered = users.rows
+    .filter((u) => !isHidden(u.email))
+    .filter((u) => matchesSearch(search, u.name, u.email))
+
+  const table = useTableState(filtered, {
+    columns: {
+      user: { get: (u: AdminUser) => u.name || u.email, type: 'text' as const },
+      plan: { get: (u: AdminUser) => u.plan, type: 'text' as const },
+      credits: { get: (u: AdminUser) => u.credits, type: 'number' as const },
+      threads: { get: (u: AdminUser) => u.thread_count, type: 'number' as const },
+      messages: { get: (u: AdminUser) => u.message_count, type: 'number' as const },
+      joined: { get: (u: AdminUser) => u.created_at, type: 'date' as const },
+    },
+    defaultSort: 'joined',
+    defaultDir: 'desc',
+  })
 
   return (
     <PageShell>
@@ -120,17 +137,29 @@ function AdminUsers() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead className="text-right">Credits</TableHead>
-                  <TableHead className="text-right">Threads</TableHead>
-                  <TableHead className="text-right">Messages</TableHead>
-                  <TableHead className="text-right">Joined</TableHead>
+                  <TableHead {...table.sortProps('user')}>
+                    User {table.sortIcon('user')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('plan')}>
+                    Plan {table.sortIcon('plan')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('credits')} className="text-right">
+                    Credits {table.sortIcon('credits')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('threads')} className="text-right">
+                    Threads {table.sortIcon('threads')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('messages')} className="text-right">
+                    Messages {table.sortIcon('messages')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('joined')} className="text-right">
+                    Joined {table.sortIcon('joined')}
+                  </TableHead>
                   <TableHead className="text-right">Schedules</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((u) => (
+                {table.rows.map((u) => (
                   <TableRow key={u.id}>
                     <TableCell>
                       <p className="font-medium">{u.name || '—'}</p>

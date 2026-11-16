@@ -13,6 +13,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
 import { matchesSearch, consumeNdjson, useAdminStore } from '#/lib/admin-store'
+import { useTableState } from './-table'
+import type { AdminSubscription } from '#/lib/admin-queries'
 import {
   Loading,
   PageHeader,
@@ -45,6 +47,20 @@ function AdminSubscriptions() {
   const filtered = subs.rows.filter((s) =>
     matchesSearch(search, s.name, s.email, s.plan, s.status),
   )
+
+  const table = useTableState(filtered, {
+    columns: {
+      user: { get: (s: AdminSubscription) => s.name || s.email, type: 'text' as const },
+      plan: { get: (s: AdminSubscription) => s.plan, type: 'text' as const },
+      provider: { get: (s: AdminSubscription) => s.provider, type: 'text' as const },
+      renews: {
+        get: (s: AdminSubscription) => s.current_period_end,
+        type: 'date' as const,
+      },
+    },
+    defaultSort: 'renews',
+    defaultDir: 'desc',
+  })
 
   return (
     <PageShell>
@@ -80,15 +96,23 @@ function AdminSubscriptions() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Provider</TableHead>
-                  <TableHead className="text-right">Renews</TableHead>
+                  <TableHead {...table.sortProps('user')}>
+                    User {table.sortIcon('user')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('plan')}>
+                    Plan {table.sortIcon('plan')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('provider')}>
+                    Provider {table.sortIcon('provider')}
+                  </TableHead>
+                  <TableHead {...table.sortProps('renews')} className="text-right">
+                    Renews {table.sortIcon('renews')}
+                  </TableHead>
                   <TableHead className="text-right">Started</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((s) => (
+                {table.rows.map((s) => (
                   <TableRow key={s.user_id}>
                     <TableCell>
                       <p className="font-medium">{s.name || '—'}</p>

@@ -33,6 +33,7 @@ import { Route as AdminConversationsRouteImport } from './routes/admin/conversat
 import { Route as AdminEmailRouteImport } from './routes/admin/email'
 import { Route as AdminPlaygroundRouteImport } from './routes/admin/playground'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin/subscriptions'
+import { Route as AdminUsageRouteImport } from './routes/admin/usage'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiAgentsRouteImport } from './routes/api/agents'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -60,6 +61,7 @@ import { Route as ApiAdminPlaygroundRouteImport } from './routes/api/admin/playg
 import { Route as ApiAdminStatsRouteImport } from './routes/api/admin/stats'
 import { Route as ApiAdminSubscriptionsRouteImport } from './routes/api/admin/subscriptions'
 import { Route as ApiAdminTrendsRouteImport } from './routes/api/admin/trends'
+import { Route as ApiAdminUsageRouteImport } from './routes/api/admin/usage'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingCancelRouteImport } from './routes/api/billing/cancel'
@@ -232,6 +234,11 @@ const AdminSubscriptionsRoute = AdminSubscriptionsRouteImport.update({
   path: '/subscriptions',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminUsageRoute = AdminUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -365,6 +372,11 @@ const ApiAdminSubscriptionsRoute = ApiAdminSubscriptionsRouteImport.update({
 const ApiAdminTrendsRoute = ApiAdminTrendsRouteImport.update({
   id: '/api/admin/trends',
   path: '/api/admin/trends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminUsageRoute = ApiAdminUsageRouteImport.update({
+  id: '/api/admin/usage',
+  path: '/api/admin/usage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
@@ -660,6 +672,7 @@ export interface FileRoutesByFullPath {
   '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/admin/usage': typeof AdminUsageRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
@@ -683,6 +696,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
+  '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
@@ -759,6 +773,7 @@ export interface FileRoutesByTo {
   '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/admin/usage': typeof AdminUsageRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
@@ -782,6 +797,7 @@ export interface FileRoutesByTo {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
+  '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
@@ -865,6 +881,7 @@ export interface FileRoutesById {
   '/admin/email': typeof AdminEmailRoute
   '/admin/playground': typeof AdminPlaygroundRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
+  '/admin/usage': typeof AdminUsageRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
@@ -888,6 +905,7 @@ export interface FileRoutesById {
   '/api/admin/stats': typeof ApiAdminStatsRoute
   '/api/admin/subscriptions': typeof ApiAdminSubscriptionsRoute
   '/api/admin/trends': typeof ApiAdminTrendsRoute
+  '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
@@ -971,6 +989,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
+    | '/admin/usage'
     | '/admin/users'
     | '/api/agents'
     | '/api/chat'
@@ -994,6 +1013,7 @@ export interface FileRouteTypes {
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
+    | '/api/admin/usage'
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/billing/cancel'
@@ -1070,6 +1090,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
+    | '/admin/usage'
     | '/admin/users'
     | '/api/agents'
     | '/api/chat'
@@ -1093,6 +1114,7 @@ export interface FileRouteTypes {
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
+    | '/api/admin/usage'
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/billing/cancel'
@@ -1175,6 +1197,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/playground'
     | '/admin/subscriptions'
+    | '/admin/usage'
     | '/admin/users'
     | '/api/agents'
     | '/api/chat'
@@ -1198,6 +1221,7 @@ export interface FileRouteTypes {
     | '/api/admin/stats'
     | '/api/admin/subscriptions'
     | '/api/admin/trends'
+    | '/api/admin/usage'
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/billing/cancel'
@@ -1283,6 +1307,7 @@ export interface RootRouteChildren {
   ApiAdminStatsRoute: typeof ApiAdminStatsRoute
   ApiAdminSubscriptionsRoute: typeof ApiAdminSubscriptionsRoute
   ApiAdminTrendsRoute: typeof ApiAdminTrendsRoute
+  ApiAdminUsageRoute: typeof ApiAdminUsageRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCancelRoute: typeof ApiBillingCancelRoute
@@ -1483,6 +1508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSubscriptionsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/usage': {
+      id: '/admin/usage'
+      path: '/usage'
+      fullPath: '/admin/usage'
+      preLoaderRoute: typeof AdminUsageRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -1670,6 +1702,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/trends'
       fullPath: '/api/admin/trends'
       preLoaderRoute: typeof ApiAdminTrendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/usage': {
+      id: '/api/admin/usage'
+      path: '/api/admin/usage'
+      fullPath: '/api/admin/usage'
+      preLoaderRoute: typeof ApiAdminUsageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/users': {
@@ -2131,6 +2170,7 @@ interface AdminRouteRouteChildren {
   AdminEmailRoute: typeof AdminEmailRoute
   AdminPlaygroundRoute: typeof AdminPlaygroundRoute
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
+  AdminUsageRoute: typeof AdminUsageRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminDesignIndexRoute: typeof AdminDesignIndexRoute
@@ -2142,6 +2182,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminEmailRoute: AdminEmailRoute,
   AdminPlaygroundRoute: AdminPlaygroundRoute,
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
+  AdminUsageRoute: AdminUsageRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminDesignIndexRoute: AdminDesignIndexRoute,
@@ -2330,6 +2371,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminStatsRoute: ApiAdminStatsRoute,
   ApiAdminSubscriptionsRoute: ApiAdminSubscriptionsRoute,
   ApiAdminTrendsRoute: ApiAdminTrendsRoute,
+  ApiAdminUsageRoute: ApiAdminUsageRoute,
   ApiAdminUsersRoute: ApiAdminUsersRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCancelRoute: ApiBillingCancelRoute,
