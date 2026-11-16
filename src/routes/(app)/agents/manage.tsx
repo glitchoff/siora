@@ -10,11 +10,13 @@ import { cn } from '#/lib/utils'
 import { useAgents } from '#/lib/use-user'
 import { useChatStore } from '#/lib/stores/chat'
 import { useAuthModal } from '#/lib/stores/auth-modal'
+import { noindexHead } from '#/lib/head'
 import { useHaptics } from '#/lib/use-haptics'
 import { goTo } from '#/lib/router'
 import { toast } from 'sonner'
 
 export const Route = createFileRoute('/(app)/agents/manage')({
+  head: () => noindexHead('/agents/manage', 'Manage agents - Siora'),
   component: ManageAgentsPage,
 })
 

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegalLayout } from '#/components/site/legal-layout'
 import { site } from '#/lib/seo'
+import { pageHead } from '#/lib/head'
 import { LegalCard as Card, LegalBullets as Bullets, LegalSection as Section, LegalToc as TableOfContents } from '#/components/site/legal-kit'
 
 const LAST_UPDATED = 'October 3, 2026'
@@ -23,15 +24,12 @@ const TOC_ITEMS = [
 ] as const
 
 export const Route = createFileRoute('/privacy')({
-  head: () => ({
-    meta: [
-      { title: `Privacy Policy - ${site.name}` },
-      {
-        name: 'description',
-        content: `How ${site.name} collects, uses, and protects your data — account, AI providers, infrastructure, payments, and your rights.`,
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: '/privacy',
+      title: `Privacy Policy - ${site.name}`,
+      description: `How ${site.name} collects, uses, and protects your data — account, AI providers, infrastructure, payments, and your rights.`,
+    }),
   component: () => (
     <LegalLayout>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">

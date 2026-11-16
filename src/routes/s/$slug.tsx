@@ -22,6 +22,7 @@ import { Markify } from '#/components/markify/config'
 import { Button } from '#/components/ui/button'
 import { ForkDialog, type ForkOptions } from '#/components/chat/fork-dialog'
 import { site } from '#/lib/seo'
+import { canonicalUrl } from '#/lib/head'
 import { useUser } from '#/lib/use-user'
 import { toast } from 'sonner'
 
@@ -70,7 +71,7 @@ export const Route = createFileRoute('/s/$slug')({
         ],
       }
     }
-    const canonical = `${site.url}/s/${loaderData.slug}`
+    const canonical = canonicalUrl(`/s/${loaderData.slug}`)
     return {
       meta: [
         { title: `${loaderData.title} — ${site.name}` },

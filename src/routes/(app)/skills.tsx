@@ -22,8 +22,16 @@ import { Card, CardContent } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Switch } from '#/components/ui/switch'
 import { cn } from 'cn'
+import { pageHead } from '#/lib/head'
+import { site } from '#/lib/seo'
 
 export const Route = createFileRoute('/(app)/skills')({
+  head: () =>
+    pageHead({
+      path: '/skills',
+      title: `Skills - ${site.name}`,
+      description: `Skills teach ${site.name}'s agents how to do specific work: documents, design, writing, planning, research and more.`,
+    }),
   component: SkillsPage,
 })
 

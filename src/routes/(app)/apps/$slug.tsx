@@ -6,6 +6,7 @@ import { Button } from '#/components/ui/button'
 import { DocsOutline } from '#/components/docs-outline'
 import { extractHeadings } from '#/lib/headings'
 import { site } from '#/lib/seo'
+import { canonicalUrl } from '#/lib/head'
 import {
   AUTH_LABELS,
   CATEGORIES,
@@ -39,7 +40,7 @@ export const Route = createFileRoute('/(app)/apps/$slug')({
         ogTitle: `${item.name} for ${site.name}`,
         ogDescription: description,
         ogImage: `${site.url}/og/apps/${item.id}`,
-        canonical: `${site.url}/apps/${item.id}`,
+        canonical: canonicalUrl(`/apps/${item.id}`),
       },
       schema: {
         '@context': 'https://schema.org',

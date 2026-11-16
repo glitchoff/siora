@@ -6,6 +6,7 @@ import { Switch } from '#/components/ui/switch'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 import { getModeConfig } from '#/lib/modes/catalog'
+import { noindexHead } from '#/lib/head'
 import {
   useAllSchedules,
   useAgentSchedules,
@@ -19,6 +20,7 @@ import { useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 
 export const Route = createFileRoute('/(app)/schedules/')({
+  head: () => noindexHead('/schedules', 'Schedules - Siora'),
   component: SchedulesPage,
 })
 

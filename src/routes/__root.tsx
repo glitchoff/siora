@@ -37,9 +37,6 @@ export const Route = createRootRoute({
         name: 'viewport',
         content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
       },
-      {
-        title: 'Siora AI',
-      },
       { name: 'description', content: site.description },
       { property: 'og:title', content: site.title },
       {
@@ -48,7 +45,6 @@ export const Route = createRootRoute({
       },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: site.name },
-      { property: 'og:url', content: site.url },
       { property: 'og:image', content: `${site.url}/og/` },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },

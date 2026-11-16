@@ -22,8 +22,10 @@ import { AccountTab } from '#/components/settings/tabs/account-tab'
 import { IntegrationsTab } from '#/components/settings/tabs/integrations-tab'
 import { ByokTab } from '#/components/settings/tabs/byok-tab'
 import { PrivacyTab } from '#/components/settings/tabs/privacy-tab'
+import { noindexHead } from '#/lib/head'
 
 export const Route = createFileRoute('/(app)/settings')({
+  head: () => noindexHead('/settings', 'Settings - Siora'),
   component: SettingsPage,
 })
 

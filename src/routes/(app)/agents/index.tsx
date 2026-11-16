@@ -15,9 +15,17 @@ import { useAgents } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { goTo, goToThread } from '#/lib/router'
 import { toast } from 'sonner'
+import { pageHead } from '#/lib/head'
+import { site } from '#/lib/seo'
 
 // Child of the `/(app)/agents` layout (route.tsx). The grid is `/agents`.
 export const Route = createFileRoute('/(app)/agents/')({
+  head: () =>
+    pageHead({
+      path: '/agents',
+      title: `Agents - ${site.name}`,
+      description: `Purpose-built agents that run on demand or on a schedule: research, browser work, document generation, contract review, prototypes and more.`,
+    }),
   component: AgentsPage,
 })
 

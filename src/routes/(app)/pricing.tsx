@@ -29,6 +29,8 @@ import { useBilling, useUser, useUserStore, fetchUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useHapticMoment } from '#/lib/use-haptics'
 import { cn } from '#/lib/utils'
+import { pageHead } from '#/lib/head'
+import { site } from '#/lib/seo'
 import {
   COMPARISON_ROWS,
   FREE_DAILY_REQUESTS,
@@ -40,6 +42,12 @@ import {
 
 export const Route = createFileRoute('/(app)/pricing')({
   ssr: false,
+  head: () =>
+    pageHead({
+      path: '/pricing',
+      title: `Pricing - ${site.name}`,
+      description: `${site.name} is free to start. Pro adds frontier models, scheduled agents, more uploads and monthly credits.`,
+    }),
   component: PricingPage,
 })
 

@@ -28,6 +28,7 @@ import { publicModels } from '#/lib/ai/model'
 import { CATALOG, FEATURED_IDS } from '#/lib/mcp/catalogue'
 import { getActiveModes } from '#/lib/modes/catalog'
 import { site } from '#/lib/seo'
+import { pageHead } from '#/lib/head'
 import { cn } from '#/lib/utils'
 
 /**
@@ -464,22 +465,12 @@ function AnimatedCounter({ value, suffix = '' }: { value: number; suffix?: strin
 }
 
 export const Route = createFileRoute('/about')({
-  head: () => ({
-    meta: [
-      { title: `About - ${site.name}` },
-      {
-        name: 'description',
-        content: `${site.name} is an agentic research engine: 100+ MCP integrations, 20+ models, a code sandbox, live web search and agent work that runs on a schedule.`,
-      },
-      { property: 'og:title', content: `About - ${site.name}` },
-      {
-        property: 'og:description',
-        content: `${site.name} connects your tools, answers with sources, and runs agent work on a schedule.`,
-      },
-      { property: 'og:url', content: `${site.url}/about` },
-    ],
-    links: [{ rel: 'canonical', href: `${site.url}/about` }],
-  }),
+  head: () =>
+    pageHead({
+      path: '/about',
+      title: `About - ${site.name}`,
+      description: `${site.name} is an agentic research engine: 100+ MCP integrations, 20+ models, a code sandbox, live web search and agent work that runs on a schedule.`,
+    }),
   component: AboutPage,
 })
 

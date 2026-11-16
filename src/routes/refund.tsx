@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { LegalLayout } from '#/components/site/legal-layout'
 import { site } from '#/lib/seo'
+import { pageHead } from '#/lib/head'
 import { LegalBullets, LegalCard, LegalSection, LegalToc } from '#/components/site/legal-kit'
 
 const LAST_UPDATED = 'October 25, 2026'
@@ -13,15 +14,12 @@ const TOC = [
 ] as const
 
 export const Route = createFileRoute('/refund')({
-  head: () => ({
-    meta: [
-      { title: `Refund Policy - ${site.name}` },
-      {
-        name: 'description',
-        content: `${site.name} does not offer refunds. Credits you purchase stay on your balance and do not expire.`,
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: '/refund',
+      title: `Refund Policy - ${site.name}`,
+      description: `${site.name} does not offer refunds. Credits you purchase stay on your balance and do not expire.`,
+    }),
   component: () => (
     <LegalLayout>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">

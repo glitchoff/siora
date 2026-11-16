@@ -2,6 +2,27 @@ import { readdirSync } from 'node:fs'
 
 const siteUrl = 'https://sioralabs.com'
 
+/**
+ * Routes that must never appear in the sitemap.
+ *
+ * Each of these is either blocked in `public/robots.txt`, `noindex` in its
+ * route head, or both. Listing them in the sitemap contradicts robots.txt —
+ * Google flags that as "Blocked by robots.txt" for URLs we ourselves submitted.
+ * `/` is excluded because it redirects to `/c/new`.
+ */
+const EXCLUDED_PREFIXES = [
+  '/api',
+  '/_shell',
+  '/c',
+  '/chats',
+  '/files',
+  '/settings',
+  '/login',
+  '/schedules',
+  '/agents/manage',
+  '/admin',
+]
+
 const CHANGE_FREQUENCY_OVERRIDES = {
   '/terms': 'yearly',
   '/privacy': 'yearly',
@@ -30,13 +51,17 @@ function walk(dir, prefix = '') {
   }
 }
 walk('dist/client')
+
 const paths = routes
   .map((r) => r.replace(/^\/(index|api)/, '').replace(/\/index$/, ''))
-  .filter((p) => p !== '/api' && p !== '/_shell')
+  .filter((p) => p !== '/')
+  .filter((p) => !EXCLUDED_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`)))
 
 const urls = paths
   .map((path) => {
-    const loc = path === '' ? `${siteUrl}/` : `${siteUrl}${path}/`
+    // Trailing slash matches the served form and `canonicalUrl()` in
+    // `src/lib/head.ts`. A mismatch here is itself a duplicate signal.
+    const loc = `${siteUrl}${path}/`
     const lastmod = new Date().toISOString().slice(0, 10)
     return [
       '  <url>',

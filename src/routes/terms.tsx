@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegalLayout } from '#/components/site/legal-layout'
 import { site } from '#/lib/seo'
+import { pageHead } from '#/lib/head'
 import { LegalBullets, LegalCard, LegalSection, LegalToc } from '#/components/site/legal-kit'
 
 const LAST_UPDATED = 'October 3, 2026'
@@ -23,15 +24,12 @@ const TOC = [
 ] as const
 
 export const Route = createFileRoute('/terms')({
-  head: () => ({
-    meta: [
-      { title: `Terms & Conditions - ${site.name}` },
-      {
-        name: 'description',
-        content: `The terms of service for ${site.name} — accounts, acceptable use, connected apps, subscriptions, and liability.`,
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: '/terms',
+      title: `Terms & Conditions - ${site.name}`,
+      description: `The terms of service for ${site.name} — accounts, acceptable use, connected apps, subscriptions, and liability.`,
+    }),
   component: () => (
     <LegalLayout>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">

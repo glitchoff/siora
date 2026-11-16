@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ClockIcon, MailIcon, ShieldAlertIcon } from 'lucide-react'
 import { LegalLayout } from '#/components/site/legal-layout'
 import { site } from '#/lib/seo'
+import { pageHead } from '#/lib/head'
 import { LegalCard } from '#/components/site/legal-kit'
 
 const EMAIL = site.email
@@ -58,15 +59,12 @@ function ContactCard({
 }
 
 export const Route = createFileRoute('/contact')({
-  head: () => ({
-    meta: [
-      { title: `Contact Us - ${site.name}` },
-      {
-        name: 'description',
-        content: `Get in touch with the ${site.name} team — support, billing, and grievance redressal. We typically respond within 24–48 hours.`,
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: '/contact',
+      title: `Contact Us - ${site.name}`,
+      description: `Get in touch with the ${site.name} team — support, billing, and grievance redressal. We typically respond within 24–48 hours.`,
+    }),
   component: () => (
     <LegalLayout>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">

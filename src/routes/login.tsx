@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { authClient } from '#/lib/auth-client'
 import { fetchUser, useUser, useUserStore } from '#/lib/use-user'
 import { Button } from '#/components/ui/button'
+import { noindexHead } from '#/lib/head'
 
 export const Route = createFileRoute('/login')({
+  head: () => noindexHead('/login', 'Sign in - Siora'),
   component: LoginPage,
 })
 

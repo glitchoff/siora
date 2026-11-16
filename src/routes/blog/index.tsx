@@ -3,9 +3,17 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { getBlogPosts } from '#/lib/source'
 import { Input } from '#/components/ui/input'
+import { pageHead } from '#/lib/head'
+import { site } from '#/lib/seo'
 
 export const Route = createFileRoute('/blog/')({
   loader: () => getBlogPosts(),
+  head: () =>
+    pageHead({
+      path: '/blog',
+      title: `Blog - ${site.name}`,
+      description: `Notes on agentic research, MCP integrations, model economics and building ${site.name}.`,
+    }),
   component: BlogIndex,
 })
 

@@ -33,8 +33,10 @@ import { useUser } from '#/lib/use-user'
 import { cleanTitle } from '#/lib/clean-title'
 import { groupThreads, type ThreadGroup } from '#/lib/group-threads'
 import type { ThreadListItem } from '#/lib/chat-api'
+import { noindexHead } from '#/lib/head'
 
 export const Route = createFileRoute('/(app)/chats')({
+  head: () => noindexHead('/chats', 'Chats - Siora'),
   component: ChatsPage,
 })
 

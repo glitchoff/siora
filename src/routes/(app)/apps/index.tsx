@@ -21,25 +21,15 @@ import {
 } from "#/lib/mcp/catalogue";
 import { type McpServerInfo, useMcpStore } from "#/lib/mcp/store";
 import { site } from "#/lib/seo";
+import { pageHead } from "#/lib/head";
 
 export const Route = createFileRoute("/(app)/apps/")({
-	head: () => ({
-		meta: [
-			{ title: `Apps - ${site.name}` },
-			{
-				name: "description",
-				content: `Connect ${site.name} to your favorite tools over MCP — GitHub, Dropbox, Slack, and more.`,
-			},
-			{ property: "og:title", content: `Apps - ${site.name}` },
-			{
-				property: "og:description",
-				content: `Connect ${site.name} to your favorite tools over MCP.`,
-			},
-			{ property: "og:image", content: `${site.url}/og/apps` },
-			{ name: "twitter:card", content: "summary_large_image" },
-			{ name: "twitter:image", content: `${site.url}/og/apps` },
-		],
-	}),
+	head: () =>
+		pageHead({
+			path: "/apps",
+			title: `Apps - ${site.name}`,
+			description: `Connect ${site.name} to your favorite tools over MCP — GitHub, Dropbox, Slack, and more.`,
+		}),
 	component: AppsPage,
 });
 

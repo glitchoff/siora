@@ -5,6 +5,8 @@ import { Markify } from "#/components/markify/config";
 import { Button } from "#/components/ui/button";
 import { extractHeadings } from "#/lib/headings";
 import { getBlogPostContent, getBlogPostMeta, getBlogPosts } from "#/lib/source";
+import { pageHead } from "#/lib/head";
+import { site } from "#/lib/seo";
 
 export const Route = createFileRoute("/blog/$slug")({
 	loader: ({ params }) => {
@@ -31,6 +33,14 @@ export const Route = createFileRoute("/blog/$slug")({
 
 		return { ...meta, content, headings: extractHeadings(content), related };
 	},
+	head: ({ loaderData }) =>
+		loaderData
+			? pageHead({
+					path: `/blog/${loaderData.slug}`,
+					title: `${loaderData.title} - ${site.name}`,
+					description: loaderData.description,
+				})
+			: {},
 	component: BlogPostPage,
 });
 
