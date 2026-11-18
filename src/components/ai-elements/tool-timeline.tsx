@@ -57,11 +57,7 @@ import {
 	getQueryPills,
 } from "./tool-part-utils";
 import { AnimeCardGrid, AnimeDetailCard } from "./tool-renderers-entertainment";
-import {
-	asTaskStatus,
-	PromoteToBackground,
-	TaskCard,
-} from "./tool-renderers-sandbox";
+import { asTaskStatus, TaskCard } from "./tool-renderers-sandbox";
 import {
 	groupError,
 	groupTimelineParts,
@@ -380,17 +376,6 @@ function SandboxStepContent({ part }: { part: TimelinePart }) {
 					<div className="text-muted-foreground text-xs">
 						exit code {exitCode}
 					</div>
-				)}
-				{/* Rendered throughout, not just after. A slow foreground command is
-				    the moment the user wants this button — gating it on `!loading`
-				    hid it until the command had already finished, which was the
-				    whole reason it went unused. */}
-				{command && (
-					<PromoteToBackground
-						command={command}
-						threadId={threadId}
-						running={loading}
-					/>
 				)}
 			</div>
 		);

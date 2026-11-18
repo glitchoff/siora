@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { Ban, Check, Download, Eye, Loader2, Terminal, X } from "lucide-react";
+import { Ban, Check, Download, Eye, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { registerToolRenderer } from "#/lib/ai/tool-registry";
@@ -18,7 +18,7 @@ import {
 } from "./artifact";
 import { isLoading, out } from "./tool-part-utils";
 
-// ── Background task card ─────────────────────────────────────────────────────
+// â”€â”€ Background task card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type TaskStatus =
 	| "running"
@@ -60,7 +60,7 @@ export function asTaskStatus(value: unknown): TaskStatus {
 		: "running";
 }
 
-/** Seconds → "1m 04s" / "12s". */
+/** Seconds â†’ "1m 04s" / "12s". */
 function formatElapsed(sec: number): string {
 	const s = Math.max(0, Math.round(sec));
 	if (s < 60) return `${s}s`;
@@ -104,7 +104,7 @@ export function TaskCard({
 		useTaskStore.getState().apply({ taskId, status });
 	}, [live?.status, status, taskId]);
 
-	// Ticks locally while running — no server polling needed for a clock.
+	// Ticks locally while running â€” no server polling needed for a clock.
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
 		if (effectiveStatus !== "running") return;
@@ -130,7 +130,7 @@ export function TaskCard({
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({ threadId, taskId }),
 				});
-				// Route may be missing or error — status is best-effort, stay quiet.
+				// Route may be missing or error â€” status is best-effort, stay quiet.
 				if (!res.ok) return;
 				const data = (await res.json().catch(() => ({}))) as {
 					status?: unknown;
@@ -150,7 +150,7 @@ export function TaskCard({
 					}
 				}
 			} catch {
-				// Nothing useful to say — reconcile on the next tick or WS frame.
+				// Nothing useful to say â€” reconcile on the next tick or WS frame.
 			} finally {
 				polledInFlight.current = false;
 				if (!cancelled) timer = setTimeout(poll, 3000);
@@ -197,7 +197,7 @@ export function TaskCard({
 				body: JSON.stringify({ threadId, taskId }),
 			});
 			// The DO is the authority on whether the task was still running. A
-			// stale Cancel returns `cancelled: false` with the real status — apply
+			// stale Cancel returns `cancelled: false` with the real status â€” apply
 			// it so the card corrects itself instead of reverting to Running.
 			const data = (await res.json().catch(() => ({}))) as {
 				cancelled?: boolean;
@@ -246,7 +246,7 @@ export function TaskCard({
 							{STATUS_LABEL[effectiveStatus]}
 						</span>
 						{formatElapsed(liveElapsed)}
-						{taskId ? ` · ${taskId}` : ""}
+						{taskId ? ` Â· ${taskId}` : ""}
 					</span>
 				</div>
 
@@ -303,128 +303,6 @@ export function TaskCard({
 	);
 }
 
-/**
- * "Run in background" — offers a detached run of a command the model chose to
- * run in the foreground.
- *
- * **It must render while the command is still running.** This was the bug: the
- * caller gated it on `!loading`, so the button only appeared once the tool part
- * was done — which is exactly the moment promoting it stops being useful. The
- * user watched a slow command, could see it was slow, and had no control until
- * it finished. It is now rendered throughout, with copy that matches the state.
- *
- * It starts a **new detached run** of the same command; it cannot adopt the
- * foreground exec, because that process lives in the DO invocation that created
- * it (`exec()` has no detach and no kill-by-id). The copy says so rather than
- * implying a seamless handover.
- *
- * Disabled (not hidden) at the concurrency limit: a button that vanishes when
- * it would not work teaches the user nothing.
- */
-export function PromoteToBackground({
-	command,
-	threadId,
-	/** The foreground `sandbox_bash` call is still in flight. */
-	running = false,
-}: {
-	command: string;
-	threadId?: string | null;
-	running?: boolean;
-}) {
-	const [state, setState] = useState<"idle" | "starting" | "started" | "error">(
-		"idle",
-	);
-	const [message, setMessage] = useState<string | null>(null);
-	const [taskId, setTaskId] = useState<string | null>(null);
-
-	// A task already exists for this exact command — starting a second one is a
-	// duplicate, so report the first instead of offering to run it again. The
-	// label is the command's first line (set here, and by the card from the
-	// part/WS frame).
-	const firstLine = command.split("\n")[0].trim();
-	const existing = useTaskStore((s) =>
-		Object.values(s.tasks).find((t) => t.label?.trim() === firstLine),
-	);
-	const knownTask = existing ?? (taskId ? { taskId, status: "running" as const } : null);
-
-	if (state === "started" || (knownTask && state !== "error")) {
-		return (
-			<div className="my-2 text-xs text-muted-foreground">
-				{knownTask?.status === "running"
-					? "Running in the background — the result will appear in the thread when it finishes."
-					: "This command has already been run in the background — its result is in the thread."}
-			</div>
-		);
-	}
-
-	const start = async () => {
-		if (!threadId || state === "starting") return;
-		setState("starting");
-		setMessage(null);
-		try {
-			const res = await fetch("/api/sandbox/tasks/start", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ threadId, command }),
-			});
-			const data = (await res.json().catch(() => ({}))) as {
-				error?: string;
-				taskId?: string;
-			};
-			if (!res.ok || data.error) {
-				setState("error");
-				setMessage(data.error ?? "Could not start the task");
-				return;
-			}
-			setState("started");
-			if (data.taskId) {
-				setTaskId(data.taskId);
-				useTaskStore.getState().apply({
-					taskId: data.taskId,
-					status: "running",
-					label: command.split("\n")[0],
-				});
-			}
-		} catch (err) {
-			setState("error");
-			setMessage(
-				err instanceof Error ? err.message : "Could not start the task",
-			);
-		}
-	};
-
-	return (
-		<div className="my-2 flex flex-wrap items-center gap-2">
-			<Button
-				variant={running ? "default" : "outline"}
-				size="sm"
-				disabled={!threadId || state === "starting"}
-				onClick={start}
-				className="tap-44 h-11 gap-1.5 px-2.5 text-[0.8rem] md:h-8"
-			>
-				{state === "starting" ? (
-					<Loader2 className="size-3.5 animate-spin" />
-				) : (
-					<Terminal className="size-3.5" />
-				)}
-				{running ? "Run detached instead" : "Run in background"}
-			</Button>
-			{/* While the foreground call is still going, say plainly what the
-			    button does: it starts a second, detached run. It cannot adopt the
-			    in-flight one, so the user should cancel it if it is redundant. */}
-			{running && !message && (
-				<span className="text-[11px] text-muted-foreground">
-					Starts a detached copy — cancel the running one if you don&apos;t
-					need both.
-				</span>
-			)}
-			{message && (
-				<span className="text-[11px] text-destructive">{message}</span>
-			)}
-		</div>
-	);
-}
-
 registerToolRenderer("sandbox_present_files", ({ part }) => {
 	const o = out(part) as {
 		url?: string;
@@ -443,7 +321,7 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
 
 	const togglePreview = useFilePreviewStore((s) => s.togglePreview);
 	// Highlighted while this exact file is the one on screen. Read above the
-	// early returns below — a hook after a conditional return changes hook order.
+	// early returns below â€” a hook after a conditional return changes hook order.
 	const isOpen = useFilePreviewStore((s) => s.open && s.current?.url === url);
 
 	if (loading) {
@@ -501,7 +379,7 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
 							ext?.toUpperCase(),
 						]
 							.filter(Boolean)
-							.join(" · ")}
+							.join(" Â· ")}
 					</span>
 				</div>
 
@@ -512,7 +390,7 @@ registerToolRenderer("sandbox_present_files", ({ part }) => {
 					</span>
 				)}
 
-				{/* Its own target — stop the click from also toggling the preview. */}
+				{/* Its own target â€” stop the click from also toggling the preview. */}
 				<ArtifactActions
 					onClick={(e) => e.stopPropagation()}
 					onKeyDown={(e) => e.stopPropagation()}
