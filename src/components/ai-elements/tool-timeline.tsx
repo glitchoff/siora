@@ -30,7 +30,7 @@ import {
 	Trophy,
 	Wrench,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChatStore } from "#/lib/stores/chat";
 import { cn } from "#/lib/utils";
 import {
@@ -63,6 +63,7 @@ import {
 	groupTimelineParts,
 	isPartDone,
 	kindOfToolName,
+	splitMcpToolName,
 	summarize,
 	type TimelineGroup,
 	type TimelineKind,
@@ -247,20 +248,231 @@ function displayToolName(name: string) {
 	return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** `Crypto Price` → `Crypto price` — a heading, not a Title. */
+function sentenceCase(name: string) {
+	const words = displayToolName(name);
+	return words.charAt(0) + words.slice(1).toLowerCase();
+}
+
+/** `1` → `1 result`, `4` → `4 results`. */
+function plural(n: number, word: string) {
+	return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * The concrete result of a step, in one short line: a count, an amount, a
+ * status. This is what sits beside the heading while the row is collapsed, so a
+ * reader learns *what came back* without opening anything. It is deliberately
+ * numbers-and-nouns — the prose lives in the body.
+ */
+function resultPeek(group: TimelineGroup): string {
+	const part = group.parts[0];
+	if (!part) return "";
+	const data = extractToolPartData(part);
+	if (!data) return "";
+	const toolName = data.toolName;
+	const input = (data.input ?? {}) as Record<string, unknown>;
+	const output = (data.output ?? {}) as Record<string, unknown>;
+	const done = isPartDone(part);
+
+	if (!done) return "";
+	if (data.state === "output-error") return "failed";
+
+	const results = extractUnifiedResults(data);
+	const n = results.length;
+
+	switch (toolName) {
+		case "web_search":
+		case "duckduckgo_search":
+		case "academic_search":
+		case "grep_search":
+			return n > 0 ? plural(n, "result") : "";
+		case "retrieve":
+		case "basic_retrieve":
+			return n > 0 ? plural(n, "page") : "";
+		case "sandbox_bash": {
+			const exit = output.exitCode as number | undefined;
+			if (exit === undefined) return "";
+			return exit === 0 ? "exit 0" : `exit ${exit}`;
+		}
+		case "sandbox_view": {
+			const content = String(output.content ?? "");
+			if (!content) return "";
+			return plural(content.split("\n").length, "line");
+		}
+		case "sandbox_create_file":
+		case "sandbox_str_replace": {
+			const path = String(input.path ?? "");
+			return path.split(/[/\\]/).filter(Boolean).pop() ?? "";
+		}
+		case "sandbox_load_skills": {
+			const skills = output.skills;
+			const count =
+				skills && typeof skills === "object" && !Array.isArray(skills)
+					? Object.keys(skills).length
+					: Array.isArray(input.names)
+						? input.names.length
+						: 0;
+			return count > 0 ? plural(count, "skill") : "";
+		}
+		case "crypto_price": {
+			const coins = arr<any>(output.results);
+			const first = coins[0];
+			if (!first) return "";
+			const price =
+				typeof first.current_price === "number"
+					? `$${first.current_price.toLocaleString(undefined, { maximumFractionDigits: first.current_price >= 1 ? 2 : 6 })}`
+					: "";
+			const more = coins.length > 1 ? ` +${coins.length - 1}` : "";
+			return `${price}${more}`.trim();
+		}
+		case "fear_greed_index": {
+			const current = output.current as Record<string, unknown> | null;
+			return current?.value != null ? `${current.value}/100` : "";
+		}
+		case "weather": {
+			const cw = (output.current_weather ?? output) as Record<string, unknown>;
+			return cw.temperature != null
+				? `${Math.round(cw.temperature as number)}°C`
+				: "";
+		}
+		case "datetime":
+			return n > 0 ? results[0].title : "";
+		case "get_cricket_scores": {
+			const count =
+				arr<any>(output.liveMatches).length +
+				arr<any>(output.recentMatches).length +
+				arr<any>(output.upcomingMatches).length;
+			return count > 0 ? plural(count, "match").replace("matchs", "matches") : "";
+		}
+		case "get_cricket_match_commentary":
+			return plural(arr<any>(output.commentary).length, "ball");
+		case "code_mode": {
+			const calls = output.toolCalls;
+			const trace = arr<any>(output.trace);
+			const count = typeof calls === "number" ? calls : trace.length;
+			return count > 0 ? plural(count, "call") : "";
+		}
+	}
+
+	// Everything else: the first thing the tool actually returned, if it has a
+	// count or a title to give.
+	if (n > 0) return plural(n, "result");
+	const count = arr<any>(output.results ?? output.items).length;
+	if (count > 0) return plural(count, "result");
+	return "";
+}
+
+/**
+ * The row heading for a step: **what it did**, in two or three words.
+ *
+ * A row is a heading, not a record. The arguments and the result are the
+ * details, and details live behind the disclosure — so the label names the
+ * action ("Searching the web", "Crypto prices") and never pastes in a query, a
+ * command or a page title. Those are what the expanded body is for.
+ */
+function shortHeading(group: TimelineGroup): string {
+	const part = group.parts[0];
+	if (!part) return "";
+	const data = extractToolPartData(part);
+	const toolName = data?.toolName ?? "";
+	const done = isPartDone(part);
+
+	switch (toolName) {
+		case "web_search":
+		case "duckduckgo_search":
+			return done ? "Web search" : "Searching the web";
+		case "retrieve":
+		case "basic_retrieve":
+			return done ? "Read a page" : "Reading a page";
+		case "academic_search":
+			return done ? "Paper search" : "Searching papers";
+		case "read_paper_abstract":
+			return done ? "Paper abstract" : "Reading an abstract";
+		case "read_arxiv_paper":
+			return done ? "Read a paper" : "Reading a paper";
+		case "grep_search":
+			return done ? "Code search" : "Searching code";
+		case "datetime":
+			return done ? "Date & time" : "Checking the time";
+		case "weather":
+			return done ? "Weather" : "Checking the weather";
+		case "add_memory":
+			return done ? "Remembered" : "Remembering";
+		case "delete_memory":
+			return done ? "Forgot" : "Forgetting";
+		case "load_mcp_tool":
+			return done ? "Connector loaded" : "Loading connector";
+		case "code_mode":
+			return done ? "Ran a program" : "Running a program";
+	}
+
+	if (toolName.startsWith("mcp_")) {
+		const split = splitMcpToolName(toolName);
+		if (!split) return done ? "Connector call" : "Calling a connector";
+		const tool = displayToolName(split.tool);
+		return done ? tool : `${tool}…`;
+	}
+
+	if (toolName.startsWith("sandbox_") || toolName === "sandbox_task") {
+		return done ? (LABEL_NICE[toolName] ?? "Sandbox") : "Running code";
+	}
+
+	switch (toolName) {
+		case "get_cricket_scores":
+			return done ? "Cricket scores" : "Checking scores";
+		case "get_cricket_match_details":
+			return done ? "Match details" : "Reading a match";
+		case "get_cricket_match_commentary":
+			return done ? "Match commentary" : "Reading commentary";
+		case "crypto_price":
+			return done ? "Crypto prices" : "Fetching prices";
+		case "fear_greed_index":
+			return done ? "Fear & greed" : "Fetching the index";
+		case "crypto_trending":
+			return done ? "Trending coins" : "Fetching trending coins";
+		case "crypto_market_data":
+			return done ? "Crypto market" : "Fetching market data";
+		case "crypto_ohlc":
+			return done ? "Price history" : "Fetching price history";
+		case "movie_tv_search":
+			return done ? "Title search" : "Looking up a title";
+		case "trending_movies":
+			return done ? "Trending movies" : "Fetching trending movies";
+		case "trending_tv":
+			return done ? "Trending shows" : "Fetching trending shows";
+		case "search_anime":
+			return done ? "Anime search" : "Searching anime";
+		case "search_manga":
+			return done ? "Manga search" : "Searching manga";
+		case "get_anime_details":
+			return done ? "Anime details" : "Reading anime details";
+		case "get_manga_details":
+			return done ? "Manga details" : "Reading manga details";
+		case "get_seasonal_anime":
+			return done ? "Seasonal anime" : "Fetching seasonal anime";
+		case "get_top_anime":
+			return done ? "Top anime" : "Fetching top anime";
+		case "get_top_manga":
+			return done ? "Top manga" : "Fetching top manga";
+		case "get_sports_scoreboard":
+			return done ? "Scoreboard" : "Checking the scoreboard";
+		case "get_sports_news":
+			return done ? "Sports news" : "Reading sports news";
+		case "get_sports_teams":
+			return done ? "Teams" : "Looking up teams";
+		case "get_sports_game_summary":
+			return done ? "Game summary" : "Reading a game summary";
+		case "get_sports_rankings":
+			return done ? "Rankings" : "Checking rankings";
+	}
+
+	// Unknown tool: its name is the only honest heading there is.
+	const name = toolName || "Tool";
+	return done ? sentenceCase(name) : displayToolName(name);
+}
+
 // ── Sandbox inline renderer (miniscira's run-code/bash look) ─────────────────
-
-function basename(path: string) {
-	return path.split(/[/\\]/).filter(Boolean).pop() ?? path;
-}
-
-function firstLine(text: string) {
-	const line =
-		text
-			.split("\n")
-			.map((l) => l.trim())
-			.find(Boolean) ?? "";
-	return line.length > 90 ? `${line.slice(0, 90)}…` : line;
-}
 
 function CodeBlock({
 	text,
@@ -476,94 +688,20 @@ const LABEL_NICE: Record<string, string> = {
 	sandbox_load_skills: "Load skills",
 };
 
-function sandboxStepArg(input: Record<string, unknown>) {
-	const command = String(input.command ?? "");
-	if (command) return basename(firstLine(command));
-	// sandbox_task carries a task id + action, not a command.
-	const taskId = String(input.taskId ?? "");
-	if (taskId) {
-		const action = String(input.action ?? "status");
-		return action === "status" ? taskId : `${action} ${taskId}`;
-	}
-	const names = Array.isArray(input.names)
-		? input.names.map(String).filter(Boolean)
-		: [];
-	if (names.length > 0) return names.join(", ");
-	return basename(String(input.path ?? ""));
-}
-
 function SandboxStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
 	const part = group.parts[0];
-	const data = extractToolPartData(part);
-	const toolName = data?.toolName ?? "";
-	const arg = sandboxStepArg((data?.input as Record<string, unknown>) ?? {});
-
-	let labelText = LABEL_NICE[toolName] ?? toolName;
-	let showArg = arg;
-	if (toolName === "sandbox_task") {
-		// A task result written into the thread by the DO (not a call the model
-		// made) reads as the deferred tail of earlier work, so say so.
-		const out = data?.output as Record<string, unknown> | undefined;
-		const status = String(out?.status ?? "");
-		if (status) {
-			const done =
-				status === "succeeded"
-					? "completed"
-					: status === "timed_out"
-						? "timed out"
-						: status;
-			labelText = `Background task ${done}`;
-			const code = out?.exitCode;
-			showArg =
-				code === 0 || code == null
-					? String(out?.label ?? arg)
-					: `${out?.label ?? arg} · exit ${code}`;
-		}
-	}
-	if (toolName === "sandbox_load_skills") {
-		showArg = "";
-		const done = data ? isPartDone(part) : false;
-		if (!done) {
-			labelText = "Loading skills…";
-		} else {
-			const rawSkills = (data?.output as Record<string, unknown> | undefined)
-				?.skills;
-			const loadedNames =
-				rawSkills && typeof rawSkills === "object" && !Array.isArray(rawSkills)
-					? Object.keys(rawSkills)
-					: [];
-			const requested = Array.isArray(
-				(data?.input as Record<string, unknown>)?.names,
-			)
-				? ((data!.input as Record<string, unknown>).names as unknown[])
-						.map(String)
-						.filter(Boolean)
-				: [];
-			const names = loadedNames.length > 0 ? loadedNames : requested;
-			labelText =
-				names.length > 0
-					? `Loaded ${names.length} skill${names.length === 1 ? "" : "s"}: ${names.join(", ")}`
-					: "Skills loaded";
-		}
-	}
-
 	return (
 		<ChainOfThoughtStep
 			last={last}
-			icon={SANDBOX_ICON[toolName] ?? Terminal}
+			icon={SANDBOX_ICON[extractToolPartData(part)?.toolName ?? ""] ?? Terminal}
 			iconNode={live ? <Live /> : undefined}
-			label={
-				<span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
-					<span className="truncate">{labelText}</span>
-					{showArg && (
-						<span className="truncate font-mono text-muted-foreground text-xs">
-							{showArg}
-						</span>
-					)}
-				</span>
-			}
-			defaultOpen={active}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			peek={resultPeek(group)}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			<SandboxStepContent part={part} />
 		</ChainOfThoughtStep>
@@ -651,14 +789,13 @@ function listResultsFor(part: TimelinePart) {
 }
 
 function ResultStep({ group, last, active }: StepProps) {
-	const [userOpen, setUserOpen] = useState(() => Boolean(active));
+	const [userOpen, setUserOpen] = useState(false);
 	const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
 	const open = userOpen;
 	const data = extractToolPartData(group.parts[0])!;
-	const labelText = displayToolName(data.toolName);
 	// Pills that merely repeat the step label add noise — drop them.
 	const queries = getQueryPills(data).filter(
-		(q) => q.toLowerCase() !== labelText.toLowerCase(),
+		(q) => q.toLowerCase() !== displayToolName(data.toolName).toLowerCase(),
 	);
 	const isRetrieve =
 		data.toolName === "retrieve" || data.toolName === "basic_retrieve";
@@ -681,7 +818,7 @@ function ResultStep({ group, last, active }: StepProps) {
 			last={last}
 			icon={Icon}
 			iconNode={live ? <Live /> : undefined}
-			label={<span className="truncate">{labelText}</span>}
+			label={<span className="truncate">{shortHeading(group)}</span>}
 			open={open}
 			onOpenChange={setUserOpen}
 			collapsible
@@ -718,14 +855,13 @@ function ResultStep({ group, last, active }: StepProps) {
 }
 
 function EntertainmentStep({ group, last, active }: StepProps) {
-	const [userOpen, setUserOpen] = useState(() => Boolean(active));
+	const [userOpen, setUserOpen] = useState(false);
 	const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
 	const open = userOpen;
 	const data = extractToolPartData(group.parts[0])!;
-	const labelText = displayToolName(data.toolName);
 	// Pills that merely repeat the step label add noise — drop them.
 	const queries = getQueryPills(data).filter(
-		(q) => q.toLowerCase() !== labelText.toLowerCase(),
+		(q) => q.toLowerCase() !== displayToolName(data.toolName).toLowerCase(),
 	);
 	const listData = listResultsFor(group.parts[0]);
 	const Icon = KIND_ICON[group.kind] ?? Search;
@@ -734,7 +870,7 @@ function EntertainmentStep({ group, last, active }: StepProps) {
 			last={last}
 			icon={Icon}
 			iconNode={live ? <Live /> : undefined}
-			label={<span className="truncate">{labelText}</span>}
+			label={<span className="truncate">{shortHeading(group)}</span>}
 			open={open}
 			onOpenChange={setUserOpen}
 			collapsible
@@ -756,20 +892,22 @@ function EntertainmentStep({ group, last, active }: StepProps) {
 
 // ── Cricket card ──────────────────────────────────────────────────────────────
 
-function CricketStep({ group, last }: StepProps) {
+function CricketStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const data = extractToolPartData(group.parts[0])!;
 	const o = (data.output ?? {}) as Record<string, any>;
 	const loading = !isPartDone(group.parts[0]);
 	const toolName = data.toolName;
 	const rows = listResultsFor(group.parts[0]).results;
 
-	let header = "Cricket";
+	// The counts and the match name are details — they belong under the row,
+	// not in the heading.
+	let detail = "";
 	if (toolName === "get_cricket_scores") {
 		const live = arr<any>(o.liveMatches).length;
 		const recent = arr<any>(o.recentMatches).length;
 		const up = arr<any>(o.upcomingMatches).length;
-		header = [
-			"Cricket Scores",
+		detail = [
 			live && `${live} live`,
 			recent && `${recent} recent`,
 			up && `${up} upcoming`,
@@ -778,24 +916,22 @@ function CricketStep({ group, last }: StepProps) {
 			.join(" · ");
 	} else if (toolName === "get_cricket_match_details") {
 		const md = o.matchDetails;
-		header = [md?.matchDesc ?? "Match Details", md?.status]
-			.filter(Boolean)
-			.join(" · ");
-	} else if (toolName === "get_cricket_match_commentary") {
-		header = "Cricket Commentary";
+		detail = [md?.matchDesc, md?.status].filter(Boolean).join(" · ");
 	}
 
 	return (
 		<ChainOfThoughtStep
 			last={last}
 			icon={Trophy}
-			label={
-				<span className="text-[15px] font-semibold text-foreground">
-					{header}
-				</span>
-			}
-			open
+			iconNode={active && !loading ? <Live /> : undefined}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
+			{detail && (
+				<div className="text-muted-foreground text-xs">{detail}</div>
+			)}
 			{loading ? (
 				<div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
 					Fetching…
@@ -842,7 +978,8 @@ const WMO: Record<number, { label: string; icon: LucideIcon }> = {
 	99: { label: "Thunderstorm, hail", icon: CloudLightning },
 };
 
-function WeatherStep({ group, last }: StepProps) {
+function WeatherStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const data = extractToolPartData(group.parts[0])!;
 	const o = (data.output ?? {}) as Record<string, any>;
 	const loading = !isPartDone(group.parts[0]);
@@ -870,12 +1007,11 @@ function WeatherStep({ group, last }: StepProps) {
 		<ChainOfThoughtStep
 			last={last}
 			icon={CloudSun}
-			label={
-				<span className="text-[15px] font-semibold text-foreground">
-					Weather{location ? ` · ${location}` : ""}
-				</span>
-			}
-			open
+			iconNode={active && !loading ? <Live /> : undefined}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			{loading ? (
 				<div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
@@ -895,7 +1031,7 @@ function WeatherStep({ group, last }: StepProps) {
 								: "--"}
 						</div>
 						<div className="mt-1 text-xs text-muted-foreground">
-							{cond.label}
+							{[cond.label, location].filter(Boolean).join(" · ")}
 						</div>
 					</div>
 					<div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
@@ -930,7 +1066,8 @@ function fmtPrice(n: number): string {
 	return `$${n.toPrecision(3)}`;
 }
 
-function CryptoPriceStep({ group, last }: StepProps) {
+function CryptoPriceStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const data = extractToolPartData(group.parts[0])!;
 	const o = (data.output ?? {}) as Record<string, any>;
 	const loading = !isPartDone(group.parts[0]);
@@ -939,12 +1076,11 @@ function CryptoPriceStep({ group, last }: StepProps) {
 		<ChainOfThoughtStep
 			last={last}
 			icon={BarChart3}
-			label={
-				<span className="text-[15px] font-semibold text-foreground">
-					Crypto Prices
-				</span>
-			}
-			open
+			iconNode={active && !loading ? <Live /> : undefined}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			{loading ? (
 				<div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
@@ -1025,7 +1161,8 @@ function fearGreedMeta(value: number): {
 	return { label: "Extreme Greed", color: "text-success", pct: value };
 }
 
-function FearGreedStep({ group, last }: StepProps) {
+function FearGreedStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const data = extractToolPartData(group.parts[0])!;
 	const o = (data.output ?? {}) as Record<string, unknown>;
 	const loading = !isPartDone(group.parts[0]);
@@ -1037,12 +1174,11 @@ function FearGreedStep({ group, last }: StepProps) {
 		<ChainOfThoughtStep
 			last={last}
 			icon={BarChart3}
-			label={
-				<span className="text-[15px] font-semibold text-foreground">
-					Fear &amp; Greed Index
-				</span>
-			}
-			open
+			iconNode={active && !loading ? <Live /> : undefined}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			{loading ? (
 				<div className="rounded-xl border border-border/50 bg-card px-4 py-3 text-muted-foreground text-xs shadow-sm">
@@ -1081,7 +1217,8 @@ function FearGreedStep({ group, last }: StepProps) {
 	);
 }
 
-function DatetimeStep({ group, last }: StepProps) {
+function DatetimeStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const part = group.parts[0];
 	const { datetime } = listResultsFor(part);
 	// Two-line display: "Sunday, Aug 24" over "10:32:05 AM IST"
@@ -1114,12 +1251,11 @@ function DatetimeStep({ group, last }: StepProps) {
 		<ChainOfThoughtStep
 			last={last}
 			icon={Clock}
-			label={
-				<span className="text-[15px] font-semibold text-foreground">
-					Date &amp; Time
-				</span>
-			}
-			open
+			iconNode={active && !isPartDone(part) ? <Live /> : undefined}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			<div className="rounded-xl border border-border/50 bg-card px-4 py-3 shadow-sm">
 				{dateLine ? (
@@ -1144,6 +1280,7 @@ function DatetimeStep({ group, last }: StepProps) {
 // ── Memory card ───────────────────────────────────────────────────────────────
 
 function MemoryStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
 	const data = extractToolPartData(group.parts[0])!;
 	const input = (data.input ?? {}) as Record<string, unknown>;
@@ -1159,17 +1296,10 @@ function MemoryStep({ group, last, active }: StepProps) {
 			last={last}
 			icon={Brain}
 			iconNode={live ? <Live /> : undefined}
-			label={
-				<span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
-					<span className="shrink-0">{isAdd ? "Remembered" : "Forgotten"}</span>
-					{subject && (
-						<span className="truncate font-normal text-muted-foreground text-xs">
-							{subject}
-						</span>
-					)}
-				</span>
-			}
-			defaultOpen={active}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			{loading ? (
 				<div className="text-muted-foreground text-xs">
@@ -1180,8 +1310,15 @@ function MemoryStep({ group, last, active }: StepProps) {
 					{data.errorText || "Memory update failed."}
 				</div>
 			) : (
-				<div className="text-xs text-muted-foreground">
-					{isAdd ? "Saved to your profile." : "Removed from your profile."}
+				<div className="space-y-1 text-xs text-muted-foreground">
+					{subject && (
+						<div className="whitespace-pre-wrap text-foreground/80">
+							{subject}
+						</div>
+					)}
+					<div>
+						{isAdd ? "Saved to your profile." : "Removed from your profile."}
+					</div>
 				</div>
 			)}
 		</ChainOfThoughtStep>
@@ -1189,34 +1326,17 @@ function MemoryStep({ group, last, active }: StepProps) {
 }
 
 function McpStep({ group, last, active }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const live = Boolean(active) && group.parts.some((p) => !isPartDone(p));
-	const data = extractToolPartData(group.parts[0])!;
-	const input = data.input as Record<string, unknown> | undefined;
-	const output = data.output as Record<string, unknown> | undefined;
-	// Prefer the connector's display name from the tool output; the input only
-	// carries the raw server id.
-	const name =
-		String(output?.name ?? "") || String(input?.id ?? input?.serverId ?? "");
-	const loading = !isPartDone(group.parts[0]);
-
 	return (
 		<ChainOfThoughtStep
 			last={last}
 			icon={Puzzle}
 			iconNode={live ? <Live /> : undefined}
-			label={
-				<span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-foreground">
-					<span className="truncate">
-						{loading ? "Loading connector" : "Connector loaded"}
-					</span>
-					{name && (
-						<span className="truncate font-mono text-muted-foreground text-xs">
-							{name}
-						</span>
-					)}
-				</span>
-			}
-			defaultOpen={active}
+			label={<span className="truncate">{shortHeading(group)}</span>}
+			open={userOpen}
+			onOpenChange={setUserOpen}
+			collapsible
 		>
 			<McpStepContent part={group.parts[0]} />
 		</ChainOfThoughtStep>
@@ -1227,6 +1347,12 @@ function McpStepContent({ part }: { part: TimelinePart }) {
 	const data = extractToolPartData(part);
 	if (!data) return null;
 	const loading = !isPartDone(part);
+	const input = data.input as Record<string, unknown> | undefined;
+	const output = data.output as Record<string, unknown> | undefined;
+	// Prefer the connector's display name from the tool output; the input only
+	// carries the raw server id.
+	const name =
+		String(output?.name ?? "") || String(input?.id ?? input?.serverId ?? "");
 	if (loading) {
 		return <div className="text-muted-foreground text-xs">Connecting…</div>;
 	}
@@ -1238,6 +1364,9 @@ function McpStepContent({ part }: { part: TimelinePart }) {
 		.filter(Boolean);
 	return (
 		<div className="space-y-1.5">
+			{name && (
+				<div className="font-mono text-muted-foreground text-xs">{name}</div>
+			)}
 			{tools.length > 0 ? (
 				<div className="flex flex-wrap gap-1.5">
 					{tools.map((t) => (
@@ -1258,13 +1387,23 @@ function McpStepContent({ part }: { part: TimelinePart }) {
 	);
 }
 
-function ReasoningStep({ group, last, active }: StepProps) {
-	const [userOpen, setUserOpen] = useState(() => Boolean(active));
+/**
+ * The opening of a note, as the row's label.
+ *
+ * The label *is* the first line of the thought — truncated, never replaced by a
+ * word like "Notes". A generic word says nothing about what was thought; the
+ * model's own opening sentence does. The full note stays behind the disclosure.
+ */
+function noteLine(text: string): string {
+	const flat = text.replace(/\s+/g, " ").trim();
+	if (!flat) return "";
+	return flat.length > 120 ? `${flat.slice(0, 119).trimEnd()}…` : flat;
+}
+
+function ReasoningStep({ group, last }: StepProps) {
+	const [userOpen, setUserOpen] = useState(false);
 	const open = userOpen;
 	const text = String(group.parts[0].text ?? "").trim();
-	const firstLine = text.split("\n").find(Boolean) ?? "Thinking";
-	const narrated =
-		firstLine.length > 90 ? `${firstLine.slice(0, 90).trimEnd()}…` : firstLine;
 	return (
 		<ChainOfThoughtStep
 			last={last}
@@ -1274,16 +1413,22 @@ function ReasoningStep({ group, last, active }: StepProps) {
 			// produced — it is never the thing currently waiting. It used to
 			// render `<Live />` while `active`, which is why one turn could show
 			// three separate loaders (header, this row, and the tail).
-			label={active ? "Thinking" : narrated}			labelMuted
+			label={
+				<span className="truncate">
+					{text ? noteLine(text) : "Thinking"}
+				</span>
+			}
+			labelMuted
 			open={open}
 			onOpenChange={setUserOpen}
 			collapsible={Boolean(text)}
 		>
 			{text && (
 				// A note in the margin, not body copy: no italic (the model's words
-				// are not emphasis), muted, and capped so it never competes with the
-				// answer underneath.
-				<div className="max-w-[68ch] whitespace-pre-wrap text-muted-foreground text-xs leading-5">
+				// are not emphasis), muted, and short. A reasoning trace can run for
+				// pages; the row is a glimpse of it, so the body is capped to a few
+				// lines and scrolls rather than pushing the answer off screen.
+				<div className="max-h-24 w-full overflow-y-auto whitespace-pre-wrap text-muted-foreground text-xs leading-5 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border">
 					{text}
 				</div>
 			)}
@@ -1381,16 +1526,13 @@ function CodeModeStep({ group, last, active }: StepProps) {
 						onClick={() => setDialogOpen(true)}
 						className="flex w-full min-w-0 items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<span className="truncate">
-							{done ? "Ran program" : "Running program"}
-						</span>
+						<span className="truncate">{shortHeading(group)}</span>
 						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 							{n} tool call{n === 1 ? "" : "s"}
 						</span>
 					</button>
 				}
 				collapsible={cardCalls.length > 0}
-				defaultOpen
 			>
 				<div className="flex flex-col gap-2">
 					{cardCalls.map((call, i) => (
@@ -1511,9 +1653,8 @@ function McpToolStep({ group, last, active }: StepProps) {
 	const data = extractToolPartData(group.parts[0]);
 	const [userOpen, setUserOpen] = useState(false);
 	const toolName = data?.toolName ?? "";
-	const split = toolName.startsWith("mcp_") ? toolName.slice(4).split(/_(.*)/s) : null;
-	const slug = split?.[0] ?? "connector";
-	const tool = split?.[1] ?? toolName;
+	const split = splitMcpToolName(toolName);
+	const slug = split?.slug ?? "connector";
 	const done = isPartDone(group.parts[0]);
 	const failed = data?.state === "output-error";
 
@@ -1522,18 +1663,12 @@ function McpToolStep({ group, last, active }: StepProps) {
 			last={last}
 			icon={Puzzle}
 			iconNode={active && !done ? <Live /> : undefined}
-			label={
-				<span className="flex min-w-0 items-center gap-2">
-					<span className="shrink-0 text-muted-foreground text-xs capitalize">
-						{slug}
-					</span>
-					<span className="truncate font-mono text-sm">{tool}</span>
-				</span>
-			}
+			label={<span className="truncate">{shortHeading(group)}</span>}
 			open={userOpen}
 			onOpenChange={setUserOpen}
 			collapsible
 		>
+			<div className="text-muted-foreground text-xs capitalize">{slug}</div>
 			{data?.input !== undefined && (
 				<pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/60 p-2 font-mono text-[11px]">
 					{JSON.stringify(data.input, null, 2)}
@@ -1569,7 +1704,7 @@ function GenericStep({ group, last, active }: StepProps) {
 			last={last}
 			icon={Wrench}
 			iconNode={active && !done ? <Live /> : undefined}
-			label={<span className="truncate font-mono">{data?.toolName ?? "tool"}</span>}
+			label={<span className="truncate">{shortHeading(group)}</span>}
 			open={userOpen}
 			onOpenChange={setUserOpen}
 			collapsible
@@ -1645,22 +1780,12 @@ export function ToolTimeline({
 	);
 	const isLoadingAny = groups.some((g) => g.parts.some((p) => !isPartDone(p)));
 	const working = isStreaming || isLoadingAny;
-	// Decouple the controlled `open` from the derived `working` flag: feeding a
-	// value that changes every render into the controlled collapsible (via
-	// useControllableState) makes it call onOpenChange -> setUserOpen -> new open
-	// -> render -> loop. Instead, auto-open ONCE when work begins, then hand
-	// control to the user so the controlled prop stays stable.
-	const [userOpen, setUserOpen] = useState<boolean>(false);
-	const wasWorking = useRef(false);
-	const setOpen = useCallback((v: boolean) => setUserOpen(v), []);
-	useEffect(() => {
-		if (working && !wasWorking.current) {
-			setUserOpen(true);
-			wasWorking.current = true;
-		} else if (!working) {
-			wasWorking.current = false;
-		}
-	}, [working]);
+	// Collapsed by default, always — including while the turn is streaming.
+	// This used to auto-open the moment work began, which meant a live turn
+	// unrolled every step at full size and pushed the answer off screen. The
+	// rows carry their own headings and the header carries a peek; the details
+	// are one click away and stay the user's call.
+	const [open, setOpen] = useState(false);
 
 	if (groups.length === 0) {
 		if (!isStreaming) return null;
@@ -1670,8 +1795,6 @@ export function ToolTimeline({
 			</div>
 		);
 	}
-
-	const open = userOpen;
 
 	const doneCount = groups.filter((g) => g.parts.every(isPartDone)).length;
 	const currentGroup = [...groups]
@@ -1684,11 +1807,12 @@ export function ToolTimeline({
 	) : (
 		<HeaderIcon className="size-4 shrink-0 text-muted-foreground" />
 	);
-	const summary = working
-		? `${doneCount}/${groups.length} steps`
-		: summarize(groups).join(" · ");
-	const headerLabel = working
-		? `${ACTION_BY_KIND[currentGroup?.kind ?? "other"]}…`
+	// A peek, not a summary: while work runs it says what is running right now;
+	// once done it says the one thing the turn found, so the collapsed header
+	// answers "what happened" without opening anything.
+	const summary = summarize(groups).join(" · ");
+	const peek = working
+		? `${ACTION_BY_KIND[currentGroup?.kind ?? "other"]}… ${doneCount}/${groups.length}`
 		: summary;
 
 	return (
@@ -1705,7 +1829,7 @@ export function ToolTimeline({
 				icon={headerIcon}
 			>
 				<span className="flex min-w-0 items-center gap-2">
-					<span className="truncate">{headerLabel}</span>
+					<span className="truncate">{peek}</span>
 					{working && <KindPills groups={groups} />}
 				</span>
 			</ChainOfThoughtHeader>

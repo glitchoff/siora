@@ -109,6 +109,20 @@ export type ChainOfThoughtStepProps = Omit<ComponentProps<"div">, "onChange"> & 
   /** Fully replaces the rendered icon (e.g. a live loader). */
   iconNode?: ReactNode;
   label: ReactNode;
+  /**
+   * One short line of the concrete result — a count, an amount, the opening of
+   * a note. Rendered muted beside the label while collapsed and hidden once the
+   * row opens, where the real body takes over. It never replaces the label: the
+   * label says what ran, the peek says what came back.
+   */
+  peek?: ReactNode;
+  /**
+   * Content that survives collapsing: the result itself, not the plumbing.
+   * A poster card or a stat is what the reader came for, so it sits below the
+   * row whether or not the row is open. The disclosure holds the arguments,
+   * the raw output and the trace.
+   */
+  aside?: ReactNode;
   description?: ReactNode;
   status?: "complete" | "active" | "pending";
   /** Omit the connector on the final step so the rail ends cleanly. */
@@ -134,6 +148,8 @@ export const ChainOfThoughtStep = memo(
     icon: Icon = DotIcon,
     iconNode,
     label,
+    peek,
+    aside,
     description,
     status = "complete",
     last = false,
@@ -169,7 +185,11 @@ export const ChainOfThoughtStep = memo(
       >
         <CollapsibleTrigger
           className={cn(
-            "group/step flex w-full max-w-full items-start gap-2 text-left transition-colors outline-none",
+            // The header row is narrow: it hugs its label and peek, so a row
+            // reads as a caption, not a table header. The content below it is
+            // full width — a note, a poster grid or a result list is the thing
+            // the reader came for and must not be squeezed to a caption's width.
+            "group/step flex w-fit max-w-full items-start gap-2 text-left transition-colors outline-none",
             canCollapse && "cursor-pointer",
             labelMuted
               ? "text-muted-foreground hover:text-foreground"
@@ -179,11 +199,16 @@ export const ChainOfThoughtStep = memo(
           <span className="relative mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
             {iconNode ?? <Icon className="size-4" />}
           </span>
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <span className="min-w-0 shrink truncate">{label}</span>
+          {peek != null && !isOpen && (
+            <span className="min-w-0 shrink truncate font-normal text-muted-foreground/80 text-xs tabular-nums">
+              {peek}
+            </span>
+          )}
           {canCollapse && (
             <ChevronDownIcon
               className={cn(
-                "size-4 shrink-0 text-muted-foreground/60 transition-transform",
+                "mt-0.5 size-4 shrink-0 text-muted-foreground/60 transition-transform",
                 isOpen ? "rotate-180" : "rotate-0"
               )}
             />
@@ -195,7 +220,9 @@ export const ChainOfThoughtStep = memo(
           <div className="absolute top-6 -bottom-3 left-2 -mx-px w-px bg-border" />
         )}
 
-        <div className="min-w-0 space-y-2 pl-6">
+        {/* Content is full width. The header above it is the only narrow part. */}
+        <div className="w-full min-w-0 space-y-2 pl-6">
+          {aside != null && <div className="mt-2">{aside}</div>}
           {description && (
             <div className="mt-2 text-muted-foreground text-xs">
               {description}
@@ -203,7 +230,7 @@ export const ChainOfThoughtStep = memo(
           )}
           <CollapsibleContent
             className={cn(
-              "mt-2 space-y-2",
+              "mt-2 w-full space-y-2",
               "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=open]:animate-in"
             )}
           >
