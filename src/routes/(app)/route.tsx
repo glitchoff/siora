@@ -49,6 +49,17 @@ function AppGroupLayout() {
   // between pages feel like a reload rather than a content swap.
   const waitForSession = loading && !isNewChat && !isSessionFree
 
+  // A note framed inside the chat pane must not draw the app shell. The pane is
+  // already inside `(app)`, so rendering the sidebar, header and command bar
+  // again produced a visibly duplicated sidebar and a second header inside the
+  // iframe. `?embed=1` means "you are a document inside someone else's chrome".
+  //
+  // Read from the router's location, not `window`: this runs during SSR too, and
+  // a `typeof window` branch would mismatch on hydration.
+  if (new URLSearchParams(location.searchStr ?? '').get('embed') === '1') {
+    return <Outlet />
+  }
+
   return (
     <SidebarProvider
       className={cn(

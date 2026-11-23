@@ -17,6 +17,7 @@ import {
   DownloadSimple,
   Trash,
   CaretDown,
+  CaretRight,
   ChatCircle,
   PencilLine,
   CheckCircle,
@@ -54,6 +55,27 @@ const BLOCK_MENU: { type: string; label: string; hint: string }[] = [
   { type: 'quote', label: 'Quote', hint: 'A pull quote' },
   { type: 'divider', label: 'Divider', hint: 'A horizontal rule' },
 ]
+
+/**
+ * The heading that owns the block at `index`, or null when no heading precedes
+ * it. Walking backwards, the first heading found owns the block only if no
+ * heading of equal or higher rank (a smaller `level` number) sits between them —
+ * otherwise the block belongs to that outer section.
+ */
+function ownerHeading(blocks: Block[], index: number): { id: string; level: number } | null {
+  let owner: { id: string; level: number } | null = null
+  for (let i = index - 1; i >= 0; i--) {
+    const b = blocks[i]
+    if (b.type !== 'heading') continue
+    if (!owner) {
+      owner = { id: b.id, level: b.level }
+      continue
+    }
+    // A heading outside the current section's rank becomes the new owner.
+    if (b.level < owner.level) owner = { id: b.id, level: b.level }
+  }
+  return owner
+}
 
 function makeBlock(type: string): Block {
   const id = newBlockId()
@@ -130,6 +152,17 @@ export default function NoteEditorPage() {
   const [savedAt, setSavedAt] = useState<Date | null>(null)
   const [comments, setComments] = useState<CommentRow[]>([])
   const [railOpen, setRailOpen] = useState(false)
+  /** Heading ids whose sections are folded away. Not persisted: collapsing is a
+   *  reading aid for this visit, not part of the document. */
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+
+  const toggleCollapse = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [insertOpen, setInsertOpen] = useState(false)
@@ -298,10 +331,13 @@ export default function NoteEditorPage() {
   return (
     <div className="flex h-full min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* header */}
-        <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border/40 px-2 md:px-4">
-          {!embedded && <MobileSidebarTrigger className="static md:hidden" />}
-          {!embedded && (
+        {/* The header is omitted when embedded. The pane above this iframe
+            already draws the switcher, title, export and close — a second row
+            inside the frame was a visibly duplicated header. Comment moves to
+            the pane header too, driven over postMessage. */}
+        {!embedded && (
+          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border/40 px-2 md:px-4">
+            <MobileSidebarTrigger className="static md:hidden" />
             <Link
               to="/chats"
               className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -309,7 +345,6 @@ export default function NoteEditorPage() {
             >
               <ArrowLeft className="size-4" />
             </Link>
-          )}
           <input
             value={title}
             onChange={(e) => {
@@ -377,7 +412,8 @@ export default function NoteEditorPage() {
               </>
             )}
           </div>
-        </div>
+          </div>
+        )}
 
         {/* No tab strip. A note is one continuous document: tabs added a second
             axis of navigation for content that already reads top to bottom, and
@@ -387,29 +423,55 @@ export default function NoteEditorPage() {
 
         {/* document */}
         <div className="thin-scrollbar flex-1 overflow-y-auto">
-          <article data-note-body className="mx-auto w-full max-w-3xl px-4 pb-40 pt-8 md:px-8 md:pt-12">
+          <article data-note-body className="group/note mx-auto w-full max-w-3xl px-4 pb-40 pt-8 md:px-8 md:pt-12">
             <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-foreground md:text-[2.2rem]">{title || 'Untitled'}</h1>
             {note.byline && <p className="mt-2 text-sm italic text-muted-foreground">{note.byline}</p>}
 
             <div className="mt-5 space-y-1">
-              {tab?.blocks.map((b) => (
-                <div
-                  key={b.id}
-                  onClick={() => setActiveBlockId(b.id)}
-                  className={cn(activeBlockId === b.id && railOpen && 'rounded-md ring-1 ring-primary/20')}
-                >
-                  <BlockView
-                    block={b}
-                    onChange={(next) => updateBlock(b.id, next)}
-                    onDelete={() => deleteBlock(b.id)}
-                    onComment={() => {
-                      setActiveBlockId(b.id)
-                      setRailOpen(true)
-                    }}
-                    commentCount={commentCountByBlock.get(b.id) ?? 0}
-                  />
-                </div>
-              ))}
+              {tab?.blocks.map((b, i) => {
+                // A heading owns every block after it until the next heading of
+                // equal or higher rank. Collapsing hides those, so a long note
+                // can be skimmed by section instead of scrolled.
+                const owner = ownerHeading(tab.blocks, i)
+                if (owner && collapsed.has(owner.id)) return null
+                const isHeading = b.type === 'heading'
+                const sectionOpen = !collapsed.has(b.id)
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => setActiveBlockId(b.id)}
+                    className={cn(activeBlockId === b.id && railOpen && 'rounded-md ring-1 ring-primary/20')}
+                  >
+                    {isHeading && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleCollapse(b.id)
+                        }}
+                        aria-label={sectionOpen ? 'Collapse section' : 'Expand section'}
+                        className="mr-1 inline-flex size-5 -translate-y-px items-center justify-center rounded text-muted-foreground/60 opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/note:opacity-100"
+                      >
+                        {sectionOpen ? (
+                          <CaretDown className="size-3" weight="bold" />
+                        ) : (
+                          <CaretRight className="size-3" weight="bold" />
+                        )}
+                      </button>
+                    )}
+                    <BlockView
+                      block={b}
+                      onChange={(next) => updateBlock(b.id, next)}
+                      onDelete={() => deleteBlock(b.id)}
+                      onComment={() => {
+                        setActiveBlockId(b.id)
+                        setRailOpen(true)
+                      }}
+                      commentCount={commentCountByBlock.get(b.id) ?? 0}
+                    />
+                  </div>
+                )
+              })}
             </div>
 
             {tab && tab.blocks.length === 0 && (
