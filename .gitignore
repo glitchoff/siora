@@ -18,6 +18,9 @@ todos.json
 .env.prod
 .env.production
 .env.staging
+# Local agent login key (scripts/agent-login.mjs). Contains a live session
+# cookie — never commit it.
+.env.agent
 !.env.example
 
 
