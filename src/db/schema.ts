@@ -751,7 +751,27 @@ export const notes = pgTable(
     byline: text("byline"),
     /** NoteDoc: NoteTab[] with blocks. See src/lib/notes/blocks.ts. */
     doc: jsonb("doc").notNull().default(sql`'[]'::jsonb`),
-    /** The thread that created it, when one did. Provenance only, no FK. */
+    /**
+     * R2 object key for the note's markdown source.
+     *
+     * A note is an `.md` file: the markdown is the portable artefact the user
+     * can open in any editor, and R2 is where it lives. The `doc` column is the
+     * structured mirror the editor and the model read, kept in step with it.
+     * Nullable for rows that predate this column.
+     */
+    r2Key: text("r2_key"),
+    /**
+     * The thread this note belongs to. **This is the access boundary.**
+     *
+     * A note is scoped per thread, not per user: the model sees only the notes
+     * created in the conversation it is in, so a new chat starts clean and one
+     * conversation's documents never leak into another's context. Nullable
+     * only for rows that predate this column.
+     */
+    threadId: text("thread_id").references(() => threads.id, {
+      onDelete: "cascade",
+    }),
+    /** Legacy provenance column, superseded by `threadId`. */
     sourceThreadId: text("source_thread_id"),
     icon: text("icon"),
     pinned: boolean("pinned").notNull().default(false),

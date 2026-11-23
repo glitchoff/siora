@@ -4,7 +4,6 @@ import {
   CalendarClockIcon,
   FilesIcon,
   MessagesSquareIcon,
-  NotebookTextIcon,
   PencilIcon,
   PuzzleIcon,
   ScrollTextIcon,
@@ -53,7 +52,6 @@ const ThreadListSkeleton = () => (
 
 const NAV_ITEMS = [
   { label: 'Chats', to: '/chats', icon: MessagesSquareIcon },
-  { label: 'Notes', to: '/notes', icon: NotebookTextIcon },
   { label: 'Files', to: '/files', icon: FilesIcon },
   ...(isFeatureEnabled('agents')
     ? [{ label: 'Agents', to: '/agents', icon: BotIcon }]

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyPatch,
+  applyStrReplace,
   blockPreview,
   docForModel,
   docToMarkdown,
   findBlock,
+  findText,
   outlineBlocks,
   parseBlock,
   parseDoc,
@@ -194,6 +196,121 @@ describe('parseDoc', () => {
     expect(d[0].title).toBe('Untitled')
     expect(d[0].id).toBeTruthy()
     expect(d[0].blocks).toHaveLength(1)
+  })
+})
+
+describe('applyStrReplace', () => {
+  it('replaces exact text in a text block', () => {
+    const r = applyStrReplace(doc(), [{ oldText: 'Hello **world**', newText: 'Hello there' }])
+    expect(r.ok).toBe(true)
+    expect(r.doc[0].blocks[1]).toMatchObject({ id: 'b2', text: 'Hello there' })
+  })
+
+  it('leaves every other block untouched', () => {
+    const r = applyStrReplace(doc(), [{ oldText: 'Hello **world**', newText: 'x' }])
+    expect(r.doc[0].blocks[0]).toMatchObject({ id: 'b1', text: 'Intro' })
+  })
+
+  it('applies several replacements in one call', () => {
+    const r = applyStrReplace(doc(), [
+      { oldText: 'Intro', newText: 'Introduction' },
+      { oldText: 'Hello **world**', newText: 'Hi' },
+    ])
+    expect(r.ok).toBe(true)
+    expect(r.changed).toHaveLength(2)
+    expect(r.doc[0].blocks[0]).toMatchObject({ text: 'Introduction' })
+    expect(r.doc[0].blocks[1]).toMatchObject({ text: 'Hi' })
+  })
+
+  it('fails when the text is not found', () => {
+    const r = applyStrReplace(doc(), [{ oldText: 'nope', newText: 'x' }])
+    expect(r.ok).toBe(false)
+    expect(r.error).toContain('not found')
+  })
+
+  it('refuses an ambiguous match rather than guessing', () => {
+    const d = doc()
+    ;(d[0].blocks as any[]).push({ id: 'b3', type: 'text', text: 'Intro again' })
+    const r = applyStrReplace(d, [{ oldText: 'Intro', newText: 'X' }])
+    expect(r.ok).toBe(false)
+    expect(r.error).toContain('2 times')
+  })
+
+  it('replaces every occurrence when all is set', () => {
+    const d = doc()
+    ;(d[0].blocks as any[]).push({ id: 'b3', type: 'text', text: 'Intro again' })
+    const r = applyStrReplace(d, [{ oldText: 'Intro', newText: 'X', all: true }])
+    expect(r.ok).toBe(true)
+    expect(r.doc[0].blocks[0]).toMatchObject({ text: 'X' })
+    expect(r.doc[0].blocks[2]).toMatchObject({ text: 'X again' })
+  })
+
+  it('replaces inside table cells but not chips', () => {
+    const d: NoteDoc = [
+      {
+        id: 't',
+        title: 'Tab 1',
+        depth: 0,
+        blocks: [
+          {
+            id: 'tb',
+            type: 'table',
+            header: ['A'],
+            rows: [[{ text: 'old value' }, { text: '', chip: { label: 'old value', tone: 'success' } }]],
+          } as never,
+        ],
+      },
+    ]
+    const r = applyStrReplace(d, [{ oldText: 'old value', newText: 'new value' }])
+    expect(r.ok).toBe(true)
+    const row = (r.doc[0].blocks[0] as any).rows[0]
+    expect(row[0].text).toBe('new value')
+    expect(row[1].chip.label).toBe('old value')
+  })
+
+  it('replaces in list items and task text', () => {
+    const d: NoteDoc = [
+      {
+        id: 't',
+        title: 'Tab 1',
+        depth: 0,
+        blocks: [
+          { id: 'l', type: 'list', ordered: false, items: ['alpha', 'beta'] },
+          { id: 'k', type: 'tasks', items: [{ text: 'alpha', done: false }] },
+        ],
+      },
+    ]
+    const r = applyStrReplace(d, [{ oldText: 'alpha', newText: 'gamma', all: true }])
+    expect(r.ok).toBe(true)
+    expect((r.doc[0].blocks[0] as any).items[0]).toBe('gamma')
+    expect((r.doc[0].blocks[1] as any).items[0].text).toBe('gamma')
+  })
+
+  it('removes a text block emptied by the replacement', () => {
+    const d: NoteDoc = [
+      { id: 't', title: 'Tab 1', depth: 0, blocks: [{ id: 'x', type: 'text', text: 'only text' }] },
+    ]
+    const r = applyStrReplace(d, [{ oldText: 'only text', newText: '' }])
+    expect(r.ok).toBe(true)
+    expect(r.doc[0].blocks).toHaveLength(0)
+  })
+
+  it('does not mutate the input', () => {
+    const before = doc()
+    applyStrReplace(before, [{ oldText: 'Intro', newText: 'X' }])
+    expect(before[0].blocks[0]).toMatchObject({ text: 'Intro' })
+  })
+})
+
+describe('findText', () => {
+  it('returns the blocks containing the text', () => {
+    const hits = findText(doc(), 'Hello')
+    expect(hits).toHaveLength(1)
+    expect(hits[0].blockId).toBe('b2')
+  })
+
+  it('returns nothing for absent text', () => {
+    expect(findText(doc(), 'zzz')).toHaveLength(0)
   })
 })
 

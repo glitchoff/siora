@@ -9,7 +9,6 @@
  * one files use, so there is one place a document shows up rather than two.
  */
 import { FileText, CircleNotch, ArrowSquareOut, ListBullets, PencilLine } from '@phosphor-icons/react'
-import { Link } from '@tanstack/react-router'
 import { registerToolRenderer, type ToolPartData } from '#/lib/ai/tool-registry'
 import { useFilePreviewStore } from '#/lib/stores/file-preview'
 import { useChatStore } from '#/lib/stores/chat'
@@ -72,17 +71,33 @@ function NoteCard({
           >
             {isOpen ? 'Close' : 'Open'}
           </button>
-          <Link
-            to="/notes/$id"
-            params={{ id: noteId }}
+          <a
+            href={`/api/notes/${noteId}/export?format=html`}
+            target="_blank"
+            rel="noreferrer"
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Open full page"
+            title="Open as HTML"
           >
             <ArrowSquareOut className="size-3.5" />
-          </Link>
+          </a>
         </div>
       )}
     </div>
+  )
+}
+
+function NoteListRow({ id, title }: { id: string; title: string }) {
+  const toggleNote = useFilePreviewStore((s) => s.toggleNote)
+  const currentId = useChatStore((s) => s.currentId)
+  return (
+    <button
+      type="button"
+      onClick={() => toggleNote({ id, title }, currentId ?? null)}
+      className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] hover:bg-muted"
+    >
+      <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="truncate">{title}</span>
+    </button>
   )
 }
 
@@ -152,15 +167,7 @@ registerToolRenderer('notes_list', ({ part }) => {
       </p>
       <div className="space-y-0.5">
         {[...notes, ...bodyHits].slice(0, 6).map((n) => (
-          <Link
-            key={n.id}
-            to="/notes/$id"
-            params={{ id: n.id }}
-            className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px] hover:bg-muted"
-          >
-            <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="truncate">{n.title}</span>
-          </Link>
+          <NoteListRow key={n.id} id={n.id} title={n.title} />
         ))}
       </div>
     </div>
@@ -176,4 +183,5 @@ registerToolRenderer('notes_comment', ({ part }) => {
     </div>
   )
 })
+
 

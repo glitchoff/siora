@@ -45,8 +45,22 @@ function counts(doc: NoteDoc) {
   return { tabCount: doc.length, blockCount }
 }
 
-export async function listNotes(userId: string, limit = 60): Promise<NoteSummary[]> {
+/**
+ * List a user's notes, optionally narrowed to one thread.
+ *
+ * `threadId` is the access boundary for the model: passed a thread, this
+ * returns only that conversation's documents. Omitted, it lists the whole
+ * library (for a human browsing, not for a turn).
+ */
+export async function listNotes(
+  userId: string,
+  opts: { limit?: number; threadId?: string | null } = {},
+): Promise<NoteSummary[]> {
+  const { limit = 60, threadId } = opts
   const db = await getDb()
+  const where = threadId
+    ? and(eq(notes.userId, userId), eq(notes.threadId, threadId))
+    : eq(notes.userId, userId)
   const rows = await db
     .select({
       id: notes.id,
@@ -59,7 +73,7 @@ export async function listNotes(userId: string, limit = 60): Promise<NoteSummary
       doc: notes.doc,
     })
     .from(notes)
-    .where(eq(notes.userId, userId))
+    .where(where)
     .orderBy(desc(notes.pinned), desc(notes.updatedAt))
     .limit(Math.min(limit, 100))
 
@@ -108,7 +122,8 @@ export async function createNote(
     headings?: string[]
     tabTitle?: string
     icon?: string | null
-    sourceThreadId?: string | null
+    /** The conversation this note belongs to. This is the access boundary. */
+    threadId?: string | null
   },
 ): Promise<{ id: string; title: string }> {
   const db = await getDb()
@@ -129,12 +144,46 @@ export async function createNote(
       byline: input.byline?.slice(0, 400) ?? null,
       icon: input.icon?.slice(0, 8) ?? null,
       doc,
-      sourceThreadId: input.sourceThreadId ?? null,
+      threadId: input.threadId ?? null,
+      sourceThreadId: input.threadId ?? null,
     })
     .returning()
-  return rows[0]
+
+  const created = rows[0]
+  return created
 }
 
+/**
+ * Find-and-replace editing, batched.
+ *
+ * The model's most natural edit primitive: no prior read, exact text, several
+ * edits in one call. `applyStrReplace` enforces uniqueness so an ambiguous
+ * match fails loudly instead of silently changing the wrong paragraph.
+ */
+export async function strReplaceNote(
+  userId: string,
+  id: string,
+  replacements: { oldText: string; newText: string; all?: boolean }[],
+): Promise<{ ok: boolean; changed: string[]; error?: string }> {
+  const note = await getNote(userId, id)
+  if (!note) return { ok: false, changed: [], error: 'note not found' }
+  const { applyStrReplace } = await import('#/lib/notes/blocks')
+  const result = applyStrReplace(note.doc, replacements)
+  if (!result.ok) return { ok: false, changed: result.changed, error: result.error }
+  const wrote = await writeDoc(userId, id, result.doc)
+  if (!wrote) return { ok: false, changed: [], error: 'note not found' }
+  return { ok: true, changed: result.changed }
+}
+
+/**
+ * Write the document. Every mutation path goes through here, which is why there
+ * is exactly one place a note is persisted.
+ *
+ * **Not mirrored to R2.** Claude's own docs are written "through the connector,
+ * not as files" — the record is the document. A `.md` copy would be a second
+ * source of truth that can drift from the one the editor renders, so the export
+ * route derives markdown on demand instead.
+ */
 async function writeDoc(userId: string, id: string, doc: NoteDoc): Promise<boolean> {
   if (payloadBytes(doc) > NOTES_WRITE_CAP_BYTES * 4) {
     throw new Error('note is at its size limit — split it into another note')
@@ -360,7 +409,7 @@ export async function notesIndexForPrompt(
 ): Promise<string | null> {
   const limit = opts.limit ?? 15
   const titleChars = opts.titleChars ?? 60
-  const rows = await listNotes(userId, limit)
+  const rows = await listNotes(userId, { limit })
   if (rows.length === 0) return null
   return rows
     .map((n) => {

@@ -12,10 +12,23 @@ import {
   renameNoteTab,
   saveNoteDoc,
   searchNoteBody,
+  strReplaceNote,
 } from '#/lib/db/notes'
 import { findBlock, NOTES_WRITE_CAP_BYTES, outlineBlocks, parseDoc, payloadBytes } from '#/lib/notes/blocks'
 
-const ctxSchema = z.object({ userId: z.string().nullable().optional() })
+const ctxSchema = z.object({
+  userId: z.string().nullable().optional(),
+  /**
+   * The conversation this turn is in. Notes are scoped to it: the model sees
+   * only the documents created in this chat, so one conversation never leaks
+   * into another's context.
+   */
+  threadId: z.string().nullable().optional(),
+})
+
+function getThreadId(ctx: unknown): string | null {
+  return (ctx as { threadId?: string | null } | undefined)?.threadId ?? null
+}
 type ExecuteOptions = { context?: unknown }
 
 function getUserId(ctx: unknown): string {
@@ -71,13 +84,13 @@ export const notesCreateTool = tool({
   contextSchema: ctxSchema,
   execute: async ({ title, byline, headings, tabTitle }, { context }: ExecuteOptions) => {
     const userId = getUserId(context)
-    const note = await createNote(userId, { title, byline, headings, tabTitle })
+    const threadId = getThreadId(context)
+    const note = await createNote(userId, { title, byline, headings, tabTitle, threadId })
     return {
       ok: true,
       noteId: note.id,
       title: note.title,
-      url: `/notes/${note.id}`,
-      note: 'Open this for the user. Now fill it section by section with notes_append.',
+      note: 'The note is open in the side pane. Now fill it section by section with notes_append.',
     }
   },
 })
@@ -197,7 +210,7 @@ export const notesListTool = tool({
   contextSchema: ctxSchema,
   execute: async ({ query, limit }, { context }: ExecuteOptions) => {
     const userId = getUserId(context)
-    const rows = await listNotes(userId, limit ?? 25)
+    const rows = await listNotes(userId, { limit: limit ?? 25, threadId: getThreadId(context) })
     const q = query?.trim().toLowerCase()
     const matched = q
       ? rows.filter(
@@ -276,12 +289,62 @@ export const notesReplaceDocTool = tool({
   },
 })
 
+export const notesStrReplaceTool = tool({
+  description:
+    'Edit a document by finding exact text and putting different text. This is the easiest way to change a document: no prior read needed, ' +
+    'and it is precise because the text must match exactly. Pass several replacements in one call to make many edits at once. ' +
+    'A match must be UNIQUE — if the text appears more than once you get an error telling you so, so quote more surrounding text ' +
+    'to make it unique, or pass all: true to change every occurrence. Only prose-bearing fields are touched (text, headings, list items, ' +
+    'table cell text, latex, captions) — chart data and chips are structured and are not modified by this.',
+  inputSchema: z.object({
+    noteId: z.string(),
+    replacements: z
+      .array(
+        z.object({
+          oldText: z.string().describe('Exact text currently in the document.'),
+          newText: z.string().describe('What to put there. Empty string deletes the text.'),
+          all: z.boolean().optional().describe('Replace every occurrence instead of requiring uniqueness.'),
+        }),
+      )
+      .min(1)
+      .describe('One or more replacements, applied in order.'),
+  }),
+  contextSchema: ctxSchema,
+  execute: async ({ noteId, replacements }, { context }: ExecuteOptions) => {
+    const userId = getUserId(context)
+    const r = await strReplaceNote(userId, noteId, replacements)
+    return r
+  },
+})
+
+/** Find text in a note — the search half of string-replace editing. */
+export const notesFindTool = tool({
+  description:
+    'Find text in a document. Returns the blocks that contain it, with their ids and a short preview. Use before a string replace when you are ' +
+    'not sure of the exact wording, or to check whether the text exists at all.',
+  inputSchema: z.object({
+    noteId: z.string(),
+    query: z.string(),
+  }),
+  contextSchema: ctxSchema,
+  execute: async ({ noteId, query }, { context }: ExecuteOptions) => {
+    const userId = getUserId(context)
+    const note = await getNote(userId, noteId)
+    if (!note) return { ok: false, error: 'note not found' }
+    const { findText } = await import('#/lib/notes/blocks')
+    const hits = findText(note.doc, query)
+    return { ok: true, matches: hits, note: hits.length === 0 ? 'No match. The text may differ in wording or punctuation.' : undefined }
+  },
+})
+
 /** Every notes tool, for registration and for the code-mode host map. */
 export const NOTES_TOOLS = {
   notes_create: notesCreateTool,
   notes_outline: notesOutlineTool,
   notes_append: notesAppendTool,
   notes_patch: notesPatchTool,
+  notes_str_replace: notesStrReplaceTool,
+  notes_find: notesFindTool,
   notes_read: notesReadTool,
   notes_tabs: notesTabsTool,
   notes_list: notesListTool,

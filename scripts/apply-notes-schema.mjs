@@ -27,9 +27,14 @@ const statements = [
     "icon" text,
     "pinned" boolean DEFAULT false NOT NULL,
     "revision" integer DEFAULT 1 NOT NULL,
+    "thread_id" text,
+    "r2_key" text,
     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT now() NOT NULL
   )`,
+  `ALTER TABLE "notes" ADD COLUMN IF NOT EXISTS "thread_id" text`,
+  `ALTER TABLE "notes" ADD COLUMN IF NOT EXISTS "r2_key" text`,
+  `CREATE INDEX IF NOT EXISTS "notes_thread_id_idx" ON "notes" ("thread_id")`,
   `CREATE TABLE IF NOT EXISTS "note_comments" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "note_id" uuid NOT NULL,

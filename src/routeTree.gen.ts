@@ -52,8 +52,6 @@ import { Route as appAgentsManageRouteImport } from './routes/(app)/agents/manag
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
-import { Route as appNotesIndexRouteImport } from './routes/(app)/notes/index'
-import { Route as appNotesIdRouteImport } from './routes/(app)/notes/$id'
 import { Route as appSchedulesIndexRouteImport } from './routes/(app)/schedules/index'
 import { Route as appSchedulesNewRouteImport } from './routes/(app)/schedules/new'
 import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/index'
@@ -334,16 +332,6 @@ const appAppsSlugRoute = appAppsSlugRouteImport.update({
 const appCIndexRoute = appCIndexRouteImport.update({
   id: '/c/',
   path: '/c/',
-  getParentRoute: () => appRouteRoute,
-} as any)
-const appNotesIndexRoute = appNotesIndexRouteImport.update({
-  id: '/notes/',
-  path: '/notes/',
-  getParentRoute: () => appRouteRoute,
-} as any)
-const appNotesIdRoute = appNotesIdRouteImport.update({
-  id: '/notes/$id',
-  path: '/notes/$id',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appSchedulesIndexRoute = appSchedulesIndexRouteImport.update({
@@ -731,7 +719,6 @@ export interface FileRoutesByFullPath {
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
-  '/notes/$id': typeof appNotesIdRoute
   '/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -768,7 +755,6 @@ export interface FileRoutesByFullPath {
   '/agents/': typeof appAgentsIndexRoute
   '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
-  '/notes/': typeof appNotesIndexRoute
   '/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
@@ -839,7 +825,6 @@ export interface FileRoutesByTo {
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
-  '/notes/$id': typeof appNotesIdRoute
   '/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -876,7 +861,6 @@ export interface FileRoutesByTo {
   '/agents': typeof appAgentsIndexRoute
   '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
-  '/notes': typeof appNotesIndexRoute
   '/schedules': typeof appSchedulesIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
@@ -954,7 +938,6 @@ export interface FileRoutesById {
   '/(app)/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
-  '/(app)/notes/$id': typeof appNotesIdRoute
   '/(app)/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -991,7 +974,6 @@ export interface FileRoutesById {
   '/(app)/agents/': typeof appAgentsIndexRoute
   '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
-  '/(app)/notes/': typeof appNotesIndexRoute
   '/(app)/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
@@ -1069,7 +1051,6 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
-    | '/notes/$id'
     | '/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1106,7 +1087,6 @@ export interface FileRouteTypes {
     | '/agents/'
     | '/apps/'
     | '/c/'
-    | '/notes/'
     | '/schedules/'
     | '/admin/design/'
     | '/api/threads/'
@@ -1177,7 +1157,6 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
-    | '/notes/$id'
     | '/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1214,7 +1193,6 @@ export interface FileRouteTypes {
     | '/agents'
     | '/apps'
     | '/c'
-    | '/notes'
     | '/schedules'
     | '/admin/design'
     | '/api/threads'
@@ -1291,7 +1269,6 @@ export interface FileRouteTypes {
     | '/(app)/agents/$agentId'
     | '/(app)/agents/manage'
     | '/(app)/apps/$slug'
-    | '/(app)/notes/$id'
     | '/(app)/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1328,7 +1305,6 @@ export interface FileRouteTypes {
     | '/(app)/agents/'
     | '/(app)/apps/'
     | '/(app)/c/'
-    | '/(app)/notes/'
     | '/(app)/schedules/'
     | '/admin/design/'
     | '/api/threads/'
@@ -1725,20 +1701,6 @@ declare module '@tanstack/react-router' {
       path: '/c'
       fullPath: '/c/'
       preLoaderRoute: typeof appCIndexRouteImport
-      parentRoute: typeof appRouteRoute
-    }
-    '/(app)/notes/': {
-      id: '/(app)/notes/'
-      path: '/notes'
-      fullPath: '/notes/'
-      preLoaderRoute: typeof appNotesIndexRouteImport
-      parentRoute: typeof appRouteRoute
-    }
-    '/(app)/notes/$id': {
-      id: '/(app)/notes/$id'
-      path: '/notes/$id'
-      fullPath: '/notes/$id'
-      preLoaderRoute: typeof appNotesIdRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/schedules/': {
@@ -2278,9 +2240,7 @@ interface appRouteRouteChildren {
   appPricingRoute: typeof appPricingRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
-  appNotesIdRoute: typeof appNotesIdRoute
   appCIndexRoute: typeof appCIndexRoute
-  appNotesIndexRoute: typeof appNotesIndexRoute
   appCIdIndexRoute: typeof appCIdIndexRoute
 }
 
@@ -2293,9 +2253,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appPricingRoute: appPricingRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
-  appNotesIdRoute: appNotesIdRoute,
   appCIndexRoute: appCIndexRoute,
-  appNotesIndexRoute: appNotesIndexRoute,
   appCIdIndexRoute: appCIdIndexRoute,
 }
 

@@ -147,7 +147,6 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
     { id: 'apps', label: 'Apps', href: '/apps', icon: LayoutGrid, keywords: ['apps', 'mcp', 'integrations', 'connections'] },
     { id: 'skills', label: 'Skills', href: '/skills', icon: FilePen, keywords: ['skills', 'sandbox', 'abilities'] },
     { id: 'uploads', label: 'Uploads', href: '/files', icon: Files, keywords: ['uploads', 'files', 'attachments'] },
-    { id: 'notes', label: 'Notes', href: '/notes', icon: FileText, keywords: ['notes', 'docs', 'documents', 'library', 'memos'] },
     { id: 'settings', label: 'Settings', href: '/settings', icon: Settings, keywords: ['settings', 'preferences', 'options'] },
     { id: 'about', label: 'About Siora', href: '/about', icon: Info, keywords: ['about', 'landing', 'features', 'what is', 'siora', 'models'] },
   ]

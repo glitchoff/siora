@@ -596,6 +596,11 @@ export async function prepareChatRequest(
       'notes_read',
       'notes_patch',
       'notes_list',
+      // String-replace is the model's most natural edit: no prior read, exact
+      // text, several edits per call. It must be directly callable or every
+      // small edit costs a code-mode turn.
+      'notes_str_replace',
+      'notes_find',
     ])
     // Sandbox is standalone compute, not a source: its tools stay direct so the
     // file cards, setup flow and background-task cards keep working.

@@ -471,6 +471,176 @@ export function applyPatch(doc: NoteDoc, ops: PatchOp[]): PatchResult {
   return { ok: true, doc: next, changed }
 }
 
+// ---------------------------------------------------------------- find & replace
+
+export interface StrReplace {
+  /** Exact text to find. Must be unique in the document unless `all` is set. */
+  oldText: string
+  /** What to put there. Empty string deletes it. */
+  newText: string
+  /** Replace every occurrence instead of requiring uniqueness. */
+  all?: boolean
+}
+
+export interface StrReplaceResult {
+  ok: boolean
+  doc: NoteDoc
+  /** One line per replacement, echoed to the model. */
+  changed: string[]
+  error?: string
+}
+
+/**
+ * String-level editing: find `oldText`, put `newText`.
+ *
+ * This exists alongside block-id patching because the two suit different jobs.
+ * Block ids are precise but require a read first; string replace is what a
+ * model reaches for naturally ("change the revenue figure to 31k") and needs no
+ * prior read. Both are supported; neither replaces the other.
+ *
+ * A match is required to be **unique** by default. Replacing the first of three
+ * identical paragraphs is almost never what was meant, and silently doing it is
+ * how a document quietly loses a section.
+ */
+export function applyStrReplace(doc: NoteDoc, ops: StrReplace[]): StrReplaceResult {
+  const changed: string[] = []
+  const next: NoteDoc = doc.map((t) => ({
+    ...t,
+    blocks: t.blocks.map((b) => ({ ...b })),
+  }))
+
+  for (const op of ops) {
+    const needle = op.oldText
+    if (!needle) return { ok: false, doc, changed, error: 'oldText is empty' }
+
+    let hits = 0
+    let replacedAny = false
+
+    for (const tab of next) {
+      for (let i = 0; i < tab.blocks.length; i++) {
+        const block = tab.blocks[i]
+        const { next: updated, count } = replaceInBlock(block, needle, op.newText, Boolean(op.all))
+        if (count === 0) continue
+        hits += count
+        replacedAny = true
+        if (updated) tab.blocks[i] = updated
+        else tab.blocks.splice(i, 1)
+      }
+    }
+
+    if (!replacedAny) {
+      return { ok: false, doc, changed, error: `text not found: "${needle.slice(0, 80)}"` }
+    }
+    if (hits > 1 && !op.all) {
+      return {
+        ok: false,
+        doc,
+        changed,
+        error: `text appears ${hits} times — quote more context to make it unique, or pass all: true`,
+      }
+    }
+    changed.push(`replaced ${hits} occurrence(s) of "${needle.slice(0, 40)}"`)
+  }
+
+  return { ok: true, doc: next, changed }
+}
+
+/**
+ * Replace inside one block's text fields. Returns the updated block (or null
+ * when it should be removed) and how many replacements happened.
+ *
+ * Only *text-bearing* fields are touched. Chart data, table chips and diagram
+ * nodes are structured values, not prose — a blind JSON string-replace would
+ * corrupt them.
+ */
+function replaceInBlock(
+  block: Block,
+  needle: string,
+  replacement: string,
+  all: boolean,
+): { next: Block | null; count: number } {
+  const doReplace = (s: string): { value: string; count: number } => {
+    if (!s.includes(needle)) return { value: s, count: 0 }
+    if (all) {
+      const count = s.split(needle).length - 1
+      return { value: s.split(needle).join(replacement), count }
+    }
+    const at = s.indexOf(needle)
+    return { value: s.slice(0, at) + replacement + s.slice(at + needle.length), count: 1 }
+  }
+
+  switch (block.type) {
+    case 'heading':
+    case 'text':
+    case 'callout':
+    case 'quote': {
+      const r = doReplace(block.text)
+      if (r.count === 0) return { next: null, count: 0 }
+      // A text block emptied by the replacement is removed — an invisible empty
+      // block is a bug the user cannot see or click.
+      if (block.type === 'text' && r.value.trim() === '') return { next: null, count: r.count }
+      return { next: { ...block, text: r.value }, count: r.count }
+    }
+    case 'list':
+    case 'tasks': {
+      let count = 0
+      const items = block.items.map((it) => {
+        const src = typeof it === 'string' ? it : it.text
+        const r = doReplace(src)
+        count += r.count
+        return typeof it === 'string' ? r.value : { ...it, text: r.value }
+      })
+      return count > 0 ? { next: { ...block, items } as Block, count } : { next: null, count: 0 }
+    }
+    case 'table': {
+      let count = 0
+      const rows = block.rows.map((row) =>
+        row.map((cell) => {
+          const r = doReplace(cell.text)
+          count += r.count
+          return r.count > 0 ? { ...cell, text: r.value } : cell
+        }),
+      )
+      return count > 0 ? { next: { ...block, rows }, count } : { next: null, count: 0 }
+    }
+    case 'latex': {
+      const r = doReplace(block.source)
+      return r.count > 0 ? { next: { ...block, source: r.value }, count: r.count } : { next: null, count: 0 }
+    }
+    case 'image': {
+      let count = 0
+      const caption = block.caption ? doReplace(block.caption) : { value: undefined, count: 0 }
+      count += caption.count
+      const alt = block.alt ? doReplace(block.alt) : { value: undefined, count: 0 }
+      count += alt.count
+      return count > 0
+        ? { next: { ...block, caption: caption.value, alt: alt.value }, count }
+        : { next: null, count: 0 }
+    }
+    default:
+      return { next: null, count: 0 }
+  }
+}
+
+/** Find text across the document, for the model's search step. */
+export function findText(doc: NoteDoc, needle: string, limit = 5): { blockId: string; type: string; preview: string }[] {
+  const out: { blockId: string; type: string; preview: string }[] = []
+  for (const tab of doc) {
+    for (const b of tab.blocks) {
+      const text = JSON.stringify(b)
+      const at = text.toLowerCase().indexOf(needle.toLowerCase())
+      if (at === -1) continue
+      out.push({
+        blockId: b.id,
+        type: b.type,
+        preview: text.slice(Math.max(0, at - 40), at + 80).replace(/[{}"]/g, ' ').replace(/\s+/g, ' ').trim(),
+      })
+      if (out.length >= limit) return out
+    }
+  }
+  return out
+}
+
 // ---------------------------------------------------------------- outline
 
 /**
