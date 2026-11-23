@@ -49,14 +49,16 @@ function AppGroupLayout() {
   // between pages feel like a reload rather than a content swap.
   const waitForSession = loading && !isNewChat && !isSessionFree
 
-  // A note framed inside the chat pane must not draw the app shell. The pane is
-  // already inside `(app)`, so rendering the sidebar, header and command bar
-  // again produced a visibly duplicated sidebar and a second header inside the
-  // iframe. `?embed=1` means "you are a document inside someone else's chrome".
+  // Notes never draw the app shell.
   //
-  // Read from the router's location, not `window`: this runs during SSR too, and
-  // a `typeof window` branch would mismatch on hydration.
-  if (new URLSearchParams(location.searchStr ?? '').get('embed') === '1') {
+  // In the side pane the note is an iframe inside the chat, which already has
+  // the shell — rendering it again gave a duplicated sidebar and a second
+  // header. Opened directly, `/notes/$id` is a document, not a section of the
+  // app: the sidebar beside a full-width canvas is just clutter, and the page
+  // draws its own title bar with a back button.
+  //
+  // Read from the router's location, not `window`, so SSR and hydration agree.
+  if (isNotesRoute) {
     return <Outlet />
   }
 

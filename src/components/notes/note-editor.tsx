@@ -11,6 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
+// No MobileSidebarTrigger here: notes render outside SidebarProvider (the route
+// layout returns a bare Outlet for /notes), so it would throw. The page's own
+// back button is the only navigation a document needs.
 import {
   Plus,
   DotsThree,
@@ -29,7 +32,9 @@ import { newBlockId, parseDoc } from '#/lib/notes/blocks'
 import { cn } from '#/lib/utils'
 import { BlockView } from './block-view'
 import { CommentRail, type CommentRow } from './comment-rail'
-import { MobileSidebarTrigger } from '#/components/mobile-sidebar-trigger'
+// No MobileSidebarTrigger here: notes render outside SidebarProvider (the route
+// layout returns a bare Outlet for /notes), so it would throw. The page's own
+// back button is the only navigation a document needs.
 import { toast } from 'sonner'
 
 interface NoteData {
@@ -337,7 +342,6 @@ export default function NoteEditorPage() {
             the pane header too, driven over postMessage. */}
         {!embedded && (
           <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border/40 px-2 md:px-4">
-            <MobileSidebarTrigger className="static md:hidden" />
             <Link
               to="/chats"
               className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
