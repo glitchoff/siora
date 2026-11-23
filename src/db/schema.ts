@@ -728,6 +728,77 @@ export const dodosubscription = pgTable(
 );
 
 // ============================================================
+// NOTES — the persistent document library
+// ============================================================
+//
+// A note is a living document, not a file and not a chat reply. Tabs and their
+// blocks live in one jsonb column (`doc`) rather than a table per block: a note
+// is always read and written whole, and the block model already carries stable
+// ids, so a row per block would buy nothing but joins.
+//
+// Comments are a separate table because they are independently addressable and
+// they carry a round trip to the model (`@Siora` mention).
+
+export const notes = pgTable(
+  "notes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Untitled"),
+    /** A short line under the title — "Prepared for Abhay, covers ch. 24". */
+    byline: text("byline"),
+    /** NoteDoc: NoteTab[] with blocks. See src/lib/notes/blocks.ts. */
+    doc: jsonb("doc").notNull().default(sql`'[]'::jsonb`),
+    /** The thread that created it, when one did. Provenance only, no FK. */
+    sourceThreadId: text("source_thread_id"),
+    icon: text("icon"),
+    pinned: boolean("pinned").notNull().default(false),
+    /** Bumped on every write so the editor can detect a stale tab. */
+    revision: integer("revision").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  t => [
+    index("notes_user_id_idx").on(t.userId),
+    index("notes_user_updated_idx").on(t.userId, t.updatedAt),
+  ],
+);
+
+export const noteComments = pgTable(
+  "note_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    noteId: uuid("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The block this thread is anchored to. Null = document-level. */
+    blockId: text("block_id"),
+    /** Quoted text at the time of creation, so the anchor survives an edit. */
+    anchorText: text("anchor_text"),
+    /** 'user' | 'assistant' */
+    author: text("author").notNull().default("user"),
+    body: text("body").notNull(),
+    /** True when the body mentions @Siora and should be sent to the model. */
+    sentToModel: boolean("sent_to_model").notNull().default(false),
+    /** Thread created for the reply, if one was. */
+    replyThreadId: text("reply_thread_id"),
+    /** Null while the thread is open; set when resolved. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  t => [
+    index("note_comments_note_id_idx").on(t.noteId),
+    index("note_comments_block_id_idx").on(t.blockId),
+    check("note_comments_author_check", sql`author = ANY (ARRAY['user','assistant'])`),
+  ],
+);
+
+// ============================================================
 // AGENT SCHEDULES — a user's schedule for a schedulable agent
 // ============================================================
 

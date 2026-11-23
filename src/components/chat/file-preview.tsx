@@ -8,6 +8,7 @@ import {
 	Download,
 	ExternalLink,
 	Eye,
+	FileText,
 	Loader2,
 	WrapText,
 	X,
@@ -19,6 +20,14 @@ import { lazy, Suspense, useEffect, useState } from "react";
 const FilePreviewPanel = lazy(() =>
 	import("#/components/chat/file-preview-panel").then((m) => ({
 		default: m.FilePreviewPanel,
+	})),
+);
+
+// The document editor is its own chunk too — the pane costs nothing until a
+// note is actually opened.
+const NoteEmbed = lazy(() =>
+	import("#/components/notes/note-embed").then((m) => ({
+		default: m.NoteEmbed,
 	})),
 );
 
@@ -48,6 +57,7 @@ export function FilePreviewPane() {
 	const open = useFilePreviewStore((s) => s.open);
 	const ownerId = useFilePreviewStore((s) => s.ownerId);
 	const current = useFilePreviewStore((s) => s.current);
+	const note = useFilePreviewStore((s) => s.note);
 	const wrap = useFilePreviewStore((s) => s.wrap);
 	const currentId = useChatStore((s) => s.currentId);
 
@@ -70,6 +80,56 @@ export function FilePreviewPane() {
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [open]);
+
+	// A note is not a file: it has no URL and no bytes, and it opens the
+	// document editor rather than a viewer. Same pane, because the user should
+	// not have to learn a second place where a document can appear.
+	if (open && chatScoped && note) {
+		return (
+			<section
+				aria-label={`Note: ${note.title}`}
+				className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
+			>
+				<div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
+					<FileText className="size-4 shrink-0 text-muted-foreground" />
+					<span className="min-w-0 flex-1 truncate text-sm font-medium" title={note.title}>
+						{note.title}
+					</span>
+					<span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+						note
+					</span>
+					<a
+						href={`/notes/${note.id}`}
+						aria-label={`Open ${note.title} full page`}
+						title="Open full page"
+						className={cn(iconBtn, "size-8")}
+					>
+						<ExternalLink className="size-4" />
+					</a>
+					<button
+						type="button"
+						onClick={() => useFilePreviewStore.getState().close()}
+						aria-label={`Close ${note.title}`}
+						title="Close"
+						className={cn(iconBtn, "ml-0.5 size-9 md:size-8")}
+					>
+						<X className="size-4" />
+					</button>
+				</div>
+				<div className="relative min-h-0 flex-1 overflow-hidden">
+					<Suspense
+						fallback={
+							<div className="flex h-full items-center justify-center">
+								<Loader2 className="size-6 animate-spin text-muted-foreground" />
+							</div>
+						}
+					>
+						<NoteEmbed noteId={note.id} />
+					</Suspense>
+				</div>
+			</section>
+		);
+	}
 
 	if (!open || !chatScoped || !current) return null;
 

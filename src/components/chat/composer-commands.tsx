@@ -17,6 +17,7 @@ import {
   Globe,
   LayoutGrid,
   FilePen,
+  FileText,
   Files,
   Info,
   Settings,
@@ -81,6 +82,21 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
       },
     },
     {
+      id: 'docs',
+      label: 'Make a doc',
+      description: 'Turn this into a living document you can edit, comment on and export',
+      group: 'actions',
+      icon: FileText,
+      keywords: ['docs', 'doc', 'document', 'note', 'notes', 'write up', 'memo', 'report', 'spec', 'guide', 'plan', 'resume'],
+      slash: '/docs',
+      run: () => {
+        // `/docs` seeds the instruction and leaves the rest of the line as the
+        // topic, so `/docs a one-page pitch for Siora` becomes a document
+        // request. The model makes the note; nothing is created client-side.
+        closeMenu()
+      },
+    },
+    {
       id: 'browse',
       label: 'Browse a page',
       description: 'Open a real URL in a headless browser — text, tables, screenshots',
@@ -131,6 +147,7 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
     { id: 'apps', label: 'Apps', href: '/apps', icon: LayoutGrid, keywords: ['apps', 'mcp', 'integrations', 'connections'] },
     { id: 'skills', label: 'Skills', href: '/skills', icon: FilePen, keywords: ['skills', 'sandbox', 'abilities'] },
     { id: 'uploads', label: 'Uploads', href: '/files', icon: Files, keywords: ['uploads', 'files', 'attachments'] },
+    { id: 'notes', label: 'Notes', href: '/notes', icon: FileText, keywords: ['notes', 'docs', 'documents', 'library', 'memos'] },
     { id: 'settings', label: 'Settings', href: '/settings', icon: Settings, keywords: ['settings', 'preferences', 'options'] },
     { id: 'about', label: 'About Siora', href: '/about', icon: Info, keywords: ['about', 'landing', 'features', 'what is', 'siora', 'models'] },
   ]

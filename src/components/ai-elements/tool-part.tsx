@@ -18,6 +18,7 @@ import "./tool-renderers-memory"
 import "./tool-renderers-mcp"
 import "./tool-renderers-code-mode"
 import "./tool-renderers-schedules"
+import "./tool-renderers-notes"
 // ── Public re-exports ─────────────────────────────────────────────────────────
 export { GroupedToolParts } from "./tool-part-grouped"
 export { groupMessageParts, isToolPart } from "./tool-part-grouping"

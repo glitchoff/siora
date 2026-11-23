@@ -32,6 +32,11 @@ function AppGroupLayout() {
   // session and `loading` never resolves, which would emit a correct <head>
   // wrapped around an empty <body> for all 76 of them.
   const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents')
+  // Notes owns its whole surface: the library has its own header, and the
+  // editor has a title bar with a back button. The floating sidebar trigger
+  // would sit on top of the document, so it is suppressed here rather than
+  // stacked. Desktop is unaffected (the trigger is `md:hidden`).
+  const isNotesRoute = pathname === '/notes' || pathname.startsWith('/notes/')
 
   // Real threads wait for the session before rendering their *content*:
   // ChatTitleBar branches on `user` (plain pill vs. rename/export/delete menu),
@@ -58,7 +63,7 @@ function AppGroupLayout() {
       <AppSidebar />
       {/* Non-chat routes have no header, so the trigger floats over the page.
           Chat routes render it inside the header instead (below) — never both. */}
-      {isNewChat || !isChatRoute ? <MobileSidebarTrigger /> : null}
+      {isNewChat || (!isChatRoute && !isNotesRoute) ? <MobileSidebarTrigger /> : null}
       <SidebarInset className={cn('min-h-0 flex-col', isChatRoute ? 'overflow-hidden' : 'overflow-y-auto')}>
         {!isNewChat && (
           <header

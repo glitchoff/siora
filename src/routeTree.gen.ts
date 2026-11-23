@@ -38,6 +38,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiAgentsRouteImport } from './routes/api/agents'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMeRouteImport } from './routes/api/me'
+import { Route as ApiNotesRouteImport } from './routes/api/notes'
 import { Route as ApiSchedulesRouteImport } from './routes/api/schedules'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
@@ -51,6 +52,8 @@ import { Route as appAgentsManageRouteImport } from './routes/(app)/agents/manag
 import { Route as appAppsIndexRouteImport } from './routes/(app)/apps/index'
 import { Route as appAppsSlugRouteImport } from './routes/(app)/apps/$slug'
 import { Route as appCIndexRouteImport } from './routes/(app)/c/index'
+import { Route as appNotesIndexRouteImport } from './routes/(app)/notes/index'
+import { Route as appNotesIdRouteImport } from './routes/(app)/notes/$id'
 import { Route as appSchedulesIndexRouteImport } from './routes/(app)/schedules/index'
 import { Route as appSchedulesNewRouteImport } from './routes/(app)/schedules/new'
 import { Route as AdminDesignIndexRouteImport } from './routes/admin/design/index'
@@ -74,6 +77,7 @@ import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-reso
 import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
 import { Route as ApiMcpTestRouteImport } from './routes/api/mcp/test'
 import { Route as ApiMessagesFeedbackRouteImport } from './routes/api/messages/feedback'
+import { Route as ApiNotesIdRouteImport } from './routes/api/notes/$id'
 import { Route as ApiSchedulesScheduleIdRouteImport } from './routes/api/schedules/$scheduleId'
 import { Route as ApiSchedulesCreateRouteImport } from './routes/api/schedules/create'
 import { Route as ApiThreadsIndexRouteImport } from './routes/api/threads/index'
@@ -100,6 +104,8 @@ import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/
 import { Route as ApiMcpServersIndexRouteImport } from './routes/api/mcp/servers/index'
 import { Route as ApiMcpServersIdRouteImport } from './routes/api/mcp/servers/$id'
 import { Route as ApiMcpServersBatchRouteImport } from './routes/api/mcp/servers/batch'
+import { Route as ApiNotesIdCommentsRouteImport } from './routes/api/notes/$id/comments'
+import { Route as ApiNotesIdExportRouteImport } from './routes/api/notes/$id/export'
 import { Route as ApiSandboxTasksCancelRouteImport } from './routes/api/sandbox.tasks.cancel'
 import { Route as ApiSandboxTasksStartRouteImport } from './routes/api/sandbox.tasks.start'
 import { Route as ApiSandboxTasksStatusRouteImport } from './routes/api/sandbox.tasks.status'
@@ -260,6 +266,11 @@ const ApiMeRoute = ApiMeRouteImport.update({
   path: '/api/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNotesRoute = ApiNotesRouteImport.update({
+  id: '/api/notes',
+  path: '/api/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSchedulesRoute = ApiSchedulesRouteImport.update({
   id: '/api/schedules',
   path: '/api/schedules',
@@ -323,6 +334,16 @@ const appAppsSlugRoute = appAppsSlugRouteImport.update({
 const appCIndexRoute = appCIndexRouteImport.update({
   id: '/c/',
   path: '/c/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appNotesIndexRoute = appNotesIndexRouteImport.update({
+  id: '/notes/',
+  path: '/notes/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appNotesIdRoute = appNotesIdRouteImport.update({
+  id: '/notes/$id',
+  path: '/notes/$id',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appSchedulesIndexRoute = appSchedulesIndexRouteImport.update({
@@ -439,6 +460,11 @@ const ApiMessagesFeedbackRoute = ApiMessagesFeedbackRouteImport.update({
   id: '/api/messages/feedback',
   path: '/api/messages/feedback',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotesIdRoute = ApiNotesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiNotesRoute,
 } as any)
 const ApiSchedulesScheduleIdRoute = ApiSchedulesScheduleIdRouteImport.update({
   id: '/$scheduleId',
@@ -573,6 +599,16 @@ const ApiMcpServersBatchRoute = ApiMcpServersBatchRouteImport.update({
   path: '/api/mcp/servers/batch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNotesIdCommentsRoute = ApiNotesIdCommentsRouteImport.update({
+  id: '/comments',
+  path: '/comments',
+  getParentRoute: () => ApiNotesIdRoute,
+} as any)
+const ApiNotesIdExportRoute = ApiNotesIdExportRouteImport.update({
+  id: '/export',
+  path: '/export',
+  getParentRoute: () => ApiNotesIdRoute,
+} as any)
 const ApiSandboxTasksCancelRoute = ApiSandboxTasksCancelRouteImport.update({
   id: '/api/sandbox/tasks/cancel',
   path: '/api/sandbox/tasks/cancel',
@@ -683,6 +719,7 @@ export interface FileRoutesByFullPath {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/notes': typeof ApiNotesRouteWithChildren
   '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -694,6 +731,7 @@ export interface FileRoutesByFullPath {
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/notes/$id': typeof appNotesIdRoute
   '/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -715,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/notes/$id': typeof ApiNotesIdRouteWithChildren
   '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -729,6 +768,7 @@ export interface FileRoutesByFullPath {
   '/agents/': typeof appAgentsIndexRoute
   '/apps/': typeof appAppsIndexRoute
   '/c/': typeof appCIndexRoute
+  '/notes/': typeof appNotesIndexRoute
   '/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
@@ -744,6 +784,8 @@ export interface FileRoutesByFullPath {
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
+  '/api/notes/$id/comments': typeof ApiNotesIdCommentsRoute
+  '/api/notes/$id/export': typeof ApiNotesIdExportRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
@@ -785,6 +827,7 @@ export interface FileRoutesByTo {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/notes': typeof ApiNotesRouteWithChildren
   '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -796,6 +839,7 @@ export interface FileRoutesByTo {
   '/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/agents/manage': typeof appAgentsManageRoute
   '/apps/$slug': typeof appAppsSlugRoute
+  '/notes/$id': typeof appNotesIdRoute
   '/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -817,6 +861,7 @@ export interface FileRoutesByTo {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/notes/$id': typeof ApiNotesIdRouteWithChildren
   '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -831,6 +876,7 @@ export interface FileRoutesByTo {
   '/agents': typeof appAgentsIndexRoute
   '/apps': typeof appAppsIndexRoute
   '/c': typeof appCIndexRoute
+  '/notes': typeof appNotesIndexRoute
   '/schedules': typeof appSchedulesIndexRoute
   '/admin/design': typeof AdminDesignIndexRoute
   '/api/threads': typeof ApiThreadsIndexRoute
@@ -846,6 +892,8 @@ export interface FileRoutesByTo {
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
+  '/api/notes/$id/comments': typeof ApiNotesIdCommentsRoute
+  '/api/notes/$id/export': typeof ApiNotesIdExportRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
@@ -894,6 +942,7 @@ export interface FileRoutesById {
   '/api/agents': typeof ApiAgentsRouteWithChildren
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/me': typeof ApiMeRoute
+  '/api/notes': typeof ApiNotesRouteWithChildren
   '/api/schedules': typeof ApiSchedulesRouteWithChildren
   '/api/upload': typeof ApiUploadRouteWithChildren
   '/api/uploads': typeof ApiUploadsRouteWithChildren
@@ -905,6 +954,7 @@ export interface FileRoutesById {
   '/(app)/agents/$agentId': typeof appAgentsAgentIdRouteWithChildren
   '/(app)/agents/manage': typeof appAgentsManageRoute
   '/(app)/apps/$slug': typeof appAppsSlugRoute
+  '/(app)/notes/$id': typeof appNotesIdRoute
   '/(app)/schedules/new': typeof appSchedulesNewRoute
   '/api/admin/blog': typeof ApiAdminBlogRoute
   '/api/admin/conversations': typeof ApiAdminConversationsRoute
@@ -926,6 +976,7 @@ export interface FileRoutesById {
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
   '/api/mcp/test': typeof ApiMcpTestRoute
   '/api/messages/feedback': typeof ApiMessagesFeedbackRoute
+  '/api/notes/$id': typeof ApiNotesIdRouteWithChildren
   '/api/schedules/$scheduleId': typeof ApiSchedulesScheduleIdRoute
   '/api/schedules/create': typeof ApiSchedulesCreateRoute
   '/api/threads/$id': typeof ApiThreadsIdRouteWithChildren
@@ -940,6 +991,7 @@ export interface FileRoutesById {
   '/(app)/agents/': typeof appAgentsIndexRoute
   '/(app)/apps/': typeof appAppsIndexRoute
   '/(app)/c/': typeof appCIndexRoute
+  '/(app)/notes/': typeof appNotesIndexRoute
   '/(app)/schedules/': typeof appSchedulesIndexRoute
   '/admin/design/': typeof AdminDesignIndexRoute
   '/api/threads/': typeof ApiThreadsIndexRoute
@@ -955,6 +1007,8 @@ export interface FileRoutesById {
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
   '/api/mcp/servers/$id': typeof ApiMcpServersIdRouteWithChildren
   '/api/mcp/servers/batch': typeof ApiMcpServersBatchRoute
+  '/api/notes/$id/comments': typeof ApiNotesIdCommentsRoute
+  '/api/notes/$id/export': typeof ApiNotesIdExportRoute
   '/api/sandbox/tasks/cancel': typeof ApiSandboxTasksCancelRoute
   '/api/sandbox/tasks/start': typeof ApiSandboxTasksStartRoute
   '/api/sandbox/tasks/status': typeof ApiSandboxTasksStatusRoute
@@ -1003,6 +1057,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/notes'
     | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
@@ -1014,6 +1069,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
+    | '/notes/$id'
     | '/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1035,6 +1091,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/notes/$id'
     | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
@@ -1049,6 +1106,7 @@ export interface FileRouteTypes {
     | '/agents/'
     | '/apps/'
     | '/c/'
+    | '/notes/'
     | '/schedules/'
     | '/admin/design/'
     | '/api/threads/'
@@ -1064,6 +1122,8 @@ export interface FileRouteTypes {
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
+    | '/api/notes/$id/comments'
+    | '/api/notes/$id/export'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
     | '/api/sandbox/tasks/status'
@@ -1105,6 +1165,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/notes'
     | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
@@ -1116,6 +1177,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/manage'
     | '/apps/$slug'
+    | '/notes/$id'
     | '/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1137,6 +1199,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/notes/$id'
     | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
@@ -1151,6 +1214,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/apps'
     | '/c'
+    | '/notes'
     | '/schedules'
     | '/admin/design'
     | '/api/threads'
@@ -1166,6 +1230,8 @@ export interface FileRouteTypes {
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
+    | '/api/notes/$id/comments'
+    | '/api/notes/$id/export'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
     | '/api/sandbox/tasks/status'
@@ -1213,6 +1279,7 @@ export interface FileRouteTypes {
     | '/api/agents'
     | '/api/chat'
     | '/api/me'
+    | '/api/notes'
     | '/api/schedules'
     | '/api/upload'
     | '/api/uploads'
@@ -1224,6 +1291,7 @@ export interface FileRouteTypes {
     | '/(app)/agents/$agentId'
     | '/(app)/agents/manage'
     | '/(app)/apps/$slug'
+    | '/(app)/notes/$id'
     | '/(app)/schedules/new'
     | '/api/admin/blog'
     | '/api/admin/conversations'
@@ -1245,6 +1313,7 @@ export interface FileRouteTypes {
     | '/api/mcp/policies'
     | '/api/mcp/test'
     | '/api/messages/feedback'
+    | '/api/notes/$id'
     | '/api/schedules/$scheduleId'
     | '/api/schedules/create'
     | '/api/threads/$id'
@@ -1259,6 +1328,7 @@ export interface FileRouteTypes {
     | '/(app)/agents/'
     | '/(app)/apps/'
     | '/(app)/c/'
+    | '/(app)/notes/'
     | '/(app)/schedules/'
     | '/admin/design/'
     | '/api/threads/'
@@ -1274,6 +1344,8 @@ export interface FileRouteTypes {
     | '/api/mcp/oauth/callback'
     | '/api/mcp/servers/$id'
     | '/api/mcp/servers/batch'
+    | '/api/notes/$id/comments'
+    | '/api/notes/$id/export'
     | '/api/sandbox/tasks/cancel'
     | '/api/sandbox/tasks/start'
     | '/api/sandbox/tasks/status'
@@ -1307,6 +1379,7 @@ export interface RootRouteChildren {
   ApiAgentsRoute: typeof ApiAgentsRouteWithChildren
   ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiMeRoute: typeof ApiMeRoute
+  ApiNotesRoute: typeof ApiNotesRouteWithChildren
   ApiSchedulesRoute: typeof ApiSchedulesRouteWithChildren
   ApiUploadRoute: typeof ApiUploadRouteWithChildren
   ApiUploadsRoute: typeof ApiUploadsRouteWithChildren
@@ -1556,6 +1629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notes': {
+      id: '/api/notes'
+      path: '/api/notes'
+      fullPath: '/api/notes'
+      preLoaderRoute: typeof ApiNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/schedules': {
       id: '/api/schedules'
       path: '/api/schedules'
@@ -1645,6 +1725,20 @@ declare module '@tanstack/react-router' {
       path: '/c'
       fullPath: '/c/'
       preLoaderRoute: typeof appCIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/notes/': {
+      id: '/(app)/notes/'
+      path: '/notes'
+      fullPath: '/notes/'
+      preLoaderRoute: typeof appNotesIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/notes/$id': {
+      id: '/(app)/notes/$id'
+      path: '/notes/$id'
+      fullPath: '/notes/$id'
+      preLoaderRoute: typeof appNotesIdRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/schedules/': {
@@ -1807,6 +1901,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/messages/feedback'
       preLoaderRoute: typeof ApiMessagesFeedbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/notes/$id': {
+      id: '/api/notes/$id'
+      path: '/$id'
+      fullPath: '/api/notes/$id'
+      preLoaderRoute: typeof ApiNotesIdRouteImport
+      parentRoute: typeof ApiNotesRoute
     }
     '/api/schedules/$scheduleId': {
       id: '/api/schedules/$scheduleId'
@@ -1990,6 +2091,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMcpServersBatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notes/$id/comments': {
+      id: '/api/notes/$id/comments'
+      path: '/comments'
+      fullPath: '/api/notes/$id/comments'
+      preLoaderRoute: typeof ApiNotesIdCommentsRouteImport
+      parentRoute: typeof ApiNotesIdRoute
+    }
+    '/api/notes/$id/export': {
+      id: '/api/notes/$id/export'
+      path: '/export'
+      fullPath: '/api/notes/$id/export'
+      preLoaderRoute: typeof ApiNotesIdExportRouteImport
+      parentRoute: typeof ApiNotesIdRoute
+    }
     '/api/sandbox/tasks/cancel': {
       id: '/api/sandbox/tasks/cancel'
       path: '/api/sandbox/tasks/cancel'
@@ -2163,7 +2278,9 @@ interface appRouteRouteChildren {
   appPricingRoute: typeof appPricingRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
+  appNotesIdRoute: typeof appNotesIdRoute
   appCIndexRoute: typeof appCIndexRoute
+  appNotesIndexRoute: typeof appNotesIndexRoute
   appCIdIndexRoute: typeof appCIdIndexRoute
 }
 
@@ -2176,7 +2293,9 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appPricingRoute: appPricingRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
+  appNotesIdRoute: appNotesIdRoute,
   appCIndexRoute: appCIndexRoute,
+  appNotesIndexRoute: appNotesIndexRoute,
   appCIdIndexRoute: appCIdIndexRoute,
 }
 
@@ -2251,6 +2370,32 @@ const ApiChatRouteChildren: ApiChatRouteChildren = {
 
 const ApiChatRouteWithChildren =
   ApiChatRoute._addFileChildren(ApiChatRouteChildren)
+
+interface ApiNotesIdRouteChildren {
+  ApiNotesIdCommentsRoute: typeof ApiNotesIdCommentsRoute
+  ApiNotesIdExportRoute: typeof ApiNotesIdExportRoute
+}
+
+const ApiNotesIdRouteChildren: ApiNotesIdRouteChildren = {
+  ApiNotesIdCommentsRoute: ApiNotesIdCommentsRoute,
+  ApiNotesIdExportRoute: ApiNotesIdExportRoute,
+}
+
+const ApiNotesIdRouteWithChildren = ApiNotesIdRoute._addFileChildren(
+  ApiNotesIdRouteChildren,
+)
+
+interface ApiNotesRouteChildren {
+  ApiNotesIdRoute: typeof ApiNotesIdRouteWithChildren
+}
+
+const ApiNotesRouteChildren: ApiNotesRouteChildren = {
+  ApiNotesIdRoute: ApiNotesIdRouteWithChildren,
+}
+
+const ApiNotesRouteWithChildren = ApiNotesRoute._addFileChildren(
+  ApiNotesRouteChildren,
+)
 
 interface ApiSchedulesRouteChildren {
   ApiSchedulesScheduleIdRoute: typeof ApiSchedulesScheduleIdRoute
@@ -2379,6 +2524,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentsRoute: ApiAgentsRouteWithChildren,
   ApiChatRoute: ApiChatRouteWithChildren,
   ApiMeRoute: ApiMeRoute,
+  ApiNotesRoute: ApiNotesRouteWithChildren,
   ApiSchedulesRoute: ApiSchedulesRouteWithChildren,
   ApiUploadRoute: ApiUploadRouteWithChildren,
   ApiUploadsRoute: ApiUploadsRouteWithChildren,

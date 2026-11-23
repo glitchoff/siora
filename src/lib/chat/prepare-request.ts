@@ -588,6 +588,14 @@ export async function prepareChatRequest(
       'academic_search',
       'datetime',
       'weather',
+      // Notes. `create` and `read` are usually a single call; `patch` is the
+      // targeted-edit path and is the most natural thing to call directly.
+      // The rest (append, outline, tabs, list, comment) are reached inside a
+      // program like any other tool.
+      'notes_create',
+      'notes_read',
+      'notes_patch',
+      'notes_list',
     ])
     // Sandbox is standalone compute, not a source: its tools stay direct so the
     // file cards, setup flow and background-task cards keep working.

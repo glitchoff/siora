@@ -57,3 +57,27 @@ describe('user profile block', () => {
     expect(rendered).not.toContain('```')
   })
 })
+
+describe('notes section', () => {
+  it('is absent when the notes tools are not attached', () => {
+    const prompt = buildSystemPrompt({ name: 'Abhay' }, [], true, true, false)
+    expect(prompt).not.toContain('NOTES — the document library')
+  })
+
+  it('is present when the notes tools are attached', () => {
+    const prompt = buildSystemPrompt({ name: 'Abhay' }, [], true, true, true)
+    expect(prompt).toContain('NOTES — the document library')
+    expect(prompt).toContain('notes_list')
+  })
+
+  it('never lists the user\'s actual notes (that would bust the cache)', () => {
+    const prompt = buildSystemPrompt({ name: 'Abhay' }, [], true, true, true)
+    // No per-user document data in the static prefix.
+    expect(prompt).not.toMatch(/updated \d{4}-\d{2}-\d{2}/)
+  })
+
+  it('a guest turn has no notes section', () => {
+    const prompt = buildSystemPrompt({ anon: true })
+    expect(prompt).not.toContain('NOTES — the document library')
+  })
+})
