@@ -3,10 +3,11 @@
 /**
  * The document canvas.
  *
- * Layout: a title header with a menu (export / delete), a tab strip, the block
- * column, and an optional comment rail. Autosave is debounced and whole-document
- * ΓÇö the editor owns the document, so a per-block write would fight the model's
- * targeted patches for the same row.
+ * Layout: a title header with a menu (export / delete), the block column, and
+ * an optional comment rail. There is no tab strip — one note is one continuous
+ * document. Autosave is debounced and whole-document: the editor owns the
+ * document, so a per-block write would fight the model's targeted patches for
+ * the same row.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
@@ -120,7 +121,9 @@ export default function NoteEditorPage() {
   const [note, setNote] = useState<NoteData | null>(null)
   const [doc, setDoc] = useState<NoteDoc>([])
   const [title, setTitle] = useState('')
-  const [activeTab, setActiveTab] = useState(0)
+  // One document, no tabs. The block model still stores NoteTab[] so existing
+  // notes load unchanged; the editor always shows the first tab.
+  const activeTab = 0
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -214,24 +217,6 @@ export default function NoteEditorPage() {
     const b = makeBlock(type)
     setTab((t) => ({ ...t, blocks: [...t.blocks, b] }))
     setInsertOpen(false)
-  }
-
-  const addTab = () => {
-    touch()
-    setDoc((d) => [...d, { id: newBlockId('tab'), title: `Tab ${d.length + 1}`, depth: 0, blocks: [] }])
-    setActiveTab(doc.length)
-  }
-
-  const renameTab = (index: number, next: string) => {
-    touch()
-    setDoc((d) => d.map((t, i) => (i === index ? { ...t, title: next || t.title } : t)))
-  }
-
-  const removeTab = (index: number) => {
-    if (doc.length <= 1) return
-    touch()
-    setDoc((d) => d.filter((_, i) => i !== index))
-    setActiveTab(Math.max(0, index - 1))
   }
 
   const commentCountByBlock = useMemo(() => {
@@ -394,54 +379,17 @@ export default function NoteEditorPage() {
           </div>
         </div>
 
-        {/* tab strip */}
-        <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-4">
-          {doc.map((t, i) => (
-            <div
-              key={t.id}
-              className={cn(
-                'group/tab flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs',
-                i === activeTab ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50',
-              )}
-              style={{ marginLeft: t.depth ? 14 : 0 }}
-            >
-              <input
-                value={t.title}
-                onChange={(e) => renameTab(i, e.target.value)}
-                className="w-[max-content] min-w-[3ch] max-w-[140px] bg-transparent outline-none"
-                style={{ fieldSizing: 'content' } as React.CSSProperties}
-              />
-              {doc.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeTab(i)}
-                  className="opacity-0 transition-opacity group-hover/tab:opacity-100 text-muted-foreground hover:text-red-500"
-                  title="Delete tab"
-                >
-                  ├ù
-                </button>
-              )}
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={addTab}
-            className="ml-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="New tab"
-          >
-            <Plus className="size-3.5" />
-          </button>
-        </div>
+        {/* No tab strip. A note is one continuous document: tabs added a second
+            axis of navigation for content that already reads top to bottom, and
+            the switcher in the pane header is the only list the user needs.
+            The block model still stores NoteTab[] so existing notes load
+            unchanged; the editor simply always shows the first tab. */}
 
         {/* document */}
         <div className="thin-scrollbar flex-1 overflow-y-auto">
           <article data-note-body className="mx-auto w-full max-w-3xl px-4 pb-40 pt-8 md:px-8 md:pt-12">
             <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-foreground md:text-[2.2rem]">{title || 'Untitled'}</h1>
             {note.byline && <p className="mt-2 text-sm italic text-muted-foreground">{note.byline}</p>}
-
-            {doc.length > 1 && (
-              <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{tab?.title}</p>
-            )}
 
             <div className="mt-5 space-y-1">
               {tab?.blocks.map((b) => (
@@ -466,7 +414,7 @@ export default function NoteEditorPage() {
 
             {tab && tab.blocks.length === 0 && (
               <p className="mt-8 text-center text-sm text-muted-foreground">
-                This tab is empty. Add a block below, or ask Siora to write it.
+                This note is empty. Add a block below, or ask Siora to write it.
               </p>
             )}
 

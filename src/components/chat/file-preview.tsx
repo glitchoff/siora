@@ -36,6 +36,12 @@ const NoteSwitcher = lazy(() =>
 	})),
 );
 
+const NoteLibrary = lazy(() =>
+	import("#/components/notes/note-library").then((m) => ({
+		default: m.NoteLibrary,
+	})),
+);
+
 import {
 	CODE_EXTS,
 	CSV_EXTS,
@@ -63,6 +69,7 @@ export function FilePreviewPane() {
 	const ownerId = useFilePreviewStore((s) => s.ownerId);
 	const current = useFilePreviewStore((s) => s.current);
 	const note = useFilePreviewStore((s) => s.note);
+	const library = useFilePreviewStore((s) => s.library);
 	const wrap = useFilePreviewStore((s) => s.wrap);
 	const currentId = useChatStore((s) => s.currentId);
 
@@ -85,6 +92,33 @@ export function FilePreviewPane() {
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [open]);
+
+	// Library mode: the pane is open with nothing loaded, so the user can pick a
+	// note. This is what makes notes reachable without a tool card in the
+	// transcript.
+	if (open && chatScoped && library && !note) {
+		return (
+			<section
+				aria-label="Notes"
+				className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
+			>
+				<div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
+					<span className="min-w-0 flex-1 truncate text-sm font-medium">Notes</span>
+					<button
+						type="button"
+						onClick={() => useFilePreviewStore.getState().close()}
+						className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+						aria-label="Close notes"
+					>
+						<X className="size-4" />
+					</button>
+				</div>
+				<Suspense fallback={null}>
+					<NoteLibrary />
+				</Suspense>
+			</section>
+		);
+	}
 
 	// A note is not a file: it has no URL and no bytes, and it opens the
 	// document editor rather than a viewer. Same pane, because the user should

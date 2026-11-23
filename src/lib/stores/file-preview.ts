@@ -56,6 +56,17 @@ interface FilePreviewState {
 
 	/** The note in the pane, when a note (not a file) is showing. */
 	note: NoteEntry | null;
+	/**
+	 * Open the pane with no note selected, showing the note library.
+	 *
+	 * Without this a note is only reachable from a tool card in the transcript:
+	 * a document whose card has scrolled away, or one from an earlier turn, has
+	 * no entry point at all — which makes the "library" claim false. Library
+	 * mode is the pane with the switcher open and nothing loaded.
+	 */
+	library: boolean;
+	openLibrary: (ownerId?: string | null) => void;
+	closeLibrary: () => void;
 	/** Open a note in the pane. Clears any file — the pane shows one thing. */
 	openNote: (note: NoteEntry, ownerId?: string | null) => void;
 	/** Toggle a note: closes the pane when that note is already showing. */
@@ -72,32 +83,50 @@ export const useFilePreviewStore = create<FilePreviewState>((set, get) => ({
 	current: null,
 	wrap: false,
 	note: null,
+	library: false,
+
+	openLibrary: (ownerId = null) =>
+		set({ open: true, ownerId, library: true, note: null, current: null }),
+	closeLibrary: () => set({ library: false }),
 
 	openPreview: (url, filename, sizeBytes, ownerId = null) =>
-		set({ open: true, ownerId, current: { url, filename, sizeBytes }, note: null }),
+		set({
+			open: true,
+			ownerId,
+			current: { url, filename, sizeBytes },
+			note: null,
+			library: false,
+		}),
 
 	togglePreview: (url, filename, sizeBytes, ownerId = null) => {
-		const { open, current } = get();
-		if (open && current?.url === url && current.filename === filename) {
+		const { open, current, library } = get();
+		if (!library && open && current?.url === url && current.filename === filename) {
 			set({ open: false, ownerId: null, current: null, note: null });
 			return;
 		}
-		set({ open: true, ownerId, current: { url, filename, sizeBytes }, note: null });
+		set({
+			open: true,
+			ownerId,
+			current: { url, filename, sizeBytes },
+			note: null,
+			library: false,
+		});
 	},
 
 	openNote: (note, ownerId = null) =>
-		set({ open: true, ownerId, note, current: null }),
+		set({ open: true, ownerId, note, current: null, library: false }),
 
 	toggleNote: (note, ownerId = null) => {
-		const { open, note: showing } = get();
-		if (open && showing?.id === note.id) {
+		const { open, note: showing, library } = get();
+		if (!library && open && showing?.id === note.id) {
 			set({ open: false, ownerId: null, current: null, note: null });
 			return;
 		}
-		set({ open: true, ownerId, note, current: null });
+		set({ open: true, ownerId, note, current: null, library: false });
 	},
 
-	close: () => set({ open: false, ownerId: null, current: null, note: null }),
+	close: () =>
+		set({ open: false, ownerId: null, current: null, note: null, library: false }),
 
 	toggleWrap: () => set((s) => ({ wrap: !s.wrap })),
 }));
