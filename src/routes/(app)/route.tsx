@@ -31,7 +31,7 @@ function AppGroupLayout() {
   // NOT be blanked by the loading gate below -- during prerender there is no
   // session and `loading` never resolves, which would emit a correct <head>
   // wrapped around an empty <body> for all 76 of them.
-  const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents')
+  const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents') || pathname.startsWith('/notes')
   // Notes owns its whole surface: the library has its own header, and the
   // editor has a title bar with a back button. The floating sidebar trigger
   // would sit on top of the document, so it is suppressed here rather than

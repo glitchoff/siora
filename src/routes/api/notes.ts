@@ -9,7 +9,10 @@ export const Route = createFileRoute('/api/notes')({
         const userId = session?.user?.id
         if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
         const { listNotes } = await import('#/lib/db/notes.ts')
-        const notes = await listNotes(userId)
+        // `threadId` narrows to one conversation — the same boundary the model
+        // sees. Omitted, it lists the whole library.
+        const threadId = new URL(request.url).searchParams.get('threadId')
+        const notes = await listNotes(userId, { threadId })
         return Response.json({ notes })
       },
       POST: async ({ request }: { request: Request }) => {

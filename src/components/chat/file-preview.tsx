@@ -8,7 +8,6 @@ import {
 	Download,
 	ExternalLink,
 	Eye,
-	FileText,
 	Loader2,
 	WrapText,
 	X,
@@ -25,9 +24,15 @@ const FilePreviewPanel = lazy(() =>
 
 // The document editor is its own chunk too — the pane costs nothing until a
 // note is actually opened.
-const NoteEmbed = lazy(() =>
-	import("#/components/notes/note-embed").then((m) => ({
-		default: m.NoteEmbed,
+const NoteFrame = lazy(() =>
+	import("#/components/notes/note-frame").then((m) => ({
+		default: m.NoteFrame,
+	})),
+);
+
+const NoteSwitcher = lazy(() =>
+	import("#/components/notes/note-switcher").then((m) => ({
+		default: m.NoteSwitcher,
 	})),
 );
 
@@ -91,7 +96,9 @@ export function FilePreviewPane() {
 				className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
 			>
 				<div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
-					<FileText className="size-4 shrink-0 text-muted-foreground" />
+					<Suspense fallback={<span className="size-7" />}>
+						<NoteSwitcher currentId={note.id} />
+					</Suspense>
 					<span className="min-w-0 flex-1 truncate text-sm font-medium" title={note.title}>
 						{note.title}
 					</span>
@@ -99,9 +106,19 @@ export function FilePreviewPane() {
 						note
 					</span>
 					<a
-						href={`/notes/${note.id}`}
-						aria-label={`Open ${note.title} full page`}
-						title="Open full page"
+						href={`/api/notes/${note.id}/export?format=md`}
+						aria-label={`Download ${note.title} as Markdown`}
+						title="Export as Markdown"
+						className={cn(iconBtn, "size-8")}
+					>
+						<Download className="size-4" />
+					</a>
+					<a
+						href={`/api/notes/${note.id}/export?format=html`}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label={`Open ${note.title} as HTML`}
+						title="Open as HTML"
 						className={cn(iconBtn, "size-8")}
 					>
 						<ExternalLink className="size-4" />
@@ -124,7 +141,7 @@ export function FilePreviewPane() {
 							</div>
 						}
 					>
-						<NoteEmbed noteId={note.id} />
+						<NoteFrame noteId={note.id} />
 					</Suspense>
 				</div>
 			</section>
