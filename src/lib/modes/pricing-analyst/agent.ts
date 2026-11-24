@@ -19,7 +19,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-4/25 to-chart-4/5',
   icon: Coins,
   category: 'finance',
-  model: 'siora-cf-deepseek-v4.1-flash-1017',
+  model: 'siora-deepseek-v3.1',
   tools: ['web_search', 'retrieve', 'datetime'],
   allowMcp: false,
   capabilities: {

@@ -20,7 +20,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-1/25 to-chart-1/5',
   icon: ClipboardList,
   category: 'productivity',
-  model: 'siora-cf-deepseek-v4.1-flash-1017',
+  model: 'siora-deepseek-v3.1',
   tools: ['web_search', 'retrieve', 'datetime'],
   allowMcp: false,
   capabilities: {

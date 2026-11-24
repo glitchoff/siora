@@ -10,7 +10,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-2/25 to-chart-2/5',
   icon: Clapperboard,
   category: 'entertainment',
-  model: 'siora-cf-glm-4.7-flash',
+  model: 'siora-deepseek-v3.1',
   tools: [
     'movie_tv_search',
     'trending_movies',

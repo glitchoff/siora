@@ -11,7 +11,7 @@ export const modeConfig: ModeConfig = {
 	gradient: "from-chart-4/25 to-chart-4/5",
 	icon: Newspaper,
 	category: "creative",
-	model: "siora-cf-glm-4.7-flash",
+	model: "siora-deepseek-v3.1",
 	// Sealed: the newspaper is a fixed pipeline (acquire → edit → lay out), so
 	// an open tool budget would only let the model wander.
 	tools: [

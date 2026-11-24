@@ -23,7 +23,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-3/25 to-chart-3/5',
   icon: Telescope,
   category: 'research',
-  model: 'siora-cf-deepseek-v4.1-flash-1017',
+  model: 'siora-deepseek-v3.1',
   tools: ['web_search', 'retrieve', 'academic_search', 'read_paper_abstract', 'datetime'],
   allowMcp: false,
   capabilities: {

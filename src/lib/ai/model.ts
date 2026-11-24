@@ -91,7 +91,9 @@ export interface SioraModel {
   reasoningEfforts?: string[]
 }
 
-export const models: SioraModel[] = [
+import { WORKERS_AI_MODELS_ENABLED, WORKERS_AI_HOSTED_SLUGS } from './workers-ai-flag.ts'
+
+const CATALOG_MODELS: SioraModel[] = [
   // ── Free tier ──────────────────────────────────────────────────────────────
 
   // ── Pro tier ───────────────────────────────────────────────────────────────
@@ -797,6 +799,16 @@ export const models: SioraModel[] = [
   },
 ]
 
+/**
+ * The live catalog. With the Workers AI flag off, every Workers-AI-hosted slug
+ * is removed HERE — one place, all of them together. Once filtered,
+ * `getModelBySlug` cannot find them, so no picker, no API request, no default
+ * and no fallback can ever resolve one. See `workers-ai-flag.ts`.
+ */
+export const models: SioraModel[] = WORKERS_AI_MODELS_ENABLED
+  ? CATALOG_MODELS
+  : CATALOG_MODELS.filter(m => !WORKERS_AI_HOSTED_SLUGS.has(m.value))
+
 /** Models the user may pick — excludes internal/disabled entries. */
 export const publicModels: SioraModel[] = models.filter(
   m => !m.internal && !m.disabled,
@@ -813,12 +825,19 @@ export const freeModels: SioraModel[] = publicModels.filter(m => (m.tier ?? 'fre
  * catalog order changed or a model was deprecated — see TICKET-081, where
  * `freeModels[0]` was a model Workers AI killed on 2026-11-20.
  *
- * Must be a FREE-tier model that survives provider deprecations.
- * `deepseek-v4.1-flash-1017` is Cloudflare's own recommendation: multimodal,
- * reasoning, 1M context. It costs ~5x `glm-4.7-flash` per token — a deliberate
- * quality-over-cost choice (human, 2026-11-10).
+ * The pinned slug itself is conditional on the Workers AI flag: with the flag
+ * on it is `deepseek-v4.1-flash-1017` (Cloudflare's own recommendation —
+ * multimodal, reasoning, 1M context, ~5x glm-4.7-flash per token, a
+ * deliberate quality-over-cost choice, human 2026-11-10); with the flag off it
+ * is the free-tier Bedrock model, because the Cloudflare path is a paid bill.
  */
-export const DEFAULT_MODEL_SLUG = "siora-cf-deepseek-v4.1-flash-1017"
+export const DEFAULT_MODEL_SLUG = "siora-deepseek-v3.1"
+
+// Pinned to an AWS Bedrock Mantle model on purpose: the default is what every
+// unnamed request, stale client, guest and free user lands on, so it must run
+// on the bill we chose to pay. The old default, `deepseek-v4.1-flash-1017`,
+// was Workers-AI-hosted — a paid bill from 2026-12-01 — and is dead under
+// `workers-ai-flag.ts`. `deepseek-v3.1` is the free-tier Bedrock model.
 
 export function getModelBySlug(slug: string | null | undefined): SioraModel | undefined {
   if (!slug) return undefined

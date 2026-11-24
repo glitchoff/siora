@@ -10,7 +10,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-3/25 to-chart-3/5',
   icon: ChessKnight,
   category: 'general',
-  model: 'siora-cf-glm-4.7-flash',
+  model: 'siora-deepseek-v3.1',
   capabilities: {
     inputs: [
       {

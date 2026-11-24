@@ -36,7 +36,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-1/25 to-chart-1/5',
   icon: Globe,
   category: 'research',
-  model: 'siora-cf-glm-4.7-flash',
+  model: 'siora-deepseek-v3.1',
   // Sealed: a browser agent that also had the full chat budget would answer
   // from memory instead of opening the page, which is the failure this agent
   // exists to prevent. Sandbox + search + skills, nothing else.

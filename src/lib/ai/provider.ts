@@ -11,6 +11,11 @@ import { createRetryable } from 'ai-retry'
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai'
 import type { LanguageModel } from 'ai'
 import { getBindings } from '#/lib/bindings'
+import {
+  WORKERS_AI_MODELS_ENABLED,
+  WORKERS_AI_HOSTED_SLUGS,
+  assertWorkersAiEnabled,
+} from './workers-ai-flag.ts'
 import { getModelOrDefault, type SioraModel } from './model.ts'
 
 /** Cloudflare model IDs behind our slugs. */
@@ -131,6 +136,10 @@ let cachedWorkersAI: ReturnType<typeof createWorkersAI> | null = null
  * build non-language models off the same provider.
  */
 export async function getWorkersAI() {
+  // Hard flag: with Workers AI disabled, no call of any kind — language model,
+  // embedding, rerank — may reach Cloudflare inference. This is the choke point
+  // for every Workers AI path in the app, so the guard lives here too.
+  assertWorkersAiEnabled('getWorkersAI')
   if (cachedWorkersAI) return cachedWorkersAI
   const bindings = await getBindings()
   // Prefer the AI binding: it needs no credentials, so it cannot drift or
@@ -225,13 +234,21 @@ export async function resolveLanguageModel(
 
   const model = getModelOrDefault(slug)
 
+  // Belt and braces: the catalog filter in model.ts already removes these
+  // slugs, so this should be unreachable — but if a slug ever finds its way
+  // back into the catalog while the flag is off, this throws instead of
+  // silently billing. A Workers-AI-hosted model must never resolve.
+  if (!WORKERS_AI_MODELS_ENABLED && WORKERS_AI_HOSTED_SLUGS.has(model.value)) {
+    assertWorkersAiEnabled(`resolveLanguageModel(${model.value})`)
+  }
+
   let base: LanguageModel
   const bedrock = BEDROCK_MODELS[model.value]
   if (bedrock) {
     const mantle = await getBedrockMantle(bedrock.region)
     const primary = mantle(bedrock.id) as unknown as LanguageModel
     const fallbackCfId = BEDROCK_WORKERS_AI_FALLBACK[model.value]
-    if (fallbackCfId) {
+    if (fallbackCfId && WORKERS_AI_MODELS_ENABLED) {
       const workersAI = await getWorkersAI()
       // `ai-retry`'s generics key off a single concrete model family; primary
       // and fallback here are two different SDK provider impls, so the pair is

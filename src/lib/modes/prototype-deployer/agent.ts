@@ -27,7 +27,7 @@ export const modeConfig: ModeConfig = {
   gradient: 'from-chart-5/25 to-chart-5/5',
   icon: Rocket,
   category: 'code',
-  model: 'siora-cf-deepseek-v4.1-flash-1017',
+  model: 'siora-deepseek-v3.1',
   tools: [
     'sandbox_bash',
     'sandbox_setup',
