@@ -881,8 +881,6 @@ export class ChatGeneration {
 							// Sandbox habits only when the tools are actually attached —
 							// same rule as code_mode. Guests never have them.
 							Object.keys(tools).some((n) => n.startsWith("sandbox_")),
-							// Notes: attached for authenticated users only.
-							Object.keys(tools).some((n) => n.startsWith("notes_")),
 						);
 			// Unattended runs get the agent's scheduled shape appended: no closing
 			// question, fixed sections (TICKET-067). Empty for agents that declare

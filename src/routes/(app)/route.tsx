@@ -31,12 +31,7 @@ function AppGroupLayout() {
   // NOT be blanked by the loading gate below -- during prerender there is no
   // session and `loading` never resolves, which would emit a correct <head>
   // wrapped around an empty <body> for all 76 of them.
-  const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents') || pathname.startsWith('/notes')
-  // Notes owns its whole surface: the library has its own header, and the
-  // editor has a title bar with a back button. The floating sidebar trigger
-  // would sit on top of the document, so it is suppressed here rather than
-  // stacked. Desktop is unaffected (the trigger is `md:hidden`).
-  const isNotesRoute = pathname === '/notes' || pathname.startsWith('/notes/')
+  const isSessionFree = pathname.startsWith('/apps/') || pathname.startsWith('/agents')
 
   // Real threads wait for the session before rendering their *content*:
   // ChatTitleBar branches on `user` (plain pill vs. rename/export/delete menu),
@@ -48,19 +43,6 @@ function AppGroupLayout() {
   // tore the whole chrome down and rebuilt it — which is what made moving
   // between pages feel like a reload rather than a content swap.
   const waitForSession = loading && !isNewChat && !isSessionFree
-
-  // Notes never draw the app shell.
-  //
-  // In the side pane the note is an iframe inside the chat, which already has
-  // the shell — rendering it again gave a duplicated sidebar and a second
-  // header. Opened directly, `/notes/$id` is a document, not a section of the
-  // app: the sidebar beside a full-width canvas is just clutter, and the page
-  // draws its own title bar with a back button.
-  //
-  // Read from the router's location, not `window`, so SSR and hydration agree.
-  if (isNotesRoute) {
-    return <Outlet />
-  }
 
   return (
     <SidebarProvider
@@ -76,7 +58,7 @@ function AppGroupLayout() {
       <AppSidebar />
       {/* Non-chat routes have no header, so the trigger floats over the page.
           Chat routes render it inside the header instead (below) — never both. */}
-      {isNewChat || (!isChatRoute && !isNotesRoute) ? <MobileSidebarTrigger /> : null}
+      {isNewChat || !isChatRoute ? <MobileSidebarTrigger /> : null}
       <SidebarInset className={cn('min-h-0 flex-col', isChatRoute ? 'overflow-hidden' : 'overflow-y-auto')}>
         {!isNewChat && (
           <header

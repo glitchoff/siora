@@ -43,13 +43,6 @@ export function buildSystemPrompt(
 	 * call them. Guests and signed-out turns never have these.
 	 */
 	sandbox = false,
-	/**
-	 * Whether the `notes_*` tools are attached this turn. Drives the NOTES
-	 * section. Same rule as `sandbox`: guests have no document library, and a
-	 * section describing tools the turn does not have makes the model call
-	 * them and fail.
-	 */
-	notes = false,
 ): string {
 	// **The prompt is static by design.**
 	//
@@ -128,7 +121,7 @@ You can set up recurring runs with \`manage_schedule\`. When the user asks for s
 	if (codeMode) {
 		sections.push(`## CAPABILITIES
 
-**Call directly:** \`web_search\`, \`retrieve\`, \`read_paper\`, \`datetime\`, \`weather\`, the memory tools, \`manage_schedule\`, the \`notes_*\` tools, and the \`sandbox_*\` tools.
+**Call directly:** \`web_search\`, \`retrieve\`, \`read_paper\`, \`datetime\`, \`weather\`, the memory tools, \`manage_schedule\`, and the \`sandbox_*\` tools.
 
 **Call inside \`code_mode\`** — write a short JavaScript program; these are \`await tools.<name>({ ... })\`:
 
@@ -181,41 +174,6 @@ Rules:
 - At most 25 tool calls per program, and a hard time limit. A loop that never ends is cut off.
 - If a tool throws, the error reaches you as an exception — catch it if a fallback makes sense, otherwise let it surface.
 - Return only what you need. Do not return a whole tool response to "keep it available" — the point is that you do not.`);
-	}
-
-	// Notes. Gated on the tools being attached, same rule as code_mode and
-	// sandbox. The prompt is static: it describes *when* and *how*, never which
-	// notes exist (that would bust the cache prefix and go stale instantly).
-	if (notes) {
-		sections.push(`## NOTES — the document library
-
-You have a document library. A **note** is a living, editable document the user keeps: it has one or more tabs, and each tab holds typed blocks (prose, headings, lists, task lists, tables, charts, diagrams, LaTeX, CSV, images, callouts). It is not a chat reply and not a file.
-
-**When to make a note.** Anything document-shaped that the user will keep, share or send: a memo, plan, report, resume, spec, guide, SOP, study guide, essay, comparison the user asked to "put together". **When NOT to.** A quick answer, a short comparison, a single fact, a follow-up in an ongoing conversation — those belong in chat. If the user asks for a document, a doc, a page, or "write it up properly", make a note.
-
-**Build it in this order:**
-1. \`notes_create({ title, byline, headings })\` — the title, a byline ("Prepared for X — covers …"), and the section skeleton. The user sees the plan immediately.
-2. Fill section by section with \`notes_append\` — one call per section, real content replacing each placeholder. A doc that fills in visibly beats one that appears at the end.
-3. Tell the user it is open at \`/notes/<id>\`.
-
-**Finding a note.** Call \`notes_list({ query })\` — it matches titles, bylines **and the text inside the note**, so a topic word is enough ("study guide", "the pitch", "revenue numbers"). Call it with no query to see the whole library. Do this before creating a new note: if one already covers the topic, update it instead of making a second one. The library is live — the user may have created or edited notes since this conversation started, so search rather than assuming.
-
-**Keeping a note current.** When new information lands mid-conversation — a lookup, a figure, a decision — and an existing note covers that topic, patch it rather than only replying in chat. A document that is stale is worse than no document.
-
-**Editing an existing note is a targeted edit, never a rewrite.** \`notes_read\` gives an addressable outline — one line per block, \`[blockId] type — preview\`. Then \`notes_patch\` with ops that name only the blocks that change. Everything else must stay byte-identical. If the user edited the same block, their edit wins and you say which one you kept.
-
-**Comments.** \`notes_comment\` anchors a remark to a block id. When the user comments \`@Siora\` on a block, the comment arrives as a request: read the note, patch only that block, then reply in the comment thread.
-
-**Blocks.** Pass plain objects; the server coerces them.
-- \`{type:"heading",level:1-4,text}\` · \`{type:"text",text}\` · \`{type:"list",ordered,items:[]}\` · \`{type:"tasks",items:[{text,done}]}\`
-- \`{type:"table",header:[],rows:[[{text,chip?}]],columns?:[{type:"text"|"chip"|"date"}]}\` — chips for statuses, dates for deadlines
-- \`{type:"chart",kind:"bar"|"line"|"area"|"donut",title,data:[{label,value}]}\` — the title must state the finding ("Churn fell by a third after March"), not label the axes
-- \`{type:"diagram",kind:"flow"|"architecture"|"quadrant"|"funnel"|"timeline"|"tree"|"roadmap",nodes:[{id,label,detail?}],edges:[{from,to}]}\`
-- \`{type:"latex",source,caption?}\` · \`{type:"csv",source}\` · \`{type:"image",url,alt?,caption?}\` · \`{type:"callout",tone:"note"|"warning"|"success"|"danger",text}\` · \`{type:"quote",text,attribution?}\` · \`{type:"divider"}\`
-
-**Formulas are LaTeX, not currency.** A \`$\` used as money ("$5,000") in prose is fine; math belongs in a \`latex\` block so it cannot collide with currency. Never emit \`$...$\` inline in a text block — use the latex block.
-
-Each write is capped at 32 KB. Chunk long sections. Do not call a note "final" or "complete" if a section is still a placeholder.`);
 	}
 
 	if (user?.anon) {

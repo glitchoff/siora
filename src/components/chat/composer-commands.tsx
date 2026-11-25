@@ -17,7 +17,6 @@ import {
   Globe,
   LayoutGrid,
   FilePen,
-  FileText,
   Files,
   Info,
   Settings,
@@ -79,21 +78,6 @@ function buildCommands({ closeMenu }: BuildArgs): ComposerCommand[] {
       run: () => {
         closeMenu()
         goToNewChat()
-      },
-    },
-    {
-      id: 'docs',
-      label: 'Make a doc',
-      description: 'Turn this into a living document you can edit, comment on and export',
-      group: 'actions',
-      icon: FileText,
-      keywords: ['docs', 'doc', 'document', 'note', 'notes', 'write up', 'memo', 'report', 'spec', 'guide', 'plan', 'resume'],
-      slash: '/docs',
-      run: () => {
-        // `/docs` seeds the instruction and leaves the rest of the line as the
-        // topic, so `/docs a one-page pitch for Siora` becomes a document
-        // request. The model makes the note; nothing is created client-side.
-        closeMenu()
       },
     },
     {

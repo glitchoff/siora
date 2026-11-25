@@ -22,26 +22,6 @@ const FilePreviewPanel = lazy(() =>
 	})),
 );
 
-// The document editor is its own chunk too — the pane costs nothing until a
-// note is actually opened.
-const NoteFrame = lazy(() =>
-	import("#/components/notes/note-frame").then((m) => ({
-		default: m.NoteFrame,
-	})),
-);
-
-const NoteSwitcher = lazy(() =>
-	import("#/components/notes/note-switcher").then((m) => ({
-		default: m.NoteSwitcher,
-	})),
-);
-
-const NoteLibrary = lazy(() =>
-	import("#/components/notes/note-library").then((m) => ({
-		default: m.NoteLibrary,
-	})),
-);
-
 import {
 	CODE_EXTS,
 	CSV_EXTS,
@@ -68,8 +48,6 @@ export function FilePreviewPane() {
 	const open = useFilePreviewStore((s) => s.open);
 	const ownerId = useFilePreviewStore((s) => s.ownerId);
 	const current = useFilePreviewStore((s) => s.current);
-	const note = useFilePreviewStore((s) => s.note);
-	const library = useFilePreviewStore((s) => s.library);
 	const wrap = useFilePreviewStore((s) => s.wrap);
 	const currentId = useChatStore((s) => s.currentId);
 
@@ -92,95 +70,6 @@ export function FilePreviewPane() {
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [open]);
-
-	// Library mode: the pane is open with nothing loaded, so the user can pick a
-	// note. This is what makes notes reachable without a tool card in the
-	// transcript.
-	if (open && chatScoped && library && !note) {
-		return (
-			<section
-				aria-label="Notes"
-				className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
-			>
-				<div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
-					<span className="min-w-0 flex-1 truncate text-sm font-medium">Notes</span>
-					<button
-						type="button"
-						onClick={() => useFilePreviewStore.getState().close()}
-						className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-						aria-label="Close notes"
-					>
-						<X className="size-4" />
-					</button>
-				</div>
-				<Suspense fallback={null}>
-					<NoteLibrary />
-				</Suspense>
-			</section>
-		);
-	}
-
-	// A note is not a file: it has no URL and no bytes, and it opens the
-	// document editor rather than a viewer. Same pane, because the user should
-	// not have to learn a second place where a document can appear.
-	if (open && chatScoped && note) {
-		return (
-			<section
-				aria-label={`Note: ${note.title}`}
-				className="flex h-full min-h-0 w-full flex-1 flex-col bg-background animate-in fade-in-0 slide-in-from-left-2 duration-150 ease-out motion-reduce:animate-none"
-			>
-				<div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
-					<Suspense fallback={<span className="size-7" />}>
-						<NoteSwitcher currentId={note.id} />
-					</Suspense>
-					<span className="min-w-0 flex-1 truncate text-sm font-medium" title={note.title}>
-						{note.title}
-					</span>
-					<span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
-						note
-					</span>
-					<a
-						href={`/api/notes/${note.id}/export?format=md`}
-						aria-label={`Download ${note.title} as Markdown`}
-						title="Export as Markdown"
-						className={cn(iconBtn, "size-8")}
-					>
-						<Download className="size-4" />
-					</a>
-					<a
-						href={`/api/notes/${note.id}/export?format=html`}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={`Open ${note.title} as HTML`}
-						title="Open as HTML"
-						className={cn(iconBtn, "size-8")}
-					>
-						<ExternalLink className="size-4" />
-					</a>
-					<button
-						type="button"
-						onClick={() => useFilePreviewStore.getState().close()}
-						aria-label={`Close ${note.title}`}
-						title="Close"
-						className={cn(iconBtn, "ml-0.5 size-9 md:size-8")}
-					>
-						<X className="size-4" />
-					</button>
-				</div>
-				<div className="relative min-h-0 flex-1 overflow-hidden">
-					<Suspense
-						fallback={
-							<div className="flex h-full items-center justify-center">
-								<Loader2 className="size-6 animate-spin text-muted-foreground" />
-							</div>
-						}
-					>
-						<NoteFrame noteId={note.id} />
-					</Suspense>
-				</div>
-			</section>
-		);
-	}
 
 	if (!open || !chatScoped || !current) return null;
 

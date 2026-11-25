@@ -77,19 +77,6 @@ const send = (method, params = {}) =>
 
 const { hostname } = new URL(base)
 
-// Collect page console output so a failure is visible rather than a blank pane.
-await send('Runtime.enable')
-ws.addEventListener('message', (e) => {
-  const msg = JSON.parse(e.data)
-  if (msg.method === 'Runtime.consoleAPICalled') {
-    const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')
-    if (/error|Error|warn/.test(text)) console.log('console:', text.slice(0, 300))
-  }
-  if (msg.method === 'Runtime.exceptionThrown') {
-    console.log('exception:', (msg.params.exceptionDetails?.exception?.description ?? '').slice(0, 400))
-  }
-})
-
 await send('Network.enable')
 await send('Network.setCookie', {
   name,
@@ -101,49 +88,8 @@ await send('Network.setCookie', {
 })
 
 await send('Page.enable')
-await send('Runtime.enable')
 await send('Page.navigate', { url: base + path })
 await sleep(6000)
-
-// Optional: real mouse clicks, for menus that ignore synthetic `.click()`.
-// Format: "x,y;x,y" in CSS pixels. Runs BEFORE AGENT_EVAL so a page can be
-// driven into a state and then inspected.
-if (process.env.AGENT_CLICKS) {
-  for (const pair of process.env.AGENT_CLICKS.split(';')) {
-    const [x, y] = pair.split(',').map(Number)
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await send('Input.dispatchMouseEvent', {
-        type,
-        x,
-        y,
-        button: 'left',
-        clickCount: 1,
-      })
-    }
-    await sleep(1200)
-  }
-  await sleep(2000)
-}
-
-// Optional: run script in the page before capturing. Used to open the side
-// pane through the app's own store, rather than faking DOM by hand.
-if (process.env.AGENT_EVAL) {
-  await send('Runtime.evaluate', {
-    expression: process.env.AGENT_EVAL,
-    awaitPromise: false,
-  })
-  // The script above is async; give it room to finish before reading.
-  await sleep(Number(process.env.AGENT_WAIT ?? 8000))
-}
-
-// Optional: read a value the eval left on window (e.g. window.__log).
-if (process.env.AGENT_READ) {
-  const res = await send('Runtime.evaluate', {
-    expression: process.env.AGENT_READ,
-    returnByValue: true,
-  })
-  console.log('read ->', JSON.stringify(res?.result?.value ?? res?.exceptionDetails?.text))
-}
 
 const { data } = await send('Page.captureScreenshot', { format: 'png' })
 writeFileSync(out, Buffer.from(data, 'base64'))

@@ -116,20 +116,12 @@ export function ChatPage({ id }: { id: string }) {
 		userId: string | undefined;
 	} | null>(null);
 
-	// Preview is chat-scoped and ephemeral: switching to a different thread
-	// closes the pane, because a document from one chat should not linger over
-	// another. Deliberately NOT keyed on every `chatId` change: the first time a
-	// thread's id lands in the store (after hydrate) that is not a switch, and
-	// treating it as one closed the pane immediately after it opened — which
-	// made picking a note in the library look like the pane was broken.
-	const lastPreviewChatRef = useRef<string | null>(null);
+	// Preview is chat-scoped and ephemeral: a fresh thread or a reload starts
+	// with the pane closed. Keyed on the store's currentId because chat
+	// switches can happen via the store without a route change.
 	useEffect(() => {
-		const prev = lastPreviewChatRef.current;
-		lastPreviewChatRef.current = chatId ?? null;
-		// First observation only records the baseline.
-		if (prev === null || prev === chatId) return;
 		useFilePreviewStore.getState().close();
-	}, [chatId]);
+	}, [id, chatId]);
 
 	useEffect(() => {
 		hydrateStoredPreferences();

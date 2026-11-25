@@ -588,19 +588,6 @@ export async function prepareChatRequest(
       'academic_search',
       'datetime',
       'weather',
-      // Notes. `create` and `read` are usually a single call; `patch` is the
-      // targeted-edit path and is the most natural thing to call directly.
-      // The rest (append, outline, tabs, list, comment) are reached inside a
-      // program like any other tool.
-      'notes_create',
-      'notes_read',
-      'notes_patch',
-      'notes_list',
-      // String-replace is the model's most natural edit: no prior read, exact
-      // text, several edits per call. It must be directly callable or every
-      // small edit costs a code-mode turn.
-      'notes_str_replace',
-      'notes_find',
     ])
     // Sandbox is standalone compute, not a source: its tools stay direct so the
     // file cards, setup flow and background-task cards keep working.

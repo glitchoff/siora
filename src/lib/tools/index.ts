@@ -102,7 +102,6 @@ import {
   sandboxSearchSkillTool,
   sandboxLoadSkillTool,
 } from './shared/code-tools'
-import { NOTES_TOOLS } from './notes/notes-tools'
 
 /**
  * Tool name → tool object. All ported tools live here; the chat budget pulls
@@ -176,8 +175,6 @@ export const TOOL_REGISTRY: Record<string, Tool> = {
   sandbox_search_skill: sandboxSearchSkillTool,
   sandbox_load_skill: sandboxLoadSkillTool,
   sandbox_setup: sandboxSetupTool,
-  // notes — the document library (TICKET-116/117)
-  ...NOTES_TOOLS,
 }
 
 export interface BuiltTools {
@@ -334,16 +331,6 @@ async function buildTools(
     toolsContext.add_memory = { userId }
     toolsContext.edit_memory = { userId }
     toolsContext.delete_memory = { userId }
-  }
-  // Notes — user-scoped document library. Always attached for an authenticated
-  // user: the tool block is part of the cache prefix, so a conditional attach
-  // would bust it. Guests get nothing (there is no library to write to).
-  if (userId) {
-    const { NOTES_TOOLS } = await import('#/lib/tools/notes/notes-tools')
-    for (const [name, t] of Object.entries(NOTES_TOOLS)) {
-      tools[name] = t
-      toolsContext[name] = { userId }
-    }
   }
   // Sandbox session: only when the user is authenticated and a thread exists.
   // One session object is shared by all the sandbox tools (mirrors siora-chat).

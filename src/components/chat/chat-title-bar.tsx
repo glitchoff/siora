@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useChatStore } from "#/lib/stores/chat";
 import { messageCache } from "#/lib/message-cache";
-import { ChevronDown, Download, FileText, Globe, Link2, Loader2, Lock, Pencil, Settings, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, Download, Globe, Link2, Loader2, Lock, Pencil, Settings, Trash2, TriangleAlert } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,15 +63,6 @@ export function ChatTitleBar() {
   // had just said does not exist.
   const threadError = useChatStore((s) => s.threadError);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Open the note library in the side pane. Notes are otherwise only reachable
-  // from a tool card, so a document whose card has scrolled away — or one from
-  // an earlier turn — had no way back in.
-  const openNotesLibrary = useCallback(() => {
-    void import("#/lib/stores/file-preview").then((m) => {
-      m.useFilePreviewStore.getState().openLibrary(currentId ?? null);
-    });
-  }, [currentId]);
 
   const exportMessages = useMemo(() => {
     if (currentId) {
@@ -204,10 +195,6 @@ export function ChatTitleBar() {
           <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
             <Download className="size-3.5" />
             Export chat
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={openNotesLibrary}>
-            <FileText className="size-3.5" />
-            Notes
           </DropdownMenuItem>
           {shareUrl ? (
             <>
