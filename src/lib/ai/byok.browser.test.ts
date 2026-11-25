@@ -56,7 +56,33 @@ async function obscuraAvailable(): Promise<boolean> {
 	}
 }
 
-const available = await obscuraAvailable();
+/**
+ * Is there actually a server to test against?
+ *
+ * This is the second half of the gate, and the half that was missing. Checking
+ * only for the `obscura` binary means the suite runs on any machine that has the
+ * tool installed — and then every test fails with "Invalid URL" or a connection
+ * refused, because nothing is listening on `BASE_URL`. A smoke test that fails
+ * because it has no target is noise: it trains people to ignore a red CI, which
+ * is worse than not running the suite at all.
+ *
+ * Unset `BASE_URL` in CI, so this returns false there and the block is skipped.
+ * Run `pnpm test:browser` against a live deploy or a local dev server to execute
+ * it for real.
+ */
+async function serverReachable(): Promise<boolean> {
+	try {
+		const res = await fetch(BASE_URL, {
+			method: "HEAD",
+			signal: AbortSignal.timeout(5_000),
+		});
+		return res.ok || res.status < 500;
+	} catch {
+		return false;
+	}
+}
+
+const available = (await obscuraAvailable()) && (await serverReachable());
 
 describe.skipIf(!available)("browser smoke", () => {
 	it("the marketing page actually renders HTML, not an empty SPA shell", async () => {
@@ -100,7 +126,7 @@ describe.skipIf(!available)("browser smoke", () => {
 });
 
 describe.skipIf(available)("browser smoke (skipped)", () => {
-	it("needs the obscura binary", () => {
+	it("needs the obscura binary and a reachable server", () => {
 		expect(available).toBe(false);
 	});
 });

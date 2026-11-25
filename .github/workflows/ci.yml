@@ -35,8 +35,9 @@ jobs:
 
       # Typecheck first: it catches the errors that make every later step
       # meaningless, and it is the gate this repo has relied on for months.
-      # `scripts/` carries pre-existing errors unrelated to the app; they are
-      # excluded so the signal stays on src/.
+      # It covers `scripts/` too — that is deliberate. A script that imports a
+      # path outside the repository typechecks locally and fails here, which is
+      # how the catalogue scripts broke CI for days (see `catalogue-source.ts`).
       - name: Typecheck
         run: npx tsc --noEmit
 

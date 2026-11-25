@@ -10,9 +10,43 @@
  * generated output stays committed.
  */
 
-import { CATALOG as REFERENCE } from '../../siora-chat/lib/catalog'
+import referenceCatalog from './reference-catalog.json' with { type: 'json' }
 
-export type ReferenceItem = (typeof REFERENCE)[number]
+/**
+ * The reference catalogue, vendored into this repo as JSON.
+ *
+ * It used to be imported from a sibling checkout (`../../siora-chat/lib/catalog`).
+ * That path only exists on the machine that has the old project cloned next to
+ * this one, so CI failed with TS2307 on every push — the module simply is not
+ * there on a runner. A relative path out of the repository is not a dependency,
+ * it is an assumption about someone's disk.
+ *
+ * The data is a snapshot: these scripts regenerate the catalogue deliberately,
+ * not continuously, so a frozen copy is the right shape. Refresh it by copying
+ * `CATALOG` out of siora-chat when that list changes.
+ */
+export interface CatalogField {
+  label: string
+  placeholder: string
+  headerName: string
+  hintText?: string
+  hintUrl?: string
+  steps?: string[]
+}
+
+export interface ReferenceItem {
+  name: string
+  category: string
+  url: string
+  auth: 'oauth' | 'apikey' | 'open'
+  maintainer: string
+  maintainerUrl: string
+  description: string
+  icon?: string
+  fields?: CatalogField[]
+}
+
+const REFERENCE = referenceCatalog as ReferenceItem[]
 
 /** Entries deliberately not carried over. */
 export const EXCLUDED = new Set(['tavily', 'spotify', 'shopify'])
