@@ -17,6 +17,7 @@
 import type { EmbeddingModel } from "ai";
 import { embed, embedMany } from "ai";
 import { getWorkersAI } from "./provider.ts";
+import { assertWorkersAiEnabled } from "./workers-ai-flag.ts";
 
 /** A catalog entry for one Workers AI embedding model. */
 export interface EmbeddingModelInfo {
@@ -121,6 +122,8 @@ export const DEFAULT_EMBEDDING_MODEL = "siora-cf-bge-base-en-v1.5";
 export async function getEmbeddingModel(
 	slug?: string | null,
 ): Promise<EmbeddingModel> {
+	// Embeddings are a Workers AI bill — same hard flag as chat.
+	assertWorkersAiEnabled("getEmbeddingModel");
 	const info = getEmbeddingModelOrDefault(slug);
 	const workersAI = await getWorkersAI();
 	return workersAI.embedding(info.modelId);

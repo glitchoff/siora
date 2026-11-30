@@ -29,6 +29,7 @@
  * When a public R2 URL/domain is configured it returns the direct object URL.
  */
 import { getBindings } from '#/lib/bindings'
+import { assertWorkersAiEnabled } from './workers-ai-flag.ts'
 
 /** How a model's input is sent to `AI.run`. */
 export type ImageTransport = 'multipart' | 'json'
@@ -245,6 +246,8 @@ function buildMultipartBody(
 export async function generateImageAsset(
   options: GenerateImageOptions,
 ): Promise<GeneratedImage> {
+  // Same hard flag as chat: image generation is a Workers AI bill too.
+  assertWorkersAiEnabled('generateImageAsset')
   const info = getImageModelOrDefault(options.slug)
   const bindings = await getBindings()
   if (!bindings.AI) throw new Error('generateImageAsset requires the AI binding')

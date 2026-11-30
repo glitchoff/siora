@@ -36,6 +36,7 @@
  * caller can't tell which transport served the answer.
  */
 import { getBindings } from "#/lib/bindings";
+import { assertWorkersAiEnabled } from "./workers-ai-flag.ts";
 import {
 	type DecisionAnswer,
 	type DecisionMediaInput,
@@ -101,8 +102,9 @@ const DECISION_PROVIDERS: Record<string, DecisionProvider> = {
 
 /**
  * Resolves a slug to a decision-model handle. Unknown or missing slugs fall
- * back to the default model (Clef-flash) rather than erroring, so a stale
- * client can't break the call. Throws only if the provider isn't registered.
+ * back to the default model (Clef-flash, or the first non-Cloudflare entry
+ * while the Workers AI flag is off) rather than erroring, so a stale client
+ * can't break the call. Throws only if the provider isn't registered.
  */
 export async function resolveDecisionModel(
 	slug: string | null | undefined,
@@ -159,6 +161,8 @@ async function runCloudflareDecision(
 	model: DecisionModel,
 	input: RunDecisionInput,
 ): Promise<RunDecisionResult> {
+	// Clef runs on Workers AI — same hard flag as chat.
+	assertWorkersAiEnabled(`runDecision(${model.value})`);
 	const bindings = await getBindings();
 	if (!bindings.AI) {
 		throw new Error(

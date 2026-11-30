@@ -18,7 +18,15 @@ import {
 } from './workers-ai-flag.ts'
 import { getModelOrDefault, type SioraModel } from './model.ts'
 
-/** Cloudflare model IDs behind our slugs. */
+/**
+ * Cloudflare model IDs behind our slugs. These are the slugs
+ * `WORKERS_AI_HOSTED_SLUGS` mirrors, and `workers-ai-flag.test.ts` fails if the
+ * two drift apart.
+ *
+ * KEPT, NOT DELETED — Workers AI is off (`workers-ai-flag.ts`) because the
+ * Cloudflare credits stop covering inference on 2026-12-01. The map stays so
+ * flipping the flag back to true restores the catalog with no other edit.
+ */
 const WORKERS_AI_MODELS: Record<string, string> = {
   'siora-cf-glm-4.7-flash': '@cf/zai-org/glm-4.7-flash',
   'siora-cf-zai-org-glm-5.3': '@cf/zai-org/glm-5.3',

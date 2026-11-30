@@ -13,9 +13,17 @@
  *     than bill.
  *
  * This file is the single source of truth for that decision. The flag is not
- * configurable at runtime, not overridable by env, and not read from anywhere
- * except the three enforcement points: `model.ts` (catalog), `provider.ts`
- * (resolution) and `getWorkersAI` (the raw provider).
+ * configurable at runtime, not overridable by env. Enforcement points:
+ *
+ *   - `model.ts`             — the chat catalog (no slug, no fallback)
+ *   - `provider.ts`          — `getWorkersAI` (every AI SDK path), `AI.run`
+ *   - `embedding-models.ts`  — `getEmbeddingModel`
+ *   - `reranker-models.ts`   — `rerankDocuments`
+ *   - `image-models.ts`      — `generateImageAsset` (direct `AI.run`)
+ *   - `decision-provider.ts` — `runDecision` / `runClairic` (direct `AI.run`)
+ *
+ * The playground routes expose those catalogs to admins only; they throw the
+ * same error rather than reaching Cloudflare.
  *
  * Models served through AWS Bedrock Mantle are unaffected — that is a
  * different bill and a different decision. Only the Cloudflare path dies.
@@ -36,6 +44,10 @@ export const WORKERS_AI_MODELS_ENABLED = false
  * When the flag is false these slugs are removed from the catalog entirely:
  * `getModelBySlug` cannot find them, the picker cannot list them, and no API
  * path can resolve them.
+ *
+ * Kept in sync with `WORKERS_AI_MODELS` in provider.ts — the models stay
+ * defined there so flipping the flag back restores them. The test fails if a
+ * `@cf/` entry is added without being mirrored here.
  */
 export const WORKERS_AI_HOSTED_SLUGS: ReadonlySet<string> = new Set([
   'siora-cf-glm-4.7-flash',

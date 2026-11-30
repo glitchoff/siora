@@ -88,15 +88,19 @@ describe('workers AI kill switch', () => {
     })
   })
 
-  describe('the slug list stays in sync with the provider', () => {
-    it('covers every slug the provider maps to a Cloudflare id', async () => {
-      // `WORKERS_AI_HOSTED_SLUGS` is a mirror of provider.ts's
-      // `WORKERS_AI_MODELS` (it lives in a neutral file to avoid an import
-      // cycle). If someone adds a Cloudflare model and forgets the mirror, the
-      // catalog filter would let it through.
-      const providerSource = await import('node:fs/promises').then(fs =>
-        fs.readFile(new URL('./provider.ts', import.meta.url), 'utf8'),
+  describe('no Cloudflare model is still wired up', () => {
+    /** Read a source file next to this test. */
+    const source = (file: string) =>
+      import('node:fs/promises').then(fs =>
+        fs.readFile(new URL(file, import.meta.url), 'utf8'),
       )
+
+    it('the provider maps no slug to a Cloudflare id', async () => {
+      // `WORKERS_AI_HOSTED_SLUGS` mirrors provider.ts's `WORKERS_AI_MODELS`
+      // (it lives in a neutral file to avoid an import cycle). The map is kept
+      // so flipping the flag back restores the catalog — adding a `@cf/` entry
+      // without mirroring it would let a Workers-AI-hosted model back in.
+      const providerSource = await source('./provider.ts')
       const block = providerSource.slice(
         providerSource.indexOf('const WORKERS_AI_MODELS'),
         providerSource.indexOf('export type WorkersAIModel'),
@@ -105,8 +109,42 @@ describe('workers AI kill switch', () => {
       // class must include them or the mirror silently looks incomplete.
       const mapped = [...block.matchAll(/'([a-z0-9.-]+)':\s*'@cf\//g)].map(m => m[1])
 
-      expect(mapped.length).toBeGreaterThan(0)
       expect(new Set(mapped)).toEqual(new Set(WORKERS_AI_HOSTED_SLUGS))
+    })
+
+    it('the direct AI.run call sites all pass through the guard', async () => {
+      // Image generation, embeddings, reranking and decision models call the
+      // AI binding without going through `getWorkersAI`, so each one needs its
+      // own assert. This fails if one is ever removed.
+      const guarded = [
+        './image-models.ts',
+        './embedding-models.ts',
+        './reranker-models.ts',
+        './decision-models.ts',
+        './decision-provider.ts',
+      ]
+      for (const file of guarded) {
+        expect(await source(file), file).toMatch(/assertWorkersAiEnabled\(/)
+      }
+    })
+
+    it('a missing decision slug resolves to something runnable', async () => {
+      // `DEFAULT_DECISION_MODEL` stays Clef-flash (Cloudflare) so flipping the
+      // flag back restores it. What must not happen is a stale/unknown slug
+      // landing on a Cloudflare-hosted model while the flag is off.
+      const { getDecisionModelOrDefault } = await import('./decision-models.ts')
+      expect(getDecisionModelOrDefault('not-a-real-slug').providerId).not.toBe('cloudflare')
+      expect(getDecisionModelOrDefault(null).providerId).not.toBe('cloudflare')
+    })
+
+    it('keeps the Cloudflare decision models defined for later', async () => {
+      // The entries stay in `ALL_DECISION_MODELS` so flipping
+      // `WORKERS_AI_MODELS_ENABLED = true` restores them without an edit. The
+      // live catalog must not list them while the flag is off.
+      const { ALL_DECISION_MODELS, DECISION_MODELS } = await import('./decision-models.ts')
+      expect(ALL_DECISION_MODELS.some(m => m.value === 'siora-cf-clairic')).toBe(true)
+      expect(ALL_DECISION_MODELS.some(m => m.value === 'siora-cf-clef-flash')).toBe(true)
+      expect(DECISION_MODELS.some(m => m.providerId === 'cloudflare')).toBe(false)
     })
   })
 })

@@ -27,6 +27,7 @@
  */
 import { rerank } from 'ai'
 import { getWorkersAI } from './provider.ts'
+import { assertWorkersAiEnabled } from './workers-ai-flag.ts'
 
 /** A catalog entry for one Workers AI reranker model. */
 export interface RerankerModelInfo {
@@ -101,6 +102,8 @@ export async function rerankDocuments(
 	options?: RerankOptions,
 ): Promise<RerankDocument[]> {
 	if (documents.length === 0) return []
+	// Reranking is a Workers AI bill — same hard flag as chat.
+	assertWorkersAiEnabled('rerankDocuments')
 	const info = getRerankerOrDefault(options?.slug)
 	const workersAI = await getWorkersAI()
 	// `rerank`'s generics key off a concrete reranking model; the Workers AI

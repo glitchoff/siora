@@ -21,6 +21,8 @@
  *     @cf/cloudflare/clef-flash  selector "clef-flash"   9B, 24,576 ctx, $0.038/M
  *     @cf/cloudflare/clef-omni   selector "clef-omni"   30B MoE, 64,000 ctx, $0.15/M
  *     @cf/cloudflare/clairic     selector "clairic"     65,536 ctx, $0.10/M (preview)
+ *     ^ listed for the playground only — `runClairic` / `runDecision` throw
+ *       behind the Workers AI flag (`workers-ai-flag.ts`).
  *   OpenRouter (fetch, System One compatible):
  *     respan/span-01-lite:free        free behavior-scoring decision model
  *     inception/mercury-decide:free   free structured decision model
@@ -28,7 +30,7 @@
  *     amos-1-large    27B, 128K ctx — hardest calls
  *     amos-1-medium   9B, 128K ctx — most production decisions
  *     amos-1-small    2B, 256K ctx — photos, quotes, boxes
- *     amos-1-mini     0.5B, 9K ctx — the served default
+ *     amos-1-mini     0.5B, 9K ctx — smallest / cheapest
  *
  * Each endpoint is its OWN model id — Clef-flash is NOT a selector on Clef.
  *
@@ -36,6 +38,10 @@
  * consumes it yet. Wire it into a caller at the point a consumer appears.
  */
 import { getBindings } from "#/lib/bindings";
+import {
+	assertWorkersAiEnabled,
+	WORKERS_AI_MODELS_ENABLED,
+} from "./workers-ai-flag.ts";
 
 /** A typed question in the System One API (Clef family). */
 export type DecisionQuestion =
@@ -85,7 +91,12 @@ export interface DecisionModel {
 	openRouterModelId?: string;
 }
 
-export const DECISION_MODELS: DecisionModel[] = [
+/**
+ * Every decision model, including the Workers-AI-hosted ones. Kept exported so
+ * flipping the flag back restores them — `DECISION_MODELS` below is the live
+ * catalog the app actually serves.
+ */
+export const ALL_DECISION_MODELS: DecisionModel[] = [
 	{
 		value: "siora-cf-clef",
 		label: "Clef",
@@ -236,14 +247,41 @@ export function getDecisionModelBySlug(
 	return DECISION_MODELS.find((m) => m.value === slug);
 }
 
+/**
+ * The live catalog: every entry, minus the Cloudflare ones while the Workers AI
+ * flag is off. The Cloudflare entries stay in `ALL_DECISION_MODELS` above, so
+ * flipping the flag back restores them with no other edit.
+ */
+export const DECISION_MODELS: DecisionModel[] = ALL_DECISION_MODELS.filter(
+	(m) => WORKERS_AI_MODELS_ENABLED || m.providerId !== "cloudflare",
+);
+
 export function getDecisionModelOrDefault(
 	slug: string | null | undefined,
 ): DecisionModel {
-	return getDecisionModelBySlug(slug) ?? DECISION_MODELS[0];
+	return getDecisionModelBySlug(slug) ?? getDefaultDecisionModel();
 }
 
 /** Default decision model — Clef-flash (fast + cheapest). */
 export const DEFAULT_DECISION_MODEL = "siora-cf-clef-flash";
+
+/**
+ * The model a missing slug resolves to. Normally Clef-flash; while the
+ * Workers AI flag is off it steps over every Cloudflare-hosted entry to the
+ * first one that still works (Span-01 Lite on OpenRouter), so a stale client
+ * lands on a callable model instead of one that always throws.
+ */
+function getDefaultDecisionModel(): DecisionModel {
+	const preferred = getDecisionModelBySlug(DEFAULT_DECISION_MODEL);
+	if (preferred && (WORKERS_AI_MODELS_ENABLED || preferred.providerId !== "cloudflare")) {
+		return preferred;
+	}
+	return (
+		DECISION_MODELS.find(
+			(m) => WORKERS_AI_MODELS_ENABLED || m.providerId !== "cloudflare",
+		) ?? DECISION_MODELS[0]
+	);
+}
 
 /** An embedded media input for Clef / Clairic. `data` is base64 (or bytes). */
 export interface DecisionMediaInput {
@@ -316,6 +354,8 @@ export interface RunClairicResult {
 export async function runClairic(
 	input: RunClairicInput,
 ): Promise<RunClairicResult> {
+	// Clairic runs on Workers AI — same hard flag as chat.
+	assertWorkersAiEnabled("runClairic");
 	const bindings = await getBindings();
 	if (!bindings.AI) {
 		throw new Error("runClairic requires the AI binding.");
