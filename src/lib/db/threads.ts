@@ -7,7 +7,7 @@
  * Every function is scoped by `userId` â€” a thread is only ever reachable
  * through its owner.
  */
-import { and, desc, eq, asc, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, asc, inArray, isNull, sql } from 'drizzle-orm'
 import { getDb } from '#/db'
 import { threads as threadsTable } from '#/db/schema.ts'
 import { messages as messagesTable } from '#/db/schema.ts'
@@ -751,6 +751,80 @@ export async function getSharedThread(
       messageCount: Array.isArray(v.messages) ? v.messages.length : 0,
     })),
   }
+}
+
+export interface PublicPublication {
+  slug: string
+  title: string
+  snippet: string
+  promptCount: number
+  replyCount: number
+  hasArtifacts: boolean
+  publishedAt: string
+}
+
+/**
+ * Every live, indexable publication, newest first — the directory page's
+ * data. Non-owner-scoped like `getSharedThread`, and gated on `indexable`:
+ * opting a chat out of search also opts it out of the directory.
+ * Newest live version per slug wins, matching the page the link serves.
+ */
+export async function listPublications(limit = 200): Promise<PublicPublication[]> {
+  const db = await getDb()
+  const pubs = await db
+    .select({ slug: sharedThreads.slug })
+    .from(sharedThreads)
+    .where(
+      and(
+        isNull(sharedThreads.retractedAt),
+        eq(sharedThreads.indexable, true),
+      ),
+    )
+  if (pubs.length === 0) return []
+  const slugs = pubs.map((p) => p.slug)
+
+  const versions = await db
+    .select({
+      shareSlug: sharedThreadVersions.shareSlug,
+      version: sharedThreadVersions.version,
+      title: sharedThreadVersions.title,
+      messages: sharedThreadVersions.messages,
+      createdAt: sharedThreadVersions.createdAt,
+    })
+    .from(sharedThreadVersions)
+    .where(
+      and(
+        inArray(sharedThreadVersions.shareSlug, slugs),
+        isNull(sharedThreadVersions.retractedAt),
+      ),
+    )
+    .orderBy(desc(sharedThreadVersions.version))
+
+  const newest = new Map<string, (typeof versions)[number]>()
+  for (const v of versions) {
+    if (!newest.has(v.shareSlug)) newest.set(v.shareSlug, v)
+  }
+
+  return [...newest.values()]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    )
+    .slice(0, limit)
+    .map((v) => {
+      const messages = Array.isArray(v.messages) ? v.messages : []
+      const firstUser = messages.find((m) => m.role === 'user')
+      const promptCount = messages.filter((m) => m.role === 'user').length
+      return {
+        slug: v.shareSlug,
+        title: v.title || 'Untitled',
+        snippet: (firstUser?.text ?? '').replace(/\s+/g, ' ').slice(0, 180),
+        promptCount,
+        replyCount: messages.length - promptCount,
+        hasArtifacts: messages.some((m) => m.files?.length),
+        publishedAt: v.createdAt ? new Date(v.createdAt).toISOString() : new Date().toISOString(),
+      }
+    })
 }
 
 /** The title stored with one version, falling back to the publication's. */
