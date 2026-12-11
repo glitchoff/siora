@@ -49,6 +49,8 @@ export interface AppBindings {
   /** Display name for the From header. Falls back to the name in EMAIL_FROM. */
   EMAIL_FROM_NAME?: string
   TINYFISH_API_KEY?: string
+  /** Bearer token for the machine/agent API (`/api/agent/*`). Workers secret. */
+  AGENT_API_KEY?: string
   PARALLEL_WEB_TOKEN?: string
   EXA_API_TOKEN?: string
 

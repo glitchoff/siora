@@ -8,7 +8,11 @@
  */
 import { createFileRoute } from '@tanstack/react-router'
 import type { ServerRouteContext } from '#/lib/api-route.ts'
-import { prepareChatRequest, COUNTRY_HEADER } from '#/lib/chat/prepare-request.ts'
+import {
+  prepareChatRequest,
+  COUNTRY_HEADER,
+  INTERNAL_USER_ID_HEADER,
+} from '#/lib/chat/prepare-request.ts'
 import { streamGuestGeneration } from '#/lib/chat/guest-generation.ts'
 
 async function getChatGenerationBinding(): Promise<DurableObjectNamespace | null> {
@@ -51,6 +55,10 @@ export const Route = createFileRoute('/api/chat')({
         // survive that hop — the synthetic Request is built from headers only —
         // so the country is captured here and forwarded explicitly.
         const headers = new Headers(request.headers)
+        // Defense in depth: the internal userId header is a server-only
+        // trust signal (see INTERNAL_HOST in prepare-request). Never forward
+        // a client-supplied one into the DO.
+        headers.delete(INTERNAL_USER_ID_HEADER)
         const cfCountry = (request.cf as IncomingRequestCfProperties | undefined)?.country
         if (cfCountry) headers.set(COUNTRY_HEADER, cfCountry)
 

@@ -315,7 +315,7 @@ export interface SharedFile {
  * them into the snapshot, a published page can only link to a file it never
  * mentions, and the in-page preview never appears.
  */
-function filesOf(parts: unknown): SharedFile[] {
+export function filesOf(parts: unknown): SharedFile[] {
   if (!Array.isArray(parts)) return []
   const out: SharedFile[] = []
   for (const p of parts) {
@@ -346,7 +346,7 @@ function filesOf(parts: unknown): SharedFile[] {
 }
 
 /** Plain text out of an AI SDK `parts` array. Tool parts are not published. */
-function textOf(parts: unknown): string {
+export function textOf(parts: unknown): string {
   if (!Array.isArray(parts)) return ''
   return parts
     .filter(

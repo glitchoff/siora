@@ -18,11 +18,27 @@ import { getSession } from '#/lib/auth.ts'
 /**
  * Internal-only header carrying the userId for a headless scheduled run.
  * Set by the DO's `/start-scheduled` route; `prepareChatRequest` trusts it in
- * lieu of a browser session cookie. The DO is only reachable by internal
- * subrequest (not from the public internet), so this is a reasonable v1 trust
- * boundary. Never set it from client-facing routes.
+ * lieu of a browser session cookie.
+ *
+ * Trust boundary (security, 2026-12-11): the header alone is NOT trusted —
+ * any internet client can send it. It is honoured only when the request URL
+ * host is `chat-generate.internal`, which is how every legitimate synthetic
+ * DO request is addressed (`chat-generation.ts` builds them that way) and
+ * which no public request can have: public traffic arrives on the real app
+ * host. The public `/api/chat` route additionally strips the header before
+ * forwarding to the DO. Without both, setting this header impersonated any
+ * userId — full account takeover of chat history, tools and billing.
  */
 export const INTERNAL_USER_ID_HEADER = 'x-siora-internal-user-id'
+export const INTERNAL_HOST = 'chat-generate.internal'
+
+function isInternalRequest(req: Request): boolean {
+  try {
+    return new URL(req.url).hostname === INTERNAL_HOST
+  } catch {
+    return false
+  }
+}
 /**
  * ISO-3166 alpha-2 country for this request, forwarded by the edge.
  *
@@ -242,7 +258,11 @@ export async function prepareChatRequest(
   // A headless scheduled run has no browser session; it passes the userId via
   // an internal-only header (set by the DO's /start-scheduled route, which is
   // only reachable by internal subrequest — not from the public internet).
-  const internalUserId = req.headers.get(INTERNAL_USER_ID_HEADER)
+  // Honoured ONLY on the internal synthetic host — see INTERNAL_HOST above.
+  // A public request carrying this header falls through to the session check.
+  const internalUserId = isInternalRequest(req)
+    ? req.headers.get(INTERNAL_USER_ID_HEADER)
+    : null
   // Country for regional search results. Set by the edge from `request.cf`;
   // absent on a DO subrequest that predates the header, hence optional.
   const requestCountry = req.headers.get(COUNTRY_HEADER)?.trim().toUpperCase() || undefined

@@ -64,6 +64,8 @@ import { Route as ApiAdminSubscriptionsRouteImport } from './routes/api/admin/su
 import { Route as ApiAdminTrendsRouteImport } from './routes/api/admin/trends'
 import { Route as ApiAdminUsageRouteImport } from './routes/api/admin/usage'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
+import { Route as ApiAgentPublishRouteImport } from './routes/api/agent/publish'
+import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingCancelRouteImport } from './routes/api/billing/cancel'
 import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
@@ -95,6 +97,7 @@ import { Route as ApiAdminPlaygroundDecisionRouteImport } from './routes/api/adm
 import { Route as ApiAdminPlaygroundEmbedRouteImport } from './routes/api/admin/playground/embed'
 import { Route as ApiAdminPlaygroundImageRouteImport } from './routes/api/admin/playground/image'
 import { Route as ApiAdminPlaygroundRerankRouteImport } from './routes/api/admin/playground/rerank'
+import { Route as ApiAgentRunThreadIdRouteImport } from './routes/api/agent/run/$threadId'
 import { Route as ApiChatIdStopRouteImport } from './routes/api/chat.$id.stop'
 import { Route as ApiChatIdStreamRouteImport } from './routes/api/chat.$id.stream'
 import { Route as ApiMcpOauthCallbackRouteImport } from './routes/api/mcp/oauth/callback'
@@ -391,6 +394,16 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   path: '/api/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentPublishRoute = ApiAgentPublishRouteImport.update({
+  id: '/api/agent/publish',
+  path: '/api/agent/publish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentRunRoute = ApiAgentRunRouteImport.update({
+  id: '/api/agent/run',
+  path: '/api/agent/run',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -549,6 +562,11 @@ const ApiAdminPlaygroundRerankRoute =
     path: '/rerank',
     getParentRoute: () => ApiAdminPlaygroundRoute,
   } as any)
+const ApiAgentRunThreadIdRoute = ApiAgentRunThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => ApiAgentRunRoute,
+} as any)
 const ApiChatIdStopRoute = ApiChatIdStopRouteImport.update({
   id: '/$id/stop',
   path: '/$id/stop',
@@ -711,6 +729,8 @@ export interface FileRoutesByFullPath {
   '/api/admin/trends': typeof ApiAdminTrendsRoute
   '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
+  '/api/agent/publish': typeof ApiAgentPublishRoute
+  '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -746,6 +766,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
+  '/api/agent/run/$threadId': typeof ApiAgentRunThreadIdRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -814,6 +835,8 @@ export interface FileRoutesByTo {
   '/api/admin/trends': typeof ApiAdminTrendsRoute
   '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
+  '/api/agent/publish': typeof ApiAgentPublishRoute
+  '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -849,6 +872,7 @@ export interface FileRoutesByTo {
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
+  '/api/agent/run/$threadId': typeof ApiAgentRunThreadIdRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -924,6 +948,8 @@ export interface FileRoutesById {
   '/api/admin/trends': typeof ApiAdminTrendsRoute
   '/api/admin/usage': typeof ApiAdminUsageRoute
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
+  '/api/agent/publish': typeof ApiAgentPublishRoute
+  '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/cancel': typeof ApiBillingCancelRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
@@ -959,6 +985,7 @@ export interface FileRoutesById {
   '/api/admin/playground/embed': typeof ApiAdminPlaygroundEmbedRoute
   '/api/admin/playground/image': typeof ApiAdminPlaygroundImageRoute
   '/api/admin/playground/rerank': typeof ApiAdminPlaygroundRerankRoute
+  '/api/agent/run/$threadId': typeof ApiAgentRunThreadIdRoute
   '/api/chat/$id/stop': typeof ApiChatIdStopRoute
   '/api/chat/$id/stream': typeof ApiChatIdStreamRoute
   '/api/mcp/oauth/callback': typeof ApiMcpOauthCallbackRoute
@@ -1034,6 +1061,8 @@ export interface FileRouteTypes {
     | '/api/admin/trends'
     | '/api/admin/usage'
     | '/api/admin/users'
+    | '/api/agent/publish'
+    | '/api/agent/run'
     | '/api/auth/$'
     | '/api/billing/cancel'
     | '/api/billing/checkout'
@@ -1069,6 +1098,7 @@ export interface FileRouteTypes {
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
+    | '/api/agent/run/$threadId'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1137,6 +1167,8 @@ export interface FileRouteTypes {
     | '/api/admin/trends'
     | '/api/admin/usage'
     | '/api/admin/users'
+    | '/api/agent/publish'
+    | '/api/agent/run'
     | '/api/auth/$'
     | '/api/billing/cancel'
     | '/api/billing/checkout'
@@ -1172,6 +1204,7 @@ export interface FileRouteTypes {
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
+    | '/api/agent/run/$threadId'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1246,6 +1279,8 @@ export interface FileRouteTypes {
     | '/api/admin/trends'
     | '/api/admin/usage'
     | '/api/admin/users'
+    | '/api/agent/publish'
+    | '/api/agent/run'
     | '/api/auth/$'
     | '/api/billing/cancel'
     | '/api/billing/checkout'
@@ -1281,6 +1316,7 @@ export interface FileRouteTypes {
     | '/api/admin/playground/embed'
     | '/api/admin/playground/image'
     | '/api/admin/playground/rerank'
+    | '/api/agent/run/$threadId'
     | '/api/chat/$id/stop'
     | '/api/chat/$id/stream'
     | '/api/mcp/oauth/callback'
@@ -1334,6 +1370,8 @@ export interface RootRouteChildren {
   ApiAdminTrendsRoute: typeof ApiAdminTrendsRoute
   ApiAdminUsageRoute: typeof ApiAdminUsageRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRouteWithChildren
+  ApiAgentPublishRoute: typeof ApiAgentPublishRoute
+  ApiAgentRunRoute: typeof ApiAgentRunRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCancelRoute: typeof ApiBillingCancelRoute
   ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
@@ -1751,6 +1789,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent/publish': {
+      id: '/api/agent/publish'
+      path: '/api/agent/publish'
+      fullPath: '/api/agent/publish'
+      preLoaderRoute: typeof ApiAgentPublishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent/run': {
+      id: '/api/agent/run'
+      path: '/api/agent/run'
+      fullPath: '/api/agent/run'
+      preLoaderRoute: typeof ApiAgentRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1967,6 +2019,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/admin/playground/rerank'
       preLoaderRoute: typeof ApiAdminPlaygroundRerankRouteImport
       parentRoute: typeof ApiAdminPlaygroundRoute
+    }
+    '/api/agent/run/$threadId': {
+      id: '/api/agent/run/$threadId'
+      path: '/$threadId'
+      fullPath: '/api/agent/run/$threadId'
+      preLoaderRoute: typeof ApiAgentRunThreadIdRouteImport
+      parentRoute: typeof ApiAgentRunRoute
     }
     '/api/chat/$id/stop': {
       id: '/api/chat/$id/stop'
@@ -2339,6 +2398,18 @@ const ApiAdminUsersRouteWithChildren = ApiAdminUsersRoute._addFileChildren(
   ApiAdminUsersRouteChildren,
 )
 
+interface ApiAgentRunRouteChildren {
+  ApiAgentRunThreadIdRoute: typeof ApiAgentRunThreadIdRoute
+}
+
+const ApiAgentRunRouteChildren: ApiAgentRunRouteChildren = {
+  ApiAgentRunThreadIdRoute: ApiAgentRunThreadIdRoute,
+}
+
+const ApiAgentRunRouteWithChildren = ApiAgentRunRoute._addFileChildren(
+  ApiAgentRunRouteChildren,
+)
+
 interface ApiThreadsIdRouteChildren {
   ApiThreadsIdBranchRoute: typeof ApiThreadsIdBranchRoute
   ApiThreadsIdLoadRoute: typeof ApiThreadsIdLoadRoute
@@ -2414,6 +2485,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminTrendsRoute: ApiAdminTrendsRoute,
   ApiAdminUsageRoute: ApiAdminUsageRoute,
   ApiAdminUsersRoute: ApiAdminUsersRouteWithChildren,
+  ApiAgentPublishRoute: ApiAgentPublishRoute,
+  ApiAgentRunRoute: ApiAgentRunRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCancelRoute: ApiBillingCancelRoute,
   ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
