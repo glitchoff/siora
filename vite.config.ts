@@ -44,7 +44,18 @@ const exitWhenCrawlFinishes = (quietMs = 2000) => {
  * This is the only route group whose data depends on the requester, which is
  * exactly why it is named here rather than left to the crawl.
  */
-const isPublicPath = (path: string) => !path.startsWith('/admin')
+/**
+ * DB-backed routes are excluded from prerender for the same reason `/s/$slug`
+ * is: build-time workerd cannot reach Neon through Hyperdrive (see
+ * BUILD_ONLY_HYPERDRIVE_PLACEHOLDER below), so a loader that queries the DB
+ * 500s the prerender and kills the whole build. `/explore` (2026-12-11) is
+ * the worked example — its loader listed publications at build time and the
+ * CF build died at `GET /explore 500`. Prefer exclusion over fail-soft
+ * catches in loaders: a runtime DB outage should surface as an error, not
+ * as an empty directory.
+ */
+const isPublicPath = (path: string) =>
+  !path.startsWith('/admin') && path !== '/explore' && !path.startsWith('/s/')
 
 /**
  * Per-connector landing pages, listed explicitly.

@@ -25,12 +25,10 @@ export const Route = createFileRoute('/explore')({
 
   loader: async () => {
     const { listPublications } = await import('#/lib/db/threads.ts')
-    // Fail soft: this page is prerendered at build time, where Hyperdrive
-    // DNS does not resolve (api.hyperdrive.local) — a throwing loader 500s
-    // the prerender and kills the whole build (2026-12-11). At runtime the
-    // DB is reachable and the directory is real; prerender just seeds an
-    // empty shell that revalidates on request (Cache-Control above).
-    const items = await listPublications().catch(() => [])
+    // SSR-only (excluded from prerender in vite.config.ts — DB-backed
+    // routes 500 the build-time prerender, the /s/$slug precedent).
+    // Failures surface as errors at runtime, never as a masked empty list.
+    const items = await listPublications()
     const grouped = new Map<PublishCategory, typeof items>()
     for (const item of items) {
       const category = categorizePublication(item.title, item.snippet)
@@ -62,9 +60,7 @@ export const Route = createFileRoute('/explore')({
     ],
     links: [{ rel: 'canonical', href: canonicalUrl('/explore') }],
     headers: {
-      // Short TTL: the prerendered shell is empty, the first runtime hits
-      // replace it — don't let an empty shell cache for long.
-      'Cache-Control': 'public, max-age=10, s-maxage=60, stale-while-revalidate=300',
+      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
     },
   }),
 
