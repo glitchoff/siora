@@ -23,6 +23,7 @@ import {
   Loader2,
   Lock,
   RotateCcw,
+  TriangleAlert,
 } from "lucide-react";
 import {
   Dialog,
@@ -288,6 +289,13 @@ export function PublishDialog({
               ? "Every version keeps its own link, and publishing again adds a new one."
               : "Creates a public page anyone with the link can read. You can retract it at any time."}
           </DialogDescription>
+          <p className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span>
+              Artifacts and files presented in this chat will be public too — anyone with the
+              link can preview and download them.
+            </span>
+          </p>
         </DialogHeader>
 
         {/* The only scrolling region. Header and footer stay put, so Publish is

@@ -140,7 +140,13 @@ export const sharedThreadVersions = pgTable(
     /** The last source message id included in this snapshot. */
     uptoMessageId: text("upto_message_id"),
     messages: jsonb("messages")
-      .$type<{ id: string; role: string; text: string }[]>()
+      .$type<{
+        id: string
+        role: string
+        text: string
+        /** Files presented via sandbox_present_files in this message. */
+        files?: { url: string; filename: string; sizeBytes?: number }[]
+      }[]>()
       .notNull()
       .default([]),
     /** Null once this specific version is retracted. */

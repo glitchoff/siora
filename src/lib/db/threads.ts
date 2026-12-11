@@ -303,6 +303,48 @@ export async function touchThread(id: string): Promise<void> {
 // (`sharedThreads`) owns the slug; the frozen messages live in
 // `sharedThreadVersions`, one row per publish.
 
+export interface SharedFile {
+  url: string
+  filename: string
+  sizeBytes?: number
+}
+
+/**
+ * Files presented via `sandbox_present_files` in a message's parts. These are
+ * the durable artifacts (the uploaded file + public URL) — without carrying
+ * them into the snapshot, a published page can only link to a file it never
+ * mentions, and the in-page preview never appears.
+ */
+function filesOf(parts: unknown): SharedFile[] {
+  if (!Array.isArray(parts)) return []
+  const out: SharedFile[] = []
+  for (const p of parts) {
+    if (typeof p !== 'object' || p === null) continue
+    const part = p as Record<string, unknown>
+    const type = typeof part.type === 'string' ? part.type : ''
+    const toolName =
+      (typeof part.toolName === 'string' ? part.toolName : undefined) ??
+      (typeof part.tool_name === 'string' ? part.tool_name : undefined)
+    const isPresent =
+      type === 'tool-sandbox_present_files' ||
+      toolName === 'sandbox_present_files' ||
+      type === 'sandbox_present_files'
+    if (!isPresent) continue
+    const output = part.output as Record<string, unknown> | undefined
+    const url = typeof output?.url === 'string' ? output.url : undefined
+    const filename =
+      (typeof output?.filename === 'string' ? output.filename : undefined) ??
+      (typeof (part.input as Record<string, unknown> | undefined)?.path === 'string'
+        ? ((part.input as Record<string, unknown>).path as string).split('/').pop()
+        : undefined)
+    if (!url || !filename) continue
+    const sizeBytes =
+      typeof output?.sizeBytes === 'number' ? output.sizeBytes : undefined
+    out.push({ url, filename, ...(sizeBytes != null ? { sizeBytes } : {}) })
+  }
+  return out
+}
+
 /** Plain text out of an AI SDK `parts` array. Tool parts are not published. */
 function textOf(parts: unknown): string {
   if (!Array.isArray(parts)) return ''
@@ -335,6 +377,8 @@ export interface SharedMessage {
   id: string
   role: string
   text: string
+  /** Artifacts presented in this message (sandbox_present_files outputs). */
+  files?: SharedFile[]
 }
 
 export interface SharedVersion {
@@ -395,12 +439,16 @@ export async function publishThread(
   }
 
   const messages = bounded
-    .map((m) => ({
-      id: m.msgid,
-      role: m.role === 'user' ? 'user' : 'assistant',
-      text: textOf(m.parts),
-    }))
-    .filter((m) => m.text.length > 0)
+    .map((m) => {
+      const files = m.role === 'user' ? [] : filesOf(m.parts)
+      return {
+        id: m.msgid,
+        role: m.role === 'user' ? 'user' : 'assistant',
+        text: textOf(m.parts),
+        ...(files.length > 0 ? { files } : {}),
+      }
+    })
+    .filter((m) => m.text.length > 0 || m.files)
 
   if (messages.length === 0) return null
 

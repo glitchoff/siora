@@ -16,8 +16,8 @@
  * `ssr: true`, which is why `spa` is disabled in vite.config.ts.
  */
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import { ArrowUp, GitFork, Globe, Loader2 } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { ArrowUp, ChevronDown, Download, Eye, GitFork, Globe, Loader2 } from 'lucide-react'
 import { Markify } from '#/components/markify/config'
 import { Button } from '#/components/ui/button'
 import { ForkDialog, type ForkOptions } from '#/components/chat/fork-dialog'
@@ -25,6 +25,49 @@ import { site } from '#/lib/seo'
 import { canonicalUrl } from '#/lib/head'
 import { useUser } from '#/lib/use-user'
 import { toast } from 'sonner'
+import { CODE_EXTS, CSV_EXTS, MARKDOWN_EXTS, TEXT_EXTS, formatSize, getFileMeta } from '#/lib/files/preview'
+import { cn } from '#/lib/utils'
+import type { SharedFile } from '#/lib/db/threads.ts'
+
+/**
+ * Heavy viewers (PDF/HTML/video/CSV grid…) load on first preview only — the
+ * published page stays light for visitors and crawlers that never click.
+ * Text-family artifacts don't need this: their body is fetched on the
+ * SERVER (in the loader) and rendered into the initial HTML, so it is
+ * indexable without any JS at all.
+ */
+const FilePreviewPanel = lazy(() =>
+  import('#/components/chat/file-preview-panel').then((m) => ({
+    default: m.FilePreviewPanel,
+  })),
+)
+
+type SharedFileWithBody = SharedFile & { body?: string; truncated?: boolean }
+
+/** Text artefacts whose body belongs in the SSR HTML (SEO), capped. */
+const BODY_CAP = 200_000
+const TEXT_BODY_EXTS = new Set([...MARKDOWN_EXTS, ...CODE_EXTS, ...CSV_EXTS, ...TEXT_EXTS])
+
+async function withBody(file: SharedFile): Promise<SharedFileWithBody> {
+  const { ext } = getFileMeta(file.filename)
+  if (!ext || !TEXT_BODY_EXTS.has(ext)) return file
+  if (file.sizeBytes != null && file.sizeBytes > BODY_CAP * 2) return file
+  try {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 3000)
+    const res = await fetch(file.url, { signal: ctrl.signal })
+    clearTimeout(timer)
+    if (!res.ok) return file
+    const text = await res.text()
+    return {
+      ...file,
+      body: text.slice(0, BODY_CAP),
+      truncated: text.length > BODY_CAP,
+    }
+  } catch {
+    return file
+  }
+}
 
 export const Route = createFileRoute('/s/$slug')({
   ssr: true,
@@ -41,7 +84,18 @@ export const Route = createFileRoute('/s/$slug')({
     const thread = await getSharedThread(params.slug, deps.v)
     if (!thread) return { missing: true as const }
 
-    const prompts = thread.messages.filter((m) => m.role === 'user')
+    // SSR: fetch text-artifact bodies here so they land in the initial HTML
+    // (indexable). Binary/heavy viewers stay lazy on the client.
+    const messages = await Promise.all(
+      thread.messages.map(async (m) => ({
+        ...m,
+        files: m.files?.length
+          ? await Promise.all(m.files.map(withBody))
+          : m.files,
+      })),
+    )
+
+    const prompts = messages.filter((m) => m.role === 'user')
     const firstUser = prompts[0]?.text ?? ''
     return {
       missing: false as const,
@@ -55,10 +109,10 @@ export const Route = createFileRoute('/s/$slug')({
         createdAt: v.createdAt.toISOString(),
         messageCount: v.messageCount,
       })),
-      messages: thread.messages,
+      messages,
       description: firstUser.replace(/\s+/g, ' ').slice(0, 155),
       promptCount: prompts.length,
-      replyCount: thread.messages.length - prompts.length,
+      replyCount: messages.length - prompts.length,
     }
   },
 
@@ -238,7 +292,8 @@ function SharedThreadPage() {
                 </div>
               ) : (
                 <div key={m.id} className="text-[15px] leading-[1.7] text-foreground">
-                  <Markify spacing="compact">{m.text}</Markify>
+                  {m.text && <Markify spacing="compact">{m.text}</Markify>}
+                  {m.files?.length ? <SharedArtifacts files={m.files} /> : null}
                 </div>
               ),
             )}
@@ -298,6 +353,111 @@ function SharedThreadPage() {
         onFork={doFork}
       />
     </div>
+  )
+}
+
+/**
+ * Artifacts presented in a message (sandbox_present_files), rendered on the
+ * published page the way the in-chat preview pane renders them — card first,
+ * preview on demand. Text bodies arrived with the SSR HTML (indexable, no
+ * JS needed to read them); heavy viewers are lazy-loaded on first open.
+ */
+function SharedArtifacts({ files }: { files: SharedFileWithBody[] }) {
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {files.map((f) => (
+        <SharedArtifactCard key={f.url} file={f} />
+      ))}
+    </div>
+  )
+}
+
+function SharedArtifactCard({ file }: { file: SharedFileWithBody }) {
+  const [open, setOpen] = useState(false)
+  const { ext, icon: Icon } = getFileMeta(file.filename)
+  const isMarkdown = ext ? MARKDOWN_EXTS.has(ext) : false
+  const panelId = `artifact-${file.url.replace(/[^a-zA-Z0-9]/g, '')}`
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-border/60 bg-muted/20">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <Icon className="size-4 text-muted-foreground" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium text-foreground">
+            {file.filename}
+          </span>
+          <span className="block text-[11px] tabular-nums text-muted-foreground">
+            {[file.sizeBytes != null ? formatSize(file.sizeBytes) : null, ext?.toUpperCase()]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <Eye className="size-3.5" />
+          {open ? 'Hide' : 'Preview'}
+          <ChevronDown
+            className={cn('size-3.5 transition-transform', open && 'rotate-180')}
+          />
+        </button>
+        <a
+          href={file.url}
+          download={file.filename}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <Download className="size-3.5" />
+          Download
+        </a>
+      </div>
+
+      {/*
+        Always mounted when a server-fetched body exists, so the text/markdown
+        is in the SSR HTML for crawlers; visually collapsed until Preview.
+        Heavy viewers (no body) mount the lazy panel only once opened.
+      */}
+      {file.body != null ? (
+        <div id={panelId} hidden={!open} className="border-t border-border/60 bg-background">
+          <div className="max-h-[560px] overflow-auto p-4">
+            {isMarkdown ? (
+              <Markify spacing="compact">{file.body}</Markify>
+            ) : (
+              <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-foreground">
+                {file.body}
+              </pre>
+            )}
+            {file.truncated && (
+              <p className="mt-3 text-[11px] text-muted-foreground">
+                Preview truncated — download the file for the full content.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : open ? (
+        <div id={panelId} className="relative h-[480px] border-t border-border/60 bg-background">
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            }
+          >
+            <FilePreviewPanel
+              url={file.url}
+              filename={file.filename}
+              sizeBytes={file.sizeBytes}
+              htmlSourceMode={false}
+            />
+          </Suspense>
+        </div>
+      ) : null}
+    </section>
   )
 }
 
