@@ -23,6 +23,36 @@ share published conversations. Built as a single Cloudflare Worker.
   PAYG top-ups and a Pro subscription (hosted models). BYOK skips billing.
 - **Publishing** — versioned, indexable snapshot pages for shared threads.
 
+## Engineering highlights
+
+Built solo, end to end — product, architecture, billing, and infra:
+
+- **Hand-rolled real-time streaming** — one Durable Object per thread,
+  WebSocket fan-out with paced replay, resume-after-reload, and multi-tab
+  sync. No SSE library on the hot path; hibernation-aware so idle threads
+  cost ~nothing.
+- **A billing engine that can't double-charge** — per-step reserve → settle →
+  refund against provider-reported usage, atomic balance updates with a
+  full ledger trail, idempotent webhooks, and abort-safe stranded-reserve
+  refunds. Tested against live payments.
+- **QuickJS code mode inside the Worker** — the model writes one program that
+  calls host tools in parallel batches, with handle-hygiene and CPU/memory
+  limits. (workerd can't *compile* WASM at runtime, but it can instantiate a
+  pre-compiled module — that distinction took a probe to find.)
+- **Sandbox containers** — per-thread Linux containers (Node/Python, headless
+  browser for real page reads) behind a Durable Object RPC session, with
+  detached background tasks and terminal-state cards.
+- **Full MCP implementation** — catalogue, managed + generic OAuth (CIMD),
+  lazy tool injection, MCP Apps in sandboxed iframes with server-side
+  re-validation, and mid-task elicitation over WebSocket. Protocol-generation
+  aware, no silent downgrades.
+- **Scheduled agents that don't refire** — hourly cron → atomic DB claim →
+  queue → headless run through the exact same chat pipeline (billing,
+  memory, tools), 1 flat credit per run.
+- **305+ commits, zero frameworks for the hard parts** — TanStack Start on
+  Cloudflare Workers, Neon Postgres, Drizzle, better-auth. One Worker, one
+  `wrangler deploy`.
+
 ## Tech stack
 
 - TanStack Start (SSR/prerendered marketing + blog, SPA app routes) on Vite 8
