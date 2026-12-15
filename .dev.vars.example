@@ -1,0 +1,7 @@
+# Required secrets. The Deploy to Cloudflare button asks for these during
+# setup. Everything else is optional; see .env.example for the full list.
+BETTER_AUTH_SECRET=
+NEON_DB_URL=
+MASTER_KEY=
+ADMIN_EMAIL=
+GOOGLE_CLIENT_SECRET=

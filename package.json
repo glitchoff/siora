@@ -5,6 +5,25 @@
   "imports": {
     "#/*": "./src/*"
   },
+  "cloudflare": {
+    "bindings": {
+      "BETTER_AUTH_SECRET": {
+        "description": "Random secret for signing auth sessions. Generate one with `openssl rand -hex 32`."
+      },
+      "NEON_DB_URL": {
+        "description": "Connection string for your [Neon](https://neon.tech) Postgres database, or use DATABASE_URL instead."
+      },
+      "MASTER_KEY": {
+        "description": "32+ character key used to encrypt stored connector credentials. Generate one with `openssl rand -hex 32`."
+      },
+      "ADMIN_EMAIL": {
+        "description": "Your email address. This account can access `/admin`. Comma-separate multiple addresses."
+      },
+      "GOOGLE_CLIENT_SECRET": {
+        "description": "Secret for your Google OAuth app. Register the callback `https://<your-host>/api/auth/callback/google`."
+      }
+    }
+  },
   "scripts": {
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
@@ -15,7 +34,6 @@
     "lint": "biome lint",
     "check": "biome check",
     "deploy:workers": "pnpm run build && wrangler deploy",
-    "deploy:vercel": "pnpm run build && vercel deploy --prod",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",

@@ -2,6 +2,14 @@
 
 Live at [sioralabs.com](https://sioralabs.com).
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/glitchoff/siora)
+
+The button clones this repo into your GitHub account, provisions the
+Cloudflare resources from `wrangler.jsonc`, and asks for the required
+secrets listed in `.dev.vars.example`. You still need to run migrations
+and register your OAuth callbacks afterwards; see
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 Siora is a chat workspace built around persistent agents. You can chat with
 many models, including models on your own API keys, connect tools over MCP,
 schedule agents to run on a cron, and publish conversations as shareable
