@@ -1,67 +1,85 @@
 # Siora AI
 
-**Live:** [sioralabs.com](https://sioralabs.com)
+Live at [sioralabs.com](https://sioralabs.com).
 
-An AI chat workspace with persistent agents: chat with many models (including
-your own keys), connect tools over MCP, schedule agents to run on a cron, and
-share published conversations. Built as a single Cloudflare Worker.
+Siora is a chat workspace built around persistent agents. You can chat with
+many models, including models on your own API keys, connect tools over MCP,
+schedule agents to run on a cron, and publish conversations as shareable
+pages. The whole app ships as a single Cloudflare Worker.
 
 ## Features
 
-- **Streaming chat** — one Durable Object per thread, WebSocket streaming with
-  replay/resume across reloads and tabs.
-- **Bring your own key (BYOK)** — connect your own provider keys and register
-  your own models; your tokens never touch Siora's billing.
-- **Modes & agents** — personas with tool budgets and default models, plus a
-  model council mode (several models answer, one synthesizes).
-- **MCP connectors** — a catalogue of 90+ connectors with managed/generic
-  OAuth, lazy tool loading, MCP Apps rendering, and elicitation/approval flows.
-- **Sandbox** — per-thread container (Node/Python, headless browser) with file
-  tools and background tasks.
-- **Scheduled agents** — cron → queue → headless run, with delivery to chat,
-  Telegram, Slack, or webhooks.
-- **Memory** — a user portrait injected into prompts, gated by a settings toggle.
-- **Billing** — fiat-backed credits with per-step reserve/settle/refund,
-  PAYG top-ups and a Pro subscription (hosted models). BYOK skips billing.
-- **Publishing** — versioned, indexable snapshot pages for shared threads.
+- Streaming chat. One Durable Object per thread. Messages stream over a
+  WebSocket and can be replayed after a reload or picked up in another tab.
+- Bring your own key (BYOK). Connect provider keys and register your own
+  models. Those tokens never go through Siora billing.
+- Modes and agents. A mode is a persona with a tool budget and a default
+  model. Council mode sends the same prompt to several models and has one
+  of them write the final answer.
+- MCP connectors. A catalogue of 90+ connectors with managed and generic
+  OAuth, lazy tool loading, MCP Apps in sandboxed iframes, and approval or
+  elicitation prompts mid-task.
+- Sandbox. Each thread gets a Linux container (Node and Python, plus a
+  headless browser) with file tools and background tasks.
+- Scheduled agents. Runs go cron, then queue, then a headless chat turn.
+  Results can be delivered to chat, Telegram, Slack, or a webhook.
+- Memory. A short user portrait is kept in the database and injected into
+  prompts. A settings toggle turns it off.
+- Billing. Hosted models use fiat-backed credits. Each step reserves the
+  worst-case cost, settles against the usage the provider reports, and
+  refunds the difference. Top-ups and a Pro subscription are handled by Dodo.
+- Publishing. A published thread is a versioned snapshot at `/s/<slug>`,
+  rendered server-side so search engines can index it.
 
 ## Engineering highlights
 
-Built solo, end to end — product, architecture, billing, and infra:
+I built this solo: product, architecture, billing, and infra.
 
-- **Hand-rolled real-time streaming** — one Durable Object per thread,
-  WebSocket fan-out with paced replay, resume-after-reload, and multi-tab
-  sync. No SSE library on the hot path; hibernation-aware so idle threads
-  cost ~nothing.
-- **A billing engine that can't double-charge** — per-step reserve → settle →
-  refund against provider-reported usage, atomic balance updates with a
-  full ledger trail, idempotent webhooks, and abort-safe stranded-reserve
-  refunds. Tested against live payments.
-- **QuickJS code mode inside the Worker** — the model writes one program that
-  calls host tools in parallel batches, with handle-hygiene and CPU/memory
-  limits. (workerd can't *compile* WASM at runtime, but it can instantiate a
-  pre-compiled module — that distinction took a probe to find.)
-- **Sandbox containers** — per-thread Linux containers (Node/Python, headless
-  browser for real page reads) behind a Durable Object RPC session, with
-  detached background tasks and terminal-state cards.
-- **Full MCP implementation** — catalogue, managed + generic OAuth (CIMD),
-  lazy tool injection, MCP Apps in sandboxed iframes with server-side
-  re-validation, and mid-task elicitation over WebSocket. Protocol-generation
-  aware, no silent downgrades.
-- **Scheduled agents that don't refire** — hourly cron → atomic DB claim →
-  queue → headless run through the exact same chat pipeline (billing,
-  memory, tools), 1 flat credit per run.
-- **305+ commits, zero frameworks for the hard parts** — TanStack Start on
-  Cloudflare Workers, Neon Postgres, Drizzle, better-auth. One Worker, one
-  `wrangler deploy`.
+Streaming was the first hard part. Rather than an SSE library, each thread
+runs in its own Durable Object and fans chunks out over a WebSocket. The
+socket attaches before the request starts, replay is paced per socket, and
+the Durable Object hibernates when idle, so quiet threads cost almost
+nothing.
+
+Billing is per-step reserve, settle, refund. Provider usage is only known
+after a step finishes, so the reserve has to cover the worst case, and
+aborts have to refund whatever is still outstanding. Every balance change
+writes a ledger row, and webhook grants are idempotent, which kept the
+money side boring in the good way. I tested it against live payments.
+
+Code mode runs QuickJS inside the Worker. The model writes one program
+that calls host tools, and the runtime batches independent calls together.
+This took some probing to get right: workerd cannot compile WASM at
+runtime, but it can instantiate a module that was compiled at build time
+and imported as bytes.
+
+The sandbox is a per-thread container behind a Durable Object RPC session.
+It has Node, Python, and a headless browser agent for reading real pages.
+Background tasks run detached and report back into the chat when they finish.
+
+MCP support covers the catalogue, OAuth (managed, then CIMD, then the older
+discovery flow), lazy tool injection so a long tool list does not blow the
+prompt, and elicitation requests sent over the thread's WebSocket. The
+client records which protocol generation a server negotiated and refuses to
+silently downgrade.
+
+Schedules claim their run with an atomic database update before anything
+executes. Getting that wrong caused a real bug where a due schedule fired
+on every cron tick. Runs now advance from the claim time, charge one flat
+credit on completion, and charge nothing when they skip or fail.
+
+The repo has 305+ commits on `master`. Stack-wise it is TanStack Start on
+Cloudflare Workers, Neon Postgres through Drizzle, and better-auth. One
+Worker, one `wrangler deploy`.
 
 ## Tech stack
 
-- TanStack Start (SSR/prerendered marketing + blog, SPA app routes) on Vite 8
-- React 19, Tailwind CSS v4, shadcn/Base UI components, Biome
-- Cloudflare Workers + Durable Objects + Queues + Containers + R2 (one Worker,
-  one `wrangler deploy`)
-- Neon Postgres via Drizzle ORM; better-auth; Redis (optional, MCP OAuth state)
+- TanStack Start on Vite 8. Marketing pages and the blog prerender;
+  app routes are a client-rendered SPA.
+- React 19, Tailwind CSS v4, shadcn/Base UI components, Biome.
+- Cloudflare Workers, Durable Objects, Queues, Containers, and R2.
+- Neon Postgres via Drizzle ORM. better-auth for auth. Redis is optional
+  and only holds MCP OAuth state.
 
 ## Getting started
 
@@ -72,35 +90,41 @@ pnpm dev                     # http://localhost:3000
 ```
 
 Local dev needs a Neon connection string in `.env.local` (`DATABASE_URL` or
-`NEON_DB_URL`). Everything else degrades gracefully when unset — features that
-need a missing key fail closed or stay hidden, never crash the app.
+`NEON_DB_URL`). Everything else is optional. A feature whose key is missing
+stays hidden or fails with a clear error instead of crashing the app.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Dev server on port 3000 |
-| `pnpm build` | Production build (check the log for `[prerender] Prerendered N pages` — exit 0 alone proves nothing) |
+| `pnpm build` | Production build. Check the log for `[prerender] Prerendered N pages`; exit 0 alone does not mean prerendering ran |
 | `pnpm test` | Vitest suite |
-| `npx tsc --noEmit` | Typecheck (the gate) |
+| `npx tsc --noEmit` | Typecheck |
 | `pnpm lint` / `pnpm format` / `pnpm check` | Biome |
-| `pnpm deploy:workers` | Build + `wrangler deploy` |
+| `pnpm deploy:workers` | Build, then `wrangler deploy` |
+
+GitHub Actions runs the typecheck on every push to `master` and every
+pull request (`.github/workflows/ci.yml`).
 
 ## Environment
 
-See [`.env.example`](.env.example) for every variable name. Rules that matter:
+`.env.example` lists every variable the code reads. A few rules are worth
+knowing before you deploy:
 
-- **Secrets** (API keys, `BETTER_AUTH_SECRET`, webhook secrets) go in
-  `.env.local` locally and `wrangler secret put` / `wrangler secret bulk`
-  in production — never in `wrangler.jsonc`. On Windows, don't pipe secrets
-  into `wrangler secret put` (PowerShell appends `\r\n`); use
-  `wrangler secret bulk` with a JSON file instead.
-- **Public vars** (`VITE_PUBLIC_*`, product ids, client ids) go in
-  `wrangler.jsonc` under `vars` — note `wrangler deploy` treats that file as
-  truth and deletes dashboard-only vars.
-- **Admin access** is env-driven: set `ADMIN_EMAIL` (comma-separated, server
-  gate) and `VITE_PUBLIC_ADMIN_EMAILS` (build-time client hint, same list).
-  No admin address is hardcoded.
+Secrets (API keys, `BETTER_AUTH_SECRET`, webhook secrets) belong in
+`.env.local` locally and in Wrangler secrets in production. Never put them
+in `wrangler.jsonc`. On Windows, do not pipe a secret into
+`wrangler secret put`, because PowerShell appends `\r\n` to the value. Use
+`wrangler secret bulk` with a JSON file instead.
+
+Public values (`VITE_PUBLIC_*`, product ids, client ids) go in
+`wrangler.jsonc` under `vars`. Be aware that `wrangler deploy` treats that
+file as the truth for vars and deletes dashboard-only ones.
+
+Admin access comes from the environment. Set `ADMIN_EMAIL` (comma
+separated) for the server-side gate and `VITE_PUBLIC_ADMIN_EMAILS` (the
+same list) for the client-side hint. No admin address is hardcoded.
 
 ## Deploy
 
@@ -111,55 +135,54 @@ pnpm build
 npx wrangler deploy
 ```
 
-**Full step-by-step: [`docs/DEPLOY.md`](docs/DEPLOY.md)** — resource creation,
-env/adaptation checklist, migrations, secrets via `wrangler secret bulk`,
-and a post-deploy verification list.
+[`docs/DEPLOY.md`](docs/DEPLOY.md) has the full walkthrough: creating the
+Cloudflare resources, migrations, secrets, and a short verification list
+for after the first deploy.
 
-`BETTER_AUTH_URL` is deliberately not set — auth resolves its base URL from
-the request host (`allowedHosts` + `trustedOrigins` in `src/lib/auth.ts`, host
-must include the port locally). Production needs `NEON_DB_URL` as a Worker
-secret or DB-backed routes fail.
+Two things that bite people. `BETTER_AUTH_URL` is deliberately not set.
+Better-auth resolves the base URL from the request host using
+`allowedHosts` and `trustedOrigins` in `src/lib/auth.ts`, and local hosts
+need their port (`localhost:3000`). Production also needs `NEON_DB_URL` as
+a Worker secret, or every database-backed route returns a bare 500.
 
 ## Self-hosting
 
-Yes — this repo is the whole app (one Worker, one deploy). To run your own
-instance on Cloudflare:
+This repo is the whole app, so you can run your own instance on Cloudflare:
 
-1. Create the infra: a Neon Postgres DB, an R2 bucket, a Hyperdrive config,
-   a Queue (`scheduled-agents` + `scheduled-agents-dlq`), and the Sandbox
-   container class (already declared in `wrangler.jsonc`).
-2. Fill in `.env.local` from [`.env.example`](.env.example) — minimum:
-   `DATABASE_URL`/`NEON_DB_URL`, `BETTER_AUTH_SECRET` (≥32 chars),
-   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL` +
-   `VITE_PUBLIC_ADMIN_EMAILS` (your admin address), `MASTER_KEY`.
-3. Run migrations: `pnpm db:migrate` (or `pnpm db:push` for a fresh DB).
-4. In `wrangler.jsonc`, replace the deployment-specific values:
-   - `VITE_PUBLIC_APP_URL` and the auth hosts in `src/lib/auth.ts`
-     (`allowedHosts` + `trustedOrigins` — hosts must include the port locally)
-   - `R2_BUCKET_NAME` / bucket binding to your bucket
-   - `send_email.allowed_sender_addresses` to addresses on *your* domain
-     (and `src/lib/email.ts` defaults)
-   - the Hyperdrive `id` to your config id
-   - `GOOGLE_CLIENT_ID` / `GITHUB_CLIENT_ID` to your own OAuth apps
-5. Register OAuth callback URLs with your providers:
+1. Create the infra: a Neon Postgres database, an R2 bucket, a Hyperdrive
+   config, the `scheduled-agents` queue (plus its dead letter queue), and
+   the Sandbox container class, which is already declared in
+   `wrangler.jsonc`.
+2. Fill in `.env.local` from `.env.example`. The minimum is
+   `DATABASE_URL` or `NEON_DB_URL`, `BETTER_AUTH_SECRET` (32+ characters),
+   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL` and
+   `VITE_PUBLIC_ADMIN_EMAILS` with your own address, and `MASTER_KEY`.
+3. Run the migrations with `pnpm db:migrate`, or `pnpm db:push` against a
+   fresh database.
+4. Replace the deployment-specific values in `wrangler.jsonc`: your domain
+   in `VITE_PUBLIC_APP_URL`, your R2 bucket, sender addresses on your own
+   domain under `send_email`, your Hyperdrive config id, and your own
+   Google and GitHub OAuth client ids. The auth hosts in `src/lib/auth.ts`
+   need the same treatment.
+5. Register the OAuth callback URLs with your providers:
    `https://<your-host>/api/auth/callback/{google,github}`.
-6. Set production secrets with the Wrangler CLI (never commit them, never
-   pipe them on Windows — use a JSON file with `wrangler secret bulk`):
-   `BETTER_AUTH_SECRET`, `NEON_DB_URL`, `MASTER_KEY`, `ADMIN_EMAIL`, plus
-   whichever provider keys you enable.
-7. `pnpm build && npx wrangler deploy`.
+6. Set production secrets with the Wrangler CLI. Do not commit them, and
+   on Windows do not pipe them; use a JSON file with
+   `wrangler secret bulk`. At minimum: `BETTER_AUTH_SECRET`, `NEON_DB_URL`,
+   `MASTER_KEY`, `ADMIN_EMAIL`, plus whichever provider keys you enable.
+7. Run `pnpm build && npx wrangler deploy`.
 
-Notes:
+A few defaults still point at sioralabs.com (`src/lib/seo.ts`, the auth
+fallback in `src/lib/auth.ts`, email templates). Search for
+`sioralabs.com` and replace it with your domain.
 
-- The codebase defaults to the `sioralabs.com` domain in a handful of places
-  (`src/lib/seo.ts`, `src/lib/auth.ts` fallback, email templates) — search
-  for `sioralabs.com` and replace with your domain.
-- Billing (Dodo) is optional: leave its vars unset and hosted-model billing
-  stays inert; BYOK still works fully.
-- Workers AI models are behind a kill switch in `src/lib/ai/provider.ts`
-  (`WORKERS_AI_MODELS` kept for flip-back) — self-hosters typically run on
-  BYOK/Bedrock keys instead. Flip the catalogs there to re-enable.
+Billing through Dodo is optional. Leave its variables unset and hosted
+model billing stays off. BYOK works either way.
+
+Workers AI models sit behind a kill switch in `src/lib/ai/provider.ts`.
+The catalogue entries are kept in the file so they can be flipped back on;
+a self-hosted instance usually runs on BYOK or Bedrock keys instead.
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Abhay Kumar
+MIT. See [LICENSE](LICENSE). © 2026 Abhay Kumar.

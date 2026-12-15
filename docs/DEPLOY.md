@@ -1,18 +1,18 @@
-# Deploy guide — self-hosting Siora on Cloudflare
+# Deploy guide: self-hosting Siora on Cloudflare
 
-One Worker, one `wrangler deploy`. This walks from an empty Cloudflare
-account to a running instance.
+The app is one Worker deployed with one `wrangler deploy`. This guide goes
+from an empty Cloudflare account to a running instance.
 
-## 0. Prerequisites
+## Prerequisites
 
-- A Cloudflare account (Workers Paid plan recommended — Durable Objects,
-  Queues, and Containers need it)
-- Node 24 + pnpm
-- A Neon Postgres database (or any Postgres reachable over HTTP — see the
-  Hyperdrive note in step 2)
-- Wrangler authenticated: `npx wrangler login`, or set
-  `CLOUDFLARE_API_TOKEN` (required in non-interactive shells — the login
-  OAuth callback can't complete without a TTY)
+- A Cloudflare account. The Workers Paid plan is recommended because
+  Durable Objects, Queues, and Containers need it.
+- Node 24 and pnpm.
+- A Neon Postgres database, or any Postgres reachable over HTTP (see the
+  Hyperdrive note in step 2).
+- Wrangler authenticated. Run `npx wrangler login`, or set
+  `CLOUDFLARE_API_TOKEN`. The token is the only option in a non-interactive
+  shell, since the login callback needs a TTY to complete.
 
 ## 1. Clone and install
 
@@ -26,32 +26,33 @@ cp .env.example .env.local
 ## 2. Create the Cloudflare resources
 
 ```bash
-# R2 bucket (sandbox file mounts + skill artifacts)
+# R2 bucket (sandbox file mounts and skill artifacts)
 npx wrangler r2 bucket create siora-bucket
 
-# Queues (scheduled agents: producer + consumer, names must match wrangler.jsonc)
+# Queues for scheduled agents. The names have to match wrangler.jsonc.
 npx wrangler queues create scheduled-agents
 npx wrangler queues create scheduled-agents-dlq
 ```
 
 Durable Objects, Containers, Workers AI, and Email Sending are declared in
-`wrangler.jsonc` and provisioned by the deploy — no CLI step needed.
+`wrangler.jsonc` and provisioned on deploy. No CLI step is needed for them.
 
-**Hyperdrive:** create a config pointing at your Postgres and put its id in
-`wrangler.jsonc` (`hyperdrive[0].id`, currently a zero placeholder):
+For Hyperdrive, create a config that points at your Postgres and put its id
+in `wrangler.jsonc` at `hyperdrive[0].id` (it ships as a zero placeholder):
 
 ```bash
 npx wrangler hyperdrive create siora-hyperdrive \
   --connection-string "postgres://user:pass@host:5432/dbname?sslmode=require"
 ```
 
-Note: the app reads `DATABASE_URL ?? NEON_DB_URL` first and only falls back
-to Hyperdrive — for Neon, setting `NEON_DB_URL` as a secret is enough and
-Hyperdrive can stay unused.
+The app reads `DATABASE_URL` first, then `NEON_DB_URL`, and only falls back
+to Hyperdrive if neither is set. If you use Neon, setting `NEON_DB_URL` as
+a secret is enough and Hyperdrive can stay unused.
 
 ## 3. Configure env
 
-Minimum viable `.env.local` (see `.env.example` for everything):
+A minimal `.env.local` looks like this. `.env.example` lists everything
+else.
 
 ```bash
 DATABASE_URL=postgres://...        # or NEON_DB_URL
@@ -65,21 +66,23 @@ MASTER_KEY=<32+ random chars, for encrypted connector credentials>
 
 Then adapt `wrangler.jsonc` to your deployment:
 
-- `vars.VITE_PUBLIC_APP_URL` → your domain
-- `vars.R2_BUCKET_NAME` → your bucket; `r2_buckets[0].bucket_name` likewise
-- `vars.GOOGLE_CLIENT_ID` / `GITHUB_CLIENT_ID` → your OAuth apps
-- `send_email.allowed_sender_addresses` → addresses on your verified domain
-- `hyperdrive[0].id` → your config id (or remove the block if using `NEON_DB_URL`)
-- Worker `name` → whatever you like
+- `vars.VITE_PUBLIC_APP_URL`: your domain
+- `vars.R2_BUCKET_NAME` and `r2_buckets[0].bucket_name`: your bucket
+- `vars.GOOGLE_CLIENT_ID` and `GITHUB_CLIENT_ID`: your own OAuth apps
+- `send_email.allowed_sender_addresses`: addresses on your verified domain
+- `hyperdrive[0].id`: your config id, or remove the block if you use `NEON_DB_URL`
+- Worker `name`: whatever you want
 
-Also update the domain defaults: search the repo for `sioralabs.com`
-(`src/lib/seo.ts`, `src/lib/auth.ts` fallback + `allowedHosts`/
-`trustedOrigins`, `src/lib/email.ts`) and replace with your domain. In
-`allowedHosts`, local hosts must include the port (`localhost:3000`, not
-`localhost`) or better-auth silently falls back to production.
+The domain defaults need the same treatment. Search the repo for
+`sioralabs.com` (`src/lib/seo.ts`, the auth fallback plus `allowedHosts`
+and `trustedOrigins` in `src/lib/auth.ts`, `src/lib/email.ts`) and replace
+it with your domain. In `allowedHosts`, local hosts must include the port
+(`localhost:3000`, not `localhost`), otherwise better-auth silently falls
+back to the production host and local sign-in breaks in confusing ways.
 
-Register OAuth callbacks with Google/GitHub:
-`https://<your-host>/api/auth/callback/google` (and `github`).
+Register these callback URLs with Google and GitHub:
+`https://<your-host>/api/auth/callback/google` and
+`https://<your-host>/api/auth/callback/github`.
 
 ## 4. Database
 
@@ -90,11 +93,12 @@ pnpm db:migrate     # apply migrations in src/drizzle/
 
 ## 5. Production secrets
 
-Use the Wrangler CLI with a JSON file — never commit secrets, and on Windows
-never pipe them (`$val | wrangler secret put` appends `\r\n` to the value):
+Set secrets with the Wrangler CLI and a JSON file. Never commit secrets.
+On Windows, never pipe them in: `$val | wrangler secret put` appends
+`\r\n` to the stored value, which breaks auth headers downstream.
 
 ```bash
-# secrets.json (gitignored — delete after use)
+# secrets.json (gitignored, delete it after use)
 {
   "BETTER_AUTH_SECRET": "...",
   "NEON_DB_URL": "...",
@@ -105,45 +109,54 @@ npx wrangler secret bulk secrets.json
 ```
 
 Add provider keys the same way (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
-`AWS_BEARER_TOKEN_BEDROCK`, Dodo keys if you enable billing, …). Anything not
-set simply disables its feature.
+`AWS_BEARER_TOKEN_BEDROCK`, Dodo keys if you enable billing). A variable
+that is not set disables its feature instead of crashing the app.
 
 ## 6. Build and deploy
 
 ```bash
-pnpm build            # must log: [prerender] Prerendered N pages
+pnpm build            # the log must show: [prerender] Prerendered N pages
 npx wrangler deploy
 ```
 
-`pnpm deploy:workers` does both. Build needs `NODE_ENV=production` at the
-process level (the script sets it via cross-env — don't remove that).
+`pnpm deploy:workers` runs both steps. The build script sets
+`NODE_ENV=production` at the process level through cross-env. Leave that
+in place; without it the build emits React's dev JSX runtime and
+prerendering crashes.
 
-First deploy builds the sandbox container image, which can take several
-minutes; subsequent deploys reuse layers.
+The first deploy builds the sandbox container image and can take several
+minutes. Later deploys reuse the cached layers.
 
 ## 7. Verify
 
-- [ ] Build log shows `[prerender] Prerendered N pages` (exit 0 alone proves nothing)
-- [ ] `https://<your-host>/api/me` responds (anon user JSON, not a 500)
-- [ ] Sign in with Google/GitHub — callback lands back on your host
-- [ ] `/admin` opens for your `ADMIN_EMAIL` account
-- [ ] Send one chat message with a hosted or BYOK model
-- [ ] `npx wrangler tail` is clean (check `scriptVersion.id` if you see errors from an old deploy)
+- [ ] The build log shows `[prerender] Prerendered N pages`. Exit code 0
+      alone does not prove prerendering ran.
+- [ ] `https://<your-host>/api/me` returns the anonymous user JSON instead
+      of a 500.
+- [ ] Sign in with Google or GitHub and confirm the callback lands back
+      on your host.
+- [ ] `/admin` opens for the account in `ADMIN_EMAIL`.
+- [ ] Send one chat message, hosted or BYOK.
+- [ ] `npx wrangler tail` is clean. If you see errors, check
+      `scriptVersion.id` first; the dashboard often shows logs from
+      superseded deploys.
 
 ## Optional features
 
 | Feature | Needs |
 |---|---|
-| Hosted chat models | Provider keys (`OPENAI_API_KEY`, Bedrock token, …) — or leave off and use BYOK only |
-| Billing (credits/Pro) | Dodo keys + product ids in `wrangler.jsonc` vars |
-| MCP OAuth state | `REDIS_URL` / `REDIS_API_KEY` (Upstash) — degrades to cookie state without |
-| Email sending | Cloudflare Email Sending on your domain + `EMAIL_FROM` |
-| PostHog analytics | `VITE_PUBLIC_POSTHOG_KEY` / `VITE_PUBLIC_POSTHOG_HOST` |
+| Hosted chat models | Provider keys such as `OPENAI_API_KEY` or a Bedrock token. Leave them off and use BYOK only. |
+| Billing (credits and Pro) | Dodo keys, plus product ids in the `wrangler.jsonc` vars |
+| MCP OAuth state | `REDIS_URL` and `REDIS_API_KEY` (Upstash). Without them it falls back to cookie state. |
+| Email sending | Cloudflare Email Sending on your domain, plus `EMAIL_FROM` |
+| PostHog analytics | `VITE_PUBLIC_POSTHOG_KEY` and `VITE_PUBLIC_POSTHOG_HOST` |
 | Skills seeding | R2 credentials in `.env.local`, then `pnpm seed:skills` |
 
 ## Local development notes
 
-- `pnpm dev` runs on port 3000. Sandbox containers are disabled locally
-  (`dev.enable_containers: false` in `wrangler.jsonc`) — sandbox tools are
-  only testable on a deployed Worker.
-- Restart the dev server after adding/removing route files.
+`pnpm dev` serves on port 3000. Sandbox containers are off locally
+(`dev.enable_containers: false` in `wrangler.jsonc`), so sandbox tools can
+only be tested against a deployed Worker.
+
+Restart the dev server after adding or removing route files. A stale
+server will not pick up new routes and the failure looks like a code bug.
