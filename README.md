@@ -1,5 +1,7 @@
 # Siora AI
 
+**Live:** [sioralabs.com](https://sioralabs.com)
+
 An AI chat workspace with persistent agents: chat with many models (including
 your own keys), connect tools over MCP, schedule agents to run on a cron, and
 share published conversations. Built as a single Cloudflare Worker.
