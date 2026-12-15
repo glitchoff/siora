@@ -81,6 +81,7 @@ export interface AppBindings {
    *  bundle. The browser reads them via `import.meta.env`; they are declared
    *  here so the server-side surface mirrors `wrangler.jsonc` `vars`. */
   VITE_PUBLIC_APP_URL?: string
+  VITE_PUBLIC_ADMIN_EMAILS?: string
   VITE_PUBLIC_POSTHOG_KEY?: string
   VITE_PUBLIC_POSTHOG_HOST?: string
 

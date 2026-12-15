@@ -1,16 +1,13 @@
 /**
  * Seed a dedicated AGENT TEST ACCOUNT.
  *
- * Why this exists: verifying the notes editor needs a signed-in browser, and
- * every real account here is Google-only. Earlier attempts to work around that
- * wrote a password onto a real user's `account` row — never do that again.
- * Instead this script creates its own throwaway user, completely separate from
- * any human account.
+ * Why this exists: agent-side verification (screenshots, API calls) needs a
+ * signed-in session, and every real account here is Google-only. Earlier
+ * attempts to work around that wrote a password onto a real user's `account`
+ * row — never do that again. Instead this script creates its own throwaway
+ * user, completely separate from any human account.
  *
  *   agent@siora.test  (name: "Agent Test", emailVerified: true)
- *
- * It owns its own notes, so per-thread scoping is still exercised: the agent
- * account cannot see a human's notes and vice versa.
  *
  * Safe to re-run: everything is upserted by fixed ids.
  *
@@ -44,6 +41,3 @@ await sql.query(
 )
 
 console.log('agent account ready:', AGENT_EMAIL, AGENT_USER_ID)
-
-const notes = await sql.query(`SELECT id, title FROM notes WHERE user_id = $1`, [AGENT_USER_ID])
-console.log('notes owned:', notes.length)

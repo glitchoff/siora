@@ -1,250 +1,89 @@
-Welcome to your new TanStack Start app!
+# Siora AI
 
-# Getting Started
+An AI chat workspace with persistent agents: chat with many models (including
+your own keys), connect tools over MCP, schedule agents to run on a cron, and
+share published conversations. Built as a single Cloudflare Worker.
 
-To run this application:
+## Features
+
+- **Streaming chat** — one Durable Object per thread, WebSocket streaming with
+  replay/resume across reloads and tabs.
+- **Bring your own key (BYOK)** — connect your own provider keys and register
+  your own models; your tokens never touch Siora's billing.
+- **Modes & agents** — personas with tool budgets and default models, plus a
+  model council mode (several models answer, one synthesizes).
+- **MCP connectors** — a catalogue of 90+ connectors with managed/generic
+  OAuth, lazy tool loading, MCP Apps rendering, and elicitation/approval flows.
+- **Sandbox** — per-thread container (Node/Python, headless browser) with file
+  tools and background tasks.
+- **Scheduled agents** — cron → queue → headless run, with delivery to chat,
+  Telegram, Slack, or webhooks.
+- **Memory** — a user portrait injected into prompts, gated by a settings toggle.
+- **Billing** — fiat-backed credits with per-step reserve/settle/refund,
+  PAYG top-ups and a Pro subscription (hosted models). BYOK skips billing.
+- **Publishing** — versioned, indexable snapshot pages for shared threads.
+
+## Tech stack
+
+- TanStack Start (SSR/prerendered marketing + blog, SPA app routes) on Vite 8
+- React 19, Tailwind CSS v4, shadcn/Base UI components, Biome
+- Cloudflare Workers + Durable Objects + Queues + Containers + R2 (one Worker,
+  one `wrangler deploy`)
+- Neon Postgres via Drizzle ORM; better-auth; Redis (optional, MCP OAuth state)
+
+## Getting started
 
 ```bash
 pnpm install
-pnpm dev
+cp .env.example .env.local   # fill in the values you need
+pnpm dev                     # http://localhost:3000
 ```
 
-# Building For Production
+Local dev needs a Neon connection string in `.env.local` (`DATABASE_URL` or
+`NEON_DB_URL`). Everything else degrades gracefully when unset — features that
+need a missing key fail closed or stay hidden, never crash the app.
 
-To build this application for production:
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Dev server on port 3000 |
+| `pnpm build` | Production build (check the log for `[prerender] Prerendered N pages` — exit 0 alone proves nothing) |
+| `pnpm test` | Vitest suite |
+| `npx tsc --noEmit` | Typecheck (the gate) |
+| `pnpm lint` / `pnpm format` / `pnpm check` | Biome |
+| `pnpm deploy:workers` | Build + `wrangler deploy` |
+
+## Environment
+
+See [`.env.example`](.env.example) for every variable name. Rules that matter:
+
+- **Secrets** (API keys, `BETTER_AUTH_SECRET`, webhook secrets) go in
+  `.env.local` locally and `wrangler secret put` / `wrangler secret bulk`
+  in production — never in `wrangler.jsonc`. On Windows, don't pipe secrets
+  into `wrangler secret put` (PowerShell appends `\r\n`); use
+  `wrangler secret bulk` with a JSON file instead.
+- **Public vars** (`VITE_PUBLIC_*`, product ids, client ids) go in
+  `wrangler.jsonc` under `vars` — note `wrangler deploy` treats that file as
+  truth and deletes dashboard-only vars.
+- **Admin access** is env-driven: set `ADMIN_EMAIL` (comma-separated, server
+  gate) and `VITE_PUBLIC_ADMIN_EMAILS` (build-time client hint, same list).
+  No admin address is hardcoded.
+
+## Deploy
+
+One Worker. Build, then deploy:
 
 ```bash
 pnpm build
+npx wrangler deploy
 ```
 
-## Styling
+`BETTER_AUTH_URL` is deliberately not set — auth resolves its base URL from
+the request host (`allowedHosts` + `trustedOrigins` in `src/lib/auth.ts`, host
+must include the port locally). Production needs `NEON_DB_URL` as a Worker
+secret or DB-backed routes fail.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+## Licence
 
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-
-
-```bash
-pnpm lint
-pnpm format
-pnpm check
-```
-
-
-## Deploy to Cloudflare Workers
-
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
-
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-
-## Setting up Better Auth
-
-1. Generate and set the `BETTER_AUTH_SECRET` environment variable in your `.env.local`:
-
-   ```bash
-   pnpm dlx @better-auth/cli secret
-   ```
-
-2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
-
-### Adding a Database (Optional)
-
-Better Auth can work in stateless mode, but to persist user data, add a database:
-
-```typescript
-// src/lib/auth.ts
-import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-
-export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
-  // ... rest of config
-});
-```
-
-Then run migrations:
-
-```bash
-pnpm dlx @better-auth/cli migrate
-```
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+[MIT](LICENSE) © 2026 Abhay Kumar

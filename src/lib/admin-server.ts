@@ -18,6 +18,7 @@
  * always right there, so use it.
  */
 import { isAdminEmail } from './admin.ts'
+import { getBindings } from './bindings.ts'
 
 export type AdminCheck =
   | { ok: true; adminId: string; adminEmail: string }
@@ -44,7 +45,13 @@ export async function requireAdmin(
 
   const user = session?.user
   if (!user?.id) return { ok: false, status: 401 }
-  if (!isAdminEmail(user.email)) return { ok: false, status: 403 }
+  const bindings = await getBindings().catch(() => null)
+  const runtimeAdmins = (bindings?.ADMIN_EMAIL ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+  const isRuntimeAdmin = runtimeAdmins.includes((user.email ?? '').trim().toLowerCase())
+  if (!isAdminEmail(user.email) && !isRuntimeAdmin) return { ok: false, status: 403 }
   return { ok: true, adminId: user.id, adminEmail: user.email }
 }
 

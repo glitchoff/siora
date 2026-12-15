@@ -28,9 +28,4 @@ if (user.anon || user.email !== 'agent@siora.test') {
   process.exit(1)
 }
 
-const notes = await fetch(`${base}/api/notes`, { headers: { cookie } })
-const nb = await notes.json().catch(() => ({}))
-const list = Array.isArray(nb) ? nb : (nb.notes ?? [])
-console.log('notes ->', notes.status, 'count=', list.length)
-for (const n of list) console.log('  ', n.id, '|', n.title)
 console.log('OK: agent key works')

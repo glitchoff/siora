@@ -8,4 +8,9 @@
  *
  * Values are compared lowercased — see `normalize()` in `lib/admin.ts`.
  */
-export const ADMIN_EMAILS = ['***REMOVED***'] as const
+const fromEnv = (import.meta.env.VITE_PUBLIC_ADMIN_EMAILS as string | undefined) ?? ''
+
+export const ADMIN_EMAILS: readonly string[] = fromEnv
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean)

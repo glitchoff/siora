@@ -143,10 +143,8 @@ export function getCreditPack(key: string): CreditPack | undefined {
 }
 
 /**
- * The Pro subscription plan — reuses the existing siora-chat `PRO_MONTHLY`
- * Dodo product (no migration) at $9.99/month. Uncapped rollover, auto-renew.
- * Product id env-driven (`DODO_PRODUCT_PRO_MONTHLY`), falling back to the known
- * pro product id.
+ * The Pro subscription plan at $9.99/month. Uncapped rollover, auto-renew.
+ * Product id env-driven (`DODO_PRODUCT_PRO_MONTHLY`); no hardcoded fallback.
  *
  * The price is fixed at $9.99 and the grant at 750 credits, which at the flat
  * 100-to-the-dollar rate is $7.50 of face value. The rest covers the payment
@@ -160,7 +158,7 @@ export const PRO_PRICE_USD = 9.99
 export const PRO_MONTHLY_CREDITS = 750
 
 export const PRO_PLAN = {
-	id: envVar('DODO_PRODUCT_PRO_MONTHLY') ?? '***REMOVED***',
+	id: envVar('DODO_PRODUCT_PRO_MONTHLY') ?? '',
 	dollars: PRO_PRICE_USD,
 	monthlyCredits: PRO_MONTHLY_CREDITS,
 } as const

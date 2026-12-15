@@ -6,7 +6,7 @@
  *
  *   node scripts/agent-shot.mjs <path> <outfile> [width] [height]
  *
- * e.g. node scripts/agent-shot.mjs /notes/<id>?embed=1 _shots/editor.png
+ * e.g. node scripts/agent-shot.mjs /c/new _shots/new-chat.png
  */
 import { config } from 'dotenv'
 import { readFileSync, writeFileSync } from 'node:fs'
