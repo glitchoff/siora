@@ -109,10 +109,54 @@ pnpm build
 npx wrangler deploy
 ```
 
+**Full step-by-step: [`docs/DEPLOY.md`](docs/DEPLOY.md)** — resource creation,
+env/adaptation checklist, migrations, secrets via `wrangler secret bulk`,
+and a post-deploy verification list.
+
 `BETTER_AUTH_URL` is deliberately not set — auth resolves its base URL from
 the request host (`allowedHosts` + `trustedOrigins` in `src/lib/auth.ts`, host
 must include the port locally). Production needs `NEON_DB_URL` as a Worker
 secret or DB-backed routes fail.
+
+## Self-hosting
+
+Yes — this repo is the whole app (one Worker, one deploy). To run your own
+instance on Cloudflare:
+
+1. Create the infra: a Neon Postgres DB, an R2 bucket, a Hyperdrive config,
+   a Queue (`scheduled-agents` + `scheduled-agents-dlq`), and the Sandbox
+   container class (already declared in `wrangler.jsonc`).
+2. Fill in `.env.local` from [`.env.example`](.env.example) — minimum:
+   `DATABASE_URL`/`NEON_DB_URL`, `BETTER_AUTH_SECRET` (≥32 chars),
+   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL` +
+   `VITE_PUBLIC_ADMIN_EMAILS` (your admin address), `MASTER_KEY`.
+3. Run migrations: `pnpm db:migrate` (or `pnpm db:push` for a fresh DB).
+4. In `wrangler.jsonc`, replace the deployment-specific values:
+   - `VITE_PUBLIC_APP_URL` and the auth hosts in `src/lib/auth.ts`
+     (`allowedHosts` + `trustedOrigins` — hosts must include the port locally)
+   - `R2_BUCKET_NAME` / bucket binding to your bucket
+   - `send_email.allowed_sender_addresses` to addresses on *your* domain
+     (and `src/lib/email.ts` defaults)
+   - the Hyperdrive `id` to your config id
+   - `GOOGLE_CLIENT_ID` / `GITHUB_CLIENT_ID` to your own OAuth apps
+5. Register OAuth callback URLs with your providers:
+   `https://<your-host>/api/auth/callback/{google,github}`.
+6. Set production secrets with the Wrangler CLI (never commit them, never
+   pipe them on Windows — use a JSON file with `wrangler secret bulk`):
+   `BETTER_AUTH_SECRET`, `NEON_DB_URL`, `MASTER_KEY`, `ADMIN_EMAIL`, plus
+   whichever provider keys you enable.
+7. `pnpm build && npx wrangler deploy`.
+
+Notes:
+
+- The codebase defaults to the `sioralabs.com` domain in a handful of places
+  (`src/lib/seo.ts`, `src/lib/auth.ts` fallback, email templates) — search
+  for `sioralabs.com` and replace with your domain.
+- Billing (Dodo) is optional: leave its vars unset and hosted-model billing
+  stays inert; BYOK still works fully.
+- Workers AI models are behind a kill switch in `src/lib/ai/provider.ts`
+  (`WORKERS_AI_MODELS` kept for flip-back) — self-hosters typically run on
+  BYOK/Bedrock keys instead. Flip the catalogs there to re-enable.
 
 ## Licence
 
