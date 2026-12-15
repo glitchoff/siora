@@ -77,11 +77,6 @@ const MESSAGES: Partial<Record<ApiErrorCode, PresentedError>> = {
     action: { label: 'Sign in', href: '/login' },
   },
   FORBIDDEN: { title: 'Not available on your plan' },
-  MODEL_TIER: {
-    title: 'This model is Pro-only',
-    description: 'Upgrade to Pro to use it, or pick a free model.',
-    action: { label: 'Upgrade', href: '/pricing' },
-  },
 }
 
 /** Message for a code, falling back to a generic one. */

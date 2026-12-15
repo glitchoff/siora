@@ -109,7 +109,7 @@ npx wrangler secret bulk secrets.json
 ```
 
 Add provider keys the same way (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
-`AWS_BEARER_TOKEN_BEDROCK`, Dodo keys if you enable billing). A variable
+`AWS_BEARER_TOKEN_BEDROCK`). A variable
 that is not set disables its feature instead of crashing the app.
 
 ## 6. Build and deploy
@@ -146,7 +146,6 @@ minutes. Later deploys reuse the cached layers.
 | Feature | Needs |
 |---|---|
 | Hosted chat models | Provider keys such as `OPENAI_API_KEY` or a Bedrock token. Leave them off and use BYOK only. |
-| Billing (credits and Pro) | Dodo keys, plus product ids in the `wrangler.jsonc` vars |
 | MCP OAuth state | `REDIS_URL` and `REDIS_API_KEY` (Upstash). Without them it falls back to cookie state. |
 | Email sending | Cloudflare Email Sending on your domain, plus `EMAIL_FROM` |
 | PostHog analytics | `VITE_PUBLIC_POSTHOG_KEY` and `VITE_PUBLIC_POSTHOG_HOST` |

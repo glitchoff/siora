@@ -354,11 +354,8 @@ function SchedulePreview() {
 
       <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] bg-[color-mix(in_oklab,var(--lagoon)_5%,transparent)] px-4 py-3 sm:px-5">
         <p className="text-xs text-muted-foreground">
-          Runs cost one credit each. Empty runs are free.
+          Runs use your configured provider keys. Empty runs cost nothing.
         </p>
-        <Link to="/pricing" className="shrink-0 text-xs font-medium text-[var(--lagoon-deep)] hover:underline">
-          Pricing
-        </Link>
       </div>
     </div>
   )
@@ -860,11 +857,6 @@ function AboutPage() {
                     Start a chat
                   </Link>
                 }
-              />
-              <Button
-                variant="ghost"
-                className="h-11 w-full px-3 sm:h-10 sm:w-auto"
-                render={<Link to="/pricing">Pricing</Link>}
               />
             </div>
           </div>

@@ -55,12 +55,6 @@ export const Route = createFileRoute('/api/me')({
             const { getEnabledSkillIds } = await import('#/lib/db/user-settings.ts')
             const enabledSkills = await getEnabledSkillIds(id).catch(() => [])
 
-            // Credit balance + active subscription (best-effort).
-            const { getBalance } = await import('#/lib/billing/credits.ts')
-            const { getActivePlan } = await import('#/lib/billing/subscriptions.ts')
-            const credits = await getBalance(id).catch(() => 0)
-            const plan = await getActivePlan(id).catch(() => null)
-
             // The user's enabled agents (≤5) + recent, for the composer + /agents.
             const { listEnabledAgentIds, listRecentAgentIds } = await import('#/lib/db/user-agents.ts')
             const [enabledAgents, recentAgents] = await Promise.all([
@@ -84,7 +78,6 @@ export const Route = createFileRoute('/api/me')({
               settings: { skills: enabledSkills },
               country,
               agents: { enabled: enabledAgents, recent: recentAgents },
-              billing: { credits, plan },
               byokModels,
             })
           }

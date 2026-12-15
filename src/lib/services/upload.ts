@@ -13,11 +13,9 @@ import {
   UPLOAD_PRESIGN_EXPIRES_IN,
   UPLOAD_FEATURE,
   UPLOAD_MAX_BYTES,
-  FREE_UPLOAD_DAILY_LIMIT,
   validateUploadFile,
   normalizeMimeType,
 } from '#/lib/upload-config'
-import { hasSubscription } from '#/lib/billing/subscriptions.ts'
 import { getSingleFeatureUsageToday } from '#/lib/services/feature-usage'
 
 export type UploadRequestResult =
@@ -35,8 +33,8 @@ export type UploadConfirmResult =
  *  and cancelled should not keep unlimited uploads forever. */
 const DAILY_LIMIT_UNLIMITED = -1
 
-async function resolveDailyLimit(userId: string): Promise<number> {
-  return (await hasSubscription(userId)) ? DAILY_LIMIT_UNLIMITED : FREE_UPLOAD_DAILY_LIMIT
+async function resolveDailyLimit(): Promise<number> {
+  return DAILY_LIMIT_UNLIMITED
 }
 
 export async function requestUpload(
@@ -56,7 +54,7 @@ export async function requestUpload(
   }
 
   // Gate before presign, so a capped user never gets a signed URL.
-  const dailyLimit = await resolveDailyLimit(userId)
+  const dailyLimit = await resolveDailyLimit()
   if (dailyLimit !== DAILY_LIMIT_UNLIMITED) {
     const used = await getSingleFeatureUsageToday(userId, UPLOAD_FEATURE)
     if (used >= dailyLimit) {
@@ -134,7 +132,7 @@ export async function confirmUpload(
   )
 
   // Report today's real count against the user's real limit (-1 = unlimited).
-  const limit = await resolveDailyLimit(userId)
+  const limit = await resolveDailyLimit()
   const used = await getSingleFeatureUsageToday(userId, UPLOAD_FEATURE)
   return {
     ok: true,

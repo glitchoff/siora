@@ -11,8 +11,7 @@ import { Badge } from '#/components/ui/badge'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 import { publicModels } from '#/lib/ai/model'
-import { accessPlanFromBilling, canAccess } from '#/lib/ai/pricing'
-import { useBilling, useIsSubscriber, useUserStore } from '#/lib/use-user'
+import { useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import {
   createGenericSchedule,
@@ -48,8 +47,6 @@ function NewSchedulePage() {
   const { id: editingId } = Route.useSearch()
   const user = useUserStore((s) => s.user)
   const isAnon = !user || user.anon
-  const isSubscriber = useIsSubscriber()
-  const billing = useBilling()
   const { data } = useAllSchedules()
   // The row being edited, if any. Generic schedules only — an agent schedule is
   // edited from its own agent page.
@@ -57,12 +54,7 @@ function NewSchedulePage() {
     ? data?.schedules.find((s) => s.id === editingId && isGenericSchedule(s))
     : undefined
 
-  // Same model-access rule the server applies (subscription OR balance).
-  const accessPlan = accessPlanFromBilling(billing)
-  const usableModels = useMemo(
-    () => publicModels.filter((m) => canAccess(m.tier, accessPlan)),
-    [accessPlan],
-  )
+  const usableModels = publicModels
 
   // Seeded once from the row being edited; the form owns the state after that.
   const [seeded, setSeeded] = useState(false)
@@ -183,23 +175,6 @@ function NewSchedulePage() {
           A prompt that runs on its own, as Siora, with web search on. No agent needed.
         </p>
       </header>
-
-      {!isSubscriber && (
-        <div className="mb-6 flex flex-col gap-3 rounded-[10px] bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-foreground">Scheduled runs are a Pro feature</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              You can fill this in now — you will need Pro to save it.
-            </p>
-          </div>
-          <Link
-            to="/pricing"
-            className={cn(buttonVariants({ size: 'sm' }), 'h-11 shrink-0 px-3 sm:h-8')}
-          >
-            See Pro
-          </Link>
-        </div>
-      )}
 
       <div className="space-y-8">
         {/* Prompt — the point of the page, so it gets the space. */}

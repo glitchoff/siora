@@ -19,13 +19,7 @@
 
 import { buildSystemPrompt } from "#/lib/ai/system";
 import type { SioraModel } from "#/lib/ai/model.ts";
-import { creditsForStep } from "#/lib/billing/cost.ts";
 import { getSession } from "#/lib/auth.ts";
-import {
-	BillingInsufficientError,
-	RequestBilling,
-} from "#/lib/billing/orchestrator.ts";
-import { getUserTier } from "#/lib/billing/subscriptions.ts";
 import { type AppBindings, setDoEnv } from "#/lib/bindings.ts";
 import { formatMessagesForModel } from "#/lib/chat/format-messages.ts";
 import {
@@ -772,7 +766,6 @@ export class ChatGeneration {
 	private async runGeneration(syntheticRequest: Request, threadId: string) {
 		let closeMcpClients: (() => Promise<void>) | null = null;
 		let closeSandbox: (() => Promise<void>) | null = null;
-		let billing: RequestBilling | null = null;
 		// Work the stream must not wait for, but the DO must stay alive for
 		// (the title rename). Awaited in this method's `finally`.
 		const background: Promise<unknown>[] = [];
@@ -834,34 +827,7 @@ export class ChatGeneration {
 			closeMcpClients = prepared.closeMcpClients;
 			closeSandbox = prepared.closeSandbox;
 
-			// Billing gate: decide ONCE per request whether it runs on the free
-			// daily allowance or is billed per-step. Guests resolve to null (never
-			// billed — governed by the IP rate-limiter).
-			//
-			// A BYOK request also resolves to null: the user's own provider key
-			// pays for the tokens, so Siora has no cost to recover and must not
-			// reserve, settle, or consume free-request allowance. This is the
-			// whole point of TICKET-078.
-			//
-			// Assigns the function-scoped `billing` (declared above) — NOT a new
-			// const. Shadowing it here left the outer var null, so the `finally`
-			// below never ran `settleAll()` and stranded reserves were never
-			// refunded on abort/error (TICKET-041 / ask.md A-3).
-			billing = prepared.byok
-				? null
-				: await RequestBilling.forRequest({
-						userId,
-						threadId,
-						model,
-						// Guests resolve to null above, so the tier lookup is signed-in only.
-						planTier: userId ? await getUserTier(userId) : "free",
-					});
-			log.info("billing gate", {
-				threadId,
-				userId,
-				byok: prepared.byok,
-				free: billing?.isFree ?? "guest",
-			});
+			log.info("generation prep", { threadId, userId, byok: prepared.byok });
 
 			// Mode-aware system prompt: sealed modes (chess/movie) get their own
 			// persona (no MCP); the main mode uses the standard prompt with any
@@ -1008,16 +974,6 @@ export class ChatGeneration {
 			if (councilMembers.length > 0) {
 				const settled = await Promise.allSettled(
 					councilMembers.map(async ({ model: memberModel, languageModel: memberLm }) => {
-						try {
-							await billing?.reserveStep(
-								modelMessages as any,
-								memberModel,
-							);
-						} catch (err) {
-							// Can't afford this member — drop it, keep the council.
-							console.error("[do:chat] council reserve failed", err);
-							throw err;
-						}
 						const out = await generateText({
 							model: memberLm,
 							messages: modelMessages,
@@ -1030,16 +986,6 @@ export class ChatGeneration {
 							maxOutputTokens: memberModel.defaults.maxTokens,
 							abortSignal: this.abortController?.signal,
 						});
-						await billing?.settleStep(
-							{
-								inputTokens: out.usage?.inputTokens ?? 0,
-								cacheReadTokens:
-									(out.usage?.inputTokenDetails as { cacheReadTokens?: number } | undefined)
-										?.cacheReadTokens ?? 0,
-								outputTokens: out.usage?.outputTokens ?? 0,
-							},
-							memberModel,
-						);
 						return {
 							modelId: memberModel.value,
 							label: memberModel.label,
@@ -1129,52 +1075,8 @@ export class ChatGeneration {
 				...(Object.keys(tools).length > 0
 					? { tools, toolsContext: toolsContext as any }
 					: {}),
-				onStepStart: async (event: any) => {
-					if (!billing) return; // guest
-					try {
-						await billing.reserveStep(event?.messages ?? []);
-					} catch (err) {
-						if (err instanceof BillingInsufficientError) {
-							// Can't afford the step — stop the generation and surface a
-							// top-up error to the client.
-							this.abortController?.abort();
-							this.broadcast({
-								type: "chat:error",
-								error: `Insufficient credits: need ${err.required.toFixed(0)}, have ${err.balance.toFixed(0)}`,
-							});
-						} else {
-							console.error("[do:chat] reserveStep error:", err);
-						}
-					}
-				},
-				onStepFinish: async (event: any) => {
+				onStepFinish: async () => {
 					completedSteps++;
-					if (!billing) return; // guest
-					try {
-						const usage = event?.usage ?? {};
-						await billing.settleStep({
-							inputTokens: usage.inputTokens ?? 0,
-							cacheReadTokens:
-								usage.inputTokenDetails?.cacheReadTokens ??
-								usage.cacheReadTokens ??
-								0,
-							outputTokens: usage.outputTokens ?? 0,
-						});
-						// Billing runs against numbers, not guesses. This line is the
-						// only way to tell a genuinely free request from a settle that
-						// silently failed and left the ledger at zero.
-						log.info("settle", {
-							threadId,
-							model: model.value,
-							tier: model.tier,
-							free: billing.isFree,
-							inputTokens: usage.inputTokens ?? 0,
-							outputTokens: usage.outputTokens ?? 0,
-							netSpend: billing.netSpend,
-						});
-					} catch (err) {
-						console.error("[do:chat] settleStep error:", err);
-					}
 				},
 				...callbacks,
 			});
@@ -1236,29 +1138,16 @@ export class ChatGeneration {
 										cacheWriteTokens: cacheWrite,
 										reasoningTokens,
 									},
-									// Credits for this reply, computed from the tokens above rather
-									// than read from the billing object. `settleStep` runs in
-									// `onStepFinish`, which has not necessarily completed when this
-									// metadata is emitted — reading `netSpend` here returned 0 for
-									// a request that was genuinely billed.
-									//
-									// Zero when nothing is charged: a guest, the free daily
-									// allowance, or a BYOK model on the user's own key.
-									cost:
-										!billing || billing.isFree || prepared.byok
-											? 0
-											: creditsForStep(model.pricing, {
-													inputTokens: input,
-													cacheReadTokens: cacheRead,
-													outputTokens: output,
-												}),
+									// No billing in this deployment: usage is recorded
+									// for stats only, nothing is charged.
+									cost: 0,
 									durationSec: (Date.now() - startTime) / 1000,
 									// Everything else worth knowing about how the reply was made.
 									steps: completedSteps,
 									finishReason: part.finishReason,
-									// Which side paid: 'byok' means the user's own key, 'free' the
-									// daily allowance, 'credits' the balance, 'guest' nobody.
-									billing: prepared.byok ? "byok" : billing ? (billing.isFree ? "free" : "credits") : "guest",
+									// Which key paid: the user's own ('byok') or the
+									// deployment's configured provider keys ('hosted').
+									billing: prepared.byok ? "byok" : "hosted",
 									status: 200,
 								};
 							},
@@ -1363,14 +1252,6 @@ export class ChatGeneration {
 			// Deferred work (the title rename): must land before `runGeneration`
 			// resolves, or the DO can be evicted mid-write.
 			if (background.length > 0) await Promise.allSettled(background);
-			// Billing: refund any reservations that never settled (a step aborted or
-			// errored mid-flight, insufficient credits on a later step, stop/abort).
-			// Runs on every exit path so stranded reserves can't leak on the balance.
-			if (billing !== null) {
-				await billing.settleAll().catch((err: unknown) => {
-					console.error("[do:chat] settleAll error:", err);
-				});
-			}
 			// Storage reset: a settled thread lives in the DB (Neon) — the DO is
 			// scratch space for the in-flight generation only. Zeroing its storage
 			// here keeps DO storage flat across any number of threads. Mid-

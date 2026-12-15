@@ -73,8 +73,6 @@ import { getEnabledSkillIds, getUserMemory } from '#/lib/db/user-settings.ts'
 import { getSkill, type SkillDef } from '#/lib/skills/catalog'
 import { checkAnonRateLimit } from '#/lib/services/anon.ts'
 import { apiError, API_ERROR_CODES, type ApiErrorCode } from '#/lib/api-errors.ts'
-import { canAccess } from '#/lib/ai/pricing.ts'
-import { getUserTier } from '#/lib/billing/subscriptions.ts'
 import { listUserMcpServers } from '#/lib/db/mcp-servers.ts'
 
 /** How many historical messages to include as context. */
@@ -289,11 +287,6 @@ export async function prepareChatRequest(
     }
   }
 
-  // Resolve the caller's plan once — needed both for the mode-default model
-  // choice and the model-tier gate. A guest is free-tier by definition, so no
-  // DB billing lookup for them.
-  const planTier = userId ? await getUserTier(userId) : 'free'
-
   // A mode's default model applies only when the user hasn't picked one — the
   // model selector stays authoritative once a choice is made. "Hasn't picked"
   // is approximated by the slug still being the global default, and the mode's
@@ -302,29 +295,9 @@ export async function prepareChatRequest(
   let effectiveModelSlug = rawModelSlug
   const modeModel = modeDefaultModel(modeId)
   if (modeModel && (rawModelSlug === undefined || rawModelSlug === DEFAULT_MODEL_SLUG)) {
-    const candidate = getModelBySlug(modeModel)
-    if (candidate && canAccess(candidate.tier, planTier)) effectiveModelSlug = modeModel
+    effectiveModelSlug = modeModel
   }
   const { model, languageModel, byok } = await resolveLanguageModel(effectiveModelSlug, userId)
-
-  // Model-tier gate: the client's selector is UX only; the server is truth.
-  // A BYOK model is exempt — the user's own key pays for it, so a plan tier
-  // has nothing to gate.
-  if (!byok && !canAccess(model.tier, planTier)) {
-    console.log('[api/chat] rejected: model tier', {
-      userId,
-      modelSlug: model.value,
-      tier: model.tier,
-      planTier,
-    })
-    return {
-      error: jsonError(
-        `${model.label} is Pro-only. Upgrade or pick a free model.`,
-        403,
-        API_ERROR_CODES.MODEL_TIER,
-      ),
-    }
-  }
 
   const reasoning = resolveReasoningEffort(model, reasoningBody)
 
@@ -341,15 +314,6 @@ export async function prepareChatRequest(
     for (const slug of slugs) {
       const member = getModelBySlug(slug)
       if (!member) continue
-      if (!canAccess(member.tier, planTier)) {
-        return {
-          error: jsonError(
-            `${member.label} is Pro-only. Remove it from the council or upgrade.`,
-            403,
-            API_ERROR_CODES.MODEL_TIER,
-          ),
-        }
-      }
       const resolved = await resolveLanguageModel(slug, userId)
       councilMembers.push({ model: resolved.model, languageModel: resolved.languageModel })
     }

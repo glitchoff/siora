@@ -92,9 +92,9 @@ describe.skipIf(!available)("browser smoke", () => {
 		expect(title.length).toBeGreaterThan(3);
 	});
 
-	it("the pricing page shows a price, so a stale plan fetch would be visible", async () => {
-		const text = await evaluate("/pricing", "document.body.innerText");
-		expect(text).toMatch(/pro|free/i);
+	it("the about page renders its content, so a stale prerender would be visible", async () => {
+		const text = await evaluate("/about", "document.body.innerText");
+		expect(text).toMatch(/siora/i);
 	});
 
 	it("settings renders its tabs without the DB stack breaking the SPA", async () => {

@@ -34,10 +34,8 @@ import {
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { publicModels } from "#/lib/ai/model";
-import { accessPlanFromBilling, canAccess } from "#/lib/ai/pricing";
 import type { ModeInputSpec } from "#/lib/modes/types";
 import type { ScheduleRowView } from "#/lib/use-schedules";
-import { useBilling } from "#/lib/use-user";
 
 export function ScheduleEditor({
 	modeName,
@@ -86,13 +84,7 @@ export function ScheduleEditor({
 	}) => Promise<void>;
 	onCancel: () => void;
 }) {
-	const billing = useBilling();
-	// Mirrors the server's model-access rule (subscription OR positive balance),
-	// so the list only offers models the run will actually be allowed to use.
-	const accessPlan = accessPlanFromBilling(billing);
-	const usableModels = publicModels.filter((m) =>
-		canAccess(m.tier, accessPlan),
-	);
+	const usableModels = publicModels;
 
 	const [cadence, setCadence] = useState<"daily" | "weekly">(
 		schedule?.cadence ?? "daily",

@@ -9,11 +9,10 @@ import {
   SettingsIcon,
   ShieldCheckIcon,
   UserRoundIcon,
-  ZapIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { authClient } from '#/lib/auth-client'
-import { fetchUser, useBilling, useUser, useUserStore } from '#/lib/use-user'
+import { fetchUser, useUser, useUserStore } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import {
   DropdownMenu,
@@ -34,7 +33,6 @@ export function SidebarAccount() {
   const { user, loading } = useUser()
   const navigate = useNavigate()
   const { isMobile, setOpenMobile } = useSidebar()
-  const billing = useBilling()
   const [avatarBroken, setAvatarBroken] = useState(false)
   const [dicebearBroken, setDicebearBroken] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -161,12 +159,6 @@ export function SidebarAccount() {
         <DropdownMenuItem onClick={() => go('/settings')}>
           <SettingsIcon />
           Settings
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => go('/pricing')}>
-          <ZapIcon />
-          {billing?.plan && billing.plan.status === 'active'
-            ? 'Manage subscription'
-            : 'Upgrade plan'}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => go('/blog')}>
           <MegaphoneIcon />

@@ -16,23 +16,11 @@ export interface User {
   updatedAt: string | Date
 }
 
-export interface UserBillingPlan {
-  plan: string
-  status: string
-  cancelAtPeriodEnd: boolean
-  currentPeriodEnd: string | null
-}
-
-export interface UserBilling {
-  credits: number
-  plan: UserBillingPlan | null
-}
 
 interface UserState {
   user: User | null
   /** Today's per-feature usage counts (feature → count). */
   featureUsage: Record<string, number>
-  billing: UserBilling | null
   /** The user's enabled agents (≤5) — drives the composer roster. */
   enabledAgents: string[]
   /** Recently-used agent ids, for the /agents "recent" row. */
@@ -65,7 +53,7 @@ interface UserState {
   avatarBlobUrl: string | null
   loading: boolean
   error: string | null
-  setUser: (user: User | null, featureUsage?: Record<string, number>, billing?: UserBilling | null) => void
+  setUser: (user: User | null, featureUsage?: Record<string, number>) => void
   setAvatar: (next: { mode: AvatarMode; url?: string | null; blobUrl?: string | null }) => void
   /**
    * Patch the cached user in place after a profile write (name, image).
@@ -85,7 +73,6 @@ interface UserState {
 export const useUserStore = create<UserState>((set) => ({
   user: null,
   featureUsage: {},
-  billing: null,
   enabledAgents: [],
   recentAgents: [],
   agentsLoaded: false,
@@ -96,8 +83,8 @@ export const useUserStore = create<UserState>((set) => ({
   avatarBlobUrl: null,
   loading: true,
   error: null,
-  setUser: (user, featureUsage = {}, billing = null) =>
-    set({ user, featureUsage, billing, loading: false, error: null }),
+  setUser: (user, featureUsage = {}) =>
+    set({ user, featureUsage, loading: false, error: null }),
   setAvatar: ({ mode, url = null, blobUrl = null }) =>
     set({ avatarMode: mode, avatarUrl: url, avatarBlobUrl: blobUrl }),
   patchUser: (patch) =>
@@ -143,12 +130,11 @@ export async function fetchUser(attempt = 1) {
       featureUsage?: Record<string, number>
       mcp?: { servers: McpServerInfo[] }
       agents?: { enabled?: string[]; recent?: string[] }
-      billing?: UserBilling | null
       byokModels?: SioraModel[]
       /** ISO-3166 alpha-2 detected at the edge; null locally. */
       country?: string | null
     }
-    useUserStore.getState().setUser(data.user, data.featureUsage ?? {}, data.billing ?? null)
+    useUserStore.getState().setUser(data.user, data.featureUsage ?? {})
     useUserStore.getState().setAgents(data.agents?.enabled ?? [], data.agents?.recent ?? [])
     useUserStore.getState().setByokModels(data.byokModels ?? [])
     // Detected from the connection at the edge; null locally and in tests.
@@ -253,9 +239,6 @@ export function useAgents() {
 }
 
 /** The user's billing info (credit balance + active plan), or null. */
-export function useBilling() {
-  return useUserStore((s) => s.billing)
-}
 
 /**
  * Rename the signed-in user.
@@ -307,33 +290,6 @@ export async function updateUserImage(image: string | null): Promise<{ ok: boole
   }
   useUserStore.getState().patchUser(data.user)
   return { ok: true }
-}
-
-/**
- * Whether the viewer has an active Pro *subscription*.
- *
- * Distinct from model access. A positive credit balance also unlocks Pro
- * models (see `getUserTier` on the server), but subscription-only features —
- * unlimited uploads, higher limits — must not unlock from a leftover balance.
- * Anything that costs infrastructure rather than tokens checks this.
- */
-export function useIsSubscriber(): boolean {
-  const plan = useUserStore((s) => s.billing?.plan)
-  return !!plan && plan.status === 'active'
-}
-
-/**
- * Whether the viewer can reach Pro-tier models.
- *
- * Mirrors the server's `getUserTier`: an active subscription OR any positive
- * credit balance. Used by the model picker so the lock icons match what the
- * server will actually allow, instead of showing Pro models as locked to
- * someone who has the credits to run them.
- */
-export function useCanUseProModels(): boolean {
-  const plan = useUserStore((s) => s.billing?.plan)
-  const credits = useUserStore((s) => s.billing?.credits ?? 0)
-  return (!!plan && plan.status === 'active') || credits > 0
 }
 
 export interface FeatureLimitEntry {

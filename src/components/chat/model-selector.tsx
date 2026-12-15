@@ -10,7 +10,6 @@ import {
   Check,
   ChevronDown,
   Lock,
-  Crown,
   Brain,
   Eye,
   Wrench,
@@ -39,7 +38,6 @@ import {
 } from '#/components/ui/tooltip'
 import {
   publicModels,
-  freeModels,
   getPublicModelBySlug,
   getModelCategory,
   ANON_ALLOWED_MODELS,
@@ -47,12 +45,10 @@ import {
   DEFAULT_MODEL_SLUG,
   type SioraModel,
 } from '#/lib/ai/model'
-import { useBilling, useFeatureLimits, useUser } from '#/lib/use-user'
-import { canAccess } from '#/lib/ai/pricing'
+import { useFeatureLimits, useUser } from '#/lib/use-user'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { useByokModels } from '#/lib/use-byok-models'
 import { useIsMobile } from '#/hooks/use-mobile'
-import { goTo } from '#/lib/router'
 import { cn } from '#/lib/utils'
 import { toast } from 'sonner'
 
@@ -144,27 +140,19 @@ export function ModelSelector({
   const isAnon = !!user?.anon
   const isMobile = useIsMobile()
   const featureLimits = useFeatureLimits()
-  const billing = useBilling()
   const byokModels = useByokModels()
 
   // BYOK models lead: they are the user's own, already paid for, and the list
   // is short. Hosted models follow in catalog order.
   const allModels = useMemo(() => [...byokModels, ...publicModels], [byokModels])
 
-  // Gate model access on the active subscription plan. Billing reports a plan
-  // ("pro") plus a status; only an active subscription unlocks Pro-tier models.
-  // There is no "max" plan or tier shipped yet, so free/pro covers the catalog.
-  const userPlan: 'free' | 'pro' =
-    billing?.plan && billing.plan.status === 'active' && billing.plan.plan === 'pro'
-      ? 'pro'
-      : 'free'
 
   const isModelLocked = (model: SioraModel) => {
     // A BYOK model is never locked — the user's own key pays for it.
     if (model.value.startsWith('byok:')) return false
     return isAnon
       ? !(ANON_ALLOWED_MODELS as readonly string[]).includes(model.value)
-      : !canAccess(model.tier ?? 'free', userPlan)
+      : false
   }
 
   const isModelExhausted = (model: SioraModel) => {
@@ -298,7 +286,7 @@ export function ModelSelector({
         }
       }
     },
-    [displayModels, focusedIndex, userPlan, featureLimits, onValueChange],
+    [displayModels, focusedIndex, featureLimits, onValueChange],
   )
 
   useEffect(() => {
@@ -330,12 +318,6 @@ export function ModelSelector({
   useEffect(() => {
     setFocusedIndex(displayModels.length > 0 ? 0 : -1)
   }, [searchQuery, selectedProvider, activeTab, displayModels.length])
-
-  const handleUpgrade = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    setOpen(false)
-    goTo('/pricing')
-  }
 
   const getProviderName = (id: string) => PROVIDER_NAMES[id] || id.charAt(0).toUpperCase() + id.slice(1)
 
@@ -456,31 +438,6 @@ export function ModelSelector({
           ref={listContainerRef}
           className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-2 py-1 min-h-0 space-y-0.5 thin-scrollbar"
         >
-          {userPlan === 'free' && activeTab === 'all' && searchQuery === '' && selectedProvider === 'all' && (
-            <div className="m-1 p-3 flex items-center justify-between rounded-xl bg-muted/30 border border-border/40 hover:bg-muted/45 transition-colors duration-150">
-              <div className="flex items-center gap-3">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-inner">
-                  <Crown className="size-4 text-primary" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-foreground">
-                    {isAnon ? 'Sign in to unlock all models' : 'Unlock more models'}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground font-medium">
-                    {isAnon ? `Free plan includes ${freeModels.map((m) => m.label).join(' + ')}` : 'Every model, one plan'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={isAnon ? openAuthModal : handleUpgrade}
-                className="px-3.5 py-1 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-sm hover:scale-102 active:scale-98 transition-colors cursor-pointer"
-              >
-                {isAnon ? 'Sign in' : 'Upgrade'}
-              </button>
-            </div>
-          )}
-
           {displayModels.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 gap-2 text-center">
               <Search className="size-6 text-muted-foreground/20" />

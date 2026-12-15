@@ -44,18 +44,6 @@ export const Route = createFileRoute('/api/schedules/$scheduleId')({
           return Response.json({ error: 'Not a generic schedule' }, { status: 400 })
         }
 
-        // Resuming spends credits and calls a model — subscription only, same
-        // as creating one. Disabling is always allowed.
-        if (body.enabled !== false) {
-          const { hasSubscription } = await import('#/lib/billing/subscriptions.ts')
-          if (!(await hasSubscription(userId))) {
-            return Response.json(
-              { error: 'Scheduled chats are a Pro feature. Subscribe to resume one.' },
-              { status: 403 },
-            )
-          }
-        }
-
         const res = await updateSchedule(userId, params.scheduleId ?? '', {
           trigger: body.trigger,
           // Keep the generic marker when rewriting the prompt, or the partial

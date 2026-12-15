@@ -17,7 +17,6 @@
  * pattern so the user confirms before a timer starts spending credits.
  *
  * Scheduled **chats** are a Pro feature (the `/api/schedules/create` route
- * enforces `hasSubscription`). The tool enforces the same rule and returns a
  * message a person can act on, not an opaque failure.
  *
  * See `guide/agent-capability-model.md` §4, TICKET-045, TICKET-080.
@@ -169,9 +168,6 @@ function view(s: {
   }
 }
 
-const PRO_ERROR =
-  'Scheduled chats are a Pro feature. The user needs an active subscription to create one — tell them that, and offer to help them do the task now instead.'
-
 export const manageScheduleTool = tool({
   description:
     'Create and manage recurring scheduled runs. One tool, GraphQL-style: pass an `operation` ' +
@@ -221,14 +217,6 @@ export const manageScheduleTool = tool({
         if (!trigger || !action) return { ok: false, error: 'create requires trigger + action' }
         if (action.type === 'prompt' && !action.prompt?.trim()) {
           return { ok: false, error: 'A scheduled prompt is required.' }
-        }
-
-        // Scheduled chats are Pro-only, same rule as /api/schedules/create.
-        if (ctx.scope === 'chat') {
-          const { hasSubscription } = await import('#/lib/billing/subscriptions.ts')
-          if (!(await hasSubscription(ctx.userId))) {
-            return { ok: false, error: PRO_ERROR }
-          }
         }
 
         // Name the model in the confirmation: the run happens unattended, so

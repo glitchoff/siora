@@ -24,7 +24,6 @@ import { Route as appAgentsRouteRouteImport } from './routes/(app)/agents/route'
 import { Route as appAppsRouteRouteImport } from './routes/(app)/apps/route'
 import { Route as appChatsRouteImport } from './routes/(app)/chats'
 import { Route as appFilesRouteImport } from './routes/(app)/files'
-import { Route as appPricingRouteImport } from './routes/(app)/pricing'
 import { Route as appSchedulesRouteRouteImport } from './routes/(app)/schedules/route'
 import { Route as appSettingsRouteImport } from './routes/(app)/settings'
 import { Route as appSkillsRouteImport } from './routes/(app)/skills'
@@ -67,11 +66,6 @@ import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiAgentPublishRouteImport } from './routes/api/agent/publish'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as ApiBillingCancelRouteImport } from './routes/api/billing/cancel'
-import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
-import { Route as ApiBillingPortalRouteImport } from './routes/api/billing/portal'
-import { Route as ApiBillingSubscribeRouteImport } from './routes/api/billing/subscribe'
-import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiMcpAppCallRouteImport } from './routes/api/mcp/app-call'
 import { Route as ApiMcpAppResourceRouteImport } from './routes/api/mcp/app-resource'
 import { Route as ApiMcpPoliciesRouteImport } from './routes/api/mcp/policies'
@@ -192,11 +186,6 @@ const appChatsRoute = appChatsRouteImport.update({
 const appFilesRoute = appFilesRouteImport.update({
   id: '/files',
   path: '/files',
-  getParentRoute: () => appRouteRoute,
-} as any)
-const appPricingRoute = appPricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appSchedulesRouteRoute = appSchedulesRouteRouteImport.update({
@@ -407,31 +396,6 @@ const ApiAgentRunRoute = ApiAgentRunRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBillingCancelRoute = ApiBillingCancelRouteImport.update({
-  id: '/api/billing/cancel',
-  path: '/api/billing/cancel',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
-  id: '/api/billing/checkout',
-  path: '/api/billing/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBillingPortalRoute = ApiBillingPortalRouteImport.update({
-  id: '/api/billing/portal',
-  path: '/api/billing/portal',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBillingSubscribeRoute = ApiBillingSubscribeRouteImport.update({
-  id: '/api/billing/subscribe',
-  path: '/api/billing/subscribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
-  id: '/api/billing/webhook',
-  path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpAppCallRoute = ApiMcpAppCallRouteImport.update({
@@ -695,7 +659,6 @@ export interface FileRoutesByFullPath {
   '/schedules': typeof appSchedulesRouteRouteWithChildren
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
-  '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -732,11 +695,6 @@ export interface FileRoutesByFullPath {
   '/api/agent/publish': typeof ApiAgentPublishRoute
   '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/billing/cancel': typeof ApiBillingCancelRoute
-  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
-  '/api/billing/portal': typeof ApiBillingPortalRoute
-  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
-  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -801,7 +759,6 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/chats': typeof appChatsRoute
   '/files': typeof appFilesRoute
-  '/pricing': typeof appPricingRoute
   '/settings': typeof appSettingsRoute
   '/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -838,11 +795,6 @@ export interface FileRoutesByTo {
   '/api/agent/publish': typeof ApiAgentPublishRoute
   '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/billing/cancel': typeof ApiBillingCancelRoute
-  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
-  '/api/billing/portal': typeof ApiBillingPortalRoute
-  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
-  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -914,7 +866,6 @@ export interface FileRoutesById {
   '/(app)/schedules': typeof appSchedulesRouteRouteWithChildren
   '/(app)/chats': typeof appChatsRoute
   '/(app)/files': typeof appFilesRoute
-  '/(app)/pricing': typeof appPricingRoute
   '/(app)/settings': typeof appSettingsRoute
   '/(app)/skills': typeof appSkillsRoute
   '/admin/blog': typeof AdminBlogRoute
@@ -951,11 +902,6 @@ export interface FileRoutesById {
   '/api/agent/publish': typeof ApiAgentPublishRoute
   '/api/agent/run': typeof ApiAgentRunRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/billing/cancel': typeof ApiBillingCancelRoute
-  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
-  '/api/billing/portal': typeof ApiBillingPortalRoute
-  '/api/billing/subscribe': typeof ApiBillingSubscribeRoute
-  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mcp/app-call': typeof ApiMcpAppCallRoute
   '/api/mcp/app-resource': typeof ApiMcpAppResourceRoute
   '/api/mcp/policies': typeof ApiMcpPoliciesRoute
@@ -1027,7 +973,6 @@ export interface FileRouteTypes {
     | '/schedules'
     | '/chats'
     | '/files'
-    | '/pricing'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -1064,11 +1009,6 @@ export interface FileRouteTypes {
     | '/api/agent/publish'
     | '/api/agent/run'
     | '/api/auth/$'
-    | '/api/billing/cancel'
-    | '/api/billing/checkout'
-    | '/api/billing/portal'
-    | '/api/billing/subscribe'
-    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -1133,7 +1073,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/chats'
     | '/files'
-    | '/pricing'
     | '/settings'
     | '/skills'
     | '/admin/blog'
@@ -1170,11 +1109,6 @@ export interface FileRouteTypes {
     | '/api/agent/publish'
     | '/api/agent/run'
     | '/api/auth/$'
-    | '/api/billing/cancel'
-    | '/api/billing/checkout'
-    | '/api/billing/portal'
-    | '/api/billing/subscribe'
-    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -1245,7 +1179,6 @@ export interface FileRouteTypes {
     | '/(app)/schedules'
     | '/(app)/chats'
     | '/(app)/files'
-    | '/(app)/pricing'
     | '/(app)/settings'
     | '/(app)/skills'
     | '/admin/blog'
@@ -1282,11 +1215,6 @@ export interface FileRouteTypes {
     | '/api/agent/publish'
     | '/api/agent/run'
     | '/api/auth/$'
-    | '/api/billing/cancel'
-    | '/api/billing/checkout'
-    | '/api/billing/portal'
-    | '/api/billing/subscribe'
-    | '/api/billing/webhook'
     | '/api/mcp/app-call'
     | '/api/mcp/app-resource'
     | '/api/mcp/policies'
@@ -1373,11 +1301,6 @@ export interface RootRouteChildren {
   ApiAgentPublishRoute: typeof ApiAgentPublishRoute
   ApiAgentRunRoute: typeof ApiAgentRunRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  ApiBillingCancelRoute: typeof ApiBillingCancelRoute
-  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
-  ApiBillingPortalRoute: typeof ApiBillingPortalRoute
-  ApiBillingSubscribeRoute: typeof ApiBillingSubscribeRoute
-  ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiMcpAppCallRoute: typeof ApiMcpAppCallRoute
   ApiMcpAppResourceRoute: typeof ApiMcpAppResourceRoute
   ApiMcpPoliciesRoute: typeof ApiMcpPoliciesRoute
@@ -1507,13 +1430,6 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/files'
       preLoaderRoute: typeof appFilesRouteImport
-      parentRoute: typeof appRouteRoute
-    }
-    '/(app)/pricing': {
-      id: '/(app)/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof appPricingRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/schedules': {
@@ -1808,41 +1724,6 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/billing/cancel': {
-      id: '/api/billing/cancel'
-      path: '/api/billing/cancel'
-      fullPath: '/api/billing/cancel'
-      preLoaderRoute: typeof ApiBillingCancelRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/billing/checkout': {
-      id: '/api/billing/checkout'
-      path: '/api/billing/checkout'
-      fullPath: '/api/billing/checkout'
-      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/billing/portal': {
-      id: '/api/billing/portal'
-      path: '/api/billing/portal'
-      fullPath: '/api/billing/portal'
-      preLoaderRoute: typeof ApiBillingPortalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/billing/subscribe': {
-      id: '/api/billing/subscribe'
-      path: '/api/billing/subscribe'
-      fullPath: '/api/billing/subscribe'
-      preLoaderRoute: typeof ApiBillingSubscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/billing/webhook': {
-      id: '/api/billing/webhook'
-      path: '/api/billing/webhook'
-      fullPath: '/api/billing/webhook'
-      preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp/app-call': {
@@ -2239,7 +2120,6 @@ interface appRouteRouteChildren {
   appSchedulesRouteRoute: typeof appSchedulesRouteRouteWithChildren
   appChatsRoute: typeof appChatsRoute
   appFilesRoute: typeof appFilesRoute
-  appPricingRoute: typeof appPricingRoute
   appSettingsRoute: typeof appSettingsRoute
   appSkillsRoute: typeof appSkillsRoute
   appCIndexRoute: typeof appCIndexRoute
@@ -2252,7 +2132,6 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appSchedulesRouteRoute: appSchedulesRouteRouteWithChildren,
   appChatsRoute: appChatsRoute,
   appFilesRoute: appFilesRoute,
-  appPricingRoute: appPricingRoute,
   appSettingsRoute: appSettingsRoute,
   appSkillsRoute: appSkillsRoute,
   appCIndexRoute: appCIndexRoute,
@@ -2488,11 +2367,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentPublishRoute: ApiAgentPublishRoute,
   ApiAgentRunRoute: ApiAgentRunRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  ApiBillingCancelRoute: ApiBillingCancelRoute,
-  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
-  ApiBillingPortalRoute: ApiBillingPortalRoute,
-  ApiBillingSubscribeRoute: ApiBillingSubscribeRoute,
-  ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiMcpAppCallRoute: ApiMcpAppCallRoute,
   ApiMcpAppResourceRoute: ApiMcpAppResourceRoute,
   ApiMcpPoliciesRoute: ApiMcpPoliciesRoute,

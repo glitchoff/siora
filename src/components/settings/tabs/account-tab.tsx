@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { Loader2Icon, LogOutIcon, ShieldCheckIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { useUser, useUserStore, fetchUser, useBilling } from '#/lib/use-user'
+import { useUser, useUserStore, fetchUser } from '#/lib/use-user'
 import { authClient } from '#/lib/auth-client'
 import { useAuthModal } from '#/lib/stores/auth-modal'
 import { Button } from '#/components/ui/button'
@@ -26,7 +25,6 @@ function VerifiedBadge({ verified }: { verified: boolean }) {
 
 export function AccountTab() {
   const { user, loading } = useUser()
-  const billing = useBilling()
   const [signingOut, setSigningOut] = useState(false)
 
   if (loading) {
@@ -56,34 +54,6 @@ export function AccountTab() {
     day: 'numeric',
   })
 
-  // Read from /api/me, not assumed. This row used to say "Free" as a literal
-  // string, so a subscriber was told they were on the free plan no matter what
-  // they had bought.
-  const activePlan = billing?.plan && billing.plan.status === 'active' ? billing.plan : null
-  const planLabel = activePlan
-    ? activePlan.plan.charAt(0).toUpperCase() + activePlan.plan.slice(1)
-    : 'Free'
-  const credits = billing?.credits ?? 0
-  const detail: string[] = []
-  if (activePlan?.cancelAtPeriodEnd && activePlan.currentPeriodEnd) {
-    detail.push(
-      `Ends ${new Date(activePlan.currentPeriodEnd).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })}`,
-    )
-  } else if (activePlan?.currentPeriodEnd) {
-    detail.push(
-      `Renews ${new Date(activePlan.currentPeriodEnd).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })}`,
-    )
-  }
-  if (credits > 0) detail.push(`${credits.toFixed(4)} credits`)
-  const planDetail = detail.join(' · ') || null
 
   async function handleSignOut() {
     setSigningOut(true)
@@ -104,7 +74,7 @@ export function AccountTab() {
     <div className="flex flex-col gap-6">
       <SettingsHeader
         title="Account"
-        description="Your profile, plan and sign-in"
+        description="Your profile and sign-in"
       />
 
       <SettingsCard
@@ -143,23 +113,6 @@ export function AccountTab() {
           <span className="truncate font-mono text-xs text-muted-foreground select-all">
             {user.id}
           </span>
-        </div>
-      </SettingsCard>
-
-      <SettingsCard title="Plan">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-sm text-foreground">{planLabel}</span>
-            {planDetail && (
-              <span className="text-xs text-muted-foreground">{planDetail}</span>
-            )}
-          </div>
-          <Link
-            to="/pricing"
-            className="text-sm font-medium text-[var(--lagoon-deep)] transition-colors hover:underline"
-          >
-            Compare plans
-          </Link>
         </div>
       </SettingsCard>
 

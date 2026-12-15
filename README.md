@@ -20,7 +20,7 @@ pages. The whole app ships as a single Cloudflare Worker.
 - Streaming chat. One Durable Object per thread. Messages stream over a
   WebSocket and can be replayed after a reload or picked up in another tab.
 - Bring your own key (BYOK). Connect provider keys and register your own
-  models. Those tokens never go through Siora billing.
+  models, so the deployment pays nothing for them.
 - Modes and agents. A mode is a persona with a tool budget and a default
   model. Council mode sends the same prompt to several models and has one
   of them write the final answer.
@@ -33,15 +33,15 @@ pages. The whole app ships as a single Cloudflare Worker.
   Results can be delivered to chat, Telegram, Slack, or a webhook.
 - Memory. A short user portrait is kept in the database and injected into
   prompts. A settings toggle turns it off.
-- Billing. Hosted models use fiat-backed credits. Each step reserves the
-  worst-case cost, settles against the usage the provider reports, and
-  refunds the difference. Top-ups and a Pro subscription are handled by Dodo.
+- No billing built in. Models run on provider keys configured on the
+  server or supplied by each user (BYOK). Token usage per message is
+  recorded for stats, but nothing is charged.
 - Publishing. A published thread is a versioned snapshot at `/s/<slug>`,
   rendered server-side so search engines can index it.
 
 ## Engineering highlights
 
-I built this solo: product, architecture, billing, and infra.
+I built this solo: product, architecture, and infra.
 
 Streaming was the first hard part. Rather than an SSE library, each thread
 runs in its own Durable Object and fans chunks out over a WebSocket. The
@@ -49,11 +49,9 @@ socket attaches before the request starts, replay is paced per socket, and
 the Durable Object hibernates when idle, so quiet threads cost almost
 nothing.
 
-Billing is per-step reserve, settle, refund. Provider usage is only known
-after a step finishes, so the reserve has to cover the worst case, and
-aborts have to refund whatever is still outstanding. Every balance change
-writes a ledger row, and webhook grants are idempotent, which kept the
-money side boring in the good way. I tested it against live payments.
+Usage is recorded per message, including cache-read tokens, because the
+SDK reports token counts in more than one shape depending on the provider.
+Normalizing those shapes in one place keeps the client simple.
 
 Code mode runs QuickJS inside the Worker. The model writes one program
 that calls host tools, and the runtime batches independent calls together.
@@ -73,8 +71,8 @@ silently downgrade.
 
 Schedules claim their run with an atomic database update before anything
 executes. Getting that wrong caused a real bug where a due schedule fired
-on every cron tick. Runs now advance from the claim time, charge one flat
-credit on completion, and charge nothing when they skip or fail.
+on every cron tick. Runs now advance from the claim time, and empty runs
+skip without calling a model at all.
 
 The repo has 305+ commits on `master`. Stack-wise it is TanStack Start on
 Cloudflare Workers, Neon Postgres through Drizzle, and better-auth. One
@@ -184,8 +182,8 @@ A few defaults still point at sioralabs.com (`src/lib/seo.ts`, the auth
 fallback in `src/lib/auth.ts`, email templates). Search for
 `sioralabs.com` and replace it with your domain.
 
-Billing through Dodo is optional. Leave its variables unset and hosted
-model billing stays off. BYOK works either way.
+There is no billing or plan system in this codebase. Every model runs on
+a provider key, either the deployment's own keys or each user's BYOK keys.
 
 Workers AI models sit behind a kill switch in `src/lib/ai/provider.ts`.
 The catalogue entries are kept in the file so they can be flipped back on;

@@ -10,7 +10,6 @@
 import type { ScheduledRunMessage } from './scheduler'
 import { insertRun, holdSchedule } from './scheduler'
 import { resolveAction } from './actions'
-import { reserveScheduledFee, refundScheduledFee } from './billing'
 import type { ScheduleAction } from './service'
 import { getModeConfig } from '#/lib/modes/catalog'
 
@@ -204,13 +203,6 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
     return 'skipped' // no surcharge, no model calls
   }
 
-  // Reserve the flat 1-credit surcharge up front (balance −1).
-  const reserved = await reserveScheduledFee(m.userId)
-  if (!reserved) {
-    await insertRun(m.scheduleId, new Date(m.scheduledFor), 'skipped', 'insufficient credits for scheduled fee')
-    return 'skipped'
-  }
-
   // With `keepHistory` off every run starts cold, so fold in the conclusion of
   // the last completed run. With it on the persistent thread already carries
   // that context and re-injecting it would duplicate it (TICKET-067 §2).
@@ -241,7 +233,6 @@ export async function runSchedule(m: ScheduledRunMessage): Promise<'done' | 'fai
       } as ScheduleAction,
     })
     if (outcome !== 'done') {
-      await refundScheduledFee(m.userId)
       await insertRun(m.scheduleId, new Date(m.scheduledFor), 'failed', outcome, chunkThreadId, 0)
       await holdSchedule(m.scheduleId)
       return 'failed'

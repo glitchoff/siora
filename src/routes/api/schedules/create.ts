@@ -37,16 +37,6 @@ export const Route = createFileRoute('/api/schedules/create')({
         if (!body.trigger) return Response.json({ error: 'trigger is required' }, { status: 400 })
         if (!body.prompt?.trim()) return Response.json({ error: 'prompt is required' }, { status: 400 })
 
-        // Same infra gate as an agent schedule: unattended compute is
-        // subscription-only, never bought with a credit balance.
-        const { hasSubscription } = await import('#/lib/billing/subscriptions.ts')
-        if (!(await hasSubscription(userId))) {
-          return Response.json(
-            { error: 'Scheduled chats are a Pro feature. Subscribe to create one.' },
-            { status: 403 },
-          )
-        }
-
         // Generic schedules run in the default mode — no agent.
         const { DEFAULT_MODE_ID } = await import('#/lib/modes/catalog')
         const { createSchedule } = await import('#/lib/schedules/service')

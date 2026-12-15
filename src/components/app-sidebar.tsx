@@ -7,7 +7,6 @@ import {
   PencilIcon,
   PuzzleIcon,
   ScrollTextIcon,
-  ZapIcon,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback } from 'react'
 import {
@@ -31,7 +30,6 @@ import { SidebarAccount } from '#/components/sidebar/sidebar-account'
 import { sidebarRowClasses } from '#/components/sidebar/row-classes'
 import { isFeatureEnabled } from '#/lib/feature-flags'
 import { useSettingsStore } from '#/lib/stores/settings'
-import { useBilling, useUser } from '#/lib/use-user'
 
 // The thread list fetches + renders the user's full conversation history below
 // the fold in the sidebar. It's not needed for the composer/chat to paint, so
@@ -73,16 +71,6 @@ function isActivePath(pathname: string, to: string) {
 export function AppSidebar() {
   const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const { user } = useUser()
-  const billing = useBilling()
-
-  // Always show a billing link in the footer for signed-in users (guests get
-  // the Sign-in CTA from SidebarAccount instead). Non-Pro users get "Upgrade
-  // plan"; Pro users get "Manage subscription" — both go to /pricing, where
-  // Pro users can open the billing portal.
-  const onProPlan = !!billing?.plan && billing.plan.status === 'active'
-  const showUpgrade = !!user && !user.anon
-  const billingLabel = onProPlan ? 'Manage subscription' : 'Upgrade plan'
 
   const closeMobile = useCallback(() => {
     if (isMobile) setOpenMobile(false)
@@ -178,18 +166,6 @@ export function AppSidebar() {
       <SidebarSeparator />
       <SidebarFooter className="pt-0">
         <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
-          {showUpgrade && (
-            <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
-              <SidebarMenuButton
-                render={<Link to="/pricing" onClick={closeMobile} />}
-                tooltip={billingLabel}
-                className="h-9 gap-2 rounded-lg px-2.5 text-[13px] font-normal text-muted-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-foreground"
-              >
-                <ZapIcon size={16} className="shrink-0" />
-                <span>{billingLabel}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
           <SidebarMenuItem>
             <SidebarAccount />
           </SidebarMenuItem>

@@ -17,8 +17,6 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { getModelBySlug, publicModels, DEFAULT_MODEL_SLUG } from '#/lib/ai/model.ts'
-import { canAccess } from '#/lib/ai/pricing.ts'
-import { useCanUseProModels } from '#/lib/use-user'
 import { useByokModels } from '#/lib/use-byok-models'
 import { useChatStore } from '#/lib/stores/chat'
 
@@ -36,10 +34,6 @@ export function ModelPicker() {
     allModels.find(m => m.value === selectedSlug) ??
     getModelBySlug(DEFAULT_MODEL_SLUG) ??
     publicModels[0]
-  // Same rule the server applies in `getUserTier`: a subscription or any
-  // positive balance. Showing Pro models as locked to someone who has the
-  // credits to run them would be a lie.
-  const canUsePro = useCanUseProModels()
 
   if (!selected) return null
 
@@ -70,10 +64,7 @@ export function ModelPicker() {
           <DropdownMenuLabel>Model</DropdownMenuLabel>
           {allModels.map(model => {
           const active = model.value === selected.value
-          // A BYOK model is never locked: the user's own key pays for it.
-          const locked =
-            !model.value.startsWith('byok:') &&
-            !canAccess(model.tier, canUsePro ? 'pro' : 'free')
+          const locked = false
           return (
             <DropdownMenuItem
               key={model.value}

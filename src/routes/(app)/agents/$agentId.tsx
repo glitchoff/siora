@@ -31,7 +31,7 @@ import { site } from "#/lib/seo";
 import { useAuthModal } from "#/lib/stores/auth-modal";
 import { useChatStore } from "#/lib/stores/chat";
 import { type ScheduleRowView, useAgentSchedules } from "#/lib/use-schedules";
-import { useIsSubscriber, useUserStore } from "#/lib/use-user";
+import { useUserStore } from "#/lib/use-user";
 import { cn } from "#/lib/utils";
 
 export const Route = createFileRoute("/(app)/agents/$agentId")({
@@ -84,7 +84,6 @@ function AgentDetailPage() {
 	const setSelectedMode = useChatStore((s) => s.setSelectedMode);
 	const navigate = useNavigate();
 	// Scheduled runs are an infra feature: subscription only, not credit-gated.
-	const isSubscriber = useIsSubscriber();
 	const isAnon = !user || user.anon;
 	const schedulable = mode?.capabilities?.schedule?.schedulable === true;
 
@@ -230,14 +229,8 @@ function AgentDetailPage() {
 					<Button
 						variant="outline"
 						onClick={() => {
-							// One gate, one path. The button is never disabled: a disabled
-							// control explains nothing, and "sign in" and "subscribe" need
-							// different destinations. The server enforces the same rule
-							// (hasSubscription), so this is only the friendly surface.
 							if (isAnon) {
 								useAuthModal.getState().open();
-							} else if (!isSubscriber) {
-								goTo("/pricing");
 							} else {
 								navigate({
 									to: "/agents/$agentId/schedule",
@@ -250,11 +243,6 @@ function AgentDetailPage() {
 					>
 						<CalendarClock className="size-4" aria-hidden />
 						Schedule
-						{!isAnon && !isSubscriber && (
-							<span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-								Pro
-							</span>
-						)}
 					</Button>
 				)}
 			</div>

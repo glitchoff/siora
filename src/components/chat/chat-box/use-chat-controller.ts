@@ -465,15 +465,6 @@ useEffect(() => {
     });
 
     if (isLowBalance) {
-      toast.error("Not enough credits", {
-        description: "Top up to keep chatting — 150 credits = $1.",
-        action: {
-          label: "Top up",
-          onClick: () => {
-            window.location.href = "/pricing";
-          },
-        },
-      });
       setError(null);
       setStatus("ready");
       return;
