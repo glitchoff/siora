@@ -14,9 +14,9 @@
     "POSTHOG_PROJECT_ID": "368276",
     "R2_BUCKET_NAME": "siora-chat-bucket",
     "R2_PUBLIC_URL": "https://api.sioralabs.com",
-    "DODO_ENVIRONMENT": "live_mode",
-    "DODO_PRODUCT_PRO_MONTHLY": "***REMOVED***",
-    "DODO_PRODUCT_CREDITS_CUSTOM": "***REMOVED***"
+    "DODO_ENVIRONMENT": "live_mode"
+    // DODO_PRODUCT_PRO_MONTHLY / DODO_PRODUCT_CREDITS_CUSTOM: set your own
+    // product ids here (public vars) or as worker vars before deploying.
   },
   "ai": {
     "binding": "AI"
@@ -30,7 +30,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "***REMOVED***"
+      // Replace with your own Hyperdrive config id (Cloudflare dashboard).
+      "id": "00000000000000000000000000000000"
     }
   ],
   "r2_buckets": [

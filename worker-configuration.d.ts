@@ -16,8 +16,8 @@ interface __BaseEnv_Env {
 	R2_BUCKET_NAME: "siora-chat-bucket";
 	R2_PUBLIC_URL: "https://api.sioralabs.com";
 	DODO_ENVIRONMENT: "live_mode";
-	DODO_PRODUCT_PRO_MONTHLY: "***REMOVED***";
-	DODO_PRODUCT_CREDITS_CUSTOM: "***REMOVED***";
+	DODO_PRODUCT_PRO_MONTHLY: string;
+	DODO_PRODUCT_CREDITS_CUSTOM: string;
 	CHAT_GENERATION: DurableObjectNamespace<import("./src/server").ChatGeneration>;
 	SANDBOX: DurableObjectNamespace<import("./src/server").Sandbox>;
 }
