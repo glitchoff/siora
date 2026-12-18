@@ -1,4 +1,8 @@
-# Siora AI
+﻿# Siora
+
+AI chat workspace with persistent agents, BYOK models, MCP connectors, a sandbox, and scheduled agents.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Live at [sioralabs.com](https://sioralabs.com).
 
@@ -192,3 +196,4 @@ a self-hosted instance usually runs on BYOK or Bedrock keys instead.
 ## Licence
 
 MIT. See [LICENSE](LICENSE). © 2026 Abhay Kumar.
+
